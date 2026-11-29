@@ -155,3 +155,19 @@ def isolated_journal(tmp_path):
             os.environ.pop(JOURNAL_DIR_ENV, None)
         else:
             os.environ[JOURNAL_DIR_ENV] = previous
+
+
+@pytest.fixture(autouse=True)
+def isolated_gap_ledger(tmp_path):
+    """Give this test its own provenance-gap ledger (never the user root)."""
+    from scitex_clew._observers._gaps import GAPS_DIR_ENV
+
+    previous = os.environ.get(GAPS_DIR_ENV)
+    os.environ[GAPS_DIR_ENV] = str(tmp_path / "clew-gaps")
+    try:
+        yield Path(os.environ[GAPS_DIR_ENV])
+    finally:
+        if previous is None:
+            os.environ.pop(GAPS_DIR_ENV, None)
+        else:
+            os.environ[GAPS_DIR_ENV] = previous
