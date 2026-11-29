@@ -52,8 +52,10 @@ def isolated_state():
     _obs._registered_session_ids.clear()
     _obs._warned_peers.clear()
     _obs._warned_io_failures.clear()
+    _obs._store_unavailable_until = 0.0
     yield
     set_tracker(None)
+    _obs._store_unavailable_until = 0.0
     _obs._registered_io_ids.clear()
     _obs._registered_session_ids.clear()
     _obs._warned_peers.clear()
@@ -566,3 +568,99 @@ def test_rewritten_bytes_drop_the_old_declaration(tmp_path):
     sl = build_slice([result], level=2)
     # Assert
     assert _names(sl) == ["result.json", "unused.csv", "used.csv"]
+
+
+
+# --- an unavailable store never blocks the save it observes -----------------
+# scitex-clew P0 (2026-11-29): stx.io.save hung forever inside on_io_save ->
+# get_db -> Store() waiting on a held schema lock. Real cluster, real competing
+# session, a HARD thread-join timeout: a regression fails instead of hanging.
+
+import threading  # noqa: E402
+import time  # noqa: E402
+
+HARD_TIMEOUT_S = 20.0
+
+
+def _call_in_thread(fn) -> str:
+    outcome = {}
+
+    def run():
+        try:
+            fn()
+            outcome["r"] = "returned"
+        except BaseException as exc:  # noqa: BLE001 - the hook must not raise
+            outcome["r"] = f"raised {type(exc).__name__}"
+
+    thread = threading.Thread(target=run, daemon=True)
+    thread.start()
+    thread.join(HARD_TIMEOUT_S)
+    return outcome.get("r", "HUNG")
+
+
+@pytest.fixture
+def held_runs_schema_lock(isolated_store):
+    """Another session holds the advisory lock clew's runs Store() must take."""
+    import psycopg
+    from scitex_dev.store import host_store
+    from scitex_dev.store._dialect import get_dialect
+
+    from scitex_clew._db import reset_db
+    from scitex_clew._db._core import RUNS_SCHEMA
+
+    reset_db()
+    target = host_store(pkg="scitex_clew", name="runs")
+    key = get_dialect(target.backend).oplog_table(RUNS_SCHEMA)
+    holder = psycopg.connect(os.environ["SCITEX_STORE_DSN"])
+    holder.execute(
+        "SELECT pg_advisory_xact_lock(hashtext(current_schema() || ':' || %s))",
+        (key,),
+    )
+    saved = os.environ.get("SCITEX_STORE_SCHEMA_LOCK_TIMEOUT_S")
+    os.environ["SCITEX_STORE_SCHEMA_LOCK_TIMEOUT_S"] = "1"
+    try:
+        yield holder
+    finally:
+        holder.rollback()
+        holder.close()
+        if saved is None:
+            os.environ.pop("SCITEX_STORE_SCHEMA_LOCK_TIMEOUT_S", None)
+        else:
+            os.environ["SCITEX_STORE_SCHEMA_LOCK_TIMEOUT_S"] = saved
+        reset_db()
+
+
+def test_on_io_save_returns_while_the_store_schema_lock_is_held(
+    held_runs_schema_lock, tmp_path
+):
+    # Arrange
+    path = tmp_path / "out.npy"
+    # Act
+    result = _call_in_thread(lambda: on_io_save(path, obj=None, kwargs={}))
+    # Assert
+    assert result == "returned"
+
+
+def test_a_failed_store_open_records_one_loud_failure(held_runs_schema_lock, tmp_path):
+    # Arrange
+    from scitex_clew._observers._session import HOOK_FAILURES
+
+    before = len(HOOK_FAILURES)
+    # Act
+    on_io_save(tmp_path / "a.npy", obj=None, kwargs={})
+    # Assert
+    assert len(HOOK_FAILURES) == before + 1
+
+
+def test_after_a_failed_open_later_saves_skip_the_store_fast(
+    held_runs_schema_lock, tmp_path
+):
+    # Arrange
+    on_io_save(tmp_path / "first.npy", obj=None, kwargs={})
+    start = time.monotonic()
+    # Act
+    for i in range(5):
+        on_io_save(tmp_path / f"later_{i}.npy", obj=None, kwargs={})
+    elapsed = time.monotonic() - start
+    # Assert
+    assert elapsed < 1.0

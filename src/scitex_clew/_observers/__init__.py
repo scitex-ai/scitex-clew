@@ -13,6 +13,8 @@ into so the umbrella package never has to wire them:
 
 from __future__ import annotations
 
+import os
+import time
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any, Dict
@@ -30,6 +32,56 @@ logger = getLogger(__name__)
 # genuine two-instance module split still registers each instance that fires.
 _registered_io_ids: set = set()
 _registered_session_ids: set = set()
+
+
+#: Monotonic time before which the io hooks skip the store entirely.
+#: Set when opening the store fails: an unreachable, locked or unprovisioned
+#: store fails the same way on every save, and each attempt can cost a full
+#: connect/lock timeout. The hooks must never block the save they observe, so
+#: after one failure they fail OPEN (no provenance, one WARNING) until the
+#: retry window passes.
+_store_unavailable_until = 0.0
+
+#: Why the store last failed to open (labels provenance-gap records).
+_store_last_error = ""
+
+#: Env var: seconds the io hooks skip the store after it failed to open.
+STORE_RETRY_ENV = "SCITEX_CLEW_STORE_RETRY_SECONDS"
+_DEFAULT_STORE_RETRY_SECONDS = 300.0
+
+
+def _store_retry_seconds() -> float:
+    raw = os.environ.get(STORE_RETRY_ENV, "").strip()
+    try:
+        return max(0.0, float(raw)) if raw else _DEFAULT_STORE_RETRY_SECONDS
+    except ValueError:
+        return _DEFAULT_STORE_RETRY_SECONDS
+
+
+def _store_circuit_open() -> bool:
+    return time.monotonic() < _store_unavailable_until
+
+
+def _store_ready(phase: str, path: Any) -> bool:
+    """Open the store for an io hook, or fail open (never raises, never retries hot).
+
+    Returns False -- and the hook records nothing -- while the circuit is
+    open, or when opening the store fails now (which opens the circuit for
+    :data:`STORE_RETRY_ENV` seconds and records ONE loud failure).
+    """
+    global _store_unavailable_until, _store_last_error
+    if _store_circuit_open():
+        return False
+    try:
+        from scitex_clew._db import get_db
+
+        get_db()  # Ensure DB exists
+        return True
+    except Exception as e:
+        _store_unavailable_until = time.monotonic() + _store_retry_seconds()
+        _store_last_error = f"{type(e).__name__}: {e}"
+        _record_io_failure(phase, path, e)
+        return False
 
 
 #: ``(session_id, phase, error)`` already warned. An unreachable or
@@ -82,7 +134,7 @@ def _record_io_failure(phase: str, path: Any, exc: BaseException) -> None:
         error,
         f"; session {session_id} is INCOMPLETE" if session_id else "",
     )
-    if session_id:
+    if session_id and not _store_circuit_open():
         try:
             from scitex_clew._db import get_db
 
@@ -127,12 +179,12 @@ def on_io_save(path: Path, obj: Any, kwargs: dict[str, Any]) -> None:
     """
     if not _recording_enabled():
         return
-    try:
-        from scitex_clew._db import get_db
-
-        get_db()  # Ensure DB exists
-    except Exception as e:
-        _record_io_failure("io-save", path, e)
+    if not _store_ready("io-save", path):
+        # Fail open (the save already succeeded), but never silently: the
+        # durable gap ledger makes verify report claims on this exact
+        # content as UNVERIFIED until a recorded save resolves it.
+        _record_gap_quietly(path)
+        return
 
     # Citation-artifact ingestion (the scholar↔clew decoupled seam). Runs
     # BEFORE the track/session gate: citations are a manuscript-level ledger,
@@ -178,6 +230,29 @@ def on_io_save(path: Path, obj: Any, kwargs: dict[str, Any]) -> None:
         tracker.record_output(path, track=track, derived_from=derived_from)
     except Exception as e:
         _record_io_failure("io-save", path, e)
+        _record_gap_quietly(path)
+        return
+    try:
+        from ._gaps import resolve_gap
+
+        resolve_gap(path)
+    except Exception as e:  # noqa: BLE001 - the ledger must never break a save
+        logger.warning("clew: could not resolve the provenance gap for %s (%s)", path, e)
+
+
+def _record_gap_quietly(path: Any) -> None:
+    """Append ``path`` to the provenance-gap ledger; never raises."""
+    try:
+        from ._gaps import record_gap
+
+        record_gap(path, _store_last_error or "store unavailable", _active_session_id())
+    except Exception as e:  # noqa: BLE001 - the ledger must never break a save
+        logger.warning(
+            "clew: could not record the provenance gap for %s (%s) -- "
+            "claims on it may need a re-save before they verify",
+            path,
+            e,
+        )
 
 
 def on_io_load(path: Path, result: Any) -> None:
@@ -195,12 +270,8 @@ def on_io_load(path: Path, result: Any) -> None:
     """
     if not _recording_enabled():
         return
-    try:
-        from scitex_clew._db import get_db
-
-        get_db()
-    except Exception as e:
-        _record_io_failure("io-load", path, e)
+    if not _store_ready("io-load", path):
+        return  # fail open: the load already succeeded; see _store_ready
 
     try:
         from scitex_clew._tracker import get_tracker

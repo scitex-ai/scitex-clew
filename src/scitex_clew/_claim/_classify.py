@@ -63,6 +63,10 @@ def _classify_claim(result: dict, *, strict: bool) -> int:
     if not source_file:
         return UNVERIFIED
 
+    # Saved while the store was unavailable: no record backs this content.
+    if result.get("provenance_gap"):
+        return UNVERIFIED
+
     if status == "missing":
         return SOURCE_MISSING
     if result.get("value_verified") is False:

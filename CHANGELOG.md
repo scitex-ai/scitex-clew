@@ -7,21 +7,27 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [0.37.5] — 2026-11-28
+## [0.38.2] — 2026-11-29
 
-### Added
+### Fixed
 
-- `scitex_clew.tenant`, the public surface a Cloud host uses to give a
-  project its private Clew store without re-typing Clew internals:
-  `tenant_schemas()` (the five stores the hosted app's worker checks; the
-  worker now reads this tuple), `provision_tenant(migration_target,
-  tenant_dsn, scope, owner_role=...)` (creates them through a separate
-  administration connection; idempotent, a repeat call creates nothing and a
-  store that fails the worker's catalogue check raises
-  `TenantProvisionError`), and `project_scope_for(root)` (the project's
-  persisted `.scitex/clew/project-id`, minted once if absent, so records
-  written later by runs inside the project share the host's scope). Creating
-  the tenant login stays the host's job.
+- **`stx.io.save` could hang forever.** clew's io observer opens the store
+  on the first save, and scitex-dev's `Store()` waited on its schema lock
+  without a bound. scitex-dev 0.68.3 bounds that wait (floor raised). As a
+  second line of defence, `on_io_save`/`on_io_load` now fail OPEN: when the
+  store cannot be opened they record one loud failure and skip the store
+  for `SCITEX_CLEW_STORE_RETRY_SECONDS` (default 300), so later saves
+  return immediately instead of retrying a dead store each time.
+- **A skipped save is never a silent gap.** Each save the hooks could not
+  record is appended, with its content hash, to a local, store-independent
+  ledger (`<clew user root>/provenance_gaps/<machine>.jsonl`, override
+  `SCITEX_CLEW_GAPS_DIR`). `verify_claim` reports a claim whose source
+  still has exactly that content as `unrecorded` and classifies it
+  UNVERIFIED in both modes, until a later recorded save of the same path
+  resolves the gap. A save must never hang, and a claim must never verify
+  without its record.
+
+## [0.38.1] — 2026-11-28
 
 ### Fixed
 
@@ -43,6 +49,22 @@ versions follow [Semantic Versioning](https://semver.org/).
   `verify --json` adds `project_root_source` and `bundle_home`.
   `verify_bundle(path, project_root=None)` resolves the same way
   (new `resolve_bundle_root`, `bundle_home`, `ProjectRootAmbiguous`).
+
+## [0.38.0] — 2026-11-28
+
+### Added
+
+- `scitex_clew.tenant`, the public surface a Cloud host uses to give a
+  project its private Clew store without re-typing Clew internals:
+  `tenant_schemas()` (the five stores the hosted app's worker checks; the
+  worker now reads this tuple), `provision_tenant(migration_target,
+  tenant_dsn, scope, owner_role=...)` (creates them through a separate
+  administration connection; idempotent, a repeat call creates nothing and a
+  store that fails the worker's catalogue check raises
+  `TenantProvisionError`), and `project_scope_for(root)` (the project's
+  persisted `.scitex/clew/project-id`, minted once if absent, so records
+  written later by runs inside the project share the host's scope). Creating
+  the tenant login stays the host's job.
 
 ## [0.37.4] — 2026-11-27
 
