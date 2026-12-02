@@ -41,11 +41,11 @@ def verify_chain(
     target : str or Path
         Target file to trace
     minimal : bool, optional
-        Verify only the file-level minimal slice (see
-        :mod:`scitex_clew._chain._slice`): runs and files on a path to the
+        Verify only the file-level pruned graph (see
+        :mod:`scitex_clew._chain._prune`): runs and files on a path to the
         target. Default False keeps the run-level closure.
     level : int, optional
-        Slice level when ``minimal`` (1 path-pruned, 2 declared deps).
+        Prune level when ``minimal`` (1 on-path, 2 declared deps).
     db_factory : callable, optional
         Zero-arg callable returning a verification-DB handle. Defaults
         to the real ``get_db``; tests inject a hand-rolled fake DB via
@@ -59,7 +59,7 @@ def verify_chain(
     ChainVerification
         Verification result for the entire chain
     """
-    # One read cache for the whole chain: the slice walk and every per-run
+    # One read cache for the whole chain: the prune walk and every per-run
     # check share each run's rows instead of re-reading them (see
     # ._pass_cache); a run is read once however many steps consult it.
     db = pass_records(db_factory())
@@ -76,12 +76,12 @@ def verify_chain(
             status=VerificationStatus.UNKNOWN,
         )
 
-    slice_ = None
+    pruned = None
     if minimal:
-        from ._slice import build_slice
+        from ._prune import build_pruned_graph
 
-        slice_ = build_slice([target], level=level, db=db, max_depth=max_depth)
-        chain = list(slice_.runs)
+        pruned = build_pruned_graph([target], level=level, db=db, max_depth=max_depth)
+        chain = list(pruned.runs)
     else:
         # Resolve upstream lineage with the ONE resolver (hash-bound
         # save->load handshakes, bounded + deduped). See ._routes.
@@ -101,7 +101,7 @@ def verify_chain(
                 verify_run_fn(
                     sid,
                     hash_cache=hash_cache,
-                    slice_files=slice_.run_files(sid) if slice_ else None,
+                    pruned_files=pruned.run_files(sid) if pruned else None,
                     db=db,
                 )
             )
@@ -137,7 +137,7 @@ def verify_chain(
         target_file=target,
         runs=run_verifications,
         status=status,
-        slice=slice_,
+        pruned=pruned,
     )
 
 

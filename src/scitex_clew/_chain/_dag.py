@@ -88,10 +88,10 @@ def verify_dag(
     targets : list of str or Path
         Target files to trace back to sources
     minimal : bool, optional
-        Verify only the file-level minimal slice of the targets (see
-        :mod:`scitex_clew._chain._slice`). Default False: run-level closure.
+        Verify only the file-level pruned graph of the targets (see
+        :mod:`scitex_clew._chain._prune`). Default False: run-level closure.
     level : int, optional
-        Slice level when ``minimal`` (1 path-pruned, 2 declared deps).
+        Prune level when ``minimal`` (1 on-path, 2 declared deps).
 
     Returns
     -------
@@ -124,12 +124,12 @@ def verify_dag(
 
     # Resolve the DAG with the ONE lineage resolver (hash-bound save->load
     # handshakes, bounded + deduped). See ._routes for the model.
-    slice_ = None
+    pruned = None
     if minimal:
-        from ._slice import build_slice
+        from ._prune import build_pruned_graph
 
-        slice_ = build_slice(resolved_targets, level=level, db=db)
-        adjacency = {sid: list(slice_.parents.get(sid, [])) for sid in slice_.runs}
+        pruned = build_pruned_graph(resolved_targets, level=level, db=db)
+        adjacency = {sid: list(pruned.parents.get(sid, [])) for sid in pruned.runs}
     else:
         adjacency, all_ids = resolve_file_dag(leaf_sessions, db=db)
 
@@ -146,7 +146,7 @@ def verify_dag(
             sid,
             propagate=False,
             hash_cache=hash_cache,
-            slice_files=slice_.run_files(sid) if slice_ else None,
+            pruned_files=pruned.run_files(sid) if pruned else None,
             db=db,
         )
 
@@ -197,7 +197,7 @@ def verify_dag(
         edges=edges,
         status=status,
         topological_order=topo_order,
-        slice=slice_,
+        pruned=pruned,
     )
 
 

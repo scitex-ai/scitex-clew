@@ -261,7 +261,7 @@ class ClaimVerification:
     outcome: str  # exit-code NAME: "OK" / "UNVERIFIED" / "HASH_MISMATCH" / ...
     severity: str  # resolved severity for this outcome: error/warning/ignore/ok
     details: list[str]
-    #: Non-reproducible environment requirements of the claim's slice
+    #: Non-reproducible environment requirements of the claim's pruned graph
     #: (``{"distribution", "version", "kind", "message", "runs"}`` each).
     environment: list[dict] = field(default_factory=list)
 

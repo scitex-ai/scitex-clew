@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Mermaid CLI subcommand: print-mermaid with DAG-slicing options.
+"""Mermaid CLI subcommand: print-mermaid with DAG-scoping options.
 
 Extracted from ``_verification.py`` to keep each module under 512 lines.
 """
@@ -93,8 +93,8 @@ _GROUPER_REGISTRY_NAMES = [
     "--minimal",
     is_flag=True,
     help=(
-        "Draw only the file-level minimal slice of the --target(s)/claims: "
-        "runs and files on a path to the target (see `clew slice`)."
+        "Draw only the file-level pruned graph of the --target(s)/claims: "
+        "runs and files on a path to the target (see `clew prune`)."
     ),
 )
 @click.option(
@@ -102,7 +102,7 @@ _GROUPER_REGISTRY_NAMES = [
     default=1,
     show_default=True,
     type=click.IntRange(1, 2),
-    help="Slice level with --minimal (1 path-pruned, 2 declared deps).",
+    help="Prune level with --minimal (1 on-path, 2 declared deps).",
 )
 @click.pass_context
 def mermaid(
@@ -121,7 +121,7 @@ def mermaid(
     """Generate Mermaid DAG diagram or static image.
 
     \b
-    DAG-slicing options scope large provenance graphs to manageable slices:
+    DAG-scoping options scope large provenance graphs to manageable subgraphs:
       --target FILE      restrict to FILE's upstream cone
       --grouper NAME     collapse related nodes (directory/pattern/etc.)
       --no-files         session-to-session edges only (fewest nodes)
@@ -131,8 +131,8 @@ def mermaid(
     text-only behaviour.  When --format png|svg, a static image is written
     via matplotlib (no mmdc / headless Chrome required).
 
-    When --claims is combined with slicing options, the claims-based DAG is
-    built first and then the slicing options are applied.
+    When --claims is combined with scoping options, the claims-based DAG is
+    built first and then the scoping options are applied.
     Note: --target is only honoured in multi-target / direct mode;
     in claims-only mode the full claims DAG is built.
     """

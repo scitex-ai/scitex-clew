@@ -32,7 +32,7 @@ from scitex_clew._chain._env_requirements import (
     environment_findings,
     record_fingerprint,
 )
-from scitex_clew._chain._slice import build_slice
+from scitex_clew._chain._prune import build_pruned_graph
 from scitex_clew._db._paths import project_root
 from scitex_clew._observers._session import on_session_close, on_session_start
 from scitex_clew._tracker import get_tracker, set_tracker
@@ -187,7 +187,7 @@ def _dist(site: Path):
 
 
 def _recorded(site: Path, runs=("S1",)) -> dict:
-    """Slice requirements whose provenance is the session's record of ``site``."""
+    """Pruned graph requirements whose provenance is the session's record of ``site``."""
     info = session_dp.distribution_provenance(_dist(site))
     return {"provenance": {NAME: [{**info, "runs": list(runs)}]}}
 
@@ -312,7 +312,7 @@ class TestAgainstThisEnvironment:
 
 
 # ---------------------------------------------------------------------------
-# Through the store: the session record -> slice -> clew verify
+# Through the store: the session record -> pruned graph -> clew verify
 # ---------------------------------------------------------------------------
 
 
@@ -365,11 +365,11 @@ def _claimed_run(project: Path, site: Path) -> Path:
 
 
 class TestVerify:
-    def test_slice_carries_the_recorded_provenance(self, clew_project, sites):
+    def test_pruned_graph_carries_the_recorded_provenance(self, clew_project, sites):
         # Arrange
         out = _claimed_run(clew_project, sites["local_dir"])
         # Act
-        env = build_slice([out]).requirements()
+        env = build_pruned_graph([out]).requirements()
         # Assert
         assert [e["source"] for e in env["provenance"][NAME]] == ["local_dir"]
 

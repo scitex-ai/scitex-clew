@@ -20,7 +20,7 @@ A JSON document::
          {"values": {FIELD: VALUE, ...}, "hidden": BOOL}, ...]}},
      "payload_sha256": HEX}
 
-* Every table of every clew store the verify / slice / claims / Clew-app read
+* Every table of every clew store the verify / pruned graph / claims / Clew-app read
   paths use (:data:`RECORD_TABLES`) — all of them, so an imported project
   answers exactly as the source did.
 * ``values`` omit the ``project`` field: the scope is not a property of a

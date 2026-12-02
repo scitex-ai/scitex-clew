@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """``clew execute-notebook`` — execute a notebook headless, as a run's recipe does.
 
-The re-execution recipe a slice carries for a notebook run
+The re-execution recipe a pruned graph carries for a notebook run
 (:func:`scitex_clew._chain._notebook.rerun_recipe`) is ``python -m scitex_clew
 execute-notebook <nb> --cwd <recorded cwd>``. nbclient is optional: without it
 the command exits :data:`~scitex_clew._chain._notebook.EXIT_NO_EXECUTOR` (3) and

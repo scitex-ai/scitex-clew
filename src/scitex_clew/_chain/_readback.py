@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Read-back rewrites: which run a SLICE credits with a file's content.
+"""Read-back rewrites: which run a PRUNED GRAPH credits with a file's content.
 
 The defect (paper E2 minimality run)
 ------------------------------------
 A script ran twice. Each run READ its output path ``F`` and then REWROTE ``F``
 with the identical bytes ``h``. The second run's input row ``F@h`` binds (by
-hash, :mod:`._routes`) to the first run's output, so the level-1 slice of
+hash, :mod:`._routes`) to the first run's output, so the level-1 pruned graph of
 ``F@h`` held BOTH runs; ablation showed either one alone reproduces the claim.
 
 The rule (content-addressed)
@@ -14,7 +14,7 @@ A claim needs CONTENT ``h``, not a particular writer of it. A run ``R`` that
 read ``P`` at hash ``h`` and recorded ``P`` as an output with that same hash
 ``h`` left ``P`` exactly as it found it: as far as ``P`` is concerned ``R`` is
 a no-op, and the bytes were already there because of the producer ``R``'s
-read is bound to. So when a slice demands ``P`` from ``R``, it asks that
+read is bound to. So when a pruned graph demands ``P`` from ``R``, it asks that
 producer instead, and repeats while the producer is itself such a rewrite.
 The run credited is the ORIGINATING producer: the earliest run in the
 read-back chain, i.e. the one whose ``P`` input had different bytes (or that
@@ -33,13 +33,13 @@ Scope
 -----
 * Only the PRODUCER OF A DEMANDED OUTPUT changes. A run that is kept for
   another reason keeps ALL its inputs (level 1) and their producers: if run 2
-  read ``F@h`` and also wrote ``G``, the slice of ``G`` keeps run 2, its input
+  read ``F@h`` and also wrote ``G``, the pruned graph of ``G`` keeps run 2, its input
   ``F@h`` and run 1 (in a fresh re-run ``F`` must exist before run 2 opens
   it). Run 2's own rewrite of ``F`` is then simply not a demanded output.
 * A real chain is untouched: a run that read ``F@h1`` and wrote ``F@h2``
   (different bytes) is the producer of ``F@h2`` and keeps its parent.
-* Applies to the level-1 and level-2 slice (``clew slice``, ``chain/dag
-  --minimal``, claim verification, which verifies the minimal slice). The
+* Applies to the level-1 and level-2 pruned graph (``clew prune``, ``chain/dag
+  --minimal``, claim verification, which verifies the pruned graph). The
   level-0 run closure, the full ``verify_chain`` / ``verify_dag`` lineage and
   the DAG renderers without ``--minimal`` are NOT changed: the read-back is a
   real recorded save->load handshake, and full-chain staleness still
@@ -54,12 +54,12 @@ __all__ = ["originating_producer"]
 
 
 def originating_producer(index, sid: str, path: str) -> str:
-    """The run a slice credits with ``path``'s bytes as ``sid`` recorded them.
+    """The run a pruned graph credits with ``path``'s bytes as ``sid`` recorded them.
 
     Parameters
     ----------
     index : _RunIndex
-        The slice's lazy run index (``inputs``, ``outputs``, ``parent_of``).
+        The pruned graph's lazy run index (``inputs``, ``outputs``, ``parent_of``).
     sid : str
         A run that recorded ``path`` as an output.
     path : str

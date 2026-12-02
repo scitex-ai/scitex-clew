@@ -86,13 +86,33 @@ This classification turns the DAG into a navigable map of the research project. 
 
 <p align="center"><sub><b>Table 2.</b> Three verification modes. Each mode supports both <b>cache verification</b> (millisecond hash comparison) and <b>re-run verification</b> (sandbox re-execution with <code>rerun_dag</code> / <code>rerun_claims</code>).</sub></p>
 
+### Pruning: Only What a Claim Rests On
+
+`clew.prune(target_or_claim)` (CLI: `clew prune`) cuts the provenance graph down to the runs and files on a path that ends at the target, and returns a `PrunedGraph`. Level 0 is the run-level closure, level 1 (`LEVEL_ON_PATH`, the default) keeps only files on a path to the target, and level 2 (`LEVEL_DECLARED`) also honours per-output `derived_from` declarations. `chain`/`dag`/`mermaid` take `minimal=True` to verify or draw the pruned graph only, and claim verification always uses the level-1 pruned graph. The literature calls this operation provenance or program slicing (Weiser 1981; noWorkflow for Python).
+
+**Renamed in 0.40.0 (deprecated aliases, no hard break).** The operation was called `slice` before 0.40.0. Every old name still works and emits a `DeprecationWarning`; the aliases stay until 1.0.0:
+
+| Deprecated (≤ 0.39) | Use (≥ 0.40) |
+|---|---|
+| `clew.slice(...)` | `clew.prune(...)` |
+| `clew slice ...` (CLI) | `clew prune ...` |
+| `clew.ProvenanceSlice` | `clew.PrunedGraph` |
+| `ChainVerification.slice` / `DAGVerification.slice` | `.pruned` |
+| `verify_run(slice_files=...)` | `verify_run(pruned_files=...)` |
+| `scitex_clew._chain._slice` (`build_slice`, `SliceEdge`, `resolve_slice_target`) | `scitex_clew._chain._prune` (`build_pruned_graph`, `PrunedEdge`, `resolve_prune_target`) |
+| `LEVEL_PATH_PRUNED` | `LEVEL_ON_PATH` (level 1; the old name read as "the pruned level of prune") |
+| JSON key `"slice"` (`clew chain/dag --minimal --json`) | `"pruned"` (both keys are emitted) |
+| JSON keys `slice_level` / `slice_counts` (graph JSON) | `prune_level` / `prune_counts` (both are emitted) |
+
+The evidence-report contract (`scitex-live-paper.evidence-report`) has no field named after the operation, so its schema is unchanged.
+
 ### Verification Caching Guarantee
 
 All caching in Clew is **content-keyed**: every cache key is a SHA-256 hash of live file bytes — no mtime logic exists anywhere in the package. Per-pass hash caches are created fresh for each verification pass and never persisted; the opt-in `rerun_dag(skip_unchanged=True)` skip re-hashes the script and every recorded input before skipping (skipped sessions are marked `level=CACHE`, never `RERUN`); and stored verdicts are an append-only history, never read back to skip live hashing. A cache can speed up verification but can never return "verified" for content that has changed. Full audited statement: [Verification caching — correctness guarantee](src/scitex_clew/_skills/scitex-clew/03_python-api.md).
 
 ### Capture Boundary: Inputs Outside the Project
 
-Inside an `@stx.session` run, clew records every file the run opens under the project root, whichever library opened it. Data read from **outside** the root (a shared dataset on `/data`, `/scratch`, a NAS mount, `~/datasets`, a sibling project's outputs, or an in-project symlink such as `data/raw -> /mnt/shared/raw`) is recorded as an **external input**: its resolved path, content hash, size, mtime (for information only; verification compares hashes) and the in-project path used. A slice cannot bundle these files, so `clew slice` lists them as *required but not bundled*. `clew verify` hash-checks them, and reports a missing one as `EXTERNAL_MISSING` (exit 22). Both the session close and `add_claim` warn about them. Interpreter, library, system and hidden tool-state files are never recorded; a temp-dir file is recorded only when it existed before the process started (staged by hand or by a wrapper), never when the run or its children made it. The include/exclude knobs and the full exclusion list are in [Unconscious capture](src/scitex_clew/_skills/scitex-clew/16_unconscious-capture.md).
+Inside an `@stx.session` run, clew records every file the run opens under the project root, whichever library opened it. Data read from **outside** the root (a shared dataset on `/data`, `/scratch`, a NAS mount, `~/datasets`, a sibling project's outputs, or an in-project symlink such as `data/raw -> /mnt/shared/raw`) is recorded as an **external input**: its resolved path, content hash, size, mtime (for information only; verification compares hashes) and the in-project path used. A pruned graph cannot bundle these files, so `clew prune` lists them as *required but not bundled*. `clew verify` hash-checks them, and reports a missing one as `EXTERNAL_MISSING` (exit 22). Both the session close and `add_claim` warn about them. Interpreter, library, system and hidden tool-state files are never recorded; a temp-dir file is recorded only when it existed before the process started (staged by hand or by a wrapper), never when the run or its children made it. The include/exclude knobs and the full exclusion list are in [Unconscious capture](src/scitex_clew/_skills/scitex-clew/16_unconscious-capture.md).
 
 ### Turning Recording Off
 
@@ -110,7 +130,7 @@ The project root decides clew's capture boundary, its store scope (`<root>/.scit
 
 ### Evidence for scitex-live-paper
 
-clew is an evidence provider for [scitex-live-paper](https://github.com/ywatanabe1989/scitex-live-paper) and implements its provider-neutral contract `scitex-live-paper.evidence-report` **1.1.0**. Neither package imports the other. clew registers the entry point `scitex.livepaper.renderers` → `clew` (`port = "evidence"`). For each registered claim it reports the `verify --strict` outcome as `supported` / `not_supported` / `not_checkable` / `no_evidence_graph` with a plain reason, plus the claim's level-1 slice as its minimal evidence graph. `clew export-evidence --out report.json` writes the same report to a file. The schema is vendored version-pinned in `src/scitex_clew/_evidence_provider/`. Details: [Evidence provider](src/scitex_clew/_skills/scitex-clew/07_evidence-provider.md).
+clew is an evidence provider for [scitex-live-paper](https://github.com/ywatanabe1989/scitex-live-paper) and implements its provider-neutral contract `scitex-live-paper.evidence-report` **1.1.0**. Neither package imports the other. clew registers the entry point `scitex.livepaper.renderers` → `clew` (`port = "evidence"`). For each registered claim it reports the `verify --strict` outcome as `supported` / `not_supported` / `not_checkable` / `no_evidence_graph` with a plain reason, plus the claim's level-1 pruned graph as its minimal evidence graph. `clew export-evidence --out report.json` writes the same report to a file. The schema is vendored version-pinned in `src/scitex_clew/_evidence_provider/`. Details: [Evidence provider](src/scitex_clew/_skills/scitex-clew/07_evidence-provider.md).
 
 ### Grouping for Readable DAGs
 

@@ -54,9 +54,9 @@ from ._verification import (
     dag,
     list_runs,
     mermaid,
+    prune_cmd,
     rerun_claims,
     rerun_dag,
-    slice_cmd,
     stats,
     status,
     verify,
@@ -74,7 +74,7 @@ COMMAND_CATEGORIES = [
             "show-stats",
             "dag",
             "chain",
-            "slice",
+            "prune",
             "rerun-dag",
             "rerun-claims",
             "estimate",
@@ -267,7 +267,10 @@ main.add_command(stats)
 main.add_command(mermaid)
 main.add_command(dag)
 main.add_command(chain)
-main.add_command(slice_cmd)
+main.add_command(prune_cmd)
+# `clew slice` was renamed `clew prune` in 0.40.0: a hidden forward that
+# warns once per shell (no hard break before 1.0.0).
+deprecated_alias(main, "slice", target=prune_cmd, phase="warn", remove_in="1.0.0")
 main.add_command(rerun_dag)
 main.add_command(rerun_claims)
 

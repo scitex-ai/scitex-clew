@@ -1,27 +1,33 @@
 ---
 description: |
-  [TOPIC] Minimal provenance slice + claim value-vs-source
-  [DETAILS] clew.slice levels 0/1/2 and minimal= on chain/dag/mermaid; claim source_keys (RFC 6901 pointer, csv row+column), tolerance, native value/metadata fields, project_root=, VALUE_MISMATCH/VERIFY_ERROR/VALUE_UNCHECKED; claim text must state its value.
-tags: [scitex-clew-minimal-slice-and-claim-values]
+  [TOPIC] Pruned provenance graph + claim value-vs-source
+  [DETAILS] clew.prune levels 0/1/2 and minimal= on chain/dag/mermaid; claim source_keys (RFC 6901 pointer, csv row+column), tolerance, native value/metadata fields, project_root=, VALUE_MISMATCH/VERIFY_ERROR/VALUE_UNCHECKED; claim text must state its value.
+tags: [scitex-clew-minimal-pruned-graph-and-claim-values]
 ---
 
-# Minimal slice and claim values
+# Pruned graph and claim values
 
-## Minimal provenance slice
+## Pruned provenance graph
+
+`prune` is what the literature calls provenance/program slicing (Weiser
+1981; noWorkflow). Before 0.40.0 it was `clew.slice` / `clew slice` /
+`ProvenanceSlice` / `LEVEL_PATH_PRUNED`; those names still work with a
+`DeprecationWarning` (now `clew.prune` / `clew prune` / `PrunedGraph` /
+`LEVEL_ON_PATH`; result attribute `.pruned`, was `.slice`).
 
 ```python
-sl = scitex_clew.slice("results/fig3.png", level=1)   # or a claim id / "paper.tex:L42"
+sl = scitex_clew.prune("results/fig3.png", level=1)   # or a claim id / "paper.tex:L42"
 sl.runs, sl.files, sl.edges           # only what lies on a path to the target
 sl.counts()                           # {"runs", "files", "nodes", "edges"}
 sl.dropped_outputs, sl.fallback_runs  # what level 1/2 pruned, and why not
-from scitex_clew._chain._slice import compare_levels
+from scitex_clew._chain._prune import compare_levels
 compare_levels(["results/fig3.png"])  # {0: counts, 1: counts, 2: counts}
 
-scitex_clew.chain("results/fig3.png", minimal=True)  # verify only slice files
+scitex_clew.chain("results/fig3.png", minimal=True)  # verify only pruned graph files
 verify_dag(targets, minimal=True, level=2)
 ```
 
-Level 0 = run-level closure; 1 = path-pruned (keeps every input of a kept
+Level 0 = run-level closure; 1 = on-path (keeps every input of a kept
 run); 2 = honours per-output `derived_from` (`tracker.record_output(path,
 derived_from=[inp])`), falling back to level 1 per undeclared run.
 
@@ -35,15 +41,15 @@ records its image, then the `stx.io.save` that called it fires its hook)
 keeps the declaration — an undeclared re-record does not erase it, a second
 declaration is unioned; new bytes replace it.
 `generate_dag_json` / `generate_mermaid_dag` take the same
-`minimal=`/`level=`. Claim verification always uses the level-1 slice.
+`minimal=`/`level=`. Claim verification always uses the level-1 pruned graph.
 
-`clew slice` prints each kept run as its input -> executable -> output
+`clew prune` prints each kept run as its input -> executable -> output
 triplet; the run line names the script it executed (project-relative inside
 the run's project root, absolute otherwise; `sl.scripts[sid]` /
 `"scripts"` in `--json` hold `path`, full `hash`, `project_root`):
 
 ```text
-slice level=1 runs=1 files=33 nodes=34 edges=33
+prune level=1 runs=1 files=33 nodes=34 edges=33
   run 2026Y-11M-26D-23h46m25s_Osqs  script: scripts/paper/summarise_e3_claims.py (sha256 3f9a1c0be27d)
     <- /abs/project/config/DEV_RUNS.yaml
     -> /abs/project/data/paper_e3_faults/e3_claim_states.csv
@@ -51,7 +57,7 @@ slice level=1 runs=1 files=33 nodes=34 edges=33
 
 The script is a run attribute, not a file node: it adds nothing to
 `runs/files/nodes/edges` (a notebook run's notebook is the exception — it is
-carried as a slice file so the slice can re-execute it). A run without a
+carried as a pruned graph file so the pruned graph can re-execute it). A run without a
 recorded script prints `script: not recorded`.
 
 ## Claims: value vs source, native fields, `project_root=`

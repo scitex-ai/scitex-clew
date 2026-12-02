@@ -37,7 +37,7 @@ import scitex_clew as clew
 from scitex_clew import _capture
 from scitex_clew._capture import _external as _capture_external
 from scitex_clew._capture._external import ExternalPolicy, process_start_time
-from scitex_clew._chain._slice import build_slice
+from scitex_clew._chain._prune import build_pruned_graph
 from scitex_clew._claim._verify import verify_all_claims, verify_claim
 from scitex_clew._cli._exit_codes import EXTERNAL_MISSING
 from scitex_clew._db import get_db
@@ -291,14 +291,14 @@ class TestPreexistingTempFilesAreInputs:
         # Assert
         assert result.exit_code == EXTERNAL_MISSING == 22
 
-    def test_slice_lists_it_as_required_not_bundled(
+    def test_pruned_graph_lists_it_as_required_not_bundled(
         self, project, private_tmp, scratch
     ):
         # Arrange
         raw = scratch / "raw.csv"
         sid = _run_child(project, private_tmp, during=[("read", raw)])
         # Act
-        manifest = build_slice([str(project / "results.json")]).to_dict()
+        manifest = build_pruned_graph([str(project / "results.json")]).to_dict()
         # Assert
         assert [(r["path"], r["runs"]) for r in manifest["required_not_bundled"]] == [
             (str(raw), [sid])
@@ -473,7 +473,7 @@ class TestSymlinksThroughTemp:
             [(e["link"], e.get("external")) for e in links],
         ) == ([str(scratch / "raw.csv")], [(str(alias), True)])
 
-    def test_slice_carries_the_temp_link_for_recreation(
+    def test_pruned_graph_carries_the_temp_link_for_recreation(
         self, project, private_tmp, scratch
     ):
         # Arrange
@@ -481,7 +481,7 @@ class TestSymlinksThroughTemp:
         link.symlink_to(project / "data", target_is_directory=True)
         _run_child(project, private_tmp, during=[("read", link / "local.csv")])
         # Act
-        sl = build_slice([str(project / "results.json")])
+        sl = build_pruned_graph([str(project / "results.json")])
         # Assert
         assert [
             (e["link"], e.get("external"), e["recreate"]) for e in sl.required_links()

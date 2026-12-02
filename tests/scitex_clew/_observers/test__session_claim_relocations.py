@@ -4,7 +4,7 @@
 A ``@session`` script saves into its own run dir (``RUNNING/<ID>/x.json``) and
 registers a claim on it before the session closes; the session manager then
 moves the dir to ``FINISHED_<STATUS>/<ID>`` and reports ``relocations``. The
-claim must follow the move, or ``verify`` says SOURCE_MISSING and its slice
+claim must follow the move, or ``verify`` says SOURCE_MISSING and its pruned graph
 has no producing run. Real directory moves, the real hooks, the real claims
 store on a real PostgreSQL. No mocks.
 """
@@ -18,7 +18,7 @@ import warnings
 import pytest
 from scitex_clew._db._paths import project_root
 import scitex_clew as clew
-from scitex_clew._chain._slice import build_slice
+from scitex_clew._chain._prune import build_pruned_graph
 from scitex_clew._claim._model import _resolve_claim
 from scitex_clew._claim._verify import verify_all_claims
 from scitex_clew._cli._exit_codes import NAMES, OK, SOURCE_MISSING, STALE_LINEAGE
@@ -104,11 +104,11 @@ class TestClaimsFollowTheRunDir:
             ["OK"],
         )
 
-    def test_success_claim_slice_has_its_producing_run(self, project):
+    def test_success_claim_pruned_graph_has_its_producing_run(self, project):
         # Arrange
         sid, cid, _final = _session(project, "success")
         # Act
-        sl = build_slice([cid])
+        sl = build_pruned_graph([cid])
         # Assert
         assert (sl.runs, sl.unproduced_targets) == ([sid], [])
 

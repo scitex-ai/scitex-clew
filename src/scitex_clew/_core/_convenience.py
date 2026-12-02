@@ -100,8 +100,8 @@ def run(session_id: str, from_scratch: bool = False):
 def chain(target: str, minimal: bool = False, level: int = 1):
     """Verify the dependency chain for a target file.
 
-    ``minimal=True`` verifies only the file-level minimal slice (see
-    :func:`slice`) at ``level``.
+    ``minimal=True`` verifies only the file-level pruned graph (see
+    :func:`prune`) at ``level``.
     """
     from .._chain import verify_chain
 
@@ -109,10 +109,12 @@ def chain(target: str, minimal: bool = False, level: int = 1):
 
 
 @_supports_return_as
-def slice(target, level: int = 1):
-    """File-level minimal provenance slice of a target file or claim.
+def prune(target, level: int = 1):
+    """Prune the provenance graph of a target file or claim to what it rests on.
 
-    Returns only the file nodes and runs on paths that end at the target.
+    Returns only the file nodes and runs on paths that end at the target
+    (known in the literature as provenance / program slicing; Weiser 1981,
+    noWorkflow).
 
     Parameters
     ----------
@@ -120,23 +122,23 @@ def slice(target, level: int = 1):
         Target file(s), claim id(s), or ``paper.tex:L42`` claim locations.
     level : int, optional
         0 = run-level closure (every input/output of every ancestor run);
-        1 = path-pruned (default): drop runs/files not on any path to the
+        1 = on-path (default): drop runs/files not on any path to the
         target, sibling outputs and their consumers; 2 = additionally use
         per-output ``derived_from`` declarations where a tool recorded them
         (falls back to level 1 per run otherwise).
 
     Returns
     -------
-    ProvenanceSlice
+    PrunedGraph
         ``.runs``, ``.files``, ``.edges``, ``.counts()`` and the dropped /
         fallback diagnostics; ``.to_dict()`` for JSON.
     """
     from pathlib import Path
 
-    from .._chain._slice import build_slice
+    from .._chain._prune import build_pruned_graph
 
     targets = list(target) if isinstance(target, (list, tuple)) else [target]
-    return build_slice(
+    return build_pruned_graph(
         [str(t) if isinstance(t, Path) else t for t in targets], level=level
     )
 
@@ -165,9 +167,9 @@ def dag(targets=None, claims=False, strict=False, minimal=False, level=1):
         ``failed_node`` / ``root_cause`` / ``invalidated_claims`` /
         ``still_valid_claims`` instead of a ``DAGVerification``.
     minimal : bool, optional
-        Verify only the file-level minimal slice (see :func:`slice`).
+        Verify only the file-level pruned graph (see :func:`prune`).
     level : int, optional
-        Slice level when ``minimal``.
+        Prune level when ``minimal``.
     """
     if strict:
         from .._chain import verify_dag_strict
@@ -278,9 +280,9 @@ __all__ = [
     "estimate",
     "list_runs",
     "mermaid",
+    "prune",
     "rerun",
     "run",
-    "slice",
     "stats",
     "status",
 ]

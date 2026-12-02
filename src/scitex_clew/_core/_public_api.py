@@ -40,7 +40,7 @@ _LAZY_ATTRS: dict[str, tuple[str, str | None]] = {
     "RunVerification": ("._chain", "RunVerification"),
     "ChainVerification": ("._chain", "ChainVerification"),
     "DAGVerification": ("._chain", "DAGVerification"),
-    "ProvenanceSlice": ("._chain._slice", "ProvenanceSlice"),
+    "PrunedGraph": ("._chain._prune", "PrunedGraph"),
     # _claim
     "add_claim": ("._claim", "add_claim"),
     "list_claims": ("._claim", "list_claims"),
@@ -156,6 +156,17 @@ _LAZY_ATTRS: dict[str, tuple[str, str | None]] = {
     "format_run_verification": ("._viz", "format_run_verification"),
     "format_status": ("._viz", "format_status"),
     "print_verification_summary": ("._viz", "print_verification_summary"),
+}
+
+# ---------------------------------------------------------------------------
+# Deprecated public names: old_name -> new public name. Each access warns
+# (DeprecationWarning) and returns the new object; nothing here is in
+# ``__all__``. 0.40.0 renamed the ``slice`` operation to ``prune``. Removal
+# is not scheduled before 1.0.0.
+# ---------------------------------------------------------------------------
+_DEPRECATED_ATTRS: dict[str, str] = {
+    "slice": "prune",
+    "ProvenanceSlice": "PrunedGraph",
 }
 
 

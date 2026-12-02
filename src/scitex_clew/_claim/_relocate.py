@@ -7,7 +7,7 @@ scitex-session >= 0.3.6 moves ``<script>_out/RUNNING/<ID>`` to
 :meth:`VerificationDB.relocate_session_paths`; a claim registered DURING the
 session against a file in the run dir (``clew.add_claim(...,
 source_file=<RUNNING path>)``) must move with them, or ``verify`` reports it
-``SOURCE_MISSING`` and its slice has no producing run.
+``SOURCE_MISSING`` and its pruned graph has no producing run.
 
 Every claim of the project whose ``source_file`` — or manuscript
 ``file_path`` — is the moved directory or lies below it is rewritten to the

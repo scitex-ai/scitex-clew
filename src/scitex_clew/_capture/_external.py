@@ -5,9 +5,9 @@ Real research reads data that does not live in the project tree: a shared
 dataset (``/data``, ``/scratch``, a lab NAS mount, ``~/datasets``), a
 downloaded file, a sibling project's outputs — often through a symlink inside
 the project (``data/raw -> /mnt/shared/raw``). Such a read is a dependency of
-every claim computed from it, but a slice can never BUNDLE it. The audit-hook
+every claim computed from it, but a pruned graph can never BUNDLE it. The audit-hook
 capture (:mod:`scitex_clew._capture`) therefore records it as an **external
-input**: an ordinary ``input`` row (so ``slice`` / ``chain`` / ``verify``
+input**: an ordinary ``input`` row (so ``prune`` / ``chain`` / ``verify``
 follow it like any other input) whose ``external`` column carries
 ``{"via": <in-project path used, or null>, "size": <bytes>, "mtime": <epoch>}``.
 The row's ``file_path`` is the absolute RESOLVED path and ``hash`` its content
@@ -70,7 +70,7 @@ A symlink located under a temp root (not the root itself) that the run went
 through, and that pre-existed the process (``lstat``), is recorded like an
 in-project link (:mod:`scitex_clew._links`) with ``"external": true``:
 ``verify`` reports it gone as a missing EXTERNAL input (``EXTERNAL_MISSING``),
-and a slice lists it for recreation at its absolute path.
+and a pruned graph lists it for recreation at its absolute path.
 
 Configuration
 -------------
@@ -88,7 +88,7 @@ stop recording external inputs — the in-project capture is unaffected, and the
 run's ``metadata["capture"]["external"]`` says it was disabled.
 
 Writes outside the root are NOT recorded as outputs (an output is what a
-later run in THIS project consumes and what a slice bundles; a file written
+later run in THIS project consumes and what a pruned graph bundles; a file written
 elsewhere fits neither). They are remembered only so that reading such a file
 back later in the same run is not mistaken for an external input.
 """

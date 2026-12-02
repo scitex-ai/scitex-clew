@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A claim's level-1 provenance slice as a contract evidence graph.
+"""A claim's level-1 pruned provenance graph as a contract evidence graph.
 
 Node kinds (contract ``scitex-live-paper.evidence-report`` 1.x):
 
@@ -11,14 +11,14 @@ Node kinds (contract ``scitex-live-paper.evidence-report`` 1.x):
 * the claim itself -> ``claim``.
 
 Edges: input file -> run (``input``), run -> output file (``output``) and
-each slice target (the claim's source file) -> claim (``supports``).
+each pruned graph target (the claim's source file) -> claim (``supports``).
 """
 
 from __future__ import annotations
 
 from pathlib import Path
 
-__all__ = ["is_external", "relative_to_root", "slice_to_graph"]
+__all__ = ["is_external", "relative_to_root", "pruned_to_graph"]
 
 
 def relative_to_root(path: str | None, root: Path) -> str | None:
@@ -39,8 +39,8 @@ def is_external(path: str | None, root: Path) -> bool:
     return bool(path) and portable_path(path, root)[1]
 
 
-def slice_to_graph(sl, claim_id: str, root: Path, *, run_lookup=None) -> dict:
-    """Convert a :class:`~scitex_clew._chain._slice.ProvenanceSlice`."""
+def pruned_to_graph(sl, claim_id: str, root: Path, *, run_lookup=None) -> dict:
+    """Convert a :class:`~scitex_clew._chain._prune.PrunedGraph`."""
     nodes: list[dict] = []
     edges: list[dict] = []
     file_ids: dict[str, str] = {}
@@ -87,7 +87,7 @@ def slice_to_graph(sl, claim_id: str, root: Path, *, run_lookup=None) -> dict:
     return {
         "nodes": nodes,
         "edges": edges,
-        "summary": f"level-{sl.level} slice: {len(sl.runs)} run(s), "
+        "summary": f"level-{sl.level} pruned graph: {len(sl.runs)} run(s), "
         f"{len(file_ids)} file(s)",
     }
 

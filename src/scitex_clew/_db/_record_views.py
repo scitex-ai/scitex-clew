@@ -4,7 +4,7 @@
 Every per-session read (``get_file_hashes``, ``get_frozen_files``,
 ``get_external_files``, ``get_file_records``) is a view of the same rows. They
 used to be four separate scans of the whole table; a ``verify`` touched each
-run with five of them, so its cost grew as (runs in the slice) x (rows in the
+run with five of them, so its cost grew as (runs in the pruned graph) x (rows in the
 project). Now one query fetches a session's rows
 (:meth:`~scitex_clew._db._file_hashes.FileHashMixin.session_file_records`) and
 every view below derives from that list.

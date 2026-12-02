@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Read-through cache of the store reads ONE verify pass makes.
 
-A ``verify`` of a claim touches each run of its slice several times: the
-slice walk reads the run's file rows and binds its inputs, the per-run check
+A ``verify`` of a claim touches each run of its pruned graph several times: the
+prune walk reads the run's file rows and binds its inputs, the per-run check
 reads the rows again (hashes, frozen flags, external inputs), re-binds the
 inputs to find failed parents, and the environment / symlink / notebook
 records read the run row once each. Uncached, those were a dozen store

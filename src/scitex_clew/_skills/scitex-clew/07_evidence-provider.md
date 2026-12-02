@@ -1,7 +1,7 @@
 ---
 description: |
   [TOPIC] clew as an evidence provider for scitex-live-paper
-  [DETAILS] Implements contract scitex-live-paper.evidence-report 1.3.0 (schema vendored; no host paths, project_name); entry point scitex.livepaper.renderers -> clew (port "evidence"); `clew export-evidence --out report.json`; outcome -> state/reason table; level-1 slice -> graph nodes/edges.
+  [DETAILS] Implements contract scitex-live-paper.evidence-report 1.3.0 (schema vendored; no host paths, project_name); entry point scitex.livepaper.renderers -> clew (port "evidence"); `clew export-evidence --out report.json`; outcome -> state/reason table; level-1 pruned graph -> graph nodes/edges.
 tags: [scitex-clew-evidence-provider]
 ---
 
@@ -85,15 +85,15 @@ that locator: a scalar for a `"."` locator, else `{field: value}`. It is
 omitted when the claim has no locator or nothing could be read there (clew's
 details say why), so a VALUE_MISMATCH shows the differing source value.
 
-**Graph:** the claim's level-1 slice is converted as follows.
+**Graph:** the claim's level-1 pruned graph is converted as follows.
 
 - Each run becomes a `process` node, labelled with its session id.
 - Each file becomes an `output` node if a kept run wrote it, otherwise an
   `input` node. Its label is the path relative to the project root, it
   carries its `hash`, and an input from outside the project has
   `external: true`.
-- The claim gets a `claim` node with `supports` edges from the slice targets.
-- The summary reads `level-1 slice: N run(s), M file(s)`.
+- The claim gets a `claim` node with `supports` edges from the pruned graph targets.
+- The summary reads `level-1 pruned graph: N run(s), M file(s)`.
 
 A claim with no source file has `graph: null` and a `graph_error`.
 
@@ -106,7 +106,7 @@ marks the nodes clew's own verification failed on, as
 | SOURCE_MISSING | source file | `missing` |
 | HASH_MISMATCH | source file | `changed` (differs from the hash recorded at registration) |
 | VALUE_MISMATCH | source file (located value differs; detail `<src> in source vs <stated> stated`), else the claim node | `mismatched` |
-| STALE_LINEAGE / EXTERNAL_MISSING | every file the re-verified minimal chain reports MISMATCH (`changed`) or MISSING (`missing`); a run whose execution failed (`failed`). A recorded file pruned from the drawn slice is reported on its run's node, naming the file. | as listed |
+| STALE_LINEAGE / EXTERNAL_MISSING | every file the re-verified minimal chain reports MISMATCH (`changed`) or MISSING (`missing`); a run whose execution failed (`failed`). A recorded file pruned from the drawn pruned graph is reported on its run's node, naming the file. | as listed |
 | any other | nothing (no node broke: no locator, no lineage, environment) | — |
 
 When Clew has an in-project script path and hash for a producing run, the

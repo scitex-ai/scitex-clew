@@ -14,7 +14,7 @@ Public API::
     clew.status()                      # git-status-like overview
     clew.run(session_id)               # verify one run (hash check)
     clew.chain(target_file)            # trace file → source chain
-    clew.slice(target_or_claim)        # minimal file-level provenance slice
+    clew.prune(target_or_claim)        # minimal file-level pruned provenance graph
     clew.dag(targets)                  # verify full DAG
     clew.rerun(target)                 # re-execute & compare (sandbox)
     clew.rerun_dag(targets)            # rerun full DAG in topo order
@@ -89,7 +89,7 @@ except ImportError:  # pragma: no cover — only on ancient Pythons
 # ``__all__`` itself is declared as a literal below (PA-101 requires it
 # in __init__.py).
 # ---------------------------------------------------------------------------
-from ._core._public_api import _LAZY_ATTRS
+from ._core._public_api import _DEPRECATED_ATTRS, _LAZY_ATTRS
 
 # Public API — only these names show in dir() and tab-completion. Result
 # dataclasses (e.g. EstimateResult) stay lazy-only via _LAZY_ATTRS, matching
@@ -100,7 +100,7 @@ __all__ = [
     "status",
     "run",
     "chain",
-    "slice",
+    "prune",
     "dag",
     "rerun",
     "rerun_dag",
@@ -289,6 +289,14 @@ def __getattr__(name: str):
     submodule on demand and caching the result in module globals so future
     accesses are direct dict lookups.
     """
+    if name in _DEPRECATED_ATTRS:
+        # Renamed names resolve to the new object on every access (never
+        # cached in globals, so each access warns).
+        new = _DEPRECATED_ATTRS[name]
+        from ._core._deprecation import warn_renamed
+
+        warn_renamed(f"scitex_clew.{name}", f"scitex_clew.{new}")
+        return globals()[new] if new in globals() else __getattr__(new)
     spec = _LAZY_ATTRS.get(name)
     if spec is None:
         raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
@@ -321,9 +329,9 @@ from ._core._convenience import (
     estimate,
     list_runs,
     mermaid,
+    prune,
     rerun,
     run,
-    slice,
     stats,
     status,
 )
