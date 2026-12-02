@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.39.0] — 2026-12-03
+
 ### Added
 
 - **A figure claim names its figure in `claims.json` (schema 1.6).** A claim
