@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.40.0] — 2026-12-03
+
 ### Changed
 
 - **`slice` is renamed `prune`.** The operation that cuts the provenance
@@ -38,6 +40,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   emits `prune_level`/`prune_counts` and the deprecated
   `slice_level`/`slice_counts`. The evidence-report contract has no field
   named after the operation and is unchanged.
+
+## [0.39.0] — 2026-12-03
 
 ### Added
 
