@@ -6,15 +6,30 @@ The schema is the version-pinned copy of scitex-live-paper's
 
 from __future__ import annotations
 
+import hashlib
 from importlib.metadata import entry_points
 
 import jsonschema
 from scitex_clew._evidence_provider import (
     SCHEMA_ID,
+    SCHEMA_PATH,
     SCHEMA_VERSION,
     EvidenceEntry,
     load_schema,
 )
+
+# SHA-256 of the master copy: scitex-live-paper's
+# src/scitex_live_paper/evidence/evidence-report.schema.json at contract 1.3.0
+# (scitex-live-paper 72d5d60). The vendored copy must be byte-identical; a
+# drifted copy would validate clew's report against a contract live-paper does
+# not publish. Add a new entry only together with a SCHEMA_VERSION bump, hashed
+# from the master file of that version.
+MASTER_SCHEMA_SHA256 = {
+    "1.3.0": "472a2559b4a738c64ecf32436829153544e32cd4e315207eb3247faa257071d0",
+    # 1.4.0: scitex-live-paper #161 (adds graph.rendering, and releases the
+    # evidence_relation / author_registered fields #146 had added under 1.3.0).
+    "1.4.0": "efeea80766bea56551982dee8c14761ee229735af253769d9cf01bed3c9d0a8d",
+}
 
 
 def test_vendored_schema_is_a_valid_draft_2020_12_schema():
@@ -37,6 +52,15 @@ def test_vendored_schema_is_the_pinned_contract_version():
         SCHEMA_ID,
         f"https://scitex.ai/schemas/scitex-live-paper/evidence-report/{SCHEMA_VERSION}",
     )
+
+
+def test_vendored_schema_is_byte_identical_to_the_live_paper_master():
+    # Arrange
+    expected = MASTER_SCHEMA_SHA256[SCHEMA_VERSION]
+    # Act
+    actual = hashlib.sha256(SCHEMA_PATH.read_bytes()).hexdigest()
+    # Assert
+    assert actual == expected
 
 
 def test_entry_point_is_discoverable_on_the_evidence_port():
