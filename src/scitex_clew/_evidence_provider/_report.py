@@ -56,33 +56,38 @@ _CLAIM_LIMIT = 10_000
 logger = slogging.getLogger(__name__)
 
 
-def _render_option(options: Mapping[str, Any] | None):
-    """The engine to pre-render graphs with, or ``None`` to omit renderings.
+_NO_RENDER = object()
 
-    ``render_graphs`` (bool, default True) and ``graph_engine`` (a name from
-    :func:`scitex_clew.available_graph_engines` or an engine object, default
-    ``"auto"``).
+
+def _render_option(options: Mapping[str, Any] | None):
+    """How to pre-render graphs: ``None`` = figrecipe, a callable, or no drawing.
+
+    ``render_graphs`` (bool, default True); ``graph_renderer`` (a callable in
+    ``figrecipe.diagram.render_graph`` form, default figrecipe's own).
     """
     opts = options or {}
     if not opts.get("render_graphs", True):
-        return None
-    return opts.get("graph_engine", "auto")
+        return _NO_RENDER
+    return opts.get("graph_renderer")
 
 
-def _attach_rendering(graph: dict | None, engine, *, state, claim_type) -> dict | None:
+def _attach_rendering(graph: dict | None, renderer, *, state, claim_type) -> dict | None:
     """Add the contract 1.4.0 ``rendering`` to *graph* (in place).
 
-    A drawing that fails leaves the graph without one: the graph data is the
-    evidence; the drawing is a view of it, and a consumer can still render it.
+    figrecipe draws (clew only supplies the data). Without figrecipe, or when
+    a drawing fails, the graph has no ``rendering``: the graph data is the
+    evidence, the drawing a view of it that a consumer can still request.
     """
-    if graph is None or engine is None:
+    if graph is None or renderer is _NO_RENDER:
         return graph
-    from .._viz._graph_render import render_graph
+    from .._viz._graph_render import GraphRendererMissing, render_graph
 
     try:
         graph["rendering"] = render_graph(
-            graph, engine=engine, state=state, claim_type=claim_type
+            graph, state=state, claim_type=claim_type, renderer=renderer
         )
+    except GraphRendererMissing as exc:
+        logger.debug("evidence graph left undrawn: %s", exc)
     except Exception as exc:  # noqa: BLE001 - the report must not fail on a drawing
         logger.warning("could not render the evidence graph: %s", exc)
     return graph
@@ -178,7 +183,7 @@ def _portable_location(location: str | None, root: Path) -> str | None:
     return f"{relative_to_root(path, root)}{sep}{line}"
 
 
-def _entry(row, record, root: Path, with_graph: bool, engine=None) -> dict:
+def _entry(row, record, root: Path, with_graph: bool, renderer=_NO_RENDER) -> dict:
     details = [str(d) for d in (row.details or [])]
     state, reason, status = classify_outcome(row.outcome, details)
     manuscript = record.file_path if record else None
@@ -227,7 +232,7 @@ def _entry(row, record, root: Path, with_graph: bool, engine=None) -> dict:
             f"clew could not prune the claim: {exc}", root
         )
     _attach_rendering(
-        entry["graph"], engine, state=state, claim_type=entry["claim_type"]
+        entry["graph"], renderer, state=state, claim_type=entry["claim_type"]
     )
     return entry
 
@@ -250,8 +255,8 @@ def build_evidence_report(
         ``with_graphs`` (bool, default True): False omits each ``graph`` key,
         so a consumer fetches graphs through :func:`build_evidence_graph`.
         ``render_graphs`` (bool, default True): each graph carries a
-        pre-rendered SVG ``rendering`` (contract 1.4.0), drawn by
-        ``graph_engine`` (default ``"auto"``: figrecipe when installed).
+        pre-rendered SVG ``rendering`` (contract 1.4.0) drawn by figrecipe
+        when installed (or by ``graph_renderer``, a callable).
         Other keys are a consumer's own and are ignored.
 
     Verification is always strict: ``supported`` requires the source to have
@@ -262,13 +267,13 @@ def build_evidence_report(
 
     root = _root(project_root)
     with_graphs = bool((options or {}).get("with_graphs", True))
-    engine = _render_option(options)
+    renderer = _render_option(options)
     wanted = set(claim_ids) if claim_ids is not None else None
     with project_root_cm(root):
         result = verify_all_claims(strict=True)
         records = {c.claim_id: c for c in list_claims(limit=_CLAIM_LIMIT)}
         claims = [
-            _entry(row, records.get(row.claim_id), root, with_graphs, engine)
+            _entry(row, records.get(row.claim_id), root, with_graphs, renderer)
             for row in result.claims
             if wanted is None or row.claim_id in wanted
         ]
@@ -289,7 +294,7 @@ def build_evidence_graph(
     """One claim's evidence graph; ``None`` when it has no source to prune.
 
     Raises :class:`KeyError` when ``claim_id`` is not a registered claim.
-    *options* takes the report's ``render_graphs`` / ``graph_engine``; the
+    *options* takes the report's ``render_graphs`` / ``graph_renderer``; the
     prune level is fixed at 1.
     """
     from .._claim import list_claims, verify_all_claims

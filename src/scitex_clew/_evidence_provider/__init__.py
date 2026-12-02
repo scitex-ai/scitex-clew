@@ -94,11 +94,11 @@ class EvidenceEntry:
 
 
 class GraphRenderAdapter:
-    """The ``graph-render`` port: draw a contract graph as a contract rendering.
+    """The ``graph-render`` port: clew's graph data, drawn by figrecipe.
 
-    ``options``: ``engine`` (default ``"auto"``), ``state`` (the claim's
-    contract state) and ``claim_type``. A graph or engine that cannot be used
-    returns ``{"error": ...}``; live-paper then shows the node list only.
+    ``options``: ``state`` (the claim's contract state) and ``claim_type``.
+    Without figrecipe, or for a graph that cannot be drawn, it returns
+    ``{"error": ...}``; live-paper then shows the node list only.
     """
 
     def render_graph(
@@ -110,7 +110,6 @@ class GraphRenderAdapter:
         try:
             return render_graph(
                 graph,
-                engine=opts.get("engine", "auto"),
                 state=opts.get("state"),
                 claim_type=opts.get("claim_type"),
             )

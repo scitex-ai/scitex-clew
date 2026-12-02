@@ -4,10 +4,10 @@
 A contract evidence graph (``nodes`` / ``edges``, contract
 ``scitex-live-paper.evidence-report`` 1.x) becomes a :class:`Scene`: per node
 a kind line ("Processing · Script · 3fa1c2"), the main text, a shape and a
-style class; per edge an optional label. Every engine draws the same scene,
-so the wording, shapes and state colours are defined once, here.
+state; per edge an optional label. This is what the graph says; how it
+looks (layout, colours, SVG) is figrecipe's job.
 
-Text is plain (no symbol glyphs), so every engine and font renders it.
+Text is plain (no symbol glyphs), so every font renders it.
 """
 
 from __future__ import annotations
@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from pathlib import PurePosixPath
 from typing import Any
 
-__all__ = ["STYLES", "Scene", "SceneEdge", "SceneNode", "build_scene"]
+__all__ = ["STATES", "Scene", "SceneEdge", "SceneNode", "build_scene"]
 
 
 @dataclass(frozen=True)
@@ -27,7 +27,7 @@ class SceneNode:
     kind_line: str
     text: str
     shape: str  # process | input | output | claim | database | figure | other
-    style: str  # key of STYLES
+    style: str  # one of STATES
     failure: str | None = None  # e.g. "FAILED: CHANGED"
 
 
@@ -44,20 +44,21 @@ class Scene:
     edges: list[SceneEdge] = field(default_factory=list)
 
 
-#: style -> (fill, stroke, stroke width px, dash pattern or None, bold text)
-STYLES: dict[str, tuple[str, str, float, str | None, bool]] = {
-    "run": ("#e3f1fa", "#005a8c", 1.5, None, False),
-    "file": ("#f6f8fa", "#57606a", 1.5, None, False),
-    "author_source": ("#e0f2ee", "#258773", 1.5, None, False),
-    "supported": ("#e6f4ea", "#2ea043", 3.0, None, False),
-    "not_supported": ("#fde6d8", "#b34700", 3.0, "6 3", False),
-    "not_checkable": ("#fdf0c8", "#7a5400", 3.0, "2 2", False),
-    "no_evidence_graph": ("#ececec", "#4d4d4d", 2.0, None, False),
-    "registered": ("#ececec", "#4d4d4d", 1.5, None, False),
-    # Okabe-Ito vermillion; a dash-dot outline no other style uses, so a
-    # failing node differs in pattern and text, never in colour alone.
-    "failing": ("#ffd9c2", "#9e3a00", 4.0, "12 4 3 4", True),
-}
+#: The node states a scene uses; the drawing engine (figrecipe) owns their
+#: colours. A failing node is also marked in text, never by colour alone.
+STATES = frozenset(
+    {
+        "run",
+        "file",
+        "author_source",
+        "supported",
+        "not_supported",
+        "not_checkable",
+        "no_evidence_graph",
+        "registered",
+        "failing",
+    }
+)
 
 _KIND = {
     "process": ("Processing", "run"),
@@ -153,7 +154,7 @@ def build_scene(
             style = "failing"
             failure = _FAILURES.get(n["failure"].get("kind"), "FAILED")
             failure = failure if failure == "FAILED" else f"FAILED: {failure}"
-        if style not in STYLES:
+        if style not in STATES:
             style = "registered"
         nodes.append(SceneNode(n["id"], kind, text, shape, style, failure))
 

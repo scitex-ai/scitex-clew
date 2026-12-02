@@ -164,10 +164,22 @@ def test_with_graphs_false_omits_the_graph_key_and_still_validates(clew_project)
     )
 
 
-def test_every_report_graph_carries_a_drawing_with_a_box_per_node(report):
-    # Arrange (contract 1.4.0: clew draws; live-paper only displays)
-    graphs = [c["graph"] for c in report["claims"] if c.get("graph")]
+def _boxes_only(nodes, edges):
+    """A renderer in figrecipe.diagram.render_graph form (figrecipe draws in
+    production; the report only needs something that returns boxes)."""
+    from types import SimpleNamespace
+
+    return SimpleNamespace(
+        svg="<svg/>", width=1, height=1, boxes={n["id"]: (0, 0, 1, 1) for n in nodes}
+    )
+
+
+def test_every_report_graph_carries_a_drawing_with_a_box_per_node(clew_project):
+    # Arrange (contract 1.4.0: clew supplies the data, the renderer draws)
+    options = {"graph_renderer": _boxes_only}
     # Act
+    report = EvidenceEntry.adapter.evidence_report(str(clew_project), None, options)
+    graphs = [c["graph"] for c in report["claims"] if c.get("graph")]
     covered = [
         set(g["rendering"]["nodes"]) == {n["id"] for n in g["nodes"]} for g in graphs
     ]

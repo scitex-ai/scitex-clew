@@ -61,6 +61,10 @@ gui = ["scitex-dev>=0.66.0", "scitex-sdk[gui]>=0.3.25", "django>=5.2", "scitex-l
 # Optional: clew core stays stdlib-only; both are imported lazily and fail
 # loudly with this install hint when absent.
 sign = ["cryptography>=41.0", "jsonschema>=4.18"]
+# Claim-graph drawings (report `graph.rendering`, live-paper's graph-render
+# port). figrecipe owns the engine: layout (Graphviz `dot` when that system
+# binary is installed), SVG and SciTeX styling. clew only supplies the data.
+graph = ["figrecipe>=0.46.0"]
 all = [
     "scitex-clew[gui]",
     "scitex-clew[sign]",
@@ -125,17 +129,12 @@ clew = "scitex_clew._django.apps:ClewAppConfig"
 
 # Evidence provider for scitex-live-paper, through its provider-neutral contract
 # (scitex-live-paper.evidence-report 1.4.0, schema vendored in the package),
-# and the drawing of claim graphs for its `graph-render` port (clew owns graph
-# rendering; live-paper only displays). Neither side imports the other;
-# live-paper finds these by entry point only.
+# and its `graph-render` port (graph data from clew, drawn by figrecipe;
+# live-paper only displays). Neither side imports the other; live-paper finds
+# these by entry point only.
 [project.entry-points."scitex.livepaper.renderers"]
 clew = "scitex_clew._evidence_provider:EvidenceEntry"
 clew-graph = "scitex_clew._evidence_provider:GraphRenderEntry"
-
-# Third-party claim-graph engines (`scitex_clew.render_graph(engine=<name>)`).
-# Built in: "figrecipe" (when installed) and "builtin" (standard library).
-# [project.entry-points."scitex_clew.graph_engines"]
-# my-engine = "my_package:MyEngine"
 
 # Dataset provenance provider for scitex-dataset (the Hub's Dataset app),
 # through its provider-neutral contract (scitex-dataset.provenance-readers

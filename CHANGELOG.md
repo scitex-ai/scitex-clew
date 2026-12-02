@@ -9,23 +9,20 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- **Clew owns claim-graph drawing.** `scitex_clew.render_graph(graph,
-  engine="auto", state=..., claim_type=...)` draws a contract evidence graph
-  and returns a contract 1.4.0 `rendering` (SVG text, size, and each node's
-  box). Engines: `figrecipe` (default when figrecipe with `Diagram.to_svg` is
-  installed; SciTeX styling) and `builtin` (standard library, no
-  dependencies). Third-party engines plug in as an object passed to
-  `engine=` or by name through the entry-point group
-  `scitex_clew.graph_engines`; `available_graph_engines()` lists them. The
-  wording, shapes and state colours live once in an engine-independent
-  scene, so engines agree; a failing node is marked in text, not colour
-  alone.
-- **Evidence report contract 1.4.0.** Every report graph (and every
-  on-demand `evidence_graph`) carries `rendering`, so `clew export-evidence`
-  writes the drawing into the bundle and Live Paper displays it without
-  drawing code. `render_graphs=False` omits it; `graph_engine` chooses the
-  engine; a drawing that fails is logged and omitted, never failing the
-  report.
+- **Claim graphs as drawings, drawn by figrecipe.** clew supplies the graph
+  data and its wording (kind lines, states, failure lines);
+  `scitex_clew.render_graph(graph, state=..., claim_type=...)` hands them to
+  `figrecipe.diagram.render_graph`, which owns layout (Graphviz `dot` when
+  installed), SVG and styling, and returns a contract 1.4.0 `rendering` (SVG
+  text, size, each node's box). New extra `scitex-clew[graph]` (figrecipe).
+  Without figrecipe, `GraphRendererMissing` says to install it. `renderer=`
+  injects another callable. clew carries no layout or drawing code.
+- **Evidence report contract 1.4.0.** With figrecipe installed, every report
+  graph (and every on-demand `evidence_graph`) carries `rendering`, so
+  `clew export-evidence` writes the drawing into the bundle and Live Paper
+  displays it without drawing code. `render_graphs=False` omits it;
+  `graph_renderer` injects a renderer; a drawing that fails is logged and
+  omitted, never failing the report.
 - **`graph-render` port for Live Paper** (`clew-graph` entry point in
   `scitex.livepaper.renderers`): Live Paper asks clew to draw a graph that
   arrived without a rendering.

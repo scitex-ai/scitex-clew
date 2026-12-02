@@ -1,7 +1,7 @@
 ---
 description: |
   [TOPIC] clew as an evidence provider for scitex-live-paper
-  [DETAILS] Implements contract scitex-live-paper.evidence-report 1.4.0 (schema vendored; no host paths, project_name; pre-rendered graph SVG); entry points scitex.livepaper.renderers -> clew (port "evidence") and clew-graph (port "graph-render"); clew owns claim-graph drawing (render_graph; figrecipe engine when installed, builtin otherwise, injectable); `clew export-evidence --out report.json`; outcome -> state/reason table; level-1 pruned graph -> graph nodes/edges.
+  [DETAILS] Implements contract scitex-live-paper.evidence-report 1.4.0 (schema vendored; no host paths, project_name; pre-rendered graph SVG); entry points scitex.livepaper.renderers -> clew (port "evidence") and clew-graph (port "graph-render"); clew supplies claim-graph data, figrecipe draws it (render_graph; [graph] extra); `clew export-evidence --out report.json`; outcome -> state/reason table; level-1 pruned graph -> graph nodes/edges.
 tags: [scitex-clew-evidence-provider]
 ---
 
@@ -114,37 +114,32 @@ process node includes `script.file` and `script.hash`. The label remains the
 recorded run ID. A reader can use the metadata to locate and verify the
 script through its own authorized project file access.
 
+
 ## Drawing the graph (contract 1.4.0): who does what
 
-One owner per job, decided 2026-12-02:
+One owner per job (operator decisions 2026-12-02 and 2026-12-03):
 
-| Role | Owner | Where |
+| Job | Owner | Where |
 |---|---|---|
-| Graph data (nodes, edges, failures) | clew | `graph` in the report |
-| Drawing it | **clew** | `scitex_clew.render_graph(graph, engine=..., state=..., claim_type=...)` |
-| Fast diagram SVG | figrecipe | `Diagram.to_svg(validate=False)` (clew's default engine) |
+| Graph data and wording (nodes, edges, failures, kind lines, states) | clew | `graph` in the report; `scitex_clew._viz._graph_render.build_scene` |
+| Graph-rendering engine (layout, Graphviz `dot` when installed, SVG, SciTeX styling, fast path) | **figrecipe** | `figrecipe.diagram.render_graph(nodes, edges)` |
 | Display slot | **live-paper** | `graph.rendering`, else its `graph-render` port, else a node list |
-| Hub | nothing | shows what live-paper serves |
+| Hub | nothing | serves live-paper's pages; no graph engine |
 
-Every report graph carries `rendering` (`media_type` `image/svg+xml`, `data`
-= SVG text, `width`, `height`, `nodes` = node id -> `[x, y, w, h]` box,
-`engine`), so `clew export-evidence` puts the drawing into the bundle and the
-viewer needs no drawing code. Options: `render_graphs=False` omits it;
-`graph_engine` picks the engine.
+clew has no layout or drawing code and no Graphviz dependency.
+`scitex_clew.render_graph(graph, state=..., claim_type=...)` turns the graph
+into figrecipe's node/edge form and returns a contract `rendering`
+(`media_type` `image/svg+xml`, `data` = SVG text, `width`, `height`, `nodes` =
+node id -> `[x, y, w, h]`, `engine`). Install the drawing with
+`pip install 'scitex-clew[graph]'` (figrecipe). Without figrecipe it raises
+`GraphRendererMissing` ("install figrecipe"): the report then carries no
+`rendering`, and live-paper lists the nodes. `renderer=` (or the report option
+`graph_renderer`) injects another callable in figrecipe's `render_graph` form.
 
-Engines: `"auto"` (default) = `"figrecipe"` when figrecipe with
-`Diagram.to_svg` is installed, else `"builtin"` (standard library SVG, no
-dependencies). Wording, shapes and state colours are defined once, in the
-engine-independent scene (`scitex_clew._viz._graph_render.build_scene`), so
-both engines say the same thing; a failing node is marked in text
-(`FAILED: CHANGED`), never by colour alone. A third-party engine is any object
-with `name` and `render(scene) -> {svg, width, height, nodes}`. Pass it as
-`engine=`, or register it by name in the entry-point group
-`scitex_clew.graph_engines`. `scitex_clew.available_graph_engines()` lists the
-usable names.
+Every report graph carries `rendering` when figrecipe is installed, so
+`clew export-evidence` puts the drawing into the bundle. `render_graphs=False`
+omits it. A drawing that fails is logged and omitted, never failing the report.
 
 clew also fills live-paper's `graph-render` port (entry point
-`clew-graph = "scitex_clew._evidence_provider:GraphRenderEntry"`): a report
-from another provider, or one written without renderings, is drawn by clew on
-demand. A drawing that fails leaves the graph without `rendering` (logged),
-never failing the report.
+`clew-graph = "scitex_clew._evidence_provider:GraphRenderEntry"`), so a graph
+that arrives undrawn is drawn on demand by the same path.
