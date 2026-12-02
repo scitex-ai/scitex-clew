@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import importlib.util
 import xml.etree.ElementTree as ET
 from types import SimpleNamespace
 
@@ -12,9 +11,19 @@ from scitex_clew._viz._graph_render import GraphRendererMissing, render_graph
 
 from ._graph import GRAPH
 
-HAS_FIGRECIPE = importlib.util.find_spec("figrecipe") is not None
+
+def _has_renderer() -> bool:
+    """figrecipe with ``diagram.render_graph`` (older figrecipe lacks it)."""
+    try:
+        from figrecipe.diagram import render_graph  # noqa: F401
+    except ImportError:
+        return False
+    return True
+
+
+HAS_FIGRECIPE = _has_renderer()
 needs_figrecipe = pytest.mark.skipif(
-    not HAS_FIGRECIPE, reason="figrecipe not installed"
+    not HAS_FIGRECIPE, reason="figrecipe with diagram.render_graph not installed"
 )
 
 
@@ -66,7 +75,7 @@ def test_every_node_gets_a_box_in_the_rendering():
     assert sorted(rendering["nodes"]) == ["c", "f1", "f2", "p1"]
 
 
-@pytest.mark.skipif(HAS_FIGRECIPE, reason="figrecipe is installed")
+@pytest.mark.skipif(HAS_FIGRECIPE, reason="figrecipe with render_graph is installed")
 def test_without_figrecipe_the_error_says_to_install_it():
     # Arrange
     graph = GRAPH
