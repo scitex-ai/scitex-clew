@@ -36,11 +36,11 @@ project's records are separated by a `project` identity column. That
 column matters because `claim_id` and `cite_key` are chosen by the author:
 without it, two manuscripts citing `smith2020` would be one row.
 
-`SCITEX_CLEW_PROJECT` overrides the project scope. Unset, it is the
-absolute project-root path — the same thing the old per-project file
-keyed on. Set it to pin a project across a MOVE: a path-derived scope
-changes when the directory does, where the old file simply travelled with
-it.
+`SCITEX_CLEW_PROJECT` overrides the project scope. Unset, the scope is
+the id persisted at `<root>/.scitex/clew/project-id` (minted on first
+use, gitignored), so it travels with the directory on a move. A linked
+`git worktree` has no id file of its own and uses its main worktree's
+id; a separate clone, fork or template copy mints its own.
 
 ## Feature flags
 

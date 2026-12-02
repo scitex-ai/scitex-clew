@@ -29,7 +29,18 @@ A minted id PERSISTED INSIDE THE PROJECT, at
 1. ``$SCITEX_CLEW_PROJECT`` if set — an explicit override wins outright,
    matching ``host_store()``'s treatment of ``SCITEX_STORE_DSN``.
 2. Otherwise the persisted id, if the file is there.
-3. Otherwise mint one, write it, and use it.
+3. Otherwise, inside a LINKED git worktree (``git worktree add``), the main
+   worktree's id — minted there if it has none yet. See
+   :mod:`._worktree`.
+4. Otherwise mint one, write it, and use it.
+
+LINKED WORKTREES SHARE THE MAIN CHECKOUT'S SCOPE. They are one repository
+(``--git-dir`` differs from ``--git-common-dir``), and the gitignored id is
+simply absent there. Minting a fresh one split a project in two: a paper
+built from a worktree saw an empty claim store. A separate clone, a fork or a
+template copy is a different repository (or none) and still mints its own —
+the rule in the next paragraph is unchanged. A worktree that already holds
+its own id (minted by clew < 0.41) keeps it, with a warning naming both ids.
 
 WHY NOT THE PROJECT PATH. Deriving the scope from the absolute path is the
 obvious move and it is wrong here. clew exists to keep a chain-verified
@@ -88,6 +99,7 @@ from typing import Any
 from .._core._logging import getLogger
 from ._deferred import DeferredWritesMixin
 from ._paths import _find_project_root, _legacy_project_root, project_root_info
+from ._worktree import main_worktree_counterpart
 
 logger = getLogger(__name__)
 
@@ -248,6 +260,39 @@ def _warn_legacy(legacy: Path, path: Path, info: dict, persisted: str | None) ->
         )
 
 
+def _main_worktree_id_path(root: Path) -> Path | None:
+    """The main worktree's id file, when ``root`` is in a LINKED worktree.
+
+    Only when the main checkout's project directory exists: an id is never
+    minted into a directory clew would have to create first.
+    """
+    counterpart = main_worktree_counterpart(root)
+    if counterpart is None or not counterpart.is_dir():
+        return None
+    return project_id_path(counterpart)
+
+
+def _warn_worktree_split(path: Path, persisted: str, main_path: Path) -> None:
+    """A linked worktree already holds its OWN id — say so, change nothing.
+
+    clew < 0.41 minted one there. Records written under it are not visible
+    from the main checkout and vice versa. Adopting the main id silently
+    would hide the worktree's records, so the exact command is given instead.
+    """
+    main_id = _read_project_id(main_path)
+    if not main_id or main_id == persisted:
+        return
+    _warn_once(
+        f"worktree-split:{path}",
+        f"clew: this linked git worktree has its own provenance id "
+        f"{persisted!r} at {path}, but its main worktree uses {main_id!r} "
+        f"({main_path}). They are one repository, so they should share one "
+        "scope; records under either id are invisible from the other. "
+        "Nothing was changed. To share the main checkout's scope:\n\n"
+        f"    rm {shlex.quote(str(path))}\n",
+    )
+
+
 def resolve_project_scope() -> str:
     """The project these records belong to. The ONLY definition of it."""
     override = os.environ.get(PROJECT_SCOPE_ENV)
@@ -274,8 +319,16 @@ def resolve_project_scope() -> str:
         _warn_legacy(legacy, path, info, persisted)
         if persisted is None:
             return _read_project_id(legacy)
+    main_path = _main_worktree_id_path(root)
     if persisted:
+        if main_path is not None:
+            _warn_worktree_split(path, persisted, main_path)
         return persisted
+
+    if main_path is not None:
+        shared = _read_project_id(main_path) or _mint_project_id(main_path)
+        if shared:
+            return shared
 
     minted = _mint_project_id(path)
     if minted:
