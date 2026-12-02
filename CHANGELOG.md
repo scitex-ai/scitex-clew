@@ -7,6 +7,17 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **A figure claim names its figure in `claims.json` (schema 1.6).** A claim
+  of type `figure` registered with a `source_file` (the figure file itself,
+  the way a value claim points at the file holding the value) is exported
+  with `figure_path` (that file, project-relative like `source_file`) and
+  `figure_id` (its stem). A Live Paper bundle that copies the figure to
+  `figz/<figure_id>.<ext>` now lines up with scitex-live-paper, which reads
+  `figure_id` from the claim's pass-through `extras` to open the figure and
+  its provenance. Additive: other claims are unchanged.
+
 ## [0.38.2] — 2026-11-29
 
 ### Fixed

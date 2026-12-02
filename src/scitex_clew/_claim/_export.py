@@ -7,7 +7,7 @@ import importlib.metadata
 import json
 import os
 from datetime import UTC, datetime, timezone
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import Dict, List, Optional, Union
 
 from .._db import get_db
@@ -142,6 +142,25 @@ def _resolve_exception_reasons(claim) -> list[tuple]:
         result.append((sid, reason))
 
     return result
+
+
+def figure_identity(claim_type: str, source_file: str | None) -> dict:
+    """``figure_id`` / ``figure_path`` of a figure claim, else ``{}``.
+
+    A figure claim is registered against the figure file itself (its
+    ``source_file``), the way a value claim is registered against the file
+    holding the value. ``figure_path`` is that file as exported (project-
+    relative when inside the root); ``figure_id`` is its stem, the name a
+    bundle builder gives the copy it places in ``figz/<figure_id>.<ext>``.
+    Claims of any other type, or a figure claim without a source file, get
+    no figure fields.
+    """
+    if claim_type != "figure" or not source_file:
+        return {}
+    return {
+        "figure_id": PurePosixPath(source_file.replace("\\", "/")).stem,
+        "figure_path": source_file,
+    }
 
 
 def _ensure_runtime_gitignore(runtime_dir: Path) -> None:
@@ -286,6 +305,9 @@ def export_claims_json(
         # Schema v1.5: in-project paths relative to the project root; paths
         # outside it stay absolute and are flagged ``<field>_external``.
         portable_fields(base, ("file_path", "source_file"), root)
+        # Schema v1.6 additive: a figure claim's registered source file IS the
+        # figure, so name it for consumers that show the image.
+        base.update(figure_identity(c.claim_type, base["source_file"]))
         enriched_claims.append(base)
     # ---------------------------------------------------------------------------
     # Schema v1.3: attestation + legend blocks (4-state, no subbadges).
@@ -343,7 +365,7 @@ def export_claims_json(
             "scitex_clew.export_claims_json() (default-on after every "
             "clew.add_claim()) or by re-running your pipeline."
         ),
-        "schema_version": "1.5",
+        "schema_version": "1.6",
         "generated_at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         # Full-8 status palette (author tooling + DAG fidelity).
         "palette": dict(_CLAIM_PALETTE),

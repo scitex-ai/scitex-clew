@@ -706,7 +706,7 @@ def v11_sandbox(tmp_path, env_sandbox):
 
 
 def test_v11_schema_version_in_exported_json(v11_sandbox, env_sandbox):
-    """Exported JSON has schema_version == '1.5' (1.4 + project-relative paths)."""
+    """Exported JSON has schema_version == '1.6' (1.5 + figure identity)."""
     # Arrange
     workdir = v11_sandbox
     _seed_claim(workdir)
@@ -715,7 +715,7 @@ def test_v11_schema_version_in_exported_json(v11_sandbox, env_sandbox):
     clew.export_claims_json(path=out, read_only=False)
     payload = json.loads(out.read_text())
     # Assert
-    assert payload.get("schema_version") == "1.5"
+    assert payload.get("schema_version") == "1.6"
 
 
 def test_v11_palette_keys_in_exported_json(v11_sandbox, env_sandbox):
@@ -1451,14 +1451,14 @@ def _export_v12(tmp_path, env_sandbox, *, num_verified: int = 1, num_registered:
     return json.loads(out.read_text())
 
 
-def test_v12_schema_version_is_1_5(tmp_path, env_sandbox):
-    """schema_version field is exactly '1.5' after the project-relative-paths bump."""
+def test_v12_schema_version_is_1_6(tmp_path, env_sandbox):
+    """schema_version field is exactly '1.6' after the figure-identity bump."""
     # Arrange
     payload = _export_v12(tmp_path, env_sandbox)
     # Act
     version = payload["schema_version"]
-    # Assert — bumped to 1.5 (project-relative paths)
-    assert version == "1.5"
+    # Assert — bumped to 1.6 (figure_id / figure_path on figure claims)
+    assert version == "1.6"
 
 
 def test_v12_attestation_text_present(tmp_path, env_sandbox):
