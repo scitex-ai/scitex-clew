@@ -61,10 +61,6 @@ gui = ["scitex-dev>=0.66.0", "scitex-sdk[gui]>=0.3.25", "django>=5.2", "scitex-l
 # Optional: clew core stays stdlib-only; both are imported lazily and fail
 # loudly with this install hint when absent.
 sign = ["cryptography>=41.0", "jsonschema>=4.18"]
-# Claim-graph drawings (report `graph.rendering`, live-paper's graph-render
-# port). figrecipe owns the engine: layout (Graphviz `dot` when that system
-# binary is installed), SVG and SciTeX styling. clew only supplies the data.
-graph = ["figrecipe>=0.46.0"]
 all = [
     "scitex-clew[gui]",
     "scitex-clew[sign]",

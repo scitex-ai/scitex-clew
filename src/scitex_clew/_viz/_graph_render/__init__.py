@@ -41,7 +41,7 @@ __all__ = [
 ]
 
 MEDIA_TYPE = "image/svg+xml"
-_INSTALL = "claim-graph drawing needs figrecipe: pip install 'scitex-clew[graph]'"
+_INSTALL = "claim-graph drawing needs figrecipe with diagram.render_graph: pip install -U figrecipe"
 
 
 class GraphRendererMissing(LookupError):

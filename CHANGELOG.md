@@ -14,7 +14,7 @@ versions follow [Semantic Versioning](https://semver.org/).
   `scitex_clew.render_graph(graph, state=..., claim_type=...)` hands them to
   `figrecipe.diagram.render_graph`, which owns layout (Graphviz `dot` when
   installed), SVG and styling, and returns a contract 1.4.0 `rendering` (SVG
-  text, size, each node's box). New extra `scitex-clew[graph]` (figrecipe).
+  text, size, each node's box). Install figrecipe (with `render_graph`) to draw.
   Without figrecipe, `GraphRendererMissing` says to install it. `renderer=`
   injects another callable. clew carries no layout or drawing code.
 - **Evidence report contract 1.4.0.** With figrecipe installed, every report

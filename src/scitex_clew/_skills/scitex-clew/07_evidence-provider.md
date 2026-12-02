@@ -1,7 +1,7 @@
 ---
 description: |
   [TOPIC] clew as an evidence provider for scitex-live-paper
-  [DETAILS] Implements contract scitex-live-paper.evidence-report 1.4.0 (schema vendored; no host paths, project_name; pre-rendered graph SVG); entry points scitex.livepaper.renderers -> clew (port "evidence") and clew-graph (port "graph-render"); clew supplies claim-graph data, figrecipe draws it (render_graph; [graph] extra); `clew export-evidence --out report.json`; outcome -> state/reason table; level-1 pruned graph -> graph nodes/edges.
+  [DETAILS] Implements contract scitex-live-paper.evidence-report 1.4.0 (schema vendored; no host paths, project_name; pre-rendered graph SVG); entry points scitex.livepaper.renderers -> clew (port "evidence") and clew-graph (port "graph-render"); clew supplies claim-graph data, figrecipe draws it (figrecipe.diagram.render_graph); `clew export-evidence --out report.json`; outcome -> state/reason table; level-1 pruned graph -> graph nodes/edges.
 tags: [scitex-clew-evidence-provider]
 ---
 
@@ -131,7 +131,7 @@ clew has no layout or drawing code and no Graphviz dependency.
 into figrecipe's node/edge form and returns a contract `rendering`
 (`media_type` `image/svg+xml`, `data` = SVG text, `width`, `height`, `nodes` =
 node id -> `[x, y, w, h]`, `engine`). Install the drawing with
-`pip install 'scitex-clew[graph]'` (figrecipe). Without figrecipe it raises
+`pip install -U figrecipe`. Without figrecipe it raises
 `GraphRendererMissing` ("install figrecipe"): the report then carries no
 `rendering`, and live-paper lists the nodes. `renderer=` (or the report option
 `graph_renderer`) injects another callable in figrecipe's `render_graph` form.
