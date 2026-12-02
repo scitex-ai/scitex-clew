@@ -124,7 +124,7 @@ scitex-clew = "scitex_clew._cli._main:main"
 clew = "scitex_clew._django.apps:ClewAppConfig"
 
 # Evidence provider for scitex-live-paper, through its provider-neutral contract
-# (scitex-live-paper.evidence-report 1.2.0, schema vendored in the package).
+# (scitex-live-paper.evidence-report 1.3.0, schema vendored in the package).
 # Neither side imports the other; live-paper finds this by entry point only.
 [project.entry-points."scitex.livepaper.renderers"]
 clew = "scitex_clew._evidence_provider:EvidenceEntry"
