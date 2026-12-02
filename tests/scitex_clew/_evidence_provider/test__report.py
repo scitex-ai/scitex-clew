@@ -29,6 +29,26 @@ def test_report_validates_against_the_vendored_schema(report):
     assert errors == []
 
 
+def _keys(node):
+    if isinstance(node, dict):
+        for key, value in node.items():
+            yield key
+            yield from _keys(value)
+    elif isinstance(node, list):
+        for item in node:
+            yield from _keys(item)
+
+
+def test_report_carries_no_presentation_colours(report):
+    # Arrange: clew's claim palette is clew presentation, not contract; the
+    # consumer keys on states and owns its colours.
+    keys = set(_keys(report))
+    # Act
+    colour_keys = sorted(k for k in keys if "color" in k.lower() or "colour" in k.lower())
+    # Assert
+    assert colour_keys == []
+
+
 def test_report_header_names_contract_provider_and_project(report, clew_project):
     # Arrange
     keys = ("schema", "schema_version", "project_name")

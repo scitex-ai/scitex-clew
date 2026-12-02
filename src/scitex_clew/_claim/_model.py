@@ -24,10 +24,11 @@ from ._store import _open_store
 CLAIM_TYPES = ("statistic", "figure", "table", "text", "value")
 
 # ---------------------------------------------------------------------------
-# Canonical status-to-hex palette (source of truth for scitex-clew;
-# downstream consumers MUST read from exported claims.json).
-# Hexes are locked with the live-paper consumer (scitex-writer) — do NOT
-# change without a coordinated bump to both packages.
+# Clew's own status-to-hex palette, used by clew's exports (claims.json
+# `color` / `palette`) and clew's GUI. It is presentation, not contract:
+# consumers key on the status strings and own their own colours (Live Paper
+# styles statuses in its CSS and reads them through the evidence-report
+# contract, never these hexes).
 # Introduced in schema v1.1; referenced by legend block added in v1.2.
 # Schema v1.3 (color-only taxonomy): "partial" renamed to "suspect";
 # full-7 statuses, each a distinct CUD-accessible hue (bare 6-hex, no '#').
