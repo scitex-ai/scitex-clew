@@ -53,7 +53,7 @@ intransitive_verbs:
   # `clew.prune(...)` one-for-one and sits beside `chain` / `dag`.
   - prune
 
-  # `clew slice` — the pre-0.39.0 name of `clew prune`, kept as a hidden
+  # `clew slice` — the pre-0.40.0 name of `clew prune`, kept as a hidden
   # deprecated alias (warns once per shell) until 1.0.0.
   - slice
 

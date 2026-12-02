@@ -169,7 +169,7 @@ class ChainVerification:
 
     @property
     def slice(self) -> Any:
-        """Deprecated alias of :attr:`pruned` (renamed in 0.39.0)."""
+        """Deprecated alias of :attr:`pruned` (renamed in 0.40.0)."""
         warn_renamed("ChainVerification.slice", "ChainVerification.pruned")
         return self.pruned
 
@@ -196,7 +196,7 @@ class DAGVerification:
 
     @property
     def slice(self) -> Any:
-        """Deprecated alias of :attr:`pruned` (renamed in 0.39.0)."""
+        """Deprecated alias of :attr:`pruned` (renamed in 0.40.0)."""
         warn_renamed("DAGVerification.slice", "DAGVerification.pruned")
         return self.pruned
 

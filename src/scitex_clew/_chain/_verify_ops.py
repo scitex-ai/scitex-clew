@@ -245,7 +245,7 @@ def verify_run(
         :class:`~scitex_clew._chain._pass_cache.PassRecords`). Defaults to
         the global one.
     slice_files : dict, optional
-        Deprecated alias of ``pruned_files`` (renamed in 0.39.0).
+        Deprecated alias of ``pruned_files`` (renamed in 0.40.0).
 
     Returns
     -------

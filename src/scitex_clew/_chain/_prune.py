@@ -11,7 +11,7 @@ any input loaded by an off-path run, both appear.
 ``prune`` cuts that graph down to a :class:`PrunedGraph`. The idea is known
 in the literature as provenance (or program) slicing (Weiser 1981; noWorkflow
 for Python scripts); Clew calls the operation *prune* and its result a
-*pruned graph*. It was named ``slice`` before scitex-clew 0.39.0; the old
+*pruned graph*. It was named ``slice`` before scitex-clew 0.40.0; the old
 names remain as deprecated aliases.
 
 A pruned graph is a bipartite graph of **file nodes** and **run nodes** with
@@ -105,7 +105,7 @@ LEVEL_RUN_CLOSURE = 0
 LEVEL_DECLARED = 2
 LEVELS = (LEVEL_RUN_CLOSURE, LEVEL_ON_PATH, LEVEL_DECLARED)
 
-#: Deprecated module attributes (renamed in 0.39.0): old -> new name here.
+#: Deprecated module attributes (renamed in 0.40.0): old -> new name here.
 #: ``LEVEL_PATH_PRUNED`` read as "the pruned level of prune"; it is level 1.
 _DEPRECATED = {"LEVEL_PATH_PRUNED": "LEVEL_ON_PATH"}
 

@@ -90,9 +90,9 @@ This classification turns the DAG into a navigable map of the research project. 
 
 `clew.prune(target_or_claim)` (CLI: `clew prune`) cuts the provenance graph down to the runs and files on a path that ends at the target, and returns a `PrunedGraph`. Level 0 is the run-level closure, level 1 (`LEVEL_ON_PATH`, the default) keeps only files on a path to the target, and level 2 (`LEVEL_DECLARED`) also honours per-output `derived_from` declarations. `chain`/`dag`/`mermaid` take `minimal=True` to verify or draw the pruned graph only, and claim verification always uses the level-1 pruned graph. The literature calls this operation provenance or program slicing (Weiser 1981; noWorkflow for Python).
 
-**Renamed in 0.39.0 (deprecated aliases, no hard break).** The operation was called `slice` before 0.39.0. Every old name still works and emits a `DeprecationWarning`; the aliases stay until 1.0.0:
+**Renamed in 0.40.0 (deprecated aliases, no hard break).** The operation was called `slice` before 0.40.0. Every old name still works and emits a `DeprecationWarning`; the aliases stay until 1.0.0:
 
-| Deprecated (≤ 0.38) | Use (≥ 0.39) |
+| Deprecated (≤ 0.39) | Use (≥ 0.40) |
 |---|---|
 | `clew.slice(...)` | `clew.prune(...)` |
 | `clew slice ...` (CLI) | `clew prune ...` |

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The 0.39.0 rename ``slice`` -> ``prune`` keeps every old name working.
+"""The 0.40.0 rename ``slice`` -> ``prune`` keeps every old name working.
 
 Each deprecated name must (a) still resolve to the new object and (b) emit a
 DeprecationWarning that names its replacement. No hard break before 1.0.0.

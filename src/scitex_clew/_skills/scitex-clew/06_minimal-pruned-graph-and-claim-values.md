@@ -10,7 +10,7 @@ tags: [scitex-clew-minimal-pruned-graph-and-claim-values]
 ## Pruned provenance graph
 
 `prune` is what the literature calls provenance/program slicing (Weiser
-1981; noWorkflow). Before 0.39.0 it was `clew.slice` / `clew slice` /
+1981; noWorkflow). Before 0.40.0 it was `clew.slice` / `clew slice` /
 `ProvenanceSlice` / `LEVEL_PATH_PRUNED`; those names still work with a
 `DeprecationWarning` (now `clew.prune` / `clew prune` / `PrunedGraph` /
 `LEVEL_ON_PATH`; result attribute `.pruned`, was `.slice`).

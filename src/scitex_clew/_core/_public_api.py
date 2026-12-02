@@ -161,7 +161,7 @@ _LAZY_ATTRS: dict[str, tuple[str, str | None]] = {
 # ---------------------------------------------------------------------------
 # Deprecated public names: old_name -> new public name. Each access warns
 # (DeprecationWarning) and returns the new object; nothing here is in
-# ``__all__``. 0.39.0 renamed the ``slice`` operation to ``prune``. Removal
+# ``__all__``. 0.40.0 renamed the ``slice`` operation to ``prune``. Removal
 # is not scheduled before 1.0.0.
 # ---------------------------------------------------------------------------
 _DEPRECATED_ATTRS: dict[str, str] = {

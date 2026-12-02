@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Deprecated names kept as working aliases after a rename.
 
-scitex-clew 0.39.0 renamed the ``slice`` operation to ``prune``
+scitex-clew 0.40.0 renamed the ``slice`` operation to ``prune``
 (``clew.slice`` -> ``clew.prune``, ``clew slice`` -> ``clew prune``,
 ``ProvenanceSlice`` -> ``PrunedGraph``, ``LEVEL_PATH_PRUNED`` ->
 ``LEVEL_ON_PATH``, ...). Every old name still works and emits a
@@ -14,7 +14,7 @@ from __future__ import annotations
 import warnings
 
 #: The release that introduced the rename (named in every warning).
-RENAMED_IN = "0.39.0"
+RENAMED_IN = "0.40.0"
 
 __all__ = ["RENAMED_IN", "warn_renamed"]
 

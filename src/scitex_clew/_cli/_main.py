@@ -268,7 +268,7 @@ main.add_command(mermaid)
 main.add_command(dag)
 main.add_command(chain)
 main.add_command(prune_cmd)
-# `clew slice` was renamed `clew prune` in 0.39.0: a hidden forward that
+# `clew slice` was renamed `clew prune` in 0.40.0: a hidden forward that
 # warns once per shell (no hard break before 1.0.0).
 deprecated_alias(main, "slice", target=prune_cmd, phase="warn", remove_in="1.0.0")
 main.add_command(rerun_dag)

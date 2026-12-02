@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deprecated: renamed :mod:`scitex_clew._chain._prune` in 0.39.0.
+"""Deprecated: renamed :mod:`scitex_clew._chain._prune` in 0.40.0.
 
 Importing this module emits a :class:`DeprecationWarning`. The old names map
 to the new ones:
