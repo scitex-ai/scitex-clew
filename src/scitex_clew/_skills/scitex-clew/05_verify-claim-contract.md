@@ -126,12 +126,7 @@ each claim with:
 - `display_color` — bare hex for the display group.
 - `exception_reasons` — reasons for exception nodes in the chain.
 - (1.5) `file_path` / `source_file`: project-relative inside the root, else absolute with `<field>_external: true`.
-- (1.6) figure claims only (`claim_type: figure` with a `source_file`): `figure_path` — the
-  figure file (the exported `source_file`; a figure claim is registered against the
-  figure itself) — and `figure_id` — its stem. A bundle builder that copies the
-  figure to `figz/<figure_id>.<ext>` lines up with scitex-live-paper, whose loader
-  passes unknown claim keys through as `Claim.extras` (`extras.figure_id`). Other
-  claims carry neither key.
+- (1.6) figure claims with a `source_file` (the figure itself): `figure_path` (= exported `source_file`) and `figure_id` (its stem); bundles copy it to `figz/<figure_id>.<ext>`, which live-paper reads as `extras.figure_id`.
 
 Top-level: `schema_version` (`"1.6"`), `palette` (full-7),
 `display_palette`, `display_groups` (collapse map), `paths`, `attestation`, `legend`, `exceptions`,
