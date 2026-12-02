@@ -216,8 +216,8 @@ class SessionTracker:
         derived_from : list of str or Path, optional
             The files this output was computed from (inputs of this run, or
             earlier outputs of it). Declaring it lets the level-2 minimal
-            slice (:func:`scitex_clew.slice`) drop this run's other inputs
-            from the output's back-trace. ``None`` = undeclared (the slice
+            pruned graph (:func:`scitex_clew.prune`) drop this run's other inputs
+            from the output's back-trace. ``None`` = undeclared (the pruned graph
             keeps every input of the run). An empty list declares "derived
             from no file".
 

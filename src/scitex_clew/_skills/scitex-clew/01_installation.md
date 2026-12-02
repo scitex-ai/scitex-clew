@@ -53,7 +53,7 @@ A run's package provenance (scitex-session `package_provenance`: install
 source, fingerprint and edited files per distribution) is stored ONCE per
 environment in the `environments` store, keyed by the SHA-256 of its
 canonical JSON; the run row holds `package_provenance_ref`. Reads
-(`get_run`, slices, `ENV_NOT_REPRODUCIBLE`) put it back inline. Since 0.32.0.
+(`get_run`, pruned graphs, `ENV_NOT_REPRODUCIBLE`) put it back inline. Since 0.32.0.
 
 ## Editable install (development)
 

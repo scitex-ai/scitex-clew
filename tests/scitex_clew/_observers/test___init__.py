@@ -17,7 +17,7 @@ import types
 import pytest
 from scitex_clew._db._paths import project_root
 
-from scitex_clew._chain._slice import build_slice
+from scitex_clew._chain._prune import build_pruned_graph
 from scitex_clew._db import get_db
 from scitex_clew._observers import (
     bootstrap_register,
@@ -412,7 +412,7 @@ def test_bootstrap_register_warns_when_registrar_returns_false(caplog):
 # EOF
 
 
-# --- derived_from through the io seam (level-2 slice) ------------------------
+# --- derived_from through the io seam (level-2 pruned graph) ------------------------
 # The io-hook seam honours ``derived_from`` — real store, real files.
 #
 # Toy: step 1 writes used.csv and unused.csv; step 2 loads BOTH and saves
@@ -420,8 +420,8 @@ def test_bootstrap_register_warns_when_registrar_returns_false(caplog):
 # with exactly the payload scitex-io sends (``kwargs["derived_from"]`` is a
 # list of realpaths, present only when the caller declared it).
 #
-# * declared ``[used.csv]`` -> ``slice(level=2)`` drops unused.csv (and the
-#   level-1 slice keeps it, because step 2 read it);
+# * declared ``[used.csv]`` -> ``prune(level=2)`` drops unused.csv (and the
+#   level-1 pruned graph keeps it, because step 2 read it);
 # * nothing declared -> level 2 equals level 1 (no invented edges);
 # * the same bytes recorded twice (a figure tool records its image, then the
 #   ``stx.io.save`` that called it fires its hook) keep the declaration.
@@ -471,7 +471,7 @@ def test_level1_keeps_the_input_the_run_read_but_did_not_use(tmp_path):
     # Arrange
     result, _ = _toy(tmp_path, declared=lambda used, unused: [used])
     # Act
-    sl = build_slice([result], level=1)
+    sl = build_pruned_graph([result], level=1)
     # Assert
     assert _names(sl) == ["result.json", "unused.csv", "used.csv"]
 
@@ -480,7 +480,7 @@ def test_level2_drops_the_undeclared_input(tmp_path):
     # Arrange
     result, _ = _toy(tmp_path, declared=lambda used, unused: [used])
     # Act
-    sl = build_slice([result], level=2)
+    sl = build_pruned_graph([result], level=2)
     # Assert
     assert _names(sl) == ["result.json", "used.csv"]
 
@@ -489,7 +489,7 @@ def test_level2_reports_the_dropped_input(tmp_path):
     # Arrange
     result, unused = _toy(tmp_path, declared=lambda used, unused: [used])
     # Act
-    sl = build_slice([result], level=2)
+    sl = build_pruned_graph([result], level=2)
     # Assert
     assert sl.dropped_inputs.get("step2") == [str(unused.resolve())]
 
@@ -498,7 +498,7 @@ def test_without_declaration_level2_equals_level1(tmp_path):
     # Arrange
     result, _ = _toy(tmp_path, declared=None)
     # Act
-    counts = [build_slice([result], level=lvl).counts() for lvl in (1, 2)]
+    counts = [build_pruned_graph([result], level=lvl).counts() for lvl in (1, 2)]
     # Assert
     assert counts[0] == counts[1]
 
@@ -507,13 +507,13 @@ def test_without_declaration_level2_keeps_every_input(tmp_path):
     # Arrange
     result, _ = _toy(tmp_path, declared=None)
     # Act
-    sl = build_slice([result], level=2)
+    sl = build_pruned_graph([result], level=2)
     # Assert
     assert _names(sl) == ["result.json", "unused.csv", "used.csv"]
 
 
 def _double_record(tmp_path, first, second):
-    """Record result.json twice (same bytes) with two payloads; slice level 2."""
+    """Record result.json twice (same bytes) with two payloads; prune level 2."""
     used, unused = tmp_path / "used.csv", tmp_path / "unused.csv"
     used.write_text("x\n1\n")
     unused.write_text("x\n9\n")
@@ -529,7 +529,7 @@ def _double_record(tmp_path, first, second):
             kwargs["derived_from"] = [paths[n] for n in decl]
         on_io_save(result, None, kwargs)
     stop_tracking()
-    return _names(build_slice([result], level=2))
+    return _names(build_pruned_graph([result], level=2))
 
 
 def test_undeclared_rerecord_of_same_bytes_keeps_declaration(tmp_path):
@@ -565,7 +565,7 @@ def test_rewritten_bytes_drop_the_old_declaration(tmp_path):
     on_io_save(result, None, {"track": True})
     stop_tracking()
     # Act
-    sl = build_slice([result], level=2)
+    sl = build_pruned_graph([result], level=2)
     # Assert
     assert _names(sl) == ["result.json", "unused.csv", "used.csv"]
 

@@ -201,7 +201,7 @@ def warn_external_inputs(session_id: str, external: dict[str, dict]) -> None:
     more = f", ... (+{len(paths) - 5})" if len(paths) > 5 else ""
     getLogger(__name__).warning(
         "clew: session %s depends on %d file(s) outside the project: %s%s — "
-        "the slice cannot bundle them; they must exist at these paths with "
+        "the pruned graph cannot bundle them; they must exist at these paths with "
         "the recorded hashes to re-run or verify",
         session_id,
         len(paths),
@@ -272,7 +272,7 @@ def record_output(
     """Record ``path`` as an output of the CURRENT clew session (see :func:`record_input`).
 
     ``derived_from`` declares the files this output was computed from (the
-    level-2 minimal-slice hook; see :meth:`SessionTracker.record_output`).
+    level-2 minimal-pruned-graph hook; see :meth:`SessionTracker.record_output`).
     """
     from ._tracker import get_tracker
 

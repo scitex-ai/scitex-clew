@@ -45,11 +45,16 @@ intransitive_verbs:
   # command name; rename would be worse UX.
   - chain
 
-  # `clew slice` — cut the provenance DAG down to the runs/files on a path
-  # to the target (file, claim id, or paper.tex:L42 positional). "slice" is
-  # a standard English verb ("to slice"; cf. program slicing), Moby lists it
-  # as noun AND verb; the verb meaning is intended. It mirrors the Python
-  # API `clew.slice(...)` one-for-one and sits beside `chain` / `dag`.
+  # `clew prune` — cut the provenance DAG down to the runs/files on a path
+  # to the target (file, claim id, or paper.tex:L42 positional). "prune" is
+  # a standard English verb ("to prune" a tree/graph); Moby also lists the
+  # noun (the fruit), but the verb meaning is intended. The literature calls
+  # the operation provenance/program slicing. It mirrors the Python API
+  # `clew.prune(...)` one-for-one and sits beside `chain` / `dag`.
+  - prune
+
+  # `clew slice` — the pre-0.39.0 name of `clew prune`, kept as a hidden
+  # deprecated alias (warns once per shell) until 1.0.0.
   - slice
 
   # `clew stamp` — record a temporal stamp (root-of-trust timestamp) for

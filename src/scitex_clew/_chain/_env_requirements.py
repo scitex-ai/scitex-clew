@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A slice's software environment: what to install, and can it be installed?
+"""A pruned graph's software environment: what to install, and can it be installed?
 
 Each kept run records ``packages`` (``{distribution: version}``) and, from
 scitex-session 0.5.0, ``package_provenance``: per distribution, the PEP 610
@@ -10,7 +10,7 @@ installation. A version alone cannot tell a locally patched build from the
 index release; the provenance can.
 
 :func:`merge_requirements` merges the runs' records into what a re-run must
-install (``ProvenanceSlice.requirements()``). :func:`environment_findings`
+install (``PrunedGraph.requirements()``). :func:`environment_findings`
 says which of those requirements are NOT reproducible from the record:
 
 ``not_from_index``
@@ -165,7 +165,7 @@ def current_distribution(name: str, cache: dict | None = None) -> dict | None:
 
 
 # ---------------------------------------------------------------------------
-# Requirements of a slice
+# Requirements of a pruned graph
 # ---------------------------------------------------------------------------
 
 
@@ -195,7 +195,7 @@ def non_reproducible_reason(info: dict) -> tuple[str, str] | None:
 
 
 def merge_requirements(runs, environment: dict) -> dict:
-    """What a re-run of ``runs`` must install (``ProvenanceSlice.requirements``).
+    """What a re-run of ``runs`` must install (``PrunedGraph.requirements``).
 
     ``packages`` maps each distribution to its version (one version);
     ``conflicts`` lists distributions whose runs recorded different
@@ -252,12 +252,12 @@ def _same_record(a: dict, b: dict) -> bool:
 def environment_findings(
     requirements: dict, *, check_current: bool = True, cache: dict | None = None
 ) -> list[dict]:
-    """Non-reproducible environment requirements of a slice (see module doc).
+    """Non-reproducible environment requirements of a pruned graph (see module doc).
 
     One dict per finding: ``{"distribution", "version", "kind", "message",
     "runs"}``. ``check_current`` also compares each recorded fingerprint with
     the same version installed in this interpreter's environment; ``cache``
-    (``{name: state}``) shares those lookups across slices in one pass.
+    (``{name: state}``) shares those lookups across pruned graphs in one pass.
     """
     findings: list[dict] = []
     for dist, entries in (requirements.get("provenance") or {}).items():

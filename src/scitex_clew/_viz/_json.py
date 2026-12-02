@@ -71,10 +71,10 @@ def generate_dag_json(
     path_mode : str, optional
         Path display mode: "name", "relative", or "absolute"
     minimal : bool, optional
-        Draw only the file-level minimal slice (runs and files on a path to
-        the target(s); see ``scitex_clew.slice``). Ignored in session mode.
+        Draw only the file-level pruned graph (runs and files on a path to
+        the target(s); see ``scitex_clew.prune``). Ignored in session mode.
     level : int, optional
-        Slice level when ``minimal``.
+        Prune level when ``minimal``.
 
     Returns
     -------
@@ -104,10 +104,10 @@ def generate_dag_json(
 
     # chain_ids is leaf-first (reversed below to draw sources first); both
     # branches come from the ONE lineage resolver (see _chain._routes).
-    slice_ = None
+    pruned = None
     if target_file:
         chain = verify_chain(target_file, minimal=minimal, level=level)
-        slice_ = chain.slice
+        pruned = chain.pruned
         chain_ids = [run.session_id for run in reversed(chain.runs)]
     elif session_id and db.get_run(session_id) is None:
         chain_ids = []  # unknown session: nothing to draw
@@ -130,13 +130,13 @@ def generate_dag_json(
     for sid in chain_ids:
         run = db.get_run(sid)
         verification = verify_run(
-            sid, slice_files=slice_.run_files(sid) if slice_ else None
+            sid, pruned_files=pruned.run_files(sid) if pruned else None
         )
-        inputs = restrict_to_slice(
-            db.get_file_hashes(sid, role="input"), slice_, sid, "input"
+        inputs = restrict_to_pruned(
+            db.get_file_hashes(sid, role="input"), pruned, sid, "input"
         )
-        outputs = restrict_to_slice(
-            db.get_file_hashes(sid, role="output"), slice_, sid, "output"
+        outputs = restrict_to_pruned(
+            db.get_file_hashes(sid, role="output"), pruned, sid, "output"
         )
         runs_data.append(
             {
@@ -222,23 +222,31 @@ def generate_dag_json(
             "session_id": session_id,
             "num_runs": len(runs_data),
             "num_files": len([n for n in nodes if n["type"] == "file"]),
-            **_slice_metadata(slice_),
+            **_pruned_metadata(pruned),
         },
     }
 
 
-def restrict_to_slice(files: dict, slice_, sid: str, role: str) -> dict:
-    """Keep only the files the minimal slice kept for ``sid`` (no-op without one)."""
-    if slice_ is None:
+def restrict_to_pruned(files: dict, pruned, sid: str, role: str) -> dict:
+    """Keep only the files the pruned graph kept for ``sid`` (no-op without one)."""
+    if pruned is None:
         return files
-    keep = slice_.run_files(sid)[role]
+    keep = pruned.run_files(sid)[role]
     return {p: h for p, h in files.items() if p in keep}
 
 
-def _slice_metadata(slice_) -> dict:
-    if slice_ is None:
+def _pruned_metadata(pruned) -> dict:
+    if pruned is None:
         return {}
-    return {"slice_level": slice_.level, "slice_counts": slice_.counts()}
+    level, counts = pruned.level, pruned.counts()
+    # ``slice_level`` / ``slice_counts`` are the deprecated 0.38 keys, kept
+    # beside the new ones for JSON consumers until 1.0.0.
+    return {
+        "prune_level": level,
+        "prune_counts": counts,
+        "slice_level": level,
+        "slice_counts": dict(counts),
+    }
 
 
 def _generate_dag_json_multi(
@@ -286,11 +294,11 @@ def _generate_dag_json_multi(
         verification = verifications.get(sid)
         if not verification:
             continue
-        inputs = restrict_to_slice(
-            db.get_file_hashes(sid, role="input"), dag.slice, sid, "input"
+        inputs = restrict_to_pruned(
+            db.get_file_hashes(sid, role="input"), dag.pruned, sid, "input"
         )
-        outputs = restrict_to_slice(
-            db.get_file_hashes(sid, role="output"), dag.slice, sid, "output"
+        outputs = restrict_to_pruned(
+            db.get_file_hashes(sid, role="output"), dag.pruned, sid, "output"
         )
 
         script_id = f"script_{i}"
@@ -354,7 +362,7 @@ def _generate_dag_json_multi(
             "topological_order": dag.topological_order,
             "num_runs": len(dag.runs),
             "num_files": len([n for n in nodes if n["type"] == "file"]),
-            **_slice_metadata(dag.slice),
+            **_pruned_metadata(dag.pruned),
         },
     }
 

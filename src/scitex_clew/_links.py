@@ -4,7 +4,7 @@
 A script opens ``alias/x.csv`` where ``alias -> data`` (or ``cfg -> ../config``,
 or ``raw -> /mnt/shared/raw``, or a chain ``a -> b -> data``). Every recorded
 file is keyed by its RESOLVED path (``data/x.csv``), which is what is hashed and
-verified — but a re-run of the slice opens the LINK path, so a slice holding
+verified — but a re-run of the pruned graph opens the LINK path, so a pruned graph holding
 only the target fails with FileNotFoundError (or silently reads nothing).
 
 This module records the path indirection itself: every symlink traversed while
@@ -23,15 +23,15 @@ pre-existed the process, recorded with ``"external": true`` — see
      "files": [<resolved recorded files reached through this link>]}
 
 ``recreate`` keeps a relative target verbatim when it stays in the project (the
-slice preserves the layout, and a chain ``a -> b -> data`` stays a chain), turns
-an absolute in-project target into the equivalent relative one (the slice may be
+pruned graph preserves the layout, and a chain ``a -> b -> data`` stays a chain), turns
+an absolute in-project target into the equivalent relative one (the pruned graph may be
 materialized under another root), and points an external target at its
-resolved absolute path (it cannot be bundled; the slice lists the file as
+resolved absolute path (it cannot be bundled; the pruned graph lists the file as
 required-but-not-bundled at that path).
 
 The entries travel in the run's metadata (``metadata["links"]``, written at
-finalize), so no store schema changes. Slices carry the links that reach a
-kept file (:mod:`scitex_clew._chain._slice_links`) and ``verify`` re-checks
+finalize), so no store schema changes. Pruned graphs carry the links that reach a
+kept file (:mod:`scitex_clew._chain._prune_records`) and ``verify`` re-checks
 that each link still exists and still resolves to the recorded target.
 """
 

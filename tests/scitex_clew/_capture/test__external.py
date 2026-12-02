@@ -357,16 +357,16 @@ class TestPrecision:
         ) == ([str(local.resolve())], False)
 
 
-class TestSliceRequiresButDoesNotBundle:
+class TestPrunedGraphRequiresButDoesNotBundle:
     @pytest.mark.parametrize("level", [0, 1, 2])
-    def test_slice_lists_external_input_as_required_not_bundled(
+    def test_pruned_graph_lists_external_input_as_required_not_bundled(
         self, project, shared, level
     ):
         # Arrange
         sid, claim = _run_and_claim(project, shared)
         ext = str((shared / "raw.csv").resolve())
         # Act
-        manifest = clew.slice(claim.claim_id, level=level).to_dict()
+        manifest = clew.prune(claim.claim_id, level=level).to_dict()
         # Assert
         assert (
             [
@@ -376,13 +376,13 @@ class TestSliceRequiresButDoesNotBundle:
             [f["external"] for f in manifest["files"] if f["path"] == ext],
         ) == ([(ext, hash_file(ext), [sid])], [True])
 
-    def test_cli_slice_marks_external_nodes(self, project, shared):
+    def test_cli_pruned_graph_marks_external_nodes(self, project, shared):
         # Arrange
-        from scitex_clew._cli._verification_dag import slice_cmd
+        from scitex_clew._cli._verification_dag import prune_cmd
 
         _sid, claim = _run_and_claim(project, shared)
         # Act
-        result = CliRunner().invoke(slice_cmd, [claim.claim_id])
+        result = CliRunner().invoke(prune_cmd, [claim.claim_id])
         # Assert
         assert (
             result.exit_code,
@@ -469,7 +469,7 @@ class TestWarnings:
         assert any(
             f"claim {claim.claim_id} depends on 1 file(s) outside the project"
             in str(w.message)
-            and "the slice cannot bundle them" in str(w.message)
+            and "the pruned graph cannot bundle them" in str(w.message)
             for w in record
         )
 

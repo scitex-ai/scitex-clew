@@ -22,7 +22,7 @@ from scitex_clew._chain._rerun_sandbox import (
     plan_sandbox,
     relative_outputs,
 )
-from scitex_clew._chain._slice import build_slice
+from scitex_clew._chain._prune import build_pruned_graph
 from scitex_clew._chain._verify_ops import verify_run
 from scitex_clew._db import get_db
 from scitex_clew._hash import hash_file
@@ -261,7 +261,7 @@ class TestRunDirOutputKeys:
         assert keyed == {f"{RUN_DIR_KEY}/a.json": "h1", "b.json": "h2"}
 
 
-class TestSliceRequirements:
+class TestPrunedGraphRequirements:
     def _run(self, project, packages, unresolved=None, name="r.json"):
         sid = _start(project)
         out = project / name
@@ -273,7 +273,7 @@ class TestSliceRequirements:
         on_session_close(metadata=metadata)
         return sid, out
 
-    def test_slice_lists_packages_and_unresolved_imports(self, tmp_path):
+    def test_pruned_graph_lists_packages_and_unresolved_imports(self, tmp_path):
         # Arrange
         project = tmp_path / "proj"
         project.mkdir()
@@ -282,7 +282,7 @@ class TestSliceRequirements:
             project, {"numpy": "2.1.0"}, {"labtools": str(tmp_path / "labtools")}
         )
         # Act
-        env = build_slice([out]).requirements()
+        env = build_pruned_graph([out]).requirements()
         # Assert
         assert (env["packages"], env["unresolved_imports"]) == (
             {"numpy": "2.1.0"},
@@ -296,7 +296,7 @@ class TestSliceRequirements:
         (project / "script.py").write_text("print(1)\n")
         sid, out = self._run(project, None)
         # Act
-        env = build_slice([out]).requirements()
+        env = build_pruned_graph([out]).requirements()
         # Assert
         assert env["runs_without_environment"] == [sid]
 
@@ -313,6 +313,6 @@ class TestSliceRequirements:
         get_tracker().record_output(second)
         on_session_close(metadata={"packages": {"numpy": "2.1.0"}})
         # Act
-        env = build_slice([second]).requirements()
+        env = build_pruned_graph([second]).requirements()
         # Assert
         assert env["conflicts"] == {"numpy": ["1.26.4", "2.1.0"]}

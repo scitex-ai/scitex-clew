@@ -25,7 +25,7 @@ metadata keeps a reference instead of the set::
 
 Nothing is dropped: readers (:meth:`VerificationDB.get_run`,
 :meth:`VerificationDB.list_runs`) put the set back as ``package_provenance``,
-after checking its hash, so every consumer — slices, the
+after checking its hash, so every consumer — pruned graphs, the
 ``ENV_NOT_REPRODUCIBLE`` check, ``run_environment`` — reads what it always
 read. A run row written before this change (provenance inline) reads
 unchanged; there is no data migration. The schema change is additive: a new

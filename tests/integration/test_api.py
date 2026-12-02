@@ -45,7 +45,7 @@ class TestPublicAPI:
             "status",
             "run",
             "chain",
-            "slice",
+            "prune",
             "dag",
             "rerun",
             "rerun_dag",

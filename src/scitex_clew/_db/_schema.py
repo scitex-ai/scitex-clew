@@ -100,14 +100,14 @@ FILE_HASHES_SCHEMA = Schema.build(
         # Nullable/optional: unset until `auto_classify()`/`set_node_class()`
         # populates it, matching the old ALTER-TABLE column's default NULL.
         "node_class": _data_field(FieldKind.TEXT),
-        # Level-2 minimal slice: on an OUTPUT row, the JSON list of resolved
+        # Level-2 pruned graph: on an OUTPUT row, the JSON list of resolved
         # paths this output was derived from, as DECLARED by the writing tool
         # (``record_output(..., derived_from=[...])``). Nullable: NULL means
-        # "undeclared" and the slice falls back to all of the run's inputs.
+        # "undeclared" and the pruned graph falls back to all of the run's inputs.
         "derived_from": _data_field(FieldKind.TEXT),
         # INPUT rows read from OUTSIDE the project root (a shared dataset, a
         # sibling project's output, an in-project symlink to elsewhere): JSON
-        # ``{"via", "size", "mtime"}``. NULL = an in-project input. A slice
+        # ``{"via", "size", "mtime"}``. NULL = an in-project input. A pruned graph
         # lists such inputs as required-but-not-bundled.
         "external": _data_field(FieldKind.TEXT),
     },

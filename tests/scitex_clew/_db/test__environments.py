@@ -16,7 +16,7 @@ from importlib.metadata import distributions
 
 import pytest
 from scitex_clew import VerificationDB
-from scitex_clew._chain._slice_records import run_environment
+from scitex_clew._chain._prune_records import run_environment
 from scitex_clew._db._environments import (
     REF_KEY,
     UNRESOLVED_KEY,

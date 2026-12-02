@@ -125,7 +125,7 @@ def verify_link(entry: dict, role: str = "input") -> FileVerification:
     VERIFIED when the link still exists and still resolves to the recorded
     target; MISSING when the link itself is gone; MISMATCH when it is no
     longer a link or now resolves elsewhere. Resolution is compared, not the
-    link text: a slice recreates an absolute in-project link as a relative
+    link text: a pruned graph recreates an absolute in-project link as a relative
     one. The target file's bytes are checked by its own file row. A link
     located outside the project (``entry["external"]``: a pre-existing temp-dir
     link) is an external input: gone, it is a missing external dependency.
@@ -158,7 +158,7 @@ def verify_link(entry: dict, role: str = "input") -> FileVerification:
 
 def _link_checks(run_info, input_hashes, output_hashes) -> list[FileVerification]:
     """Link checks for the run's recorded symlinks reaching the checked files."""
-    from ._slice_records import run_metadata_of
+    from ._prune_records import run_metadata_of
 
     checks = []
     for entry in run_metadata_of(run_info).get("links") or []:
@@ -210,8 +210,10 @@ def verify_run(
     propagate: bool = True,
     collapse_suspect: bool = False,
     hash_cache: dict[str, str] | None = None,
-    slice_files: dict[str, set[str]] | None = None,
+    pruned_files: dict[str, set[str]] | None = None,
     db=None,
+    *,
+    slice_files: dict[str, set[str]] | None = None,
 ) -> RunVerification:
     """Verify a session run by checking all file hashes.
 
@@ -232,9 +234,9 @@ def verify_run(
         Per-pass cache (resolved-path -> hash) threaded from the top-level
         verify entry point. When provided, each file is hashed at most once
         within the pass; subsequent references reuse the cached value.
-    slice_files : dict, optional
-        ``{"input": {paths}, "output": {paths}}`` from a minimal slice
-        (:meth:`ProvenanceSlice.run_files`): only these recorded files (plus
+    pruned_files : dict, optional
+        ``{"input": {paths}, "output": {paths}}`` from a pruned graph
+        (:meth:`PrunedGraph.run_files`): only these recorded files (plus
         the script) are checked, and upstream-failure propagation considers
         only parents bound through the kept inputs. ``None`` checks every
         recorded file (run-level closure).
@@ -242,12 +244,21 @@ def verify_run(
         The database (or a verify pass's read cache,
         :class:`~scitex_clew._chain._pass_cache.PassRecords`). Defaults to
         the global one.
+    slice_files : dict, optional
+        Deprecated alias of ``pruned_files`` (renamed in 0.39.0).
 
     Returns
     -------
     RunVerification
         Verification result
     """
+    if slice_files is not None:
+        from .._core._deprecation import warn_renamed
+
+        warn_renamed("verify_run(slice_files=...)", "verify_run(pruned_files=...)")
+        if pruned_files is not None:
+            raise TypeError("pass pruned_files or slice_files, not both")
+        pruned_files = slice_files
     if db is None:
         db = get_db()
 
@@ -279,9 +290,9 @@ def verify_run(
     # session's rows; see scitex_clew._db._record_views)
     input_hashes = db.get_file_hashes(session_id, role="input")
     output_hashes = db.get_file_hashes(session_id, role="output")
-    if slice_files is not None:
-        keep_in = slice_files.get("input", set())
-        keep_out = slice_files.get("output", set())
+    if pruned_files is not None:
+        keep_in = pruned_files.get("input", set())
+        keep_out = pruned_files.get("output", set())
         input_hashes = {p: h for p, h in input_hashes.items() if p in keep_in}
         output_hashes = {p: h for p, h in output_hashes.items() if p in keep_out}
 

@@ -7,7 +7,7 @@ each path as recorded — usually absolute on the machine that built the paper
 (``/home/<user>/proj/<paper>/.worktrees/<agent>/data/x.json``) — which tells a
 reader about the authors' host and nothing about the paper. The exports name
 in-project files relative to the project root instead, with the rule the
-evidence bundle and the slice already use (:func:`_exchange._relpaths.
+evidence bundle and the pruned graph already use (:func:`_exchange._relpaths.
 portable_path`): inside the root -> repo-relative POSIX path; outside it ->
 kept absolute and flagged ``<field>_external: true``, never disguised as
 part of the project. The store itself is unchanged.

@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-"""Per-run METADATA records a slice carries: environment, symlinks, script.
+"""Per-run METADATA records a pruned graph carries: environment, symlinks, script.
 
-Split out of :mod:`._slice` (512-line limit). Both come from the kept runs'
+Split out of :mod:`._prune` (512-line limit). Both come from the kept runs'
 recorded metadata rather than from ``file_hashes`` rows:
 
 * ``packages`` / ``unresolved_imports`` (scitex-session >= 0.3.6) — what a
   re-run must install — and ``package_provenance`` (>= 0.5.0): how each was
   installed and a fingerprint of its content;
 * ``links`` (#192, :mod:`scitex_clew._links`) — the in-project symlinks the run
-  went through to reach its files. A slice keeps a link when it reaches a
-  kept file; materializing the slice must recreate it, or a re-run that opens
+  went through to reach its files. A pruned graph keeps a link when it reaches a
+  kept file; materializing the pruned graph must recreate it, or a re-run that opens
   the link path finds nothing;
 * ``script_path`` / ``script_hash`` — the run's EXECUTABLE, the middle of the
   input -> executable -> output triplet. It is a run attribute, not a file
-  node, so it changes no slice count (a notebook run's code files are the
+  node, so it changes no pruned graph count (a notebook run's code files are the
   exception: :func:`collect_recipes` adds them as files).
 """
 
@@ -93,7 +93,7 @@ def run_script(db, sid: str) -> dict | None:
 
 
 def describe_script(entry: dict | None) -> str:
-    """``script: <path> (sha256 <12 hex>)`` for the text view of a slice.
+    """``script: <path> (sha256 <12 hex>)`` for the text view of a pruned graph.
 
     The path is project-relative when it lies inside the run's project root,
     absolute otherwise. A hash with a scheme prefix (a notebook's
@@ -119,9 +119,9 @@ def collect_recipes(db, runs, input_hashes=None, files=None) -> dict[str, dict]:
     bottom; :func:`scitex_clew._chain._notebook.rerun_recipe`), never by replaying
     the kernel's argv. Runs without a recipe replay their recorded argv.
 
-    With ``files`` (the slice's ``{path: hash}``), the code each recipe
+    With ``files`` (the pruned graph's ``{path: hash}``), the code each recipe
     executes is added to it (:func:`~scitex_clew._chain._notebook.notebook_code_files`):
-    a notebook run's notebook is its ``script``, not an input row, yet a slice
+    a notebook run's notebook is its ``script``, not an input row, yet a pruned graph
     must carry it to re-execute the run. ``input_hashes(sid)`` gives the run's
     input rows (the driving notebook of a ``%run`` session is one).
     """

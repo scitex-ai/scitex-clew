@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""File-level minimal slice (``clew.slice``) — real store, real files, no mocks.
+"""File-level pruned graph (``clew.prune``) — real store, real files, no mocks.
 
 Toy pipeline (the E2 shape)::
 
@@ -23,7 +23,7 @@ import warnings
 import pytest
 import scitex_clew as clew
 from scitex_clew._chain import VerificationStatus, verify_chain, verify_dag
-from scitex_clew._chain._slice import build_slice, compare_levels
+from scitex_clew._chain._prune import build_pruned_graph, compare_levels
 from scitex_clew._tracker import SessionTracker
 
 
@@ -111,7 +111,7 @@ class TestLevels:
         # Arrange
         target = str(toy["result.json"])
         # Act
-        sl = build_slice([target], level=0)
+        sl = build_pruned_graph([target], level=0)
         # Assert
         assert _names(sl.files) == [
             "clean.csv",
@@ -126,7 +126,7 @@ class TestLevels:
         # Arrange
         target = str(toy["result.json"])
         # Act
-        sl = build_slice([target], level=1)
+        sl = build_pruned_graph([target], level=1)
         # Assert
         assert _names(sl.files) == ["clean.csv", "raw.csv", "result.json", "unrel.csv"]
 
@@ -134,7 +134,7 @@ class TestLevels:
         # Arrange
         target = str(toy["result.json"])
         # Act
-        sl = build_slice([target], level=1)
+        sl = build_pruned_graph([target], level=1)
         # Assert
         assert "C" not in sl.runs
 
@@ -142,7 +142,7 @@ class TestLevels:
         # Arrange
         target = str(toy["result.json"])
         # Act
-        sl = build_slice([target], level=1)
+        sl = build_pruned_graph([target], level=1)
         # Assert
         assert {k: _names(v) for k, v in sl.dropped_outputs.items()} == {
             "A": ["side.csv"],
@@ -164,11 +164,11 @@ class TestLevels:
         # Arrange
         target = str(toy["result.json"])
         # Act
-        sl = build_slice([target], level=2)
+        sl = build_pruned_graph([target], level=2)
         # Assert
         assert (sorted(sl.fallback_runs), sl.counts()) == (
             ["A", "B", "U"],
-            build_slice([target], level=1).counts(),
+            build_pruned_graph([target], level=1).counts(),
         )
 
     def test_level2_with_declarations_drops_unused_input_and_its_producer(
@@ -177,7 +177,7 @@ class TestLevels:
         # Arrange
         target = str(toy_declared["result.json"])
         # Act
-        sl = build_slice([target], level=2)
+        sl = build_pruned_graph([target], level=2)
         # Assert
         assert (sl.runs, _names(sl.files)) == (
             ["A", "B"],
@@ -188,7 +188,7 @@ class TestLevels:
         # Arrange
         target = str(toy["result.json"])
         # Act
-        sl = build_slice([target], level=1)
+        sl = build_pruned_graph([target], level=1)
         # Assert
         assert sl.runs.index("A") < sl.runs.index("B")
 
@@ -196,14 +196,14 @@ class TestLevels:
         # Arrange
         target = str(toy["result.json"])
         # Act
-        call = lambda: build_slice([target], level=3)
+        call = lambda: build_pruned_graph([target], level=3)
         # Assert
         with pytest.raises(ValueError):
             call()
 
 
 class TestTargets:
-    def test_slice_by_claim_id_matches_slice_by_file(self, toy, tmp_path):
+    def test_pruned_graph_by_claim_id_matches_pruned_graph_by_file(self, toy, tmp_path):
         # Arrange
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", RuntimeWarning)
@@ -215,16 +215,16 @@ class TestTargets:
                 source_file=str(toy["result.json"]),
             )
         # Act
-        by_claim = clew.slice(claim.claim_id)
+        by_claim = clew.prune(claim.claim_id)
         # Assert
-        assert by_claim.files == clew.slice(str(toy["result.json"])).files
+        assert by_claim.files == clew.prune(str(toy["result.json"])).files
 
     def test_unproduced_target_is_a_lone_file_node(self, tmp_path):
         # Arrange
         raw = tmp_path / "hand_written.json"
         raw.write_text("{}")
         # Act
-        sl = clew.slice(str(raw))
+        sl = clew.prune(str(raw))
         # Assert
         assert (sl.counts(), sl.unproduced_targets) == (
             {"runs": 0, "files": 1, "nodes": 1, "edges": 0},
@@ -233,14 +233,14 @@ class TestTargets:
 
     def test_to_dict_carries_counts(self, toy):
         # Arrange
-        sl = clew.slice(str(toy["result.json"]))
+        sl = clew.prune(str(toy["result.json"]))
         # Act
         payload = json.loads(json.dumps(sl.to_dict()))
         # Assert
         assert payload["counts"] == sl.counts()
 
 
-class TestVerificationChecksOnlyTheSlice:
+class TestVerificationChecksOnlyThePrunedGraph:
     def test_tampered_sibling_output_stales_the_closure(self, toy):
         # Arrange
         toy["side.csv"].write_text("tampered\n")
@@ -249,7 +249,7 @@ class TestVerificationChecksOnlyTheSlice:
         # Assert
         assert chain.status == VerificationStatus.MISMATCH
 
-    def test_tampered_sibling_output_does_not_stale_the_slice(self, toy):
+    def test_tampered_sibling_output_does_not_stale_the_pruned_graph(self, toy):
         # Arrange
         toy["side.csv"].write_text("tampered\n")
         # Act
@@ -257,7 +257,7 @@ class TestVerificationChecksOnlyTheSlice:
         # Assert
         assert chain.status == VerificationStatus.VERIFIED
 
-    def test_tampered_on_path_input_still_fails_the_slice(self, toy):
+    def test_tampered_on_path_input_still_fails_the_pruned_graph(self, toy):
         # Arrange
         toy["raw.csv"].write_text("x\n999\n")
         # Act
@@ -265,13 +265,13 @@ class TestVerificationChecksOnlyTheSlice:
         # Assert
         assert not chain.is_verified
 
-    def test_minimal_chain_exposes_its_slice(self, toy):
+    def test_minimal_chain_exposes_its_pruned_graph(self, toy):
         # Arrange
         target = str(toy["result.json"])
         # Act
         chain = clew.chain(target, minimal=True)
         # Assert
-        assert chain.slice.counts() == build_slice([target]).counts()
+        assert chain.pruned.counts() == build_pruned_graph([target]).counts()
 
     def test_minimal_dag_ignores_tampered_sibling(self, toy):
         # Arrange
@@ -281,7 +281,7 @@ class TestVerificationChecksOnlyTheSlice:
         # Assert
         assert dag.status == VerificationStatus.VERIFIED
 
-    def test_claim_verification_checks_only_the_slice(self, toy, tmp_path):
+    def test_claim_verification_checks_only_the_pruned_graph(self, toy, tmp_path):
         # Arrange
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", RuntimeWarning)

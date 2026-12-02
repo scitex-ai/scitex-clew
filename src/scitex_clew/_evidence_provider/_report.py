@@ -7,10 +7,10 @@ Per registered claim of the project at ``project_root``:
   ``strict=True``), mapped to a contract state by :mod:`._states`;
 * the claim record (manuscript location, stated text and value, source file
   and locator) from :func:`list_claims`;
-* the minimal evidence graph: the claim's level-1 slice
-  (:func:`build_slice`), converted by :mod:`._graph`, with the nodes where
+* the minimal evidence graph: the claim's level-1 pruned graph
+  (:func:`build_pruned_graph`), converted by :mod:`._graph`, with the nodes where
   verification failed marked ``failure`` (contract 1.1.0) by
-  :mod:`._failures`. A claim clew cannot slice (no source file) gets
+  :mod:`._failures`. A claim clew cannot prune (no source file) gets
   ``graph: null`` and a ``graph_error``.
 
 Every clew call runs inside a :func:`project_root` block, so the project
@@ -32,7 +32,7 @@ from typing import Any
 
 from .._exchange._relpaths import portable_text
 from ._failures import mark_failures
-from ._graph import is_external, relative_to_root, slice_to_graph
+from ._graph import is_external, relative_to_root, pruned_to_graph
 from ._states import classify_outcome
 
 __all__ = [
@@ -47,8 +47,8 @@ __all__ = [
 SCHEMA_ID = "scitex-live-paper.evidence-report"
 SCHEMA_VERSION = "1.3.0"
 PROVIDER_NAME = "clew"
-#: Slice level of the evidence graph: path-pruned (clew's default).
-SLICE_LEVEL = 1
+#: Prune level of the evidence graph: on-path (clew's default).
+PRUNE_LEVEL = 1
 _CLAIM_LIMIT = 10_000
 
 
@@ -74,12 +74,12 @@ def _claim_graph(
     details: list[str],
     source_file: str | None,
 ) -> dict:
-    from .._chain._slice import build_slice
+    from .._chain._prune import build_pruned_graph
     from .._db import get_db
 
     db = get_db()
-    graph = slice_to_graph(
-        build_slice([claim_id], level=SLICE_LEVEL, db=db),
+    graph = pruned_to_graph(
+        build_pruned_graph([claim_id], level=PRUNE_LEVEL, db=db),
         claim_id,
         root,
         run_lookup=db.get_run,
@@ -174,7 +174,7 @@ def _entry(row, record, root: Path, with_graph: bool) -> dict:
         return entry  # key omitted: the consumer asks evidence_graph on demand
     if not source_file:
         entry["graph"] = None
-        entry["graph_error"] = "the claim has no source file, so it has no slice"
+        entry["graph_error"] = "the claim has no source file, so it has no pruned graph"
         return entry
     try:
         entry["graph"] = _claim_graph(
@@ -188,7 +188,7 @@ def _entry(row, record, root: Path, with_graph: bool) -> dict:
     except Exception as exc:  # noqa: BLE001 - surfaced per claim as graph_error
         entry["graph"] = None
         entry["graph_error"] = portable_text(
-            f"clew could not slice the claim: {exc}", root
+            f"clew could not prune the claim: {exc}", root
         )
     return entry
 
@@ -243,11 +243,11 @@ def build_evidence_graph(
     claim_id: str,
     options: Mapping[str, Any] | None = None,
 ) -> dict | None:
-    """One claim's evidence graph; ``None`` when it has no source to slice.
+    """One claim's evidence graph; ``None`` when it has no source to prune.
 
     Raises :class:`KeyError` when ``claim_id`` is not a registered claim.
     """
-    del options  # no graph options yet; the slice level is fixed at 1
+    del options  # no graph options yet; the prune level is fixed at 1
     from .._claim import list_claims, verify_all_claims
     from .._db._paths import project_root as project_root_cm
 

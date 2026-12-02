@@ -50,7 +50,7 @@ scitex_clew.status(...)
 * [03_python-api.md](03_python-api.md) — public callables
 * [04_cli-reference.md](04_cli-reference.md) — `clew` subcommands
 * [05](05_verify-claim-contract.md) — `verify_claim` consumer contract: return shape, status vocabularies, palette + display collapse, DB precedence, re-verify recipe
-* [06](06_minimal-slice-and-claim-values.md) — minimal slice + claim value-vs-source; [07](07_evidence-provider.md) — live-paper evidence; [08](08_evidence-bundle.md) — signed bundle; [09](09_moving-records-between-stores.md) — move records between stores
+* [06](06_minimal-pruned-graph-and-claim-values.md) — pruned graph + claim value-vs-source; [07](07_evidence-provider.md) — live-paper evidence; [08](08_evidence-bundle.md) — signed bundle; [09](09_moving-records-between-stores.md) — move records between stores
 * [10_common-workflows.md](10_common-workflows.md), [11_cli-commands.md](11_cli-commands.md), [12_mcp-tools-for-ai-agents.md](12_mcp-tools-for-ai-agents.md) — workflows + CLI detail + MCP refs
 * [13](13_registered-source-gate.md) — registered-source whitelist + amber `unsourced` verdict: `clew register-source`, hash-pinned manifest, grounding gate, exit `17`
 * [15_zero-dep-session.md](15_zero-dep-session.md) — the zero-dependency `clew.session()` provenance recorder: pure-stdlib `runs` + file-hash edges (fallback for `@stx.session`)
