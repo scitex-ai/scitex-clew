@@ -1,7 +1,7 @@
 """The evidence report on a REAL clew project, validated against the contract.
 
 The report is validated against the vendored, version-pinned contract schema
-(``scitex-live-paper.evidence-report`` 1.3.0) with jsonschema; scitex-live-paper
+(``scitex-live-paper.evidence-report`` 1.4.0) with jsonschema; scitex-live-paper
 itself is never imported. No mocks: real sessions, a real PostgreSQL store
 (one schema and one built project per module, see ``conftest.py``).
 """
@@ -44,7 +44,9 @@ def test_report_carries_no_presentation_colours(report):
     # consumer keys on states and owns its colours.
     keys = set(_keys(report))
     # Act
-    colour_keys = sorted(k for k in keys if "color" in k.lower() or "colour" in k.lower())
+    colour_keys = sorted(
+        k for k in keys if "color" in k.lower() or "colour" in k.lower()
+    )
     # Assert
     assert colour_keys == []
 
@@ -160,6 +162,26 @@ def test_with_graphs_false_omits_the_graph_key_and_still_validates(clew_project)
     assert validator.is_valid(report) and all(
         "graph" not in c for c in report["claims"]
     )
+
+
+def test_every_report_graph_carries_a_drawing_with_a_box_per_node(report):
+    # Arrange (contract 1.4.0: clew draws; live-paper only displays)
+    graphs = [c["graph"] for c in report["claims"] if c.get("graph")]
+    # Act
+    covered = [
+        set(g["rendering"]["nodes"]) == {n["id"] for n in g["nodes"]} for g in graphs
+    ]
+    # Assert
+    assert graphs and all(covered)
+
+
+def test_render_graphs_false_omits_the_drawing(clew_project):
+    # Arrange
+    options = {"render_graphs": False}
+    # Act
+    report = EvidenceEntry.adapter.evidence_report(str(clew_project), None, options)
+    # Assert
+    assert all("rendering" not in (c.get("graph") or {}) for c in report["claims"])
 
 
 def test_evidence_graph_on_demand_matches_the_report_graph(clew_project, by_id):

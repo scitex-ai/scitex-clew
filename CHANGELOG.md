@@ -7,6 +7,29 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Clew owns claim-graph drawing.** `scitex_clew.render_graph(graph,
+  engine="auto", state=..., claim_type=...)` draws a contract evidence graph
+  and returns a contract 1.4.0 `rendering` (SVG text, size, and each node's
+  box). Engines: `figrecipe` (default when figrecipe with `Diagram.to_svg` is
+  installed; SciTeX styling) and `builtin` (standard library, no
+  dependencies). Third-party engines plug in as an object passed to
+  `engine=` or by name through the entry-point group
+  `scitex_clew.graph_engines`; `available_graph_engines()` lists them. The
+  wording, shapes and state colours live once in an engine-independent
+  scene, so engines agree; a failing node is marked in text, not colour
+  alone.
+- **Evidence report contract 1.4.0.** Every report graph (and every
+  on-demand `evidence_graph`) carries `rendering`, so `clew export-evidence`
+  writes the drawing into the bundle and Live Paper displays it without
+  drawing code. `render_graphs=False` omits it; `graph_engine` chooses the
+  engine; a drawing that fails is logged and omitted, never failing the
+  report.
+- **`graph-render` port for Live Paper** (`clew-graph` entry point in
+  `scitex.livepaper.renderers`): Live Paper asks clew to draw a graph that
+  arrived without a rendering.
+
 ### Changed
 
 - **`slice` is renamed `prune`.** The operation that cuts the provenance

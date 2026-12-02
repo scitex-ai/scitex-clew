@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""clew as an evidence provider (contract ``scitex-live-paper.evidence-report`` 1.3.0).
+"""clew as an evidence provider (contract ``scitex-live-paper.evidence-report`` 1.4.0).
 
 Coupling is only through the published, provider-neutral contract: clew does
 not import scitex-live-paper, and scitex-live-paper does not import clew. It
@@ -10,12 +10,19 @@ entry-point group (``port = "evidence"``, ``name = "clew"``)::
     clew = "scitex_clew._evidence_provider:EvidenceEntry"
 
 Out of process, ``clew export-evidence --out report.json`` writes the same
-report as a file.
+report as a file. Each graph carries a pre-rendered SVG ``rendering``
+(contract 1.4.0, drawn by :func:`scitex_clew.render_graph`).
+
+clew also fills live-paper's ``graph-render`` port (:class:`GraphRenderEntry`,
+``name = "clew"``): live-paper hands it a contract graph that arrived without
+a rendering, clew draws it, and live-paper only displays the result::
+
+    clew-graph = "scitex_clew._evidence_provider:GraphRenderEntry"
 
 The schema this package implements is vendored, version-pinned, as
-``evidence-report.schema.1.3.0.json`` (copied verbatim from scitex-live-paper's
+``evidence-report.schema.1.4.0.json`` (copied verbatim from scitex-live-paper's
 ``src/scitex_live_paper/evidence/evidence-report.schema.json``, schema
-``$id`` ``.../evidence-report/1.3.0``). Bump it only together with
+``$id`` ``.../evidence-report/1.4.0``). Bump it only together with
 :data:`SCHEMA_VERSION`.
 """
 
@@ -44,6 +51,8 @@ __all__ = [
     "STATES",
     "EvidenceAdapter",
     "EvidenceEntry",
+    "GraphRenderAdapter",
+    "GraphRenderEntry",
     "build_evidence_graph",
     "build_evidence_report",
     "classify_outcome",
@@ -82,6 +91,39 @@ class EvidenceEntry:
     port = "evidence"
     name = PROVIDER_NAME
     adapter = EvidenceAdapter()
+
+
+class GraphRenderAdapter:
+    """The ``graph-render`` port: draw a contract graph as a contract rendering.
+
+    ``options``: ``engine`` (default ``"auto"``), ``state`` (the claim's
+    contract state) and ``claim_type``. A graph or engine that cannot be used
+    returns ``{"error": ...}``; live-paper then shows the node list only.
+    """
+
+    def render_graph(
+        self, graph: Mapping[str, Any], options: Mapping[str, Any]
+    ) -> dict:
+        from .._viz._graph_render import render_graph
+
+        opts = options or {}
+        try:
+            return render_graph(
+                graph,
+                engine=opts.get("engine", "auto"),
+                state=opts.get("state"),
+                claim_type=opts.get("claim_type"),
+            )
+        except (KeyError, TypeError, ValueError, LookupError) as exc:
+            return {"error": f"clew could not draw the graph: {exc}"}
+
+
+class GraphRenderEntry:
+    """Entry-point object for live-paper's ``graph-render`` port."""
+
+    port = "graph-render"
+    name = PROVIDER_NAME
+    adapter = GraphRenderAdapter()
 
 
 # EOF

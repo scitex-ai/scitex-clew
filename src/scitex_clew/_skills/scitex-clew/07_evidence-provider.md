@@ -1,18 +1,18 @@
 ---
 description: |
   [TOPIC] clew as an evidence provider for scitex-live-paper
-  [DETAILS] Implements contract scitex-live-paper.evidence-report 1.3.0 (schema vendored; no host paths, project_name); entry point scitex.livepaper.renderers -> clew (port "evidence"); `clew export-evidence --out report.json`; outcome -> state/reason table; level-1 pruned graph -> graph nodes/edges.
+  [DETAILS] Implements contract scitex-live-paper.evidence-report 1.4.0 (schema vendored; no host paths, project_name; pre-rendered graph SVG); entry points scitex.livepaper.renderers -> clew (port "evidence") and clew-graph (port "graph-render"); clew owns claim-graph drawing (render_graph; figrecipe engine when installed, builtin otherwise, injectable); `clew export-evidence --out report.json`; outcome -> state/reason table; level-1 pruned graph -> graph nodes/edges.
 tags: [scitex-clew-evidence-provider]
 ---
 
-# Evidence provider (scitex-live-paper contract 1.3.0)
+# Evidence provider (scitex-live-paper contract 1.4.0)
 
 clew supplies the per-claim evidence that scitex-live-paper renders. The two
 are coupled **only** through live-paper's published, provider-neutral
-contract `scitex-live-paper.evidence-report` **1.3.0**. clew does not import
+contract `scitex-live-paper.evidence-report` **1.4.0**. clew does not import
 live-paper, and live-paper does not import clew. The schema is vendored
 version-pinned at
-`src/scitex_clew/_evidence_provider/evidence-report.schema.1.3.0.json`, and
+`src/scitex_clew/_evidence_provider/evidence-report.schema.1.4.0.json`, and
 clew's own tests validate every report against it.
 
 ## Connecting
@@ -113,3 +113,38 @@ When Clew has an in-project script path and hash for a producing run, the
 process node includes `script.file` and `script.hash`. The label remains the
 recorded run ID. A reader can use the metadata to locate and verify the
 script through its own authorized project file access.
+
+## Drawing the graph (contract 1.4.0): who does what
+
+One owner per job, decided 2026-12-02:
+
+| Role | Owner | Where |
+|---|---|---|
+| Graph data (nodes, edges, failures) | clew | `graph` in the report |
+| Drawing it | **clew** | `scitex_clew.render_graph(graph, engine=..., state=..., claim_type=...)` |
+| Fast diagram SVG | figrecipe | `Diagram.to_svg(validate=False)` (clew's default engine) |
+| Display slot | **live-paper** | `graph.rendering`, else its `graph-render` port, else a node list |
+| Hub | nothing | shows what live-paper serves |
+
+Every report graph carries `rendering` (`media_type` `image/svg+xml`, `data`
+= SVG text, `width`, `height`, `nodes` = node id -> `[x, y, w, h]` box,
+`engine`), so `clew export-evidence` puts the drawing into the bundle and the
+viewer needs no drawing code. Options: `render_graphs=False` omits it;
+`graph_engine` picks the engine.
+
+Engines: `"auto"` (default) = `"figrecipe"` when figrecipe with
+`Diagram.to_svg` is installed, else `"builtin"` (standard library SVG, no
+dependencies). Wording, shapes and state colours are defined once, in the
+engine-independent scene (`scitex_clew._viz._graph_render.build_scene`), so
+both engines say the same thing; a failing node is marked in text
+(`FAILED: CHANGED`), never by colour alone. A third-party engine is any object
+with `name` and `render(scene) -> {svg, width, height, nodes}`. Pass it as
+`engine=`, or register it by name in the entry-point group
+`scitex_clew.graph_engines`. `scitex_clew.available_graph_engines()` lists the
+usable names.
+
+clew also fills live-paper's `graph-render` port (entry point
+`clew-graph = "scitex_clew._evidence_provider:GraphRenderEntry"`): a report
+from another provider, or one written without renderings, is drawn by clew on
+demand. A drawing that fails leaves the graph without `rendering` (logged),
+never failing the report.

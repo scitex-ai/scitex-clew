@@ -124,10 +124,18 @@ scitex-clew = "scitex_clew._cli._main:main"
 clew = "scitex_clew._django.apps:ClewAppConfig"
 
 # Evidence provider for scitex-live-paper, through its provider-neutral contract
-# (scitex-live-paper.evidence-report 1.2.0, schema vendored in the package).
-# Neither side imports the other; live-paper finds this by entry point only.
+# (scitex-live-paper.evidence-report 1.4.0, schema vendored in the package),
+# and the drawing of claim graphs for its `graph-render` port (clew owns graph
+# rendering; live-paper only displays). Neither side imports the other;
+# live-paper finds these by entry point only.
 [project.entry-points."scitex.livepaper.renderers"]
 clew = "scitex_clew._evidence_provider:EvidenceEntry"
+clew-graph = "scitex_clew._evidence_provider:GraphRenderEntry"
+
+# Third-party claim-graph engines (`scitex_clew.render_graph(engine=<name>)`).
+# Built in: "figrecipe" (when installed) and "builtin" (standard library).
+# [project.entry-points."scitex_clew.graph_engines"]
+# my-engine = "my_package:MyEngine"
 
 # Dataset provenance provider for scitex-dataset (the Hub's Dataset app),
 # through its provider-neutral contract (scitex-dataset.provenance-readers
