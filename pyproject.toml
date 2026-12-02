@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "scitex-clew"
-version = "0.38.1"
+version = "0.39.0"
 description = "Verifiable knowledge graph for scientific experiments"
 readme = "README.md"
 license = "AGPL-3.0-only"
@@ -51,7 +51,7 @@ dependencies = [
     # 0.67.0: an unset SCITEX_STORE_DSN resolves to the per-user local store
     # instead of a private fleet host, so a PyPI install records provenance and
     # runs `clew verify` with no configuration (scitex-dev#1111).
-    "scitex-dev>=0.67.0",
+    "scitex-dev>=0.68.3",
     "click>=8.1",
     "scitex-logging>=0.2.2",
 ]

@@ -95,6 +95,21 @@ def verify_claim(
 
         current_hash = hash_file(source_path, hash_cache=hash_cache)
         if hashes_match(claim.source_hash, current_hash):
+            from .._observers._gaps import gap_for
+
+            gap = gap_for(source_path, current_hash)
+            if gap is not None:
+                # This exact content was saved while the store was
+                # unavailable, so no record backs it. A claim must never
+                # verify without its record: UNVERIFIED in both modes.
+                result["provenance_gap"] = gap
+                result["details"].append(
+                    f"Provenance gap: saved at {gap.get('at')} without a record "
+                    f"({gap.get('reason')}); re-save it with the store available"
+                )
+                _update_claim_status(claim.claim_id, "unrecorded", db)
+                result["claim"]["status"] = "unrecorded"
+                return result
             result["source_verified"] = True
             result["details"].append("Source file hash matches")
         else:

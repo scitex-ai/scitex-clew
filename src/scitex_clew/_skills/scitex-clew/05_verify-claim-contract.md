@@ -126,8 +126,9 @@ each claim with:
 - `display_color` — bare hex for the display group.
 - `exception_reasons` — reasons for exception nodes in the chain.
 - (1.5) `file_path` / `source_file`: project-relative inside the root, else absolute with `<field>_external: true`.
+- (1.6) figure claims with a `source_file` (the figure itself): `figure_path` (= exported `source_file`) and `figure_id` (its stem); bundles copy it to `figz/<figure_id>.<ext>`, which live-paper reads as `extras.figure_id`.
 
-Top-level: `schema_version` (`"1.5"`), `palette` (full-7),
+Top-level: `schema_version` (`"1.6"`), `palette` (full-7),
 `display_palette`, `display_groups` (collapse map), `paths`, `attestation`, `legend`, `exceptions`,
 `claims`. `1.7-unified` applies the same rule (+ `link`, citation `manuscript_file`).
 
