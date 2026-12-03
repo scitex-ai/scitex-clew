@@ -49,6 +49,7 @@ from ._chain import ChainMixin
 from ._content_queries import ContentQueryMixin
 from ._environments import EnvironmentStoreMixin
 from ._file_hashes import FileHashMixin
+from ._open_budget import store_open_timeout_s
 
 #: Re-exported: several modules import these from ``._db._core``.
 from ._paths import (  # noqa: F401
@@ -129,6 +130,9 @@ class VerificationDB(
             )
         }
 
+        # Every store opens with clew's short setup deadline: these open
+        # inside stx.io.save, where scitex-dev's 60 s default is far too long
+        # (see ``_open_budget.py``).
         def _open(name: str, schema, project: str | None = None) -> ProjectScopedStore:
             return ProjectScopedStore(
                 Store(
@@ -136,6 +140,7 @@ class VerificationDB(
                     schema,
                     node=node,
                     writer_policy=WriterPolicy.MULTI_WRITER,
+                    open_timeout=store_open_timeout_s(),
                 ),
                 project=project,
             )
@@ -145,7 +150,15 @@ class VerificationDB(
 
         self.store_fingerprint = store_fingerprint(targets["runs"].dsn)
         self._runs = _open("runs", RUNS_SCHEMA, project)
-        self._file_hashes = _open("file_hashes", FILE_HASHES_SCHEMA, self._runs.project)
+        try:
+            self._file_hashes = _open(
+                "file_hashes", FILE_HASHES_SCHEMA, self._runs.project
+            )
+        except BaseException:
+            # The caller never receives this half-built instance, so nothing
+            # else would ever close the connection ``runs`` already holds.
+            self._runs.close()
+            raise
         # Opened on first use: opening a store is a connection plus its
         # schema checks (~0.2 s), and a recording session never touches
         # verification results and rarely the parent junction.
@@ -278,7 +291,10 @@ class VerificationDB(
             else:
                 meta[key] = value
         self._runs.put(
-            {"session_id": session_id, "metadata": self._metadata_json(meta, default=str)},
+            {
+                "session_id": session_id,
+                "metadata": self._metadata_json(meta, default=str),
+            },
             expected_revision=ANY_REVISION,
         )
         return True
