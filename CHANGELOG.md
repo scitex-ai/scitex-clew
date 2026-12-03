@@ -7,6 +7,13 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Packaging
+
+- **`[graph]` extra: `pip install scitex-clew[graph]`** pulls
+  `figrecipe>=0.47.2`, so claim graphs are drawn (`figrecipe.diagram.render_graph`
+  arrived in 0.47.0; 0.47.2 fixes fan-in arrow tails and label fit). Also in `[all]`, and in `[dev]` so CI runs the
+  drawing tests instead of skipping them.
+
 ### Fixed
 
 - **Store setup can no longer hold a save indefinitely.** `get_db()` runs
