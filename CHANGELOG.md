@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.41.0] — 2026-12-03
+
 ### Fixed
 
 - **Store setup can no longer hold a save indefinitely.** `get_db()` runs
@@ -59,6 +61,13 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- The vendored evidence-report schema is pinned to scitex-live-paper's
+  `evidence-report` 1.3.0 master (#264).
+
+## [0.40.0] — 2026-12-03
+
+### Changed
+
 - **`slice` is renamed `prune`.** The operation that cuts the provenance
   graph down to the runs and files on a path to a target is now
   `clew.prune(...)` / `clew prune ...`, and its result is a `PrunedGraph`
@@ -88,6 +97,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   emits `prune_level`/`prune_counts` and the deprecated
   `slice_level`/`slice_counts`. The evidence-report contract has no field
   named after the operation and is unchanged.
+
+## [0.39.0] — 2026-12-03
 
 ### Added
 
