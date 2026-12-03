@@ -7,6 +7,18 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **A linked git worktree shares its main checkout's project scope.** The
+  project id is gitignored, so `git worktree add` produced a checkout
+  without one and clew minted a fresh, empty scope there: a paper built
+  from a worktree saw none of its claims. A checkout whose `git rev-parse
+  --git-dir` differs from `--git-common-dir` now resolves to the main
+  worktree's id (minted there if it has none). A separate clone, a fork or
+  a template copy still gets its own id. A worktree that already holds its
+  own id keeps it, with a warning naming both ids and the `rm` that joins
+  them.
+
 ### Added
 
 - **Claim graphs as drawings, drawn by figrecipe.** clew supplies the graph
@@ -26,6 +38,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 - **`graph-render` port for Live Paper** (`clew-graph` entry point in
   `scitex.livepaper.renderers`): Live Paper asks clew to draw a graph that
   arrived without a rendering.
+- `clew.relocate_claims(old_prefix, new_prefix, project_root=...)`: point a
+  project's claims at a checkout that moved. Rewrites `file_path` and
+  `source_file` under the old prefix and keeps `status`, `verified_at`,
+  hashes and locators; re-registering with `add_claim` would reset every
+  claim to `registered`. Idempotent.
 
 ### Changed
 
