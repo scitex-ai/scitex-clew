@@ -42,7 +42,7 @@ __all__ = [
 
 MEDIA_TYPE = "image/svg+xml"
 _INSTALL = (
-    "claim-graph drawing needs figrecipe>=0.47.0 (diagram.render_graph): "
+    "claim-graph drawing needs figrecipe>=0.47.2 (diagram.render_graph): "
     "pip install 'scitex-clew[graph]'"
 )
 

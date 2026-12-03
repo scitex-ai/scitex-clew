@@ -64,7 +64,7 @@ sign = ["cryptography>=41.0", "jsonschema>=4.18"]
 # Claim-graph drawing (`render_graph`, the live-paper `graph-render` port).
 # figrecipe owns the engine (layout, Graphviz `dot` when installed, SVG);
 # clew only builds the scene and raises an install hint without it.
-graph = ["figrecipe>=0.47.0"]
+graph = ["figrecipe>=0.47.2"]
 all = [
     "scitex-clew[gui]",
     "scitex-clew[sign]",
@@ -108,7 +108,7 @@ dev = [
     # adapter itself needs no validator. scitex-io comes with scitex-session.
     "jsonschema>=4.18",
     # The claim-graph tests draw through figrecipe.diagram.render_graph.
-    "figrecipe>=0.47.0",
+    "figrecipe>=0.47.2",
     # Real Jupyter kernels for the notebook tests (and `clew run-notebook`,
     # whose executor is optional at runtime).
     "ipykernel",
