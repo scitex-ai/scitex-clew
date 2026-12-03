@@ -7,6 +7,13 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Packaging
+
+- **`[graph]` extra: `pip install scitex-clew[graph]`** pulls
+  `figrecipe>=0.47.0`, the first release with `figrecipe.diagram.render_graph`,
+  so claim graphs are drawn. Also in `[all]`, and in `[dev]` so CI runs the
+  drawing tests instead of skipping them.
+
 ### Fixed
 
 - **A linked git worktree shares its main checkout's project scope.** The

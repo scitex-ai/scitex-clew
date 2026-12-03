@@ -13,7 +13,7 @@ nothing. clew has no layout or drawing code and no Graphviz dependency.
     {"media_type": "image/svg+xml", "data": "<svg ...>",
      "width": 612.0, "height": 180.0,
      "nodes": {"f1": [x, y, w, h], ...},   # same units, top-left origin
-     "engine": "figrecipe 0.46.0"}
+     "engine": "figrecipe 0.47.0"}
 
 Without figrecipe it raises :class:`GraphRendererMissing` ("install
 figrecipe"); the evidence report then simply carries no drawing. Another
@@ -41,7 +41,10 @@ __all__ = [
 ]
 
 MEDIA_TYPE = "image/svg+xml"
-_INSTALL = "claim-graph drawing needs figrecipe with diagram.render_graph: pip install -U figrecipe"
+_INSTALL = (
+    "claim-graph drawing needs figrecipe>=0.47.0 (diagram.render_graph): "
+    "pip install 'scitex-clew[graph]'"
+)
 
 
 class GraphRendererMissing(LookupError):

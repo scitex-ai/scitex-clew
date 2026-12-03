@@ -131,7 +131,7 @@ clew has no layout or drawing code and no Graphviz dependency.
 into figrecipe's node/edge form and returns a contract `rendering`
 (`media_type` `image/svg+xml`, `data` = SVG text, `width`, `height`, `nodes` =
 node id -> `[x, y, w, h]`, `engine`). Install the drawing with
-`pip install -U figrecipe`. Without figrecipe it raises
+`pip install 'scitex-clew[graph]'` (figrecipe>=0.47.0). Without figrecipe it raises
 `GraphRendererMissing` ("install figrecipe"): the report then carries no
 `rendering`, and live-paper lists the nodes. `renderer=` (or the report option
 `graph_renderer`) injects another callable in figrecipe's `render_graph` form.
