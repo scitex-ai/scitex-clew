@@ -157,6 +157,8 @@ _LAZY_ATTRS: dict[str, tuple[str, str | None]] = {
     "format_run_verification": ("._viz", "format_run_verification"),
     "format_status": ("._viz", "format_status"),
     "print_verification_summary": ("._viz", "print_verification_summary"),
+    # _viz._graph_render: claim-graph drawing (pluggable engines)
+    "render_graph": ("._viz._graph_render", "render_graph"),
 }
 
 # ---------------------------------------------------------------------------

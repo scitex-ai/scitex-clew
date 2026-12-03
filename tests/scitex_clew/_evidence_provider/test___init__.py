@@ -26,6 +26,9 @@ from scitex_clew._evidence_provider import (
 # from the master file of that version.
 MASTER_SCHEMA_SHA256 = {
     "1.3.0": "472a2559b4a738c64ecf32436829153544e32cd4e315207eb3247faa257071d0",
+    # 1.4.0: scitex-live-paper #161 (adds graph.rendering, and releases the
+    # evidence_relation / author_registered fields #146 had added under 1.3.0).
+    "1.4.0": "efeea80766bea56551982dee8c14761ee229735af253769d9cf01bed3c9d0a8d",
 }
 
 

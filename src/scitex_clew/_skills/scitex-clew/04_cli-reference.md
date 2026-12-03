@@ -157,5 +157,5 @@ clew claim register-intermediate --name n_sig_pathways --value 42 \
 clew mcp start                  # MCP over stdio for an AI agent
 ```
 
-See [11_cli-commands.md](11_cli-commands.md) for extended option-level details
-and [10_common-workflows.md](10_common-workflows.md) for end-to-end recipes.
+Run `clew <command> --help` (or `clew --help-recursive`) for every option,
+and see [10_common-workflows.md](10_common-workflows.md) for end-to-end recipes.

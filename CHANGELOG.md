@@ -7,6 +7,44 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.42.0] — 2026-12-03
+
+### Fixed
+
+- **Store setup can no longer hold a save indefinitely.** `get_db()` runs
+  inside `stx.io.save`/`stx.io.load`. When the io hooks open the database,
+  each store now opens with scitex-dev's `Store(open_timeout=)` (requires
+  `scitex-dev>=0.70.1`), set to `SCITEX_CLEW_STORE_OPEN_TIMEOUT_S` (default
+  10 s). `get_db(open_timeout=)` and `VerificationDB(open_timeout=)` are new;
+  other callers keep scitex-dev's 60 s default. The deadline starts after
+  the connection is made, so a first-run local-cluster bootstrap is not cut
+  short. At the deadline the setup statement is cancelled; a backend stuck
+  in fsync has its connection cut on the client side. The hook fails open (one WARNING, a provenance-gap record) and the
+  circuit breaker skips the store for `SCITEX_CLEW_STORE_RETRY_SECONDS`.
+  scitex-python CI (2026-12-02) held a save 60 s inside one `file_hashes`
+  setup DDL statement although the 15 s `lock_timeout` was in force. A
+  failed `file_hashes` open no longer leaks the `runs` connection.
+
+### Added
+
+- **Claim graphs as drawings, drawn by figrecipe.** clew supplies the graph
+  data and its wording (kind lines, states, failure lines);
+  `scitex_clew.render_graph(graph, state=..., claim_type=...)` hands them to
+  `figrecipe.diagram.render_graph`, which owns layout (Graphviz `dot` when
+  installed), SVG and styling, and returns a contract 1.4.0 `rendering` (SVG
+  text, size, each node's box). Install figrecipe (with `render_graph`) to draw.
+  Without figrecipe, `GraphRendererMissing` says to install it. `renderer=`
+  injects another callable. clew carries no layout or drawing code.
+- **Evidence report contract 1.4.0.** With figrecipe installed, every report
+  graph (and every on-demand `evidence_graph`) carries `rendering`, so
+  `clew export-evidence` writes the drawing into the bundle and Live Paper
+  displays it without drawing code. `render_graphs=False` omits it;
+  `graph_renderer` injects a renderer; a drawing that fails is logged and
+  omitted, never failing the report.
+- **`graph-render` port for Live Paper** (`clew-graph` entry point in
+  `scitex.livepaper.renderers`): Live Paper asks clew to draw a graph that
+  arrived without a rendering.
+
 ## [0.41.0] — 2026-12-03
 
 ### Fixed

@@ -1,10 +1,10 @@
-"""Contract 1.3.0: the evidence report names no build-host path.
+"""Contract 1.3.0+: the evidence report names no build-host path.
 
 A REAL clew project (see :mod:`._clew_project`) plus one claim whose source
 lies OUTSIDE the project root (a shared file beside it). The serialized
 report must hold no absolute path under the root, name the project only by
 its basename, keep the out-of-root source absolute and flag it external, and
-validate against the vendored 1.3.0 schema. No mocks: real sessions and a
+validate against the vendored 1.4.0 schema. No mocks: real sessions and a
 real PostgreSQL store (one schema per module, see ``conftest.py``).
 """
 
@@ -95,10 +95,10 @@ def test_in_root_manuscript_location_is_not_flagged(paths_report):
     assert flagged == []
 
 
-def test_report_validates_against_the_1_3_0_schema(paths_report):
+def test_report_validates_against_the_1_4_0_schema(paths_report):
     # Arrange
     validator = jsonschema.Draft202012Validator(load_schema())
     # Act
     result = (SCHEMA_VERSION, [e.message for e in validator.iter_errors(paths_report)])
     # Assert
-    assert result == ("1.3.0", [])
+    assert result == ("1.4.0", [])

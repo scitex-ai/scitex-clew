@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://scitex.ai/schemas/scitex-live-paper/evidence-report/1.3.0",
+  "$id": "https://scitex.ai/schemas/scitex-live-paper/evidence-report/1.4.0",
   "title": "scitex-live-paper evidence report",
   "description": "What an evidence provider supplies to scitex-live-paper: one entry per REGISTERED claim with its evidence state, a one-line reason, its source and locator, and its minimal evidence graph. Text that is not a registered claim never appears. Versioned by schema_version (semver): a MINOR bump only adds optional fields; a MAJOR bump changes or removes fields. Paths (location.file, source.file, graph node labels, and any path inside a details string) name an in-project file relative to the project root and a file outside the root by its absolute path (marked external: true where the field has one). The report never needs to name the project root itself. See docs/evidence-provider-contract.md.",
   "type": "object",
@@ -40,6 +40,7 @@
           }
         },
         "claim_type": {"type": ["string", "null"]},
+        "evidence_relation": {"type": "string"},
         "stated_text": {"type": ["string", "null"], "description": "The claim's text as written in the manuscript."},
         "stated_value": {"description": "The value the claim states, any JSON type."},
         "state": {"$ref": "#/$defs/state"},
@@ -93,6 +94,7 @@
               "label": {"type": "string"},
               "hash": {"type": ["string", "null"]},
               "external": {"type": "boolean"},
+              "author_registered": {"type": "boolean"},
               "failure": {"oneOf": [{"type": "null"}, {"$ref": "#/$defs/failure"}]}
             }
           }
@@ -109,7 +111,24 @@
             }
           }
         },
-        "summary": {"type": ["string", "null"], "description": "One line describing the graph (e.g. how it was reduced)."}
+        "summary": {"type": ["string", "null"], "description": "One line describing the graph (e.g. how it was reduced)."},
+        "rendering": {
+          "type": "object",
+          "description": "Added in 1.4.0. The graph already drawn, by the provider or a graph-render engine. Consumers show data as an image (never inline it into the page) and lay one control over each nodes box. A consumer that cannot use it draws nothing and lists the nodes.",
+          "required": ["media_type", "data", "width", "height", "nodes"],
+          "properties": {
+            "media_type": {"const": "image/svg+xml"},
+            "data": {"type": "string", "minLength": 1, "description": "The SVG document text."},
+            "width": {"type": "number", "exclusiveMinimum": 0, "description": "Drawing width in SVG user units."},
+            "height": {"type": "number", "exclusiveMinimum": 0, "description": "Drawing height in SVG user units."},
+            "nodes": {
+              "type": "object",
+              "description": "Graph node id -> [x, y, width, height] of its drawn box, in the same units, origin top-left.",
+              "additionalProperties": {"type": "array", "items": {"type": "number"}, "minItems": 4, "maxItems": 4}
+            },
+            "engine": {"type": ["string", "null"], "description": "What drew it, e.g. figrecipe 0.46.0."}
+          }
+        }
       }
     }
   }
