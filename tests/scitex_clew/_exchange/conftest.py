@@ -16,6 +16,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 import pytest
+
 from tests.conftest import WRITABLE_DSN, _connect
 
 from ._bundle_project import build_project
@@ -30,7 +31,10 @@ def isolated_store(_writable_cluster):
     with _connect() as conn, conn.cursor() as cur:
         cur.execute(f'CREATE SCHEMA "{schema}"')
     os.environ["SCITEX_STORE_DSN"] = (
-        f"{WRITABLE_DSN}?options={quote(f'-csearch_path={schema}', safe='')}"
+        # "&" when the DSN already has a query (a Unix-socket DSN carries
+        # ?host=...&port=...); a second "?" makes the URI unparseable.
+        f"{WRITABLE_DSN}{'&' if '?' in WRITABLE_DSN else '?'}"
+        f"options={quote(f'-csearch_path={schema}', safe='')}"
     )
     reset_db()
     try:
@@ -92,4 +96,3 @@ def source(_writable_cluster, tmp_path_factory):
 
 
 # EOF
-
