@@ -72,6 +72,12 @@ jobs:
     # Disposable PostgreSQL on the Docker runner; no managed store fallback.
     name: pytest-matrix-on-ubuntu-py${{ matrix.python-version }}
     runs-on: [self-hosted, Linux, X64, scitex-docker]
+    # Bound a hung leg instead of letting it run to GitHub's 6 h default.
+    # Measured 2026-12-03 over 88 successful pytest-matrix legs (30 runs of
+    # pr-ci.yml + release-ci.yml, 2026-11-27..12-03, started_at->completed_at):
+    # median 19.3 min, p90 46.9 min, slowest 74.9 min (contended self-hosted
+    # runner; "Run tests" alone was 72 min). 150 = 2x the slowest green leg.
+    timeout-minutes: 150
     # clew's stores are Postgres-backed and its tests run against a REAL
     # database — no mocks, no in-memory stand-in. tests/conftest.py gives
     # each test its own throwaway schema on this service and treats an

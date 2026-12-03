@@ -19,6 +19,10 @@ jobs:
     # Disposable PostgreSQL on the Docker runner; no managed store fallback.
     name: pytest-matrix-on-ubuntu-py${{ matrix.python-version }}
     runs-on: [self-hosted, Linux, X64, scitex-docker]
+    # Same bound and measurement as pr-ci.yml `tests`: 88 successful legs
+    # (2026-11-27..12-03) had median 19.3 min, p90 46.9, slowest 74.9;
+    # 150 = 2x the slowest green leg, instead of GitHub's 6 h default.
+    timeout-minutes: 150
     services:
       postgres:
         image: postgres:16@sha256:1a6ab3f5345eb6dbe04a1349529caabdb0ab09293a09590fad07b2246bfa4b54
