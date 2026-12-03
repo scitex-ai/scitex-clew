@@ -49,7 +49,6 @@ from ._chain import ChainMixin
 from ._content_queries import ContentQueryMixin
 from ._environments import EnvironmentStoreMixin
 from ._file_hashes import FileHashMixin
-from ._open_budget import store_open_timeout_s
 
 #: Re-exported: several modules import these from ``._db._core``.
 from ._paths import (  # noqa: F401
@@ -98,7 +97,9 @@ class VerificationDB(
     >>> db.add_file_hash("2025Y-11M-18D-09h12m03s_HmH5", "data.csv", "a1b2c3", "input")
     """
 
-    def __init__(self, project: str | None = None) -> None:
+    def __init__(
+        self, project: str | None = None, *, open_timeout: float | None = None
+    ) -> None:
         """Open clew's four stores against THE store this host uses.
 
         Takes no path and no DSN. ``host_store()`` answers "which store does
@@ -108,6 +109,11 @@ class VerificationDB(
         ``project`` pins the scope instead of resolving it from the working
         directory — for replaying a journal written by another project's run
         (:mod:`scitex_clew._journal`), whose rows already carry their scope.
+
+        ``open_timeout`` bounds each store's setup (scitex-dev
+        ``Store(open_timeout=)``); None keeps scitex-dev's default. The io
+        hooks pass a short one (``_open_budget.py``) because they run inside
+        ``stx.io.save``; the stores opened lazily later reuse it.
         """
         node = resolve_node_id()
 
@@ -130,9 +136,6 @@ class VerificationDB(
             )
         }
 
-        # Every store opens with clew's short setup deadline: these open
-        # inside stx.io.save, where scitex-dev's 60 s default is far too long
-        # (see ``_open_budget.py``).
         def _open(name: str, schema, project: str | None = None) -> ProjectScopedStore:
             return ProjectScopedStore(
                 Store(
@@ -140,7 +143,7 @@ class VerificationDB(
                     schema,
                     node=node,
                     writer_policy=WriterPolicy.MULTI_WRITER,
-                    open_timeout=store_open_timeout_s(),
+                    open_timeout=open_timeout,
                 ),
                 project=project,
             )
@@ -367,11 +370,13 @@ _DB_INSTANCE: VerificationDB | None = None
 _ROOT_DB_INSTANCES: dict[str, VerificationDB] = {}
 
 
-def get_db() -> VerificationDB:
+def get_db(*, open_timeout: float | None = None) -> VerificationDB:
     """Get or create the database instance for the current project.
 
     Inside a :func:`scitex_clew._db._paths.project_root` block the instance is
     scoped to that root's project; otherwise the cwd-resolved global one.
+    ``open_timeout`` applies only when this call creates the instance (see
+    :class:`VerificationDB`).
     """
     global _DB_INSTANCE
     from ._paths import project_root_override
@@ -380,10 +385,10 @@ def get_db() -> VerificationDB:
     if root is not None:
         key = str(root)
         if key not in _ROOT_DB_INSTANCES:
-            _ROOT_DB_INSTANCES[key] = VerificationDB()
+            _ROOT_DB_INSTANCES[key] = VerificationDB(open_timeout=open_timeout)
         return _ROOT_DB_INSTANCES[key]
     if _DB_INSTANCE is None:
-        _DB_INSTANCE = VerificationDB()
+        _DB_INSTANCE = VerificationDB(open_timeout=open_timeout)
     return _DB_INSTANCE
 
 

@@ -6,8 +6,10 @@ post-load hooks), so the time it spends opening stores is time the user's
 save is held. scitex-dev bounds each ``Store()`` (``open_timeout``, default
 60 s), which is right for a migration tool and far too long for a save.
 
-clew therefore passes ``open_timeout`` = :func:`store_open_timeout_s` to every
-store it opens. scitex-dev starts that deadline AFTER the connection is made,
+The io hooks therefore create the database with ``get_db(open_timeout=``
+:func:`store_open_timeout_s` ``)``, and the stores it opens (lazily ones too)
+use that deadline. Other callers (CLI, verify, tests) keep scitex-dev's
+default: a slow server is not a reason for them to fail. scitex-dev starts that deadline AFTER the connection is made,
 so a first-run bootstrap of the per-user local cluster (``initdb`` + start,
 legitimately slow once) is not mistaken for a stall; the connect has its own
 ``connect_timeout``. When the deadline expires the running setup statement is
