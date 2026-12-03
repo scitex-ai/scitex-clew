@@ -7,7 +7,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [0.41.0] — 2026-12-03
+## [0.42.0] — 2026-12-03
 
 ### Fixed
 
@@ -24,15 +24,6 @@ versions follow [Semantic Versioning](https://semver.org/).
   scitex-python CI (2026-12-02) held a save 60 s inside one `file_hashes`
   setup DDL statement although the 15 s `lock_timeout` was in force. A
   failed `file_hashes` open no longer leaks the `runs` connection.
-- **A linked git worktree shares its main checkout's project scope.** The
-  project id is gitignored, so `git worktree add` produced a checkout
-  without one and clew minted a fresh, empty scope there: a paper built
-  from a worktree saw none of its claims. A checkout whose `git rev-parse
-  --git-dir` differs from `--git-common-dir` now resolves to the main
-  worktree's id (minted there if it has none). A separate clone, a fork or
-  a template copy still gets its own id. A worktree that already holds its
-  own id keeps it, with a warning naming both ids and the `rm` that joins
-  them.
 
 ### Added
 
@@ -53,6 +44,23 @@ versions follow [Semantic Versioning](https://semver.org/).
 - **`graph-render` port for Live Paper** (`clew-graph` entry point in
   `scitex.livepaper.renderers`): Live Paper asks clew to draw a graph that
   arrived without a rendering.
+
+## [0.41.0] — 2026-12-03
+
+### Fixed
+
+- **A linked git worktree shares its main checkout's project scope.** The
+  project id is gitignored, so `git worktree add` produced a checkout
+  without one and clew minted a fresh, empty scope there: a paper built
+  from a worktree saw none of its claims. A checkout whose `git rev-parse
+  --git-dir` differs from `--git-common-dir` now resolves to the main
+  worktree's id (minted there if it has none). A separate clone, a fork or
+  a template copy still gets its own id. A worktree that already holds its
+  own id keeps it, with a warning naming both ids and the `rm` that joins
+  them.
+
+### Added
+
 - `clew.relocate_claims(old_prefix, new_prefix, project_root=...)`: point a
   project's claims at a checkout that moved. Rewrites `file_path` and
   `source_file` under the old prefix and keeps `status`, `verified_at`,
