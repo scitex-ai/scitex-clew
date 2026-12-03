@@ -11,7 +11,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 - **Store setup can no longer hold a save indefinitely.** `get_db()` runs
   inside `stx.io.save`/`stx.io.load`, and every clew store now opens with
-  scitex-dev's `Store(open_timeout=)` (requires `scitex-dev>=0.70.0`) set to
+  scitex-dev's `Store(open_timeout=)` (requires `scitex-dev>=0.70.1`) set to
   `SCITEX_CLEW_STORE_OPEN_TIMEOUT_S` (default 10 s; the deadline starts after
   the connection, so a first-run local-cluster bootstrap is not cut short).
   At the deadline the running setup statement is cancelled on the server,
