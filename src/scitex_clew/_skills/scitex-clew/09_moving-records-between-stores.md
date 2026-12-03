@@ -49,7 +49,7 @@ Schema id **`scitex-clew.project-records`**, `schema_version` **`1.0.0`**:
 
 All eight clew stores are exported, empty or not: `runs`, `file_hashes`,
 `verification_results`, `session_parents`, `environments`, `claims`,
-`citations`, `stamps` — everything `clew verify` / `clew slice` / the claim
+`citations`, `stamps` — everything `clew verify` / `clew prune` / the claim
 listing / the Clew app read. Removed claims travel as `"hidden": true` and
 stay hidden. **Values only — never the DSN** or any credential.
 

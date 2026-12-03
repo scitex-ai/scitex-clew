@@ -9,6 +9,8 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Any, List, Optional, Tuple
 
+from .._core._deprecation import warn_renamed
+
 
 class VerificationStatus(Enum):
     """Verification status for a run or file.
@@ -161,9 +163,15 @@ class ChainVerification:
     target_file: str
     runs: list[RunVerification]
     status: VerificationStatus
-    #: The minimal slice the chain was verified over (``minimal=True``);
+    #: The pruned graph the chain was verified over (``minimal=True``);
     #: ``None`` for the run-level closure.
-    slice: Any = None
+    pruned: Any = None
+
+    @property
+    def slice(self) -> Any:
+        """Deprecated alias of :attr:`pruned` (renamed in 0.40.0)."""
+        warn_renamed("ChainVerification.slice", "ChainVerification.pruned")
+        return self.pruned
 
     @property
     def is_verified(self) -> bool:
@@ -183,8 +191,14 @@ class DAGVerification:
     edges: list[tuple[str, str]]  # (parent_sid, child_sid)
     status: VerificationStatus
     topological_order: list[str]
-    #: The minimal slice the DAG was verified over (``minimal=True``).
-    slice: Any = None
+    #: The pruned graph the DAG was verified over (``minimal=True``).
+    pruned: Any = None
+
+    @property
+    def slice(self) -> Any:
+        """Deprecated alias of :attr:`pruned` (renamed in 0.40.0)."""
+        warn_renamed("DAGVerification.slice", "DAGVerification.pruned")
+        return self.pruned
 
     @property
     def is_verified(self) -> bool:

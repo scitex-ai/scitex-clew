@@ -421,17 +421,18 @@ CLI_HELP = {
             Example("{prog} chain results/fig1.png --json", ""),
         ),
     ),
-    "slice": CliHelp(
-        summary="Minimal provenance slice: only runs and files on a path to the target.",
+    "prune": CliHelp(
+        summary="Prune the provenance graph to the runs and files on a path to the target.",
         description=(
-            "\x08\nLEVELS:\n  0  run-level closure: every input/output of every ancestor run\n  1  path-pruned (default): drop sibling outputs, their consumers, and\n     runs/files on no path to the target; ALL inputs of a kept run stay\n     (Clew cannot see inside a run without instrumentation)\n  2  also honour per-output derived_from declarations where a tool\n     recorded them (falls back to level 1 per run otherwise)",
+            "\x08\nLEVELS:\n  0  run-level closure: every input/output of every ancestor run\n  1  on-path (default): drop sibling outputs, their consumers, and\n     runs/files on no path to the target; ALL inputs of a kept run stay\n     (Clew cannot see inside a run without instrumentation)\n  2  also honour per-output derived_from declarations where a tool\n     recorded them (falls back to level 1 per run otherwise)",
             "TARGETS may be files, claim ids, or paper.tex:L42 claim locations.",
+            "Known in the literature as provenance/program slicing; `clew slice`\nis the deprecated name of this command.",
         ),
         examples=(
-            Example("{prog} slice results/fig1.png", ""),
-            Example("{prog} slice claim_0123abcd --json", ""),
+            Example("{prog} prune results/fig1.png", ""),
+            Example("{prog} prune claim_0123abcd --json", ""),
             Example(
-                "{prog} slice results/fig1.png --compare", "node/edge counts per level"
+                "{prog} prune results/fig1.png --compare", "node/edge counts per level"
             ),
         ),
     ),
@@ -455,9 +456,9 @@ CLI_HELP = {
     "mermaid": CliHelp(
         summary="Generate Mermaid DAG diagram or static image.",
         description=(
-            "\x08\nDAG-slicing options scope large provenance graphs to manageable slices:\n  --target FILE      restrict to FILE's upstream cone\n  --grouper NAME     collapse related nodes (directory/pattern/etc.)\n  --no-files         session-to-session edges only (fewest nodes)\n  --max-depth N      limit traversal depth",
+            "\x08\nDAG-scoping options scope large provenance graphs to manageable subgraphs:\n  --target FILE      restrict to FILE's upstream cone\n  --grouper NAME     collapse related nodes (directory/pattern/etc.)\n  --no-files         session-to-session edges only (fewest nodes)\n  --max-depth N      limit traversal depth",
             "When --format mermaid (default), output is identical to the historical\ntext-only behaviour.  When --format png|svg, a static image is written\nvia matplotlib (no mmdc / headless Chrome required).",
-            "When --claims is combined with slicing options, the claims-based DAG is\nbuilt first and then the slicing options are applied.\nNote: --target is only honoured in multi-target / direct mode;\nin claims-only mode the full claims DAG is built.",
+            "When --claims is combined with scoping options, the claims-based DAG is\nbuilt first and then the scoping options are applied.\nNote: --target is only honoured in multi-target / direct mode;\nin claims-only mode the full claims DAG is built.",
         ),
         examples=(
             Example("{prog} print-mermaid > dag.mmd", ""),

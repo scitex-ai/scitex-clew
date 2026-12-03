@@ -39,12 +39,12 @@ clew verify <SESSION_ID>
 # Trace + verify the full provenance chain that produced a file
 clew chain results/fig1.png
 clew chain results/fig1.png --json
-clew chain results/fig1.png --minimal    # only the file-level minimal slice
+clew chain results/fig1.png --minimal    # only the file-level pruned graph
 
-# Minimal provenance slice: only runs/files on a path to the target
-clew slice results/fig1.png              # level 1 (path-pruned, default)
-clew slice results/fig1.png --compare    # node/edge counts at levels 0/1/2
-clew slice <claim_id> --level 2 --json   # level 2 honours derived_from
+# Pruned provenance graph: only runs/files on a path to the target
+clew prune results/fig1.png              # level 1 (on-path, default)
+clew prune results/fig1.png --compare    # node/edge counts at levels 0/1/2
+clew prune <claim_id> --level 2 --json   # level 2 honours derived_from
 
 # Verify the DAG for explicit targets, or every claim (hash-only)
 clew dag --target results/fig1.png --target results/table1.csv
@@ -82,7 +82,7 @@ clew print-mermaid
 
 # Generate Mermaid DAG from registered claims
 clew print-mermaid --claims
-clew print-mermaid --claims --minimal    # only the claims' minimal slice
+clew print-mermaid --claims --minimal    # only the claims' pruned graph
 
 # Target a store outside the current tree (host-side / post-run)
 clew print-mermaid --claims

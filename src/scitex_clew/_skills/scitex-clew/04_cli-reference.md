@@ -1,7 +1,7 @@
 ---
 description: |
   [TOPIC] clew CLI Reference
-  [DETAILS] Top-level subcommands of the `clew` CLI — status, list-runs, verify, chain, slice, dag, rerun-dag, rerun-claims, show-stats, print-mermaid, claim, mcp, skills.
+  [DETAILS] Top-level subcommands of the `clew` CLI — status, list-runs, verify, chain, prune, dag, rerun-dag, rerun-claims, show-stats, print-mermaid, claim, mcp, skills.
 tags: [scitex-clew-cli-reference]
 ---
 
@@ -18,7 +18,7 @@ tags: [scitex-clew-cli-reference]
 | `clew verify`                 | Verify EVERY registered claim; fail-loud exit code |
 | `clew verify <SESSION>`       | Re-hash one session's files and compare (fail-loud)|
 | `clew chain <PATH>`           | Trace + verify the provenance chain for a file     |
-| `clew slice <TARGET...>`      | Minimal provenance slice (only runs/files on a path to the target) |
+| `clew prune <TARGET...>`      | Pruned provenance graph (only runs/files on a path to the target) |
 | `clew dag`                    | Verify the full DAG (or claims-DAG), hash-only     |
 | `clew rerun-dag`              | Re-execute the DAG in a sandbox and compare        |
 | `clew rerun-claims`           | Re-execute every claim-backing session and compare |
@@ -39,29 +39,29 @@ the top level, e.g. `clew --json status`).
   compare outputs (slow, the gold-standard reproducibility check). Originals
   are never overwritten.
 
-## Minimal slice — `clew slice` and `--minimal`
+## Pruned graph — `clew prune` and `--minimal`
 
 A run-level chain includes every input and output of every ancestor run. The
-**minimal slice** keeps only what lies on a path that ends at the target
+**pruned graph** keeps only what lies on a path that ends at the target
 (file, claim id, or `paper.tex:L42`):
 
 | Level | Meaning |
 |-------|---------|
 | `0` | run-level closure — the historical `chain` view |
-| `1` | path-pruned (default): drops sibling outputs, their consumers, and runs/files on no path to the target. All inputs of a KEPT run stay (Clew cannot see inside a run) |
+| `1` | on-path (default): drops sibling outputs, their consumers, and runs/files on no path to the target. All inputs of a KEPT run stay (Clew cannot see inside a run) |
 | `2` | level 1 + per-output `derived_from` declarations (`record_output(path, derived_from=[...])`): an output only pulls the inputs it declares; undeclared runs fall back to level 1 |
 
 ```bash
-clew slice results/fig3.png                # level-1 slice, per-run inputs/outputs
-clew slice results/fig3.png --compare      # node/edge counts at levels 0, 1, 2
-clew slice auc_claim --level 2 --json
-clew chain results/fig3.png --minimal      # verify only the slice's files
+clew prune results/fig3.png                # level-1 pruned graph, per-run inputs/outputs
+clew prune results/fig3.png --compare      # node/edge counts at levels 0, 1, 2
+clew prune auc_claim --level 2 --json
+clew chain results/fig3.png --minimal      # verify only the pruned graph's files
 clew dag --claims --minimal
 clew print-mermaid --target results/fig3.png --minimal
 ```
 
 `clew verify` / `clew claim verify` always check a claim against its level-1
-slice, so a changed sibling output elsewhere in a run never stales the claim.
+pruned graph, so a changed sibling output elsewhere in a run never stales the claim.
 
 ## Claim value vs source — `clew claim add --source-keys`
 
@@ -127,7 +127,7 @@ promotes it to `error` unless the config sets its severity explicitly).
 | `20` | `NO_CLAIMS`      | nothing registered — nothing to verify                           |
 | `21` | `VALUE_MISMATCH` | the value at a claim's `source_keys` disagrees with the claimed value beyond tolerance, or the claim text (`claim_value`) does not state its registered `value` |
 | `22` | `EXTERNAL_MISSING` | the claim's lineage reads a file from OUTSIDE the project that is absent on this machine (nothing else failed) — restore it at its recorded path; see 16_unconscious-capture |
-| `23` | `ENV_NOT_REPRODUCIBLE` | the lineage holds, but a distribution its runs imported is not reproducible from the record: installed from a local dir / local archive / editable / VCS instead of an index, its installed files were edited after installation, or the same version installed HERE has another content fingerprint. `pip install name==version` would give other code. Warning by default (nothing recorded is false on this machine), error under `--strict`. Each finding is listed per claim (`environment` in `--json`) and by `clew slice` |
+| `23` | `ENV_NOT_REPRODUCIBLE` | the lineage holds, but a distribution its runs imported is not reproducible from the record: installed from a local dir / local archive / editable / VCS instead of an index, its installed files were edited after installation, or the same version installed HERE has another content fingerprint. `pip install name==version` would give other code. Warning by default (nothing recorded is false on this machine), error under `--strict`. Each finding is listed per claim (`environment` in `--json`) and by `clew prune` |
 | `24` | `VALUE_UNCHECKED` | the claim states a value but has no `source_keys`, and a search of its structured source (json/yaml/csv/tsv/npy) did not find it at exactly one location. Warning by default; error under `--strict`. Declare `source_keys` |
 
 When several `error`-severity classes co-occur, the single returned code is

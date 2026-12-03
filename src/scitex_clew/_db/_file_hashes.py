@@ -113,7 +113,7 @@ class FileHashMixin(RecordViewsMixin):
             missing files").
         derived_from : list of str, optional
             OUTPUT rows only: the resolved paths this output was derived from,
-            as declared by the writing tool (level-2 minimal slice). ``None``
+            as declared by the writing tool (level-2 pruned graph). ``None``
             records "undeclared".
         external : dict, optional
             INPUT rows only: ``{"via", "size", "mtime"}`` when the file was
@@ -199,7 +199,7 @@ class FileHashMixin(RecordViewsMixin):
         """Every file row of one session, decoded (``frozen`` included).
 
         Filtered in SQL: a client-side scan of the table per session made
-        ``verify`` cost (runs in the slice) x (rows in the project).
+        ``verify`` cost (runs in the pruned graph) x (rows in the project).
         """
         return [decode_record(r.values) for r in self._rows_for_session(session_id, None)]
 

@@ -222,7 +222,7 @@ def on_io_save(path: Path, obj: Any, kwargs: dict[str, Any]) -> None:
         )
         return
 
-    # Level-2 minimal-slice hook: ``stx.io.save(obj, path, derived_from=[...])``
+    # Level-2 minimal-pruned-graph hook: ``stx.io.save(obj, path, derived_from=[...])``
     # declares which files this output was computed from. (scitex-io must
     # strip the kwarg before dispatching to the format saver.)
     derived_from = kwargs.get("derived_from") if isinstance(kwargs, dict) else None

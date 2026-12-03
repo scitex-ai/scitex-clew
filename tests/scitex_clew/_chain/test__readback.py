@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Same-bytes read-back rewrites in the slice — real store, real files, no mocks.
+"""Same-bytes read-back rewrites in the pruned graph — real store, real files, no mocks.
 
 The paper's E2 shape: one script ran twice; each run READ its output ``F``
-and REWROTE it with identical bytes. The slice of ``F`` must hold ONE
+and REWROTE it with identical bytes. The pruned graph of ``F`` must hold ONE
 producer (the originating one), while a real chain (different bytes), a run
 kept for another output, the level-0 closure and full-chain verification are
 unchanged.
@@ -16,7 +16,7 @@ import warnings
 import pytest
 import scitex_clew as clew
 from scitex_clew._chain import VerificationStatus, verify_chain
-from scitex_clew._chain._slice import build_slice
+from scitex_clew._chain._prune import build_pruned_graph
 from scitex_clew._tracker import SessionTracker
 
 
@@ -77,19 +77,19 @@ def readback_and_other_output(tmp_path):
 
 class TestSameBytesRerun:
     @pytest.mark.parametrize("level", [1, 2])
-    def test_slice_holds_only_the_originating_producer(self, rerun, level):
+    def test_pruned_graph_holds_only_the_originating_producer(self, rerun, level):
         # Arrange
         target = str(rerun["out"])
         # Act
-        sl = build_slice([target], level=level)
+        sl = build_pruned_graph([target], level=level)
         # Assert
         assert sl.runs == ["R1"]
 
-    def test_slice_keeps_the_originating_producers_inputs(self, rerun):
+    def test_pruned_graph_keeps_the_originating_producers_inputs(self, rerun):
         # Arrange
         target = str(rerun["out"])
         # Act
-        sl = build_slice([target], level=1)
+        sl = build_pruned_graph([target], level=1)
         # Assert
         assert sl.run_inputs["R1"] == [str(rerun["data"].resolve())]
 
@@ -97,7 +97,7 @@ class TestSameBytesRerun:
         # Arrange
         target = str(rerun["out"])
         # Act
-        sl = build_slice([target], level=0)
+        sl = build_pruned_graph([target], level=0)
         # Assert
         assert sorted(sl.runs) == ["R1", "R2", "R3"]
 
@@ -107,7 +107,7 @@ class TestSameBytesRerun:
         out.write_text('{"mean": 1.5}')
         _run(tmp_path, "R1", inputs=[out], outputs={out: '{"mean": 1.5}'})
         # Act
-        sl = build_slice([str(out)], level=1)
+        sl = build_pruned_graph([str(out)], level=1)
         # Assert
         assert (sl.runs, sl.run_inputs["R1"]) == (["R1"], [str(out.resolve())])
 
@@ -117,7 +117,7 @@ class TestRealDependenciesUnaffected:
         # Arrange
         target = str(chain_different_bytes["out"])
         # Act
-        sl = build_slice([target], level=1)
+        sl = build_pruned_graph([target], level=1)
         # Assert
         assert (sl.runs, sl.parents["R2"]) == (["R1", "R2"], ["R1"])
 
@@ -127,7 +127,7 @@ class TestRealDependenciesUnaffected:
         # Arrange
         target = str(readback_and_other_output["fig"])
         # Act
-        sl = build_slice([target], level=1)
+        sl = build_pruned_graph([target], level=1)
         # Assert
         assert (sl.runs, sl.parents["R2"]) == (["R1", "R2"], ["R1"])
 
@@ -137,7 +137,7 @@ class TestRealDependenciesUnaffected:
         # Arrange
         target = str(readback_and_other_output["fig"])
         # Act
-        sl = build_slice([target], level=1)
+        sl = build_pruned_graph([target], level=1)
         # Assert
         assert sl.run_outputs["R2"] == [str(readback_and_other_output["fig"].resolve())]
 

@@ -2,7 +2,7 @@
 
 A real ``@session`` run: clew records ``data/<input>`` as its input and
 ``results/<output>`` as its output, so claims on the output carry a recorded
-lineage that ``clew verify --strict`` walks and the slice returns.
+lineage that ``clew verify --strict`` walks and the pruned graph returns.
 
 Usage: python scripts/compute.py --src <input.csv> --dst <output.json>
 """

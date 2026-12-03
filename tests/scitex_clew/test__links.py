@@ -4,12 +4,12 @@
 A project holds a symlink (``alias -> data``, ``cfg.yaml -> /abs/config/..``,
 ``sub/config -> ../config``, a chain ``a -> b -> data``, a link to a shared
 dataset outside the project) and the script opens its inputs through the link
-path. The resolved file alone is not enough to re-run: the slice must carry
-the link, a materialized slice must recreate it, and ``verify`` must check it.
+path. The resolved file alone is not enough to re-run: the pruned graph must carry
+the link, a materialized pruned graph must recreate it, and ``verify`` must check it.
 
 Real project trees under ``tmp_path``, real ``os.symlink``, the real session
 hooks and audit hook, a real PostgreSQL store, and a real re-execution of the
-script from a materialized slice. No mocks.
+script from a materialized pruned graph. No mocks.
 """
 
 from __future__ import annotations
@@ -26,7 +26,7 @@ from pathlib import Path
 import pytest
 from scitex_clew import _capture
 from scitex_clew._capture import _external as _capture_external
-from scitex_clew._chain._slice import build_slice
+from scitex_clew._chain._prune import build_pruned_graph
 from scitex_clew._chain._types import VerificationStatus
 from scitex_clew._chain._verify_ops import verify_run
 from scitex_clew._db import get_db
@@ -106,7 +106,7 @@ def _links(sid):
 
 
 def _materialize(sl, project, dest):
-    """Copy a slice's in-project files and recreate its links under ``dest``."""
+    """Copy a pruned graph's in-project files and recreate its links under ``dest``."""
     manifest = sl.to_dict()
     for item in manifest["files"]:
         path = Path(item["path"])
@@ -268,13 +268,13 @@ class TestLinksAreRecorded:
         assert _links(sid) == {}
 
 
-class TestSliceCarriesLinks:
-    def test_slice_lists_the_link_to_recreate(self, project):
+class TestPrunedGraphCarriesLinks:
+    def test_pruned_graph_lists_the_link_to_recreate(self, project):
         # Arrange
         os.symlink("data", project / "alias")
         _, out = _run(project, [project / "alias" / "x.csv"])
         # Act
-        links = build_slice([out]).to_dict()["links"]
+        links = build_pruned_graph([out]).to_dict()["links"]
         # Assert
         assert [(e["link"], e["recreate"]) for e in links] == [
             (str(project / "alias"), "data")
@@ -291,7 +291,7 @@ class TestSliceCarriesLinks:
         os.symlink(shared, project / "raw")
         _, out = _run(project, [project / "raw" / "raw.csv"])
         # Act
-        manifest = build_slice([out]).to_dict()
+        manifest = build_pruned_graph([out]).to_dict()
         # Assert
         required = manifest["required_not_bundled"]
         assert (
@@ -313,7 +313,7 @@ class TestSliceCarriesLinks:
             pytest.param([("a", "b"), ("b", "data")], "a/x.csv", id="chain"),
         ],
     )
-    def test_script_reruns_from_a_materialized_slice(
+    def test_script_reruns_from_a_materialized_pruned_graph(
         self, project, tmp_path, links, used
     ):
         # Arrange: "@" marks an absolute target inside the project
@@ -329,8 +329,8 @@ class TestSliceCarriesLinks:
             os.chdir(cwd)
         dest = tmp_path / "materialized"
         dest.mkdir()
-        _materialize(build_slice([out]), project, dest)
-        # Act: re-execute the script from the slice alone
+        _materialize(build_pruned_graph([out]), project, dest)
+        # Act: re-execute the script from the pruned graph alone
         proc = subprocess.run(
             [sys.executable, "run.py", "rerun.json", *used],
             cwd=dest,

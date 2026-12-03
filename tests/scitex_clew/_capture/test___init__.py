@@ -425,8 +425,8 @@ class TestImportedCode:
         )
 
 
-class TestSliceSufficiency:
-    def test_claim_slice_contains_the_data_and_the_helper_module(self, project, helper):
+class TestPrunedGraphSufficiency:
+    def test_claim_pruned_graph_contains_the_data_and_the_helper_module(self, project, helper):
         # Arrange
         pd = pytest.importorskip("pandas")
         out = project / "results.json"
@@ -442,7 +442,7 @@ class TestSliceSufficiency:
                 str(project / "paper.tex"), "value", 1, "2", source_file=str(out)
             )
         # Act
-        sl = clew.slice(claim.claim_id, level=1)
+        sl = clew.prune(claim.claim_id, level=1)
         # Assert
         assert sl.run_inputs[sid] == sorted(
             [

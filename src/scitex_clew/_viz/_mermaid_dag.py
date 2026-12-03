@@ -22,15 +22,15 @@ from ._mermaid_nodes import (
 PathMode = Literal["name", "relative", "absolute"]
 
 
-def collect_runs_data(chain_ids: list, db, slice_=None) -> list:
-    """Collect run data for all sessions in chain (restricted to ``slice_``)."""
-    from ._json import restrict_to_slice
+def collect_runs_data(chain_ids: list, db, pruned=None) -> list:
+    """Collect run data for all sessions in chain (restricted to ``pruned``)."""
+    from ._json import restrict_to_pruned
 
     runs_data = []
     for sid in chain_ids:
         run = db.get_run(sid)
         verification = verify_run(
-            sid, slice_files=slice_.run_files(sid) if slice_ else None
+            sid, pruned_files=pruned.run_files(sid) if pruned else None
         )
 
         latest_verification = db.get_latest_verification(sid)
@@ -41,11 +41,11 @@ def collect_runs_data(chain_ids: list, db, slice_=None) -> list:
         ):
             verification.level = VerificationLevel.RERUN
 
-        inputs = restrict_to_slice(
-            db.get_file_hashes(sid, role="input"), slice_, sid, "input"
+        inputs = restrict_to_pruned(
+            db.get_file_hashes(sid, role="input"), pruned, sid, "input"
         )
-        outputs = restrict_to_slice(
-            db.get_file_hashes(sid, role="output"), slice_, sid, "output"
+        outputs = restrict_to_pruned(
+            db.get_file_hashes(sid, role="output"), pruned, sid, "output"
         )
         frozen_inputs = db.get_frozen_files(sid, role="input")
         frozen_outputs = db.get_frozen_files(sid, role="output")
@@ -229,7 +229,7 @@ def generate_multi_target_dag(
     level: int = 1,
 ) -> str:
     """Generate Mermaid diagram for a multi-target DAG."""
-    from ._json import restrict_to_slice
+    from ._json import restrict_to_pruned
 
     lines = ["graph TD"]
 
@@ -258,11 +258,11 @@ def generate_multi_target_dag(
         verification = verifications.get(sid)
         if not verification:
             continue
-        inputs = restrict_to_slice(
-            db.get_file_hashes(sid, role="input"), dag.slice, sid, "input"
+        inputs = restrict_to_pruned(
+            db.get_file_hashes(sid, role="input"), dag.pruned, sid, "input"
         )
-        outputs = restrict_to_slice(
-            db.get_file_hashes(sid, role="output"), dag.slice, sid, "output"
+        outputs = restrict_to_pruned(
+            db.get_file_hashes(sid, role="output"), dag.pruned, sid, "output"
         )
         frozen_inputs = db.get_frozen_files(sid, role="input")
         frozen_outputs = db.get_frozen_files(sid, role="output")

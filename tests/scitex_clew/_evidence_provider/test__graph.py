@@ -1,4 +1,4 @@
-"""A claim's level-1 slice as a contract evidence graph, on a REAL project.
+"""A claim's level-1 pruned graph as a contract evidence graph, on a REAL project.
 
 No mocks: real sessions, a real PostgreSQL store (one schema and one built
 project per module, see ``conftest.py``).
@@ -38,7 +38,7 @@ def test_graph_summary_counts_runs_and_files(by_id):
     # Act
     summary = graph["summary"]
     # Assert
-    assert summary == "level-1 slice: 1 run(s), 2 file(s)"
+    assert summary == "level-1 pruned graph: 1 run(s), 2 file(s)"
 
 
 def test_stale_cohort_graph_keeps_its_own_lineage(by_id):

@@ -13,7 +13,7 @@ PostgreSQL store (each test its own schema). No mocks. clew must:
   a code cell does;
 * record a ``%run`` script as the run's ``script`` only, and the driving
   notebook as a code input;
-* list the code a notebook run executes in its slice;
+* list the code a notebook run executes in its pruned graph;
 * carry an explicit re-execution recipe (run the notebook, not the kernel's
   argv), and replay a notebook run in a sandbox (``clew rerun``);
 * refuse a notebook replay, saying what to install, when the interpreter has
@@ -39,7 +39,7 @@ from scitex_clew._chain._notebook import (
     kernel_channel_dir,
 )
 from scitex_clew._chain._rerun_sandbox import _notebook_executor_missing
-from scitex_clew._chain._slice import build_slice
+from scitex_clew._chain._prune import build_pruned_graph
 from scitex_clew._chain._verify_ops import verify_run
 from scitex_clew._db import get_db
 from scitex_clew._rerun import verify_by_rerun
@@ -234,31 +234,32 @@ def test_cell_run_records_the_notebook_as_script_only_like_a_py_script(cell_run)
     assert roles == {"script"}
 
 
-def test_cell_run_slice_lists_the_notebook_with_its_code_hash(cell_run):
+def test_cell_run_pruned_graph_lists_the_notebook_with_its_code_hash(cell_run):
     # Arrange
     run, nb, _project = cell_run
     # Act
     files = {
-        f["path"]: f["hash"] for f in build_slice([_result(run)]).to_dict()["files"]
+        f["path"]: f["hash"]
+        for f in build_pruned_graph([_result(run)]).to_dict()["files"]
     }
     # Assert
     assert files.get(str(nb), "").startswith(NOTEBOOK_CODE_PREFIX)
 
 
-def test_cell_run_slice_inputs_are_in_the_project(cell_run):
+def test_cell_run_pruned_graph_inputs_are_in_the_project(cell_run):
     # Arrange
     run, _nb, _project = cell_run
     # Act
-    external = build_slice([_result(run)]).to_dict()["required_not_bundled"]
+    external = build_pruned_graph([_result(run)]).to_dict()["required_not_bundled"]
     # Assert
     assert external == []
 
 
-def test_cell_run_slice_carries_a_notebook_rerun_recipe(cell_run):
+def test_cell_run_pruned_graph_carries_a_notebook_rerun_recipe(cell_run):
     # Arrange
     run, nb, _project = cell_run
     # Act
-    recipe = build_slice([_result(run)]).to_dict()["reruns"][run["session_id"]]
+    recipe = build_pruned_graph([_result(run)]).to_dict()["reruns"][run["session_id"]]
     # Assert
     assert (recipe["kind"], recipe["argv"][:4], recipe["cwd"]) == (
         "notebook", ["-m", "scitex_clew", "execute-notebook", str(nb)], str(nb.parent),
@@ -330,11 +331,11 @@ def test_run_script_records_the_driving_notebook_as_a_code_input(run_script_run)
     assert roles == {"input"}
 
 
-def test_run_script_slice_lists_notebook_and_script(run_script_run):
+def test_run_script_pruned_graph_lists_notebook_and_script(run_script_run):
     # Arrange
     run, nb, project = run_script_run
     # Act
-    files = {f["path"] for f in build_slice([_result(run)]).to_dict()["files"]}
+    files = {f["path"] for f in build_pruned_graph([_result(run)]).to_dict()["files"]}
     # Assert
     assert {str(nb), str(project / "scripts" / "compute.py")} <= files
 
@@ -343,7 +344,7 @@ def test_run_script_recipe_runs_the_driver_notebook(run_script_run):
     # Arrange
     run, nb, _project = run_script_run
     # Act
-    recipe = build_slice([_result(run)]).to_dict()["reruns"][run["session_id"]]
+    recipe = build_pruned_graph([_result(run)]).to_dict()["reruns"][run["session_id"]]
     # Assert
     assert (recipe["path"], recipe["invocation"]) == (str(nb), "run")
 

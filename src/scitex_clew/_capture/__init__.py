@@ -7,10 +7,10 @@ dependencies are invisible to those hooks:
 
 1. **Files opened by anything else** — a third-party loader
    (``pandas.read_csv``, ``numpy.load``), the ``open()`` builtin, or a library
-   writing a file. A re-run of the run's slice then lacks the data.
+   writing a file. A re-run of the run's pruned graph then lacks the data.
 2. **Imported project-local code** — helper modules the entry script imports.
    scitex-session hashes them into the run *metadata*, but they were not DAG
-   inputs, so a claim's slice lacked the code it was computed with.
+   inputs, so a claim's pruned graph lacked the code it was computed with.
 
 This module closes both, for the life of a session (activated by
 :func:`~scitex_clew._observers._session.on_session_start`, flushed by
@@ -60,7 +60,7 @@ This module closes both, for the life of a session (activated by
 
 * **Imported project-local modules** (``__file__`` under the root, not
   installed, not the entry script) are recorded as run inputs at session start
-  — role ``input``, the edge every consumer (``clew.slice``, ``chain``,
+  — role ``input``, the edge every consumer (``clew.prune``, ``chain``,
   ``verify``, rerun staging) already follows; a ``.py`` input classifies as
   node class ``source``. Modules imported later in the run are recorded at
   close. A module whose file changed on disk during the run is warned about
@@ -76,7 +76,7 @@ Precision and loudness
 ----------------------
 Nothing is inferred — only files the process actually opened. Outside the
 project root only regular data files pass the external-input policy; a run
-that depends on any is WARNED about at close (a slice cannot bundle them). The hook is installed once per process
+that depends on any is WARNED about at close (a pruned graph cannot bundle them). The hook is installed once per process
 (audit hooks cannot be removed) and is inert unless a session is active, in a
 forked child (pid check), or re-entered by clew's own hashing/DB I/O. If the
 hook cannot be installed, or recording a captured file fails, clew WARNS and

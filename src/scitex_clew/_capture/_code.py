@@ -12,7 +12,7 @@ a file and executing it:
 * IPython / Jupyter ``%run helpers.py``
 * ``exec(open(p).read())`` — the code object is named ``"<string>"``
 
-None of these leave a module behind, so the claim's slice lacked the code.
+None of these leave a module behind, so the claim's pruned graph lacked the code.
 Two audit events (PEP 578) close the gap:
 
 ``exec``

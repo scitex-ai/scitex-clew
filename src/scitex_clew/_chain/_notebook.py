@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Jupyter notebooks as the code of a run: identity, slice recipe, re-execution.
+"""Jupyter notebooks as the code of a run: identity, pruned graph recipe, re-execution.
 
 A session started inside a Jupyter kernel records (scitex-session >= 0.4.0)
 ``metadata["entry"] = {"kind": "notebook", "path": <.ipynb>, "invocation":
@@ -25,10 +25,10 @@ Record
     script is the run's ``script`` and :func:`record_notebook_input` records
     the driving notebook as an ``input`` row (code the run did not start
     from, like an imported module). :func:`notebook_code_files` gives the
-    code a run's recipe executes, which ``clew slice`` lists among its files.
+    code a run's recipe executes, which ``clew prune`` lists among its files.
 
 Re-execution
-    :func:`rerun_recipe` is the explicit recipe a slice carries per run:
+    :func:`rerun_recipe` is the explicit recipe a pruned graph carries per run:
     execute the notebook headless, top to bottom, from the recorded working
     directory — never a replay of the kernel's argv. A cell-by-cell
     interactive history (out of order, deleted cells) is NOT what the recipe
@@ -160,7 +160,7 @@ def notebook_code_files(run_info: dict | None, input_hashes: dict) -> dict:
 
     The notebook and, for a ``%run`` session, the script it ran — each with
     the hash recorded for it in its one role (``script_hash`` for the run's
-    script, the input row otherwise; None if neither). A slice carries these
+    script, the input row otherwise; None if neither). A pruned graph carries these
     so it can re-execute the run. ``{}`` for a non-notebook run.
     """
     entry = notebook_of(run_metadata(run_info))

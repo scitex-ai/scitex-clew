@@ -12,10 +12,10 @@ graph's shape:
   registered value);
 * ``STALE_LINEAGE`` / ``EXTERNAL_MISSING`` -> the claim's minimal chain is
   re-verified (:func:`~scitex_clew._chain.verify_chain`, ``minimal=True``,
-  the same slice the graph shows) and every file whose status is
+  the same pruned graph the graph shows) and every file whose status is
   ``MISMATCH`` is ``changed``, every ``MISSING`` one ``missing``; a run whose
   recorded execution failed is a ``failed`` process node. A recorded file
-  the graph does not draw (pruned from the slice) is reported on its run's
+  the graph does not draw (pruned from the pruned graph) is reported on its run's
   process node, naming the file.
 
 Every other outcome marks nothing: either nothing broke (``OK``), or what
@@ -122,7 +122,7 @@ def mark_failures(
             run_sid = fail.pop("_run", None)
             node = by_label.get(key) if where == "file" else runs.get(key)
             if node is None and where == "file" and run_sid in runs:
-                # Recorded by the run but pruned from the drawn slice: say so
+                # Recorded by the run but pruned from the drawn pruned graph: say so
                 # on the run, naming the file.
                 node = runs[run_sid]
                 fail = {**fail, "detail": f"{key}: {fail['detail']}"}

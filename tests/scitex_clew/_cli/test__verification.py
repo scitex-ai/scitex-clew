@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """Tests for ``scitex_clew._cli._verification_mermaid`` — print-mermaid command
-with DAG-slicing options (--target / --grouper / --no-files / --max-depth).
+with DAG-scoping options (--target / --grouper / --no-files / --max-depth).
 
 PA-306: no mocks — all tests build real DB state with real files.
 PA-307: one observable assertion per test; AAA markers each on their own line.

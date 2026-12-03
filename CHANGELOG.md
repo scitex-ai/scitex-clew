@@ -7,6 +7,40 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.40.0] — 2026-12-03
+
+### Changed
+
+- **`slice` is renamed `prune`.** The operation that cuts the provenance
+  graph down to the runs and files on a path to a target is now
+  `clew.prune(...)` / `clew prune ...`, and its result is a `PrunedGraph`
+  (the literature calls this provenance/program slicing; Weiser 1981,
+  noWorkflow). Level 1 is now `LEVEL_ON_PATH`: the old `LEVEL_PATH_PRUNED`
+  read as "the pruned level of prune". Internal modules follow:
+  `_chain/_slice*.py` -> `_chain/_prune.py`, `_prune_records.py`,
+  `_prune_walk.py` (`build_slice` -> `build_pruned_graph`, `SliceEdge` ->
+  `PrunedEdge`, `resolve_slice_target` -> `resolve_prune_target`).
+  `ChainVerification` / `DAGVerification` carry the graph as `.pruned`, and
+  `verify_run` takes `pruned_files=`. Docs, skills, CLI help and the
+  evidence graph's summary text ("level-1 pruned graph: ...") say "pruned
+  graph". `print-mermaid`'s `--target/--grouper/--no-files/--max-depth`
+  are now called DAG-scoping options.
+
+### Deprecated
+
+- Every old name keeps working and emits a `DeprecationWarning` naming its
+  replacement; none is removed before 1.0.0: `clew.slice`,
+  `clew.ProvenanceSlice`, `clew slice` (hidden CLI alias, warns once per
+  shell), `ChainVerification.slice` / `DAGVerification.slice`,
+  `verify_run(slice_files=...)`, `LEVEL_PATH_PRUNED`, and the module
+  `scitex_clew._chain._slice` (`build_slice`, `ProvenanceSlice`,
+  `SliceEdge`, `resolve_slice_target`).
+- JSON output keeps its old keys beside the new ones: `chain/dag --minimal
+  --json` emits `"pruned"` and the deprecated `"slice"`; the graph JSON
+  emits `prune_level`/`prune_counts` and the deprecated
+  `slice_level`/`slice_counts`. The evidence-report contract has no field
+  named after the operation and is unchanged.
+
 ## [0.39.0] — 2026-12-03
 
 ### Added

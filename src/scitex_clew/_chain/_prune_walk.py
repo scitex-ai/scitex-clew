@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""The level-1/2 backward walk of a provenance slice (see :mod:`._slice`).
+"""The level-1/2 backward walk of a pruned provenance graph (see :mod:`._prune`).
 
-Split out of :mod:`._slice` (512-line limit). :func:`walk_demanded` walks back
+Split out of :mod:`._prune` (512-line limit). :func:`walk_demanded` walks back
 from the target FILES: a run is kept only because one of its outputs is
 demanded, and each demanded output is credited to its originating producer
 (:mod:`._readback`), so a run that merely read a file back and rewrote it with
@@ -15,7 +15,7 @@ from collections import defaultdict, deque
 from ._readback import originating_producer
 from ._routes import _session_bindings
 
-LEVEL_PATH_PRUNED = 1  # re-exported by ._slice (single definition)
+LEVEL_ON_PATH = 1  # re-exported by ._prune (single definition)
 
 __all__ = ["RunIndex", "walk_demanded"]
 
@@ -115,7 +115,7 @@ def walk_demanded(index, seeds, level, max_depth):
 def _inputs_needed(index, sid, out_path, level, kept_out, fallback, unrecorded):
     """Inputs of ``sid`` that the demanded output ``out_path`` rests on."""
     inputs = index.inputs(sid)
-    if level == LEVEL_PATH_PRUNED:
+    if level == LEVEL_ON_PATH:
         return list(inputs)
     outputs = index.outputs(sid)
     needed: list[str] = []

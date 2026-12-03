@@ -59,10 +59,10 @@ def generate_mermaid_dag(
     path_mode : str, optional
         How to display file paths: "name", "relative", or "absolute"
     minimal : bool, optional
-        Draw only the file-level minimal slice of the target(s) (see
-        ``scitex_clew.slice``). Ignored in session / all-runs mode.
+        Draw only the file-level pruned graph of the target(s) (see
+        ``scitex_clew.prune``). Ignored in session / all-runs mode.
     level : int, optional
-        Slice level when ``minimal``.
+        Prune level when ``minimal``.
 
     Returns
     -------
@@ -92,10 +92,10 @@ def generate_mermaid_dag(
 
     # chain_ids is leaf-first (the generators reverse it to draw sources
     # first); both branches come from the ONE lineage resolver.
-    slice_ = None
+    pruned = None
     if target_file:
         chain = verify_chain(target_file, minimal=minimal, level=level)
-        slice_ = chain.slice
+        pruned = chain.pruned
         chain_ids = [run.session_id for run in reversed(chain.runs)]
     elif session_id and db.get_run(session_id) is None:
         chain_ids = []  # unknown session: nothing to draw
@@ -111,7 +111,7 @@ def generate_mermaid_dag(
         lines.append('    empty["No runs found"]')
         return "\n".join(lines)
 
-    runs_data = collect_runs_data(chain_ids, db, slice_=slice_)
+    runs_data = collect_runs_data(chain_ids, db, pruned=pruned)
 
     if show_files:
         generate_detailed_dag(lines, runs_data, show_hashes, path_mode, grouper=grouper)

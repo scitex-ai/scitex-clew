@@ -8,6 +8,7 @@ from typing import Dict, List, Optional, Union
 
 from .._db import get_db
 from .._db._paths import with_project_root
+from ._classify import _classify_claim
 from ._model import (
     ClaimVerification,
     VerificationResult,
@@ -15,7 +16,6 @@ from ._model import (
     _resolve_claim,
     _update_claim_status,
 )
-from ._classify import _classify_claim
 from ._register import list_claims
 from ._store import with_shared_claims_store
 
@@ -53,14 +53,14 @@ def verify_claim(
     records : PassRecords or None, optional
         Per-pass read cache of the provenance store
         (:func:`scitex_clew._chain._pass_cache.pass_records`). When provided,
-        a run shared by several claims' slices is read from the store once
+        a run shared by several claims' pruned graphs is read from the store once
         per pass. ``None`` (default) uses a cache scoped to this claim.
 
     Returns
     -------
     dict
         Verification result with claim details and chain status.
-        ``environment_findings`` lists the slice's environment requirements
+        ``environment_findings`` lists the pruned graph's environment requirements
         that are not reproducible from the record (a distribution installed
         from a local build, edited after installation, or with other content
         here under the same version); empty when all are reproducible.
@@ -133,7 +133,7 @@ def verify_claim(
             return result
 
     # Verify the chain if we have a source file. Only the claim's minimal
-    # slice is checked: the runs and files on a path to the source, so a
+    # pruned graph is checked: the runs and files on a path to the source, so a
     # changed sibling output elsewhere in a run never stales this claim.
     if claim.source_file:
         from .._chain import verify_chain
@@ -200,11 +200,11 @@ def verify_claim(
 
 
 def _check_environment(result: dict, chain, env_cache: dict | None) -> None:
-    """Record the claim slice's non-reproducible environment requirements."""
-    slice_ = getattr(chain, "slice", None)
-    if slice_ is None or not chain.runs:
+    """Record the claim's pruned-graph non-reproducible environment requirements."""
+    pruned = getattr(chain, "pruned", None)
+    if pruned is None or not chain.runs:
         return
-    findings = slice_.environment_findings(cache=env_cache)
+    findings = pruned.environment_findings(cache=env_cache)
     result["environment_findings"] = findings
     for f in findings:
         result["details"].append(
@@ -230,10 +230,10 @@ def verify_claims_dag(
     claim_type : str, optional
         Filter claims by type.
     minimal : bool, optional
-        Restrict to the claims' file-level minimal slice (see
-        :mod:`scitex_clew._chain._slice`).
+        Restrict to the claims' file-level pruned graph (see
+        :mod:`scitex_clew._chain._prune`).
     level : int, optional
-        Slice level when ``minimal``.
+        Prune level when ``minimal``.
 
     Returns
     -------
@@ -363,7 +363,7 @@ def verify_all_claims(
     # This environment's installed distributions, looked up once per pass.
     env_cache: dict = {}
     # One read cache of the provenance store per pass: a run on several
-    # claims' slices is read once. Fresh every call, like the caches above.
+    # claims' pruned graphs is read once. Fresh every call, like the caches above.
     from .._chain._pass_cache import pass_records
 
     records = pass_records(get_db())

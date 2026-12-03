@@ -9,7 +9,7 @@ sends ``relocations``, ``entry`` (kind ``command``) and ``packages``. clew must:
 
 * record the run-dir output at its FINAL path (cache verify passes);
 * replay the run from ``entry.command`` (rerun verify passes);
-* list the run's packages in the slice requirements.
+* list the run's packages in the pruned graph requirements.
 
 Real subprocesses, real distributions, a real PostgreSQL store. No mocks.
 """
@@ -23,7 +23,7 @@ import sys
 from importlib.metadata import PackageNotFoundError, version
 
 import pytest
-from scitex_clew._chain._slice import build_slice
+from scitex_clew._chain._prune import build_pruned_graph
 from scitex_clew._chain._verify_ops import verify_run
 from scitex_clew._db import get_db
 from scitex_clew._rerun import verify_by_rerun
@@ -116,10 +116,10 @@ def test_command_run_is_replayed_and_verifies(command_run):
     )
 
 
-def test_slice_lists_the_session_packages(command_run):
+def test_pruned_graph_lists_the_session_packages(command_run):
     # Arrange
     _sid, project = command_run
     # Act
-    env = build_slice([project / "python_c_out" / "result.json"]).requirements()
+    env = build_pruned_graph([project / "python_c_out" / "result.json"]).requirements()
     # Assert
     assert env["packages"].get("scitex-session") == version("scitex-session")

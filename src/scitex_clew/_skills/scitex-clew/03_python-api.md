@@ -22,8 +22,8 @@ import scitex.clew
 | `status()`                      | Git-status-like dict of verification state                |
 | `list_runs(limit=100, status=None)` | List tracked runs                                     |
 | `run(session_id, from_scratch=False)` | Verify one session by re-hashing every file         |
-| `chain(target, minimal=False, level=1)` | Trace the provenance chain for a file (`minimal=True`: only its slice) |
-| `slice(target_or_claim, level=1)` | Minimal provenance slice: only runs/files on a path to the target; levels, claim `source_keys`, `project_root=`: [06](06_minimal-slice-and-claim-values.md) |
+| `chain(target, minimal=False, level=1)` | Trace the provenance chain for a file (`minimal=True`: only its pruned graph) |
+| `prune(target_or_claim, level=1)` | Pruned provenance graph: only runs/files on a path to the target; levels, claim `source_keys`, `project_root=`: [06](06_minimal-pruned-graph-and-claim-values.md) |
 | `dag(targets=None, claims=False, minimal=False, level=1)` | Verify the full DAG (or claims-DAG)        |
 | `rerun(target, timeout=300, cleanup=True)` | Re-execute and compare outputs                 |
 | `mermaid(...)`                  | Render Mermaid diagram for the DAG                        |

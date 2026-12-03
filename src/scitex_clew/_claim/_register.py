@@ -147,17 +147,17 @@ def _warn_external_dependencies(claim_id: str, source_file: str) -> None:
     """WARN when the claim's lineage reads files from outside the project.
 
     Such inputs (shared datasets, a sibling project's outputs, symlink
-    targets) are part of the claim's minimal slice but can never be bundled
+    targets) are part of the claim's pruned graph but can never be bundled
     with it — whoever re-runs or verifies the claim must have them at the
     recorded paths. Saying so at registration is the point where the author
     can still act (copy the data in, or document where it lives).
     """
     import warnings as _w
 
-    from .._chain._slice import build_slice
+    from .._chain._prune import build_pruned_graph
 
     try:
-        required = build_slice([source_file]).required_external()
+        required = build_pruned_graph([source_file]).required_external()
     except Exception as exc:  # noqa: BLE001 - reported, never silently skipped
         _w.warn(
             f"clew.add_claim: could not check claim {claim_id} for inputs "
@@ -172,7 +172,7 @@ def _warn_external_dependencies(claim_id: str, source_file: str) -> None:
     more = f", ... (+{len(paths) - 5})" if len(paths) > 5 else ""
     _w.warn(
         f"clew.add_claim: claim {claim_id} depends on {len(paths)} file(s) "
-        f"outside the project: {', '.join(paths[:5])}{more} — the slice "
+        f"outside the project: {', '.join(paths[:5])}{more} — the pruned graph "
         f"cannot bundle them",
         RuntimeWarning,
         stacklevel=3,

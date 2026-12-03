@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""A slice names each kept run's EXECUTABLE (its script) — real store, no mocks.
+"""A pruned graph names each kept run's EXECUTABLE (its script) — real store, no mocks.
 
-The input -> executable -> output triplet: ``clew slice`` printed the inputs
+The input -> executable -> output triplet: ``clew prune`` printed the inputs
 and outputs of a run but never the script that turned one into the other.
 
 Toy pipeline::
@@ -18,9 +18,9 @@ import os
 import pytest
 from click.testing import CliRunner
 
-from scitex_clew._chain._slice import build_slice
-from scitex_clew._chain._slice_records import describe_script
-from scitex_clew._cli._verification_dag import slice_cmd
+from scitex_clew._chain._prune import build_pruned_graph
+from scitex_clew._chain._prune_records import describe_script
+from scitex_clew._cli._verification_dag import prune_cmd
 from scitex_clew._hash import hash_file
 from scitex_clew._tracker import SessionTracker
 
@@ -64,24 +64,24 @@ def toy(tmp_path):
     return {"root": root, "prep": prep, "fit": fit, "result": result}
 
 
-class TestSliceScripts:
+class TestPrunedGraphScripts:
     @pytest.mark.parametrize("level", [0, 1, 2])
     def test_every_kept_run_carries_its_script_and_hash(self, toy, level):
         # Arrange
         target = str(toy["result"])
         # Act
-        sl = build_slice([target], level=level)
+        sl = build_pruned_graph([target], level=level)
         # Assert
         assert {s: (e["path"], e["hash"]) for s, e in sl.scripts.items()} == {
             "prep": (str(toy["prep"]), hash_file(toy["prep"])),
             "fit": (str(toy["fit"]), hash_file(toy["fit"])),
         }
 
-    def test_script_is_not_counted_as_a_slice_file(self, toy):
+    def test_script_is_not_counted_as_a_pruned_graph_file(self, toy):
         # Arrange
         target = str(toy["result"])
         # Act
-        sl = build_slice([target], level=1)
+        sl = build_pruned_graph([target], level=1)
         # Assert
         assert (sl.counts(), str(toy["prep"]) in sl.files) == (
             {"runs": 2, "files": 3, "nodes": 5, "edges": 4},
@@ -92,7 +92,7 @@ class TestSliceScripts:
         # Arrange
         target = str(toy["result"])
         # Act
-        result = CliRunner().invoke(slice_cmd, [target, "--json"])
+        result = CliRunner().invoke(prune_cmd, [target, "--json"])
         # Assert
         scripts = json.loads(result.output)["scripts"]
         assert (result.exit_code, scripts["prep"]["path"], scripts["fit"]["hash"]) == (
@@ -106,7 +106,7 @@ class TestSliceScripts:
         target = str(toy["result"])
         prep_hash, fit_hash = hash_file(toy["prep"]), hash_file(toy["fit"])
         # Act
-        result = CliRunner().invoke(slice_cmd, [target])
+        result = CliRunner().invoke(prune_cmd, [target])
         # Assert
         lines = [ln for ln in result.output.splitlines() if ln.startswith("  run ")]
         assert (result.exit_code, lines) == (

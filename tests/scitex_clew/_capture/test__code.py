@@ -168,7 +168,7 @@ class TestLoadingStylesAreCodeInputs:
         # Assert
         assert _capture_meta(sid)["exec_code_inputs"] == [str(helpers.resolve())]
 
-    def test_claim_slice_contains_the_executed_code(self, project, helpers):
+    def test_claim_pruned_graph_contains_the_executed_code(self, project, helpers):
         # Arrange
         out = project / "result.json"
         sid = _start(project)
@@ -179,7 +179,7 @@ class TestLoadingStylesAreCodeInputs:
             str(project / "paper.tex"), "value", 1, "42", source_file=str(out)
         )
         # Act
-        sl = clew.slice(claim.claim_id, level=1)
+        sl = clew.prune(claim.claim_id, level=1)
         # Assert
         assert str(helpers.resolve()) in sl.run_inputs[sid]
 

@@ -38,15 +38,20 @@ def _dag_payload(result) -> dict:
             for r in result.runs
         ],
         "edges": [{"parent": p, "child": c} for p, c in result.edges],
-        **_slice_payload(getattr(result, "slice", None)),
+        **_pruned_payload(getattr(result, "pruned", None)),
     }
 
 
-def _slice_payload(slice_) -> dict:
-    """``{"slice": {...}}`` when the result was verified over a minimal slice."""
-    if slice_ is None:
+def _pruned_payload(pruned) -> dict:
+    """``{"pruned": {...}}`` when the result was verified over a pruned graph.
+
+    The same object is also emitted under the deprecated key ``"slice"``
+    (the 0.38 name) so JSON consumers keep working; it goes away in 1.0.0.
+    """
+    if pruned is None:
         return {}
-    return {"slice": {"level": slice_.level, "counts": slice_.counts()}}
+    summary = {"level": pruned.level, "counts": pruned.counts()}
+    return {"pruned": summary, "slice": dict(summary)}
 
 
 def _echo_dag_human(result, label: str = "DAG") -> None:
@@ -103,14 +108,14 @@ def _echo_external(f) -> None:
 @click.option(
     "--minimal",
     is_flag=True,
-    help="Verify only the file-level minimal slice (see `clew slice`).",
+    help="Verify only the file-level pruned graph (see `clew prune`).",
 )
 @click.option(
     "--level",
     default=1,
     show_default=True,
     type=click.IntRange(1, 2),
-    help="Slice level with --minimal (1 path-pruned, 2 declared deps).",
+    help="Prune level with --minimal (1 on-path, 2 declared deps).",
 )
 @click.option("--json", "as_json", is_flag=True, help="Emit JSON output.")
 @click.pass_context
@@ -168,14 +173,14 @@ def dag(
 @click.option(
     "--minimal",
     is_flag=True,
-    help="Verify only the file-level minimal slice (see `clew slice`).",
+    help="Verify only the file-level pruned graph (see `clew prune`).",
 )
 @click.option(
     "--level",
     default=1,
     show_default=True,
     type=click.IntRange(1, 2),
-    help="Slice level with --minimal (1 path-pruned, 2 declared deps).",
+    help="Prune level with --minimal (1 on-path, 2 declared deps).",
 )
 @click.option("--json", "as_json", is_flag=True, help="Emit JSON output.")
 @click.pass_context
@@ -228,7 +233,7 @@ def chain(
             }
             for r in result.runs
         ],
-        **_slice_payload(result.slice),
+        **_pruned_payload(result.pruned),
     }
 
     if _json_mode(ctx):
@@ -254,14 +259,14 @@ def chain(
             _echo_external(f)
 
 
-@click.command("slice", cls=SpecCommand, help_spec=CLI_HELP["slice"])
+@click.command("prune", cls=SpecCommand, help_spec=CLI_HELP["prune"])
 @click.argument("targets", nargs=-1, required=True)
 @click.option(
     "--level",
     default=1,
     show_default=True,
     type=click.IntRange(0, 2),
-    help="0 run-level closure, 1 path-pruned, 2 declared per-output deps.",
+    help="0 run-level closure, 1 on-path, 2 declared per-output deps.",
 )
 @click.option(
     "--compare",
@@ -270,12 +275,12 @@ def chain(
 )
 @click.option("--json", "as_json", is_flag=True, help="Emit JSON output.")
 @click.pass_context
-def slice_cmd(ctx: click.Context, targets, level: int, compare: bool, as_json: bool):
-    """Minimal provenance slice: only runs and files on a path to TARGETS.
+def prune_cmd(ctx: click.Context, targets, level: int, compare: bool, as_json: bool):
+    """Prune the provenance graph to the runs and files on a path to TARGETS.
 
     TARGETS are files, claim ids, or ``paper.tex:L42`` claim locations.
     """
-    from scitex_clew._chain._slice import build_slice, compare_levels
+    from scitex_clew._chain._prune import build_pruned_graph, compare_levels
 
     if as_json:
         ctx.obj = ctx.obj or {}
@@ -293,16 +298,16 @@ def slice_cmd(ctx: click.Context, targets, level: int, compare: bool, as_json: b
             )
         return
 
-    sl = build_slice(list(targets), level=level)
+    sl = build_pruned_graph(list(targets), level=level)
     if _json_mode(ctx):
         click.echo(json.dumps(sl.to_dict(), indent=2, default=str))
         return
     c = sl.counts()
     click.echo(
-        f"slice level={sl.level} runs={c['runs']} files={c['files']} "
+        f"prune level={sl.level} runs={c['runs']} files={c['files']} "
         f"nodes={c['nodes']} edges={c['edges']}"
     )
-    from scitex_clew._chain._slice_records import describe_script
+    from scitex_clew._chain._prune_records import describe_script
 
     for sid in sl.runs:
         click.echo(f"  run {sid}  {describe_script(sl.scripts.get(sid))}")

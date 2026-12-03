@@ -19,7 +19,7 @@ session start/close hooks — nothing to call):
 | project code **executed without importing**: `runpy.run_path(p)`, `exec(compile(open(p).read(), p, "exec"))`, `exec(open(p).read())`, `spec_from_file_location` + `exec_module`, IPython `%run p` | `exec` audit event (`co_filename`); for `exec(<str>)` the `compile` event's source is matched (newline-normalised hash) to a `.py` file the run read — exact match only | run **input**, like an imported module; outside the root → external code input. Metadata `capture.exec_code_inputs` |
 | a data file read **outside** the project root (`/data`, `/scratch`, a NAS mount, `~/datasets`, a sibling project's outputs) or through an in-project **symlink** whose target is outside (`data/raw -> /mnt/shared/raw`) | same hook; `stx.io.load` / `clew.record_input` of such a file too | **external input**: resolved path + hash + `external = {via: link path used, size, mtime}` |
 
-So `clew.slice(claim)` / `clew.chain(...)` now include the data a third-party
+So `clew.prune(claim)` / `clew.chain(...)` now include the data a third-party
 loader read and the helper code the result was computed with.
 
 **Project root** = scitex-session's `metadata["project_root"]` (0.3.7+:
@@ -35,17 +35,17 @@ sessions, the CLI) clew applies the identical rule in
 ## External inputs (the capture boundary)
 
 A read whose real path leaves the project root is an **external input**: an
-ordinary input edge (so `slice` / `chain` / `verify` follow it) flagged
-`external`. A slice cannot bundle it, so:
+ordinary input edge (so `prune` / `chain` / `verify` follow it) flagged
+`external`. A pruned graph cannot bundle it, so:
 
-- `clew slice` marks it `[EXTERNAL: outside the project, not bundled]` at
+- `clew prune` marks it `[EXTERNAL: outside the project, not bundled]` at
   every level; `to_dict()["required_not_bundled"]` lists `path`, `hash`,
   `size`, `via`, `mtime`, `runs` — what a re-run needs at those paths.
 - `clew verify` hash-checks it like any input: changed → `STALE_LINEAGE`
   (18); **absent on this machine → `EXTERNAL_MISSING` (22)**, never a pass.
 - WARNING at session close (`session S depends on N file(s) outside the
   project: …`) and a `RuntimeWarning` at `add_claim` (`claim X depends on N
-  file(s) outside the project: … — the slice cannot bundle them`).
+  file(s) outside the project: … — the pruned graph cannot bundle them`).
 
 Never recorded as external (precision): the interpreter (`sys.prefix`,
 `base_prefix`, sysconfig/site paths), `site-/dist-packages`, `__pycache__`,
@@ -68,7 +68,7 @@ Other precision rules still apply (bytecode, `__pycache__`, names hidden below
 the temp root). A symlink under a temp root that pre-existed the process and
 that the run went through (`/tmp/x/data -> …`) is recorded in
 `metadata["links"]` with `"external": true`: gone → `EXTERNAL_MISSING`; the
-slice lists it for recreation at its absolute path. Limit: a file an
+pruned graph lists it for recreation at its absolute path. Limit: a file an
 UNRELATED process creates in temp while the run is alive looks like the run's
 own. `SCITEX_CLEW_EXTERNAL_EXCLUDE=$TMPDIR` restores "temp is never data";
 an INCLUDE prefix under temp records everything there.
@@ -162,8 +162,8 @@ clew's close hook applies what the session manager reports:
   `cwd`; refused with a WARNING when only `command_sha256` was recorded or
   the text no longer matches it. Outputs inside the run dir are compared as
   `<run-dir>/<path>` (its name carries the run id).
-- **`packages` / `unresolved_imports`** — `slice(...).requirements()` (and
-  `to_dict()["environment"]`, `clew slice` ENVIRONMENT lines) lists the
+- **`packages` / `unresolved_imports`** — `prune(...).requirements()` (and
+  `to_dict()["environment"]`, `clew prune` ENVIRONMENT lines) lists the
   distributions + versions a re-run must install, version conflicts across
   runs, imported code no distribution owns, and runs that recorded no
   packages.
