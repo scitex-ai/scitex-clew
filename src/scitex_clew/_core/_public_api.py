@@ -55,6 +55,7 @@ _LAZY_ATTRS: dict[str, tuple[str, str | None]] = {
     "remove_claims_by_prefix": ("._claim", "remove_claims_by_prefix"),
     "supersede_claim": ("._claim", "supersede_claim"),
     "supersede_claims_by_prefix": ("._claim", "supersede_claims_by_prefix"),
+    "relocate_claims": ("._claim", "relocate_claims"),
     "Claim": ("._claim", "Claim"),
     "ClaimVerification": ("._claim", "ClaimVerification"),
     "VerificationResult": ("._claim", "VerificationResult"),

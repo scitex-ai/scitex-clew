@@ -188,7 +188,8 @@ def lab(base: Path, cluster_dsn: str):
     schema = f"clewkill_{uuid.uuid4().hex[:16]}"
     with psycopg.connect(cluster_dsn, autocommit=True) as conn:
         conn.execute(f'CREATE SCHEMA "{schema}"')
-    dsn = f"{cluster_dsn}?options={quote(f'-csearch_path={schema}', safe='')}"
+    joiner = "&" if "?" in cluster_dsn else "?"  # a socket DSN already has a query
+    dsn = f"{cluster_dsn}{joiner}options={quote(f'-csearch_path={schema}', safe='')}"
     names = ("SCITEX_STORE_DSN", JOURNAL_DIR_ENV, "SCITEX_CLEW_PROJECT")
     saved = {name: os.environ.get(name) for name in names}
     env_lab = Lab(base, dsn)
@@ -430,10 +431,7 @@ class TestReplayIsIdempotent:
         observed = replay_twice
         # Act: nothing more to run; read what the scenario observed
         # Assert
-        assert (
-            observed["run"]["finished_at"]
-            == observed["first"]["run"]["finished_at"]
-        )
+        assert observed["run"]["finished_at"] == observed["first"]["run"]["finished_at"]
 
 
 @pytest.fixture(scope="class")

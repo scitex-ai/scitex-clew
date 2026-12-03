@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """Claim layer — link paper assertions to the verification chain.
 
 Claims represent specific assertions in manuscripts (statistics, figures,
@@ -40,6 +39,7 @@ from ._mutate import (
     supersede_claims_by_prefix,
 )
 from ._register import add_claim, format_claims, list_claims
+from ._relocate import relocate_claims
 from ._verify import verify_all_claims, verify_claim, verify_claims_dag
 
 __all__ = [
@@ -48,19 +48,20 @@ __all__ = [
     "ClaimVerification",
     "VerificationResult",
     "add_claim",
-    "list_claims",
-    "format_claims",
     "export_claims_json",
     "export_manuscript_claims",
     "export_manuscript_hints",
-    "verify_claim",
-    "verify_all_claims",
-    "verify_claims_dag",
+    "format_claims",
+    "list_claims",
     "migrate_add_claims_table",
+    "relocate_claims",
     "remove_claim",
     "remove_claims_by_prefix",
     "supersede_claim",
     "supersede_claims_by_prefix",
+    "verify_all_claims",
+    "verify_claim",
+    "verify_claims_dag",
 ]
 
 # EOF
