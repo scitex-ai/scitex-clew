@@ -21,6 +21,23 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Claim graphs as drawings, drawn by figrecipe.** clew supplies the graph
+  data and its wording (kind lines, states, failure lines);
+  `scitex_clew.render_graph(graph, state=..., claim_type=...)` hands them to
+  `figrecipe.diagram.render_graph`, which owns layout (Graphviz `dot` when
+  installed), SVG and styling, and returns a contract 1.4.0 `rendering` (SVG
+  text, size, each node's box). Install figrecipe (with `render_graph`) to draw.
+  Without figrecipe, `GraphRendererMissing` says to install it. `renderer=`
+  injects another callable. clew carries no layout or drawing code.
+- **Evidence report contract 1.4.0.** With figrecipe installed, every report
+  graph (and every on-demand `evidence_graph`) carries `rendering`, so
+  `clew export-evidence` writes the drawing into the bundle and Live Paper
+  displays it without drawing code. `render_graphs=False` omits it;
+  `graph_renderer` injects a renderer; a drawing that fails is logged and
+  omitted, never failing the report.
+- **`graph-render` port for Live Paper** (`clew-graph` entry point in
+  `scitex.livepaper.renderers`): Live Paper asks clew to draw a graph that
+  arrived without a rendering.
 - `clew.relocate_claims(old_prefix, new_prefix, project_root=...)`: point a
   project's claims at a checkout that moved. Rewrites `file_path` and
   `source_file` under the old prefix and keeps `status`, `verified_at`,
