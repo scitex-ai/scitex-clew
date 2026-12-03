@@ -15,7 +15,7 @@ Apply when the task has the shape: raw data plus a question, the agent must prod
 
 ## Required behavior
 
-You MUST use the existing Clew API at three points in every multi-step computation. The API is already complete; this skill is about *when to call it*, not *how it works*. Refer to `12_mcp-tools-for-ai-agents.md` for the MCP tool reference and `01_quick-start.md` for the Python API.
+You MUST use the existing Clew API at three points in every multi-step computation. The API is already complete; this skill is about *when to call it*, not *how it works*. Refer to `12_mcp-tools-for-ai-agents.md` for the MCP tool reference and `02_quick-start.md` for the Python API.
 
 ### Before computing anything
 
@@ -119,4 +119,4 @@ detection, durable final-answer provenance), the values you should and
 should not register, and an end-to-end five-step analysis are in
 [22_agentic-reasoning-examples.md](22_agentic-reasoning-examples.md).
 
-Refer also to `01_quick-start.md` for the Python API and `12_mcp-tools-for-ai-agents.md` for the MCP tool surface. This skill adds *when-to-call* discipline; the *what-to-call* is unchanged from v1.
+Refer also to `02_quick-start.md` for the Python API and `12_mcp-tools-for-ai-agents.md` for the MCP tool surface. This skill adds *when-to-call* discipline; the *what-to-call* is unchanged from v1.
