@@ -20,12 +20,16 @@ to this session when the session recorded the very bytes the claim hashed.
 
 from __future__ import annotations
 
+import os
+from pathlib import Path
+
 from scitex_dev.store import ANY_REVISION
 
+from .._db._paths import with_project_root
 from .._db._relocate import relocated
 from ._store import _open_store
 
-__all__ = ["relocate_claim_paths"]
+__all__ = ["relocate_claim_paths", "relocate_claims"]
 
 #: Path-valued claim fields a run-dir move rewrites.
 _PATH_FIELDS = ("source_file", "file_path")
@@ -74,6 +78,32 @@ def relocate_claim_paths(
                 changed.append(values["claim_id"])
     finally:
         store.close()
+    return changed
+
+
+@with_project_root
+def relocate_claims(old_prefix: str | Path, new_prefix: str | Path) -> list[str]:
+    """Point this project's claims at a checkout that MOVED. Status is kept.
+
+    Every claim of the project whose manuscript ``file_path`` or
+    ``source_file`` lies under ``old_prefix`` is rewritten to the same
+    relative path under ``new_prefix``. Nothing else changes: ``status``,
+    ``verified_at``, hashes and locators stay as they were, because a move
+    changes where the bytes are, not what they are. Re-registering with
+    :func:`add_claim` instead would reset every claim to ``registered``.
+
+    ``old_prefix`` is taken literally (made absolute, not resolved: after a
+    move it usually no longer exists). Accepts ``project_root=`` like every
+    claim call. Returns the ids of the claims changed; a second call with
+    the same arguments changes nothing.
+    """
+    old = os.path.abspath(os.fspath(old_prefix))
+    new = str(Path(new_prefix).resolve())
+    changed = relocate_claim_paths(old, new)
+    if changed:
+        from ._mutate import _auto_export
+
+        _auto_export("relocate_claims")
     return changed
 
 

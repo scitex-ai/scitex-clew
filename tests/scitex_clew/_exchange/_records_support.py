@@ -32,7 +32,12 @@ def _dsn(schema: str, user: str | None = None, password: str | None = None) -> s
     password = params.pop("password", None)
     if password:
         netloc += f":{quote(password, safe='')}"
-    netloc += f"@{params.pop('host')}:{params.pop('port')}"
+    if params["host"].startswith("/"):
+        # A Unix-socket directory cannot sit in the netloc; libpq takes it
+        # (and the port) from the query instead.
+        netloc += "@"
+    else:
+        netloc += f"@{params.pop('host')}:{params.pop('port')}"
     query = "&".join(
         f"{k}={quote(str(v), safe='')}" for k, v in params.items() if k != "dbname"
     )
@@ -172,9 +177,8 @@ def _tenant_store(names=None):
     ``names`` limits provisioning to those clew stores (default: all eight),
     as the Hub provisions only the schemas its Clew app reads.
     """
-    from scitex_dev.store import StoreTarget, TenantScope, provision_tenant_store
-
     from scitex_clew._exchange._records import _schemas
+    from scitex_dev.store import StoreTarget, TenantScope, provision_tenant_store
 
     tenant = uuid.uuid4()
     scope, password = TenantScope(tenant), uuid.uuid4().hex

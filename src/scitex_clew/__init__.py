@@ -204,6 +204,7 @@ if TYPE_CHECKING:
         export_manuscript_hints,
         format_claims,
         list_claims,
+        relocate_claims,
         remove_claim,
         remove_claims_by_prefix,
         supersede_claim,
