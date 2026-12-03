@@ -51,7 +51,13 @@ dependencies = [
     # 0.67.0: an unset SCITEX_STORE_DSN resolves to the per-user local store
     # instead of a private fleet host, so a PyPI install records provenance and
     # runs `clew verify` with no configuration (scitex-dev#1111).
-    "scitex-dev>=0.68.3",
+    # 0.70.0: Store(open_timeout=) bounds the WHOLE open (connect + setup
+    # statements are cancelled at the deadline). The 15 s lock_timeout of
+    # 0.68.3 bounds lock waits only, and stx.io.save still hung 60 s inside a
+    # setup DDL statement in scitex-python CI (2026-12-02). 0.70.1: the
+    # deadline also frees the caller when the backend is stuck in an fsync
+    # and cannot act on the cancel (scitex-python CI, 2026-12-03).
+    "scitex-dev>=0.70.1",
     "click>=8.1",
     "scitex-logging>=0.2.2",
 ]

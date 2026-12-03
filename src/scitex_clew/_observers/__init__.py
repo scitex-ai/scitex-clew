@@ -74,8 +74,10 @@ def _store_ready(phase: str, path: Any) -> bool:
         return False
     try:
         from scitex_clew._db import get_db
+        from scitex_clew._db._open_budget import store_open_timeout_s
 
-        get_db()  # Ensure DB exists
+        # Inside stx.io.save/load: a short setup deadline, then fail open.
+        get_db(open_timeout=store_open_timeout_s())
         return True
     except Exception as e:
         _store_unavailable_until = time.monotonic() + _store_retry_seconds()
@@ -237,7 +239,9 @@ def on_io_save(path: Path, obj: Any, kwargs: dict[str, Any]) -> None:
 
         resolve_gap(path)
     except Exception as e:  # noqa: BLE001 - the ledger must never break a save
-        logger.warning("clew: could not resolve the provenance gap for %s (%s)", path, e)
+        logger.warning(
+            "clew: could not resolve the provenance gap for %s (%s)", path, e
+        )
 
 
 def _record_gap_quietly(path: Any) -> None:

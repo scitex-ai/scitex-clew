@@ -9,6 +9,19 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **Store setup can no longer hold a save indefinitely.** `get_db()` runs
+  inside `stx.io.save`/`stx.io.load`. When the io hooks open the database,
+  each store now opens with scitex-dev's `Store(open_timeout=)` (requires
+  `scitex-dev>=0.70.1`), set to `SCITEX_CLEW_STORE_OPEN_TIMEOUT_S` (default
+  10 s). `get_db(open_timeout=)` and `VerificationDB(open_timeout=)` are new;
+  other callers keep scitex-dev's 60 s default. The deadline starts after
+  the connection is made, so a first-run local-cluster bootstrap is not cut
+  short. At the deadline the setup statement is cancelled; a backend stuck
+  in fsync has its connection cut on the client side. The hook fails open (one WARNING, a provenance-gap record) and the
+  circuit breaker skips the store for `SCITEX_CLEW_STORE_RETRY_SECONDS`.
+  scitex-python CI (2026-12-02) held a save 60 s inside one `file_hashes`
+  setup DDL statement although the 15 s `lock_timeout` was in force. A
+  failed `file_hashes` open no longer leaks the `runs` connection.
 - **A linked git worktree shares its main checkout's project scope.** The
   project id is gitignored, so `git worktree add` produced a checkout
   without one and clew minted a fresh, empty scope there: a paper built

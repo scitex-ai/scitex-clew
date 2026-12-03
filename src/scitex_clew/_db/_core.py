@@ -97,7 +97,9 @@ class VerificationDB(
     >>> db.add_file_hash("2025Y-11M-18D-09h12m03s_HmH5", "data.csv", "a1b2c3", "input")
     """
 
-    def __init__(self, project: str | None = None) -> None:
+    def __init__(
+        self, project: str | None = None, *, open_timeout: float | None = None
+    ) -> None:
         """Open clew's four stores against THE store this host uses.
 
         Takes no path and no DSN. ``host_store()`` answers "which store does
@@ -107,6 +109,11 @@ class VerificationDB(
         ``project`` pins the scope instead of resolving it from the working
         directory — for replaying a journal written by another project's run
         (:mod:`scitex_clew._journal`), whose rows already carry their scope.
+
+        ``open_timeout`` bounds each store's setup (scitex-dev
+        ``Store(open_timeout=)``); None keeps scitex-dev's default. The io
+        hooks pass a short one (``_open_budget.py``) because they run inside
+        ``stx.io.save``; the stores opened lazily later reuse it.
         """
         node = resolve_node_id()
 
@@ -136,6 +143,7 @@ class VerificationDB(
                     schema,
                     node=node,
                     writer_policy=WriterPolicy.MULTI_WRITER,
+                    open_timeout=open_timeout,
                 ),
                 project=project,
             )
@@ -145,7 +153,15 @@ class VerificationDB(
 
         self.store_fingerprint = store_fingerprint(targets["runs"].dsn)
         self._runs = _open("runs", RUNS_SCHEMA, project)
-        self._file_hashes = _open("file_hashes", FILE_HASHES_SCHEMA, self._runs.project)
+        try:
+            self._file_hashes = _open(
+                "file_hashes", FILE_HASHES_SCHEMA, self._runs.project
+            )
+        except BaseException:
+            # The caller never receives this half-built instance, so nothing
+            # else would ever close the connection ``runs`` already holds.
+            self._runs.close()
+            raise
         # Opened on first use: opening a store is a connection plus its
         # schema checks (~0.2 s), and a recording session never touches
         # verification results and rarely the parent junction.
@@ -278,7 +294,10 @@ class VerificationDB(
             else:
                 meta[key] = value
         self._runs.put(
-            {"session_id": session_id, "metadata": self._metadata_json(meta, default=str)},
+            {
+                "session_id": session_id,
+                "metadata": self._metadata_json(meta, default=str),
+            },
             expected_revision=ANY_REVISION,
         )
         return True
@@ -351,11 +370,13 @@ _DB_INSTANCE: VerificationDB | None = None
 _ROOT_DB_INSTANCES: dict[str, VerificationDB] = {}
 
 
-def get_db() -> VerificationDB:
+def get_db(*, open_timeout: float | None = None) -> VerificationDB:
     """Get or create the database instance for the current project.
 
     Inside a :func:`scitex_clew._db._paths.project_root` block the instance is
     scoped to that root's project; otherwise the cwd-resolved global one.
+    ``open_timeout`` applies only when this call creates the instance (see
+    :class:`VerificationDB`).
     """
     global _DB_INSTANCE
     from ._paths import project_root_override
@@ -364,10 +385,10 @@ def get_db() -> VerificationDB:
     if root is not None:
         key = str(root)
         if key not in _ROOT_DB_INSTANCES:
-            _ROOT_DB_INSTANCES[key] = VerificationDB()
+            _ROOT_DB_INSTANCES[key] = VerificationDB(open_timeout=open_timeout)
         return _ROOT_DB_INSTANCES[key]
     if _DB_INSTANCE is None:
-        _DB_INSTANCE = VerificationDB()
+        _DB_INSTANCE = VerificationDB(open_timeout=open_timeout)
     return _DB_INSTANCE
 
 
