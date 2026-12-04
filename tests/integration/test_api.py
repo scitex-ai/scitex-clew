@@ -32,10 +32,12 @@ class TestPublicAPI:
         # 2026-11-18).
         # +2 for ``project_root`` / ``project_root_info`` (chdir-free project
         # scope for tools working inside a project, 2026-11-19).
+        # +2 for ``project_store`` / ``store_target`` (an explicit store and
+        # scope for a block, for hosts serving many projects, 2026-12-04).
         # Arrange
         # Act
         # Assert
-        assert len(clew.__all__) == 47
+        assert len(clew.__all__) == 49
 
     def test_all_names_set_clew_all_expected(self):
         # Arrange
@@ -88,6 +90,8 @@ class TestPublicAPI:
             "recover_journals",
             "project_root",
             "project_root_info",
+            "project_store",
+            "store_target",
         }
         # Assert
         assert set(clew.__all__) == expected

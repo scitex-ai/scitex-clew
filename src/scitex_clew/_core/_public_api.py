@@ -117,6 +117,10 @@ _LAZY_ATTRS: dict[str, tuple[str, str | None]] = {
     # _db._paths (which project clew scopes to, without chdir)
     "project_root": ("._db._paths", "project_root"),
     "project_root_info": ("._db._paths", "project_root_info"),
+    # _db._explicit (an explicit store + scope for a block, e.g. a host's
+    # per-project store)
+    "project_store": ("._db._explicit", "project_store"),
+    "store_target": ("._db._explicit", "store_target"),
     # _examples
     "init_examples": ("._examples", "init_examples"),
     # _hash

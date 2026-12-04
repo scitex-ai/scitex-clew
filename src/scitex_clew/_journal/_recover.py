@@ -59,9 +59,9 @@ _STALE_TEMP_SECONDS = 3600
 
 def _current_fingerprint() -> str:
     """The fingerprint of the store a VerificationDB here would open."""
-    from scitex_dev.store import host_store
+    from .._db._explicit import store_target
 
-    return store_fingerprint(host_store(pkg="scitex_clew", name="runs").dsn)
+    return store_fingerprint(store_target("runs").dsn)
 
 
 def _lock_dead(path: Path) -> int | None:

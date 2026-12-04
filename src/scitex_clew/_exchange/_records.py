@@ -149,9 +149,9 @@ def _identity(schema, values: Mapping[str, Any]) -> tuple:
 
 
 def _target(name: str):
-    from scitex_dev.store import host_store
+    from .._db._explicit import store_target
 
-    return host_store(pkg="scitex_clew", name=name)
+    return store_target(name)
 
 
 def _open(name: str, schema, project: str):

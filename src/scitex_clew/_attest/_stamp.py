@@ -55,9 +55,9 @@ from scitex_dev.store import (
     Schema,
     Store,
     WriterPolicy,
-    host_store,
 )
 
+from .._db._explicit import store_target
 from .._db._scope import ProjectScopedStore
 
 from .._db import get_db
@@ -143,7 +143,7 @@ def _stamps_store() -> Store:
     contract. Each call opens its own connection; the underlying connection
     is reclaimed when the Store is garbage-collected.
     """
-    target = host_store(pkg="scitex_clew", name="stamps")
+    target = store_target("stamps")
     return ProjectScopedStore(
         Store(
             target,
