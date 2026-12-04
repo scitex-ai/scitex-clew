@@ -294,7 +294,16 @@ def _warn_worktree_split(path: Path, persisted: str, main_path: Path) -> None:
 
 
 def resolve_project_scope() -> str:
-    """The project these records belong to. The ONLY definition of it."""
+    """The project these records belong to. The ONLY definition of it.
+
+    Inside a ``scitex_clew.project_store()`` block, the block's scope —
+    before the environment and the project files are consulted at all.
+    """
+    from ._explicit import explicit_scope
+
+    pinned = explicit_scope()
+    if pinned is not None:
+        return pinned
     override = os.environ.get(PROJECT_SCOPE_ENV)
     override = override.strip() if override else ""
     info = project_root_info()

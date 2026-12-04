@@ -40,6 +40,11 @@ Public API::
     clew.list_stamps(...)              # list stamps
     clew.check_stamp(...)              # verify a stamp
 
+    # Explicit store (a host serving many projects in one process)
+    with clew.project_store(dsn, project_scope=scope):
+        clew.list_claims()             # every store + scope pinned, env ignored
+    clew.store_target("claims")        # the StoreTarget in effect (inert)
+
     # Hashing
     clew.hash_file(path)               # SHA256 of a file
     clew.hash_directory(path)          # SHA256 of all files in dir
@@ -155,6 +160,9 @@ __all__ = [
     # Project scope: which project clew uses, and a chdir-free override
     "project_root",
     "project_root_info",
+    # Explicit store: a host's per-project store for a block of calls
+    "project_store",
+    "store_target",
 ]
 
 # Static binding of every lazily-exported public name (PA-102 requires each
@@ -215,6 +223,7 @@ if TYPE_CHECKING:
     )
     from ._cli._exit_codes import Severity  # noqa: F401
     from ._db import VerificationDB, get_db, reset_db  # noqa: F401
+    from ._db._explicit import project_store, store_target
     from ._db._paths import project_root, project_root_info
     from ._estimate import (  # noqa: F401
         HEAVY_THRESHOLD_SECONDS,
