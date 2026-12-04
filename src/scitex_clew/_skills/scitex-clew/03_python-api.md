@@ -29,6 +29,8 @@ import scitex.clew
 | `mermaid(...)`                  | Render Mermaid diagram for the DAG                        |
 | `verify_all_claims(strict=False, config=None)` | Verify every claim; returns a `VerificationResult` (fail-loud `exit_code`/`ok`; the `clew verify` DONE gate) |
 | `stats()`                       | Database statistics                                       |
+| `project_store(dsn, *, project_scope)` | Context manager: every clew call in the block uses a host's store + scope, per thread, no env mutation: [11](11_host-project-store.md) |
+| `store_target(name)`            | The `StoreTarget` clew's `name` store uses here (inert): [11](11_host-project-store.md) |
 
 ## Programmatic verification
 
