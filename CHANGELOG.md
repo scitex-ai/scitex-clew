@@ -7,6 +7,25 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.42.2] — 2026-12-04
+
+### Added
+
+- **`scitex_clew.project_store(dsn, *, project_scope)`: run clew calls against
+  an explicit store for a block.** For a host that owns one private store per
+  project and serves many projects in one process (the SciTeX Hub editor):
+  inside the `with` block every clew store (claims, runs, file hashes,
+  citations, stamps, records) targets `dsn` and every record carries
+  `project_scope`, whatever `SCITEX_STORE_DSN`, `SCITEX_CLEW_PROJECT` or the
+  working tree say. Built on context variables, never `os.environ`, so
+  concurrent blocks in different threads see only their own store (enter the
+  block inside the worker thread; threads do not inherit it). `get_db()` inside
+  the block returns the block's own instance, closed on exit. Outside a block
+  nothing changes.
+- **`scitex_clew.store_target(name)`**: the `scitex_dev.store.StoreTarget`
+  clew's `name` store uses here (the block's DSN, else `host_store()`). Inert;
+  `store_target("claims").describe()` names it for a log line.
+
 ## [0.42.1] — 2026-12-03
 
 ### Packaging

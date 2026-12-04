@@ -43,10 +43,11 @@ import json
 from datetime import datetime
 from typing import Any, Dict, List, Optional
 
-from scitex_dev.store import ANY_REVISION, Store, WriterPolicy, host_store
+from scitex_dev.store import ANY_REVISION, Store, WriterPolicy
 
 from ._chain import ChainMixin
 from ._content_queries import ContentQueryMixin
+from ._explicit import explicit_db, store_target
 from ._environments import EnvironmentStoreMixin
 from ._file_hashes import FileHashMixin
 
@@ -126,7 +127,7 @@ class VerificationDB(
         # for all four — even the two opened lazily below — so a store opened
         # later can never answer for a different target or project.
         targets = {
-            name: host_store(pkg="scitex_clew", name=name)
+            name: store_target(name)
             for name in (
                 "runs",
                 "file_hashes",
@@ -381,6 +382,11 @@ def get_db(*, open_timeout: float | None = None) -> VerificationDB:
     global _DB_INSTANCE
     from ._paths import project_root_override
 
+    # A ``scitex_clew.project_store()`` block has its own instance on its own
+    # store; the process-wide caches below answer for the environment's.
+    pinned = explicit_db()
+    if pinned is not None:
+        return pinned
     root = project_root_override()
     if root is not None:
         key = str(root)

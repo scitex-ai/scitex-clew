@@ -37,9 +37,9 @@ from scitex_dev.store import (
     Schema,
     Store,
     WriterPolicy,
-    host_store,
 )
 
+from .._db._explicit import store_target
 from .._db._scope import ProjectScopedStore
 
 # Public per-key status vocabulary (matches the writer/compiler contract).
@@ -258,7 +258,7 @@ def citations_store() -> Store:
     The caller is responsible for closing the returned store — use it as a
     context manager (``with citations_store() as store: ...``).
     """
-    target = host_store(pkg="scitex_clew", name="citations")
+    target = store_target("citations")
     return ProjectScopedStore(
         Store(
             target,

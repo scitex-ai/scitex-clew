@@ -53,12 +53,18 @@ from scitex_dev.store import (
     Schema,
     Store,
     WriterPolicy,
-    host_store,
 )
 
+from .._db._explicit import store_target
 from .._db._scope import ProjectScopedStore
 
-__all__ = ["_CLAIMS_SCHEMA", "_node_id", "_open_store", "shared_claims_store"]
+__all__ = [
+    "_CLAIMS_SCHEMA",
+    "_node_id",
+    "_open_store",
+    "open_shared_claims_store",
+    "shared_claims_store",
+]
 
 
 def _node_id() -> str:
@@ -197,7 +203,10 @@ _CLAIMS_SCHEMA = Schema.build(
 
 
 def _new_store() -> ProjectScopedStore:
-    target = host_store(pkg="scitex_clew", name="claims")
+    # The target of an enclosing ``scitex_clew.project_store()`` block when
+    # there is one (see ``_db/_explicit.py``), otherwise the host store; the
+    # scope follows the same rule inside ``resolve_project_scope()``.
+    target = store_target("claims")
     return ProjectScopedStore(
         Store(
             target,
@@ -250,6 +259,18 @@ def shared_claims_store():
     if _SHARED.get() is not None:
         yield
         return
+    with open_shared_claims_store():
+        yield
+
+
+@contextmanager
+def open_shared_claims_store():
+    """Like :func:`shared_claims_store`, but always opens a NEW shared store.
+
+    For ``scitex_clew.project_store()``, whose block changes WHICH store is
+    the right one: reusing an enclosing block's store would answer from the
+    wrong target. The previous shared store is restored on exit.
+    """
     store = _new_store()
     token = _SHARED.set(_Borrowed(store))
     try:
