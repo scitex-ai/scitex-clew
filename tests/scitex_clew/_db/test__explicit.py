@@ -180,25 +180,19 @@ class TestProjectStoreTarget:
         # Arrange
         dsn = "/tmp/claims.db"
         # Act
-        with (
-            pytest.raises(ValueError) as caught,
-            clew.project_store(dsn, project_scope="scope-a"),
-        ):
-            pass
+        block = clew.project_store(dsn, project_scope="scope-a")
         # Assert
-        assert "PostgreSQL DSN" in str(caught.value)
+        with pytest.raises(ValueError, match="PostgreSQL DSN"):
+            block.__enter__()
 
     def test_rejects_empty_scope(self, make_store):
         # Arrange
         dsn = make_store()
         # Act
-        with (
-            pytest.raises(ValueError) as caught,
-            clew.project_store(dsn, project_scope="  "),
-        ):
-            pass
+        block = clew.project_store(dsn, project_scope="  ")
         # Assert
-        assert "project_scope" in str(caught.value)
+        with pytest.raises(ValueError, match="project_scope"):
+            block.__enter__()
 
 
 class TestProjectStoreThreads:
