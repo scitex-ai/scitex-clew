@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.42.2] — 2026-12-04
+
 ### Added
 
 - **`scitex_clew.project_store(dsn, *, project_scope)`: run clew calls against
@@ -24,12 +26,17 @@ versions follow [Semantic Versioning](https://semver.org/).
   clew's `name` store uses here (the block's DSN, else `host_store()`). Inert;
   `store_target("claims").describe()` names it for a log line.
 
+## [0.42.1] — 2026-12-03
+
 ### Packaging
 
 - **`[graph]` extra: `pip install scitex-clew[graph]`** pulls
   `figrecipe>=0.47.2`, so claim graphs are drawn (`figrecipe.diagram.render_graph`
-  arrived in 0.47.0; 0.47.2 fixes fan-in arrow tails and label fit). Also in `[all]`, and in `[dev]` so CI runs the
-  drawing tests instead of skipping them.
+  arrived in 0.47.0; 0.47.2 fixes fan-in arrow tails and label fit). Also
+  in `[all]`, and in `[dev]` so CI runs the drawing tests instead of
+  skipping them.
+
+## [0.42.0] — 2026-12-03
 
 ### Fixed
 
@@ -46,15 +53,6 @@ versions follow [Semantic Versioning](https://semver.org/).
   scitex-python CI (2026-12-02) held a save 60 s inside one `file_hashes`
   setup DDL statement although the 15 s `lock_timeout` was in force. A
   failed `file_hashes` open no longer leaks the `runs` connection.
-- **A linked git worktree shares its main checkout's project scope.** The
-  project id is gitignored, so `git worktree add` produced a checkout
-  without one and clew minted a fresh, empty scope there: a paper built
-  from a worktree saw none of its claims. A checkout whose `git rev-parse
-  --git-dir` differs from `--git-common-dir` now resolves to the main
-  worktree's id (minted there if it has none). A separate clone, a fork or
-  a template copy still gets its own id. A worktree that already holds its
-  own id keeps it, with a warning naming both ids and the `rm` that joins
-  them.
 
 ### Added
 
@@ -75,11 +73,35 @@ versions follow [Semantic Versioning](https://semver.org/).
 - **`graph-render` port for Live Paper** (`clew-graph` entry point in
   `scitex.livepaper.renderers`): Live Paper asks clew to draw a graph that
   arrived without a rendering.
+
+## [0.41.0] — 2026-12-03
+
+### Fixed
+
+- **A linked git worktree shares its main checkout's project scope.** The
+  project id is gitignored, so `git worktree add` produced a checkout
+  without one and clew minted a fresh, empty scope there: a paper built
+  from a worktree saw none of its claims. A checkout whose `git rev-parse
+  --git-dir` differs from `--git-common-dir` now resolves to the main
+  worktree's id (minted there if it has none). A separate clone, a fork or
+  a template copy still gets its own id. A worktree that already holds its
+  own id keeps it, with a warning naming both ids and the `rm` that joins
+  them.
+
+### Added
+
 - `clew.relocate_claims(old_prefix, new_prefix, project_root=...)`: point a
   project's claims at a checkout that moved. Rewrites `file_path` and
   `source_file` under the old prefix and keeps `status`, `verified_at`,
   hashes and locators; re-registering with `add_claim` would reset every
   claim to `registered`. Idempotent.
+
+### Changed
+
+- The vendored evidence-report schema is pinned to scitex-live-paper's
+  `evidence-report` 1.3.0 master (#264).
+
+## [0.40.0] — 2026-12-03
 
 ### Changed
 
@@ -112,6 +134,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   emits `prune_level`/`prune_counts` and the deprecated
   `slice_level`/`slice_counts`. The evidence-report contract has no field
   named after the operation and is unchanged.
+
+## [0.39.0] — 2026-12-03
 
 ### Added
 
