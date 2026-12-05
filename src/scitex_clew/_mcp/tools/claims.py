@@ -281,5 +281,40 @@ def register_tools(mcp: FastMCP) -> None:
         out = export_manuscript_hints(path=path, read_only=read_only)
         return _json({"path": str(out)})
 
+    @mcp.tool()
+    async def clew_export_live_paper_bundle(
+        out_dir: str,
+        manuscript: str,
+        project_root: Optional[str] = None,
+        claims: bool = True,
+    ) -> str:
+        """Write a Live Paper bundle for a compiled manuscript.
+
+        The directory scitex-live-paper renders: the manuscript copy,
+        ``claims.json``, ``evidence-report.json`` and ``figz/`` for figure
+        claims, swapped in whole. ``claims=False`` writes the manuscript with
+        no claims and touches no store.
+
+        Mirrors ``scitex_clew.export_live_paper_bundle``.
+
+        Parameters
+        ----------
+        out_dir : str
+            Bundle directory to write (replaced as a whole).
+        manuscript : str
+            The compiled manuscript (.pdf, or .tex).
+        project_root : str, optional
+            The clew project whose claims the bundle carries.
+        claims : bool, optional
+            False writes a claim-less bundle (default True).
+        """
+        from scitex_clew import export_live_paper_bundle
+
+        return _json(
+            export_live_paper_bundle(
+                out_dir, manuscript=manuscript, project_root=project_root, claims=claims
+            )
+        )
+
 
 # EOF

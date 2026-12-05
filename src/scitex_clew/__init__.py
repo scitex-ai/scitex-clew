@@ -233,7 +233,9 @@ if TYPE_CHECKING:
     )
     from ._examples import init_examples
     from ._grounded import grounded_claim_ids  # noqa: F401
-    from ._live_paper_bundle import export_live_paper_bundle  # noqa: F401
+    from ._evidence_provider._live_paper_bundle import (  # noqa: F401
+        export_live_paper_bundle,
+    )
     from ._hash import (  # noqa: F401
         combine_hashes,
         hash_directory,

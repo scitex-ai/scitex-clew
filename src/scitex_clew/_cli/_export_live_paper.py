@@ -3,7 +3,7 @@
 
 The bundle is the directory scitex-live-paper renders: the manuscript, the
 claims (``claims.json``), their evidence report and the figure files of
-figure claims (see :mod:`scitex_clew._live_paper_bundle`). Like
+figure claims (see :mod:`scitex_clew._evidence_provider._live_paper_bundle`). Like
 ``export-evidence`` this is an export, not a gate: it exits 0 when the bundle
 was written, whatever the claims' states are.
 """
@@ -95,7 +95,9 @@ def export_live_paper(
             click.echo(f"DRY RUN — would write a Live Paper bundle -> {out}")
         return
 
-    from scitex_clew._live_paper_bundle import export_live_paper_bundle
+    from scitex_clew._evidence_provider._live_paper_bundle import (
+        export_live_paper_bundle,
+    )
 
     result = export_live_paper_bundle(
         out, manuscript=manuscript, project_root=root, claims=not no_claims

@@ -104,16 +104,16 @@ def export_live_paper_bundle(
 def _root(project_root: str | Path | None) -> Path:
     if project_root is not None:
         return Path(project_root).resolve()
-    from ._claim._portable import export_root
+    from .._claim._portable import export_root
 
     return export_root()
 
 
 def _write_claims(staging: Path, root: Path) -> dict:
     """Evidence first (it verifies, so the exported statuses are current)."""
-    from ._claim import export_claims_json
-    from ._db._paths import project_root as project_root_cm
-    from ._evidence_provider import build_evidence_report
+    from .._claim import export_claims_json
+    from .._db._paths import project_root as project_root_cm
+    from ._report import build_evidence_report
 
     report = build_evidence_report(root, None, {})
     (staging / EVIDENCE_FILE).write_text(
