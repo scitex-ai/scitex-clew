@@ -1,0 +1,114 @@
+#!/usr/bin/env python3
+"""`clew export-live-paper` — write a Live Paper bundle for a compiled manuscript.
+
+The bundle is the directory scitex-live-paper renders: the manuscript, the
+claims (``claims.json``), their evidence report and the figure files of
+figure claims (see :mod:`scitex_clew._evidence_provider._live_paper_bundle`). Like
+``export-evidence`` this is an export, not a gate: it exits 0 when the bundle
+was written, whatever the claims' states are.
+"""
+
+from __future__ import annotations
+
+import json as _json
+from pathlib import Path
+
+import click
+from scitex_dev.ecosystem import SpecCommand
+
+from ._help_specs import CLI_HELP
+
+
+@click.command(
+    "export-live-paper", cls=SpecCommand, help_spec=CLI_HELP["export_live_paper"]
+)
+@click.option(
+    "--manuscript",
+    "manuscript",
+    required=True,
+    type=click.Path(dir_okay=False, exists=True),
+    help="The compiled manuscript (.pdf, or .tex).",
+)
+@click.option(
+    "--out",
+    "out",
+    required=True,
+    type=click.Path(file_okay=False),
+    help="Bundle directory to write (replaced as a whole when it exists).",
+)
+@click.option(
+    "--project-root",
+    "project_root",
+    default=".",
+    show_default=True,
+    type=click.Path(file_okay=False, exists=True),
+    help="The clew project whose registered claims the bundle carries.",
+)
+@click.option(
+    "--no-claims",
+    "no_claims",
+    is_flag=True,
+    help="Write the manuscript with no claims and touch no store.",
+)
+@click.option(
+    "--dry-run",
+    "dry_run",
+    is_flag=True,
+    help="Print what WOULD be written; write nothing.",
+)
+@click.option(
+    "-y",
+    "--yes",
+    "yes",
+    is_flag=True,
+    help="Confirmation flag retained for §2 audit-cli compliance (no-op here).",
+)
+@click.option(
+    "--json", "as_json", is_flag=True, help="Emit JSON (also accepted at top level)."
+)
+@click.pass_context
+def export_live_paper(
+    ctx: click.Context,
+    manuscript: str,
+    out: str,
+    project_root: str,
+    no_claims: bool,
+    dry_run: bool,
+    yes: bool,
+    as_json: bool,
+) -> None:
+    """Write a Live Paper bundle (manuscript, claims, evidence report, figures)."""
+    del yes  # accepted for §2 compliance
+    json_mode = as_json or bool(ctx.obj and ctx.obj.get("json"))
+    root = str(Path(project_root).resolve())
+    if dry_run:
+        preview = {
+            "dry_run": True,
+            "manuscript": manuscript,
+            "out": out,
+            "project_root": root,
+            "claims": not no_claims,
+        }
+        if json_mode:
+            click.echo(_json.dumps(preview, indent=2))
+        else:
+            click.echo(f"DRY RUN — would write a Live Paper bundle -> {out}")
+        return
+
+    from scitex_clew._evidence_provider._live_paper_bundle import (
+        export_live_paper_bundle,
+    )
+
+    result = export_live_paper_bundle(
+        out, manuscript=manuscript, project_root=root, claims=not no_claims
+    )
+    if json_mode:
+        click.echo(_json.dumps(result, indent=2))
+    else:
+        click.echo(
+            f"[EXPORTED] Live Paper bundle: {result['claims']} claim(s), "
+            f"{len(result['figures'])} figure(s) -> {result['path']}"
+        )
+
+
+# EOF

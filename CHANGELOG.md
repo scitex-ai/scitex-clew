@@ -9,6 +9,16 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **`scitex_clew.export_live_paper_bundle(out_dir, *, manuscript)` and
+  `clew export-live-paper --manuscript PDF --out DIR`: a compiled manuscript
+  and its claims as a Live Paper bundle in one call.** Writes the directory
+  scitex-live-paper renders: `manuscript.pdf` (or `.tex`), `claims.json`,
+  `evidence-report.json` and `figz/<figure_id>.<ext>` for figure claims. It is
+  built in a sibling directory and swapped in, so a viewer never reads half a
+  bundle. `claims=False` (`--no-claims`) writes the manuscript with an empty,
+  labelled claim list and touches no store, for a host without a claim store.
+  A host (the SciTeX Hub) uses it to show any compiled project as a Live Paper.
+
 - **`scitex_clew.project_store(dsn, *, project_scope)`: run clew calls against
   an explicit store for a block.** For a host that owns one private store per
   project and serves many projects in one process (the SciTeX Hub editor):

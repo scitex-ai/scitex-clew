@@ -122,6 +122,7 @@ __all__ = [
     "export_claims_json",
     "export_manuscript_claims",
     "export_manuscript_hints",
+    "export_live_paper_bundle",
     "register_intermediate",
     "remove_claim",
     "supersede_claim",
@@ -232,6 +233,9 @@ if TYPE_CHECKING:
     )
     from ._examples import init_examples
     from ._grounded import grounded_claim_ids  # noqa: F401
+    from ._evidence_provider._live_paper_bundle import (  # noqa: F401
+        export_live_paper_bundle,
+    )
     from ._hash import (  # noqa: F401
         combine_hashes,
         hash_directory,

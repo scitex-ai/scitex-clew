@@ -34,10 +34,12 @@ class TestPublicAPI:
         # scope for tools working inside a project, 2026-11-19).
         # +2 for ``project_store`` / ``store_target`` (an explicit store and
         # scope for a block, for hosts serving many projects, 2026-12-04).
+        # +1 for ``export_live_paper_bundle`` (a compiled manuscript and its
+        # claims as a Live Paper bundle, 2026-12-06).
         # Arrange
         # Act
         # Assert
-        assert len(clew.__all__) == 49
+        assert len(clew.__all__) == 50
 
     def test_all_names_set_clew_all_expected(self):
         # Arrange
@@ -62,6 +64,7 @@ class TestPublicAPI:
             "export_claims_json",
             "export_manuscript_claims",
             "export_manuscript_hints",
+            "export_live_paper_bundle",
             "register_intermediate",
             "remove_claim",
             "supersede_claim",

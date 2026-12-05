@@ -143,6 +143,19 @@ CLI_HELP = {
             ),
         ),
     ),
+    "export_live_paper": CliHelp(
+        summary="Write a Live Paper bundle: manuscript, claims, evidence, figures.",
+        examples=(
+            Example(
+                "{prog} export-live-paper --manuscript paper/manuscript.pdf --out bundle",
+                "",
+            ),
+            Example(
+                "{prog} export-live-paper --manuscript manuscript.pdf --out bundle --no-claims",
+                "",
+            ),
+        ),
+    ),
     "hash_file": CliHelp(
         summary="Print the full SHA-256 hex digest of a file.",
         examples=(

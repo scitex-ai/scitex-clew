@@ -49,6 +49,7 @@ _LAZY_ATTRS: dict[str, tuple[str, str | None]] = {
     "export_claims_json": ("._claim", "export_claims_json"),
     "export_manuscript_claims": ("._claim", "export_manuscript_claims"),
     "export_manuscript_hints": ("._claim", "export_manuscript_hints"),
+    "export_live_paper_bundle": ("._evidence_provider._live_paper_bundle", "export_live_paper_bundle"),
     "format_claims": ("._claim", "format_claims"),
     "verify_claims_dag": ("._claim", "verify_claims_dag"),
     "remove_claim": ("._claim", "remove_claim"),
