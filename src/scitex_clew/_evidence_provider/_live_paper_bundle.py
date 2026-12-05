@@ -1,0 +1,189 @@
+#!/usr/bin/env python3
+"""Assemble a Live Paper bundle from a compiled manuscript and the claim store.
+
+scitex-live-paper renders a *bundle directory* and never imports clew (the
+two meet only through published contracts). This module is clew's side of
+that boundary: it writes, in one directory,
+
+* ``manuscript.pdf`` (or ``manuscript.tex``) -- a copy of the compiled paper;
+* ``claims.json`` -- :func:`export_claims_json` (claims schema 1.6);
+* ``evidence-report.json`` -- :func:`build_evidence_report`
+  (``scitex-live-paper.evidence-report`` 1.4.0): per claim, its verdict and
+  minimal evidence graph (claim <- source file <- run <- inputs);
+* ``figz/<figure_id>.<ext>`` -- the source file of every figure claim.
+
+The bundle is built in a sibling temporary directory and swapped in at the
+end, so a viewer reading the directory never sees half a bundle.
+
+``claims=False`` builds a bundle for a host that has no claim store for the
+project: the manuscript plus a ``claims.json`` with no claims that says why
+(``claims_store: "unavailable"``), and no evidence report. Nothing touches a
+store, so the call cannot fall back to the host's own store.
+"""
+
+from __future__ import annotations
+
+import json
+import shutil
+import tempfile
+from pathlib import Path
+
+__all__ = ["MANUSCRIPT_SUFFIXES", "export_live_paper_bundle"]
+
+#: Manuscript formats a Live Paper bundle carries (``manuscript.<suffix>``).
+MANUSCRIPT_SUFFIXES = (".pdf", ".tex")
+CLAIMS_FILE = "claims.json"
+EVIDENCE_FILE = "evidence-report.json"
+FIGURES_DIR = "figz"
+
+_NO_STORE_NOTE = (
+    "No claim store is configured for this project on this host, so this "
+    "bundle carries the manuscript without claims."
+)
+
+
+def export_live_paper_bundle(
+    out_dir: str | Path,
+    *,
+    manuscript: str | Path,
+    project_root: str | Path | None = None,
+    claims: bool = True,
+) -> dict:
+    """Write a Live Paper bundle for ``manuscript`` into ``out_dir``.
+
+    Parameters
+    ----------
+    out_dir
+        The bundle directory. Replaced as a whole when it already exists; it
+        must not be a symbolic link.
+    manuscript
+        The compiled manuscript (``.pdf`` preferred, or ``.tex``).
+    project_root
+        The clew project whose claims the bundle carries. Default: clew's
+        project root (the active :func:`project_root` override, else the
+        nearest ``.git`` / ``pyproject.toml`` ancestor).
+    claims
+        False writes a claim-less bundle and touches no store (see module
+        docstring).
+
+    Returns
+    -------
+    dict
+        ``path`` (the bundle directory), ``manuscript`` (its file name),
+        ``claims`` (how many claims it carries), ``evidence`` (whether an
+        evidence report was written), ``figures`` (``figz/`` file names) and
+        ``claims_store`` (``"available"`` or ``"unavailable"``).
+    """
+    source = Path(manuscript)
+    if source.suffix.lower() not in MANUSCRIPT_SUFFIXES:
+        raise ValueError(
+            f"manuscript must be one of {', '.join(MANUSCRIPT_SUFFIXES)}: {source.name}"
+        )
+    if not source.is_file():
+        raise FileNotFoundError(f"manuscript not found: {source}")
+    out = Path(out_dir).absolute()
+    if out.is_symlink():
+        raise ValueError(f"bundle directory must not be a symbolic link: {out}")
+    out.parent.mkdir(parents=True, exist_ok=True)
+
+    staging = Path(tempfile.mkdtemp(prefix=f".{out.name}.", dir=out.parent))
+    try:
+        name = f"manuscript{source.suffix.lower()}"
+        shutil.copyfile(source, staging / name)
+        if claims:
+            summary = _write_claims(staging, _root(project_root))
+        else:
+            summary = _write_no_store_claims(staging)
+        _swap(staging, out)
+    except BaseException:
+        shutil.rmtree(staging, ignore_errors=True)
+        raise
+    return {"path": str(out), "manuscript": name, **summary}
+
+
+def _root(project_root: str | Path | None) -> Path:
+    if project_root is not None:
+        return Path(project_root).resolve()
+    from .._claim._portable import export_root
+
+    return export_root()
+
+
+def _write_claims(staging: Path, root: Path) -> dict:
+    """Evidence first (it verifies, so the exported statuses are current)."""
+    from .._claim import export_claims_json
+    from .._db._paths import project_root as project_root_cm
+    from ._report import build_evidence_report
+
+    report = build_evidence_report(root, None, {})
+    (staging / EVIDENCE_FILE).write_text(
+        json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+    with project_root_cm(root):
+        export_claims_json(path=staging / CLAIMS_FILE, read_only=False)
+    exported = json.loads((staging / CLAIMS_FILE).read_text(encoding="utf-8"))
+    entries = exported.get("claims") or []
+    return {
+        "claims": len(entries),
+        "evidence": True,
+        "figures": _place_figures(staging, root, entries),
+        "claims_store": "available",
+    }
+
+
+def _write_no_store_claims(staging: Path) -> dict:
+    payload = {
+        "_note": _NO_STORE_NOTE,
+        "schema_version": "1.6",
+        "claims_store": "unavailable",
+        "claims_count": 0,
+        "claims": [],
+    }
+    (staging / CLAIMS_FILE).write_text(
+        json.dumps(payload, indent=2) + "\n", encoding="utf-8"
+    )
+    return {
+        "claims": 0,
+        "evidence": False,
+        "figures": [],
+        "claims_store": "unavailable",
+    }
+
+
+def _place_figures(staging: Path, root: Path, entries: list) -> list[str]:
+    """Copy each in-project figure claim's source to ``figz/<figure_id><ext>``.
+
+    A source outside the project, a symbolic link or a missing file is
+    skipped: the claim still carries its state, only the image is absent.
+    """
+    placed = []
+    for entry in entries:
+        figure_id = entry.get("figure_id")
+        relative = entry.get("figure_path")
+        if not figure_id or not relative or entry.get("source_file_external"):
+            continue
+        figure = root / relative
+        if figure.is_symlink() or not figure.is_file():
+            continue
+        if not figure.resolve().is_relative_to(root):
+            continue
+        target = staging / FIGURES_DIR / f"{figure_id}{figure.suffix.lower()}"
+        target.parent.mkdir(exist_ok=True)
+        shutil.copyfile(figure, target)
+        placed.append(target.name)
+    return sorted(placed)
+
+
+def _swap(staging: Path, out: Path) -> None:
+    """Replace ``out`` with ``staging`` (the old bundle is removed after)."""
+    if not out.exists():
+        staging.rename(out)
+        return
+    retired = Path(tempfile.mkdtemp(prefix=f".{out.name}.old.", dir=out.parent))
+    retired.rmdir()
+    out.rename(retired)
+    staging.rename(out)
+    shutil.rmtree(retired, ignore_errors=True)
+
+
+# EOF
