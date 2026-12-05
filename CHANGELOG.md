@@ -7,7 +7,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [0.42.3] — 2026-12-06
+## [0.42.4] — 2026-12-06
 
 ### Added
 
@@ -17,6 +17,10 @@ versions follow [Semantic Versioning](https://semver.org/).
   `pdf-anchors.json`, the sidecar scitex-live-paper reads to make each
   `\vclaim` number clickable on the page. Positions of another compile, or a
   symlinked sidecar, are left out. The result reports `pdf_anchors`.
+
+## [0.42.3] — 2026-12-06
+
+### Added
 
 - **`scitex_clew.export_live_paper_bundle(out_dir, *, manuscript)` and
   `clew export-live-paper --manuscript PDF --out DIR`: a compiled manuscript
