@@ -143,3 +143,13 @@ omits it. A drawing that fails is logged and omitted, never failing the report.
 clew also fills live-paper's `graph-render` port (entry point
 `clew-graph = "scitex_clew._evidence_provider:GraphRenderEntry"`), so a graph
 that arrives undrawn is drawn on demand by the same path.
+
+
+## A whole bundle in one call
+
+`scitex_clew.export_live_paper_bundle(out_dir, manuscript=pdf)` (CLI
+`clew export-live-paper --manuscript PDF --out DIR`) writes everything
+live-paper renders: the manuscript copy, `claims.json`, this evidence report
+and `figz/` for figure claims. It swaps the directory in whole. With
+`claims=False` (`--no-claims`) it writes the manuscript and an empty claim list
+and touches no store: the Hub uses that for a project without a claim store.

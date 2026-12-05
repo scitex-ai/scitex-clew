@@ -1,0 +1,277 @@
+#!/usr/bin/env python3
+"""export_live_paper_bundle: a compiled manuscript + the store -> a Live Paper bundle.
+
+Real store, real files; no mocks.
+"""
+
+from __future__ import annotations
+
+import json
+import warnings
+
+from click.testing import CliRunner
+
+import scitex_clew as clew
+from scitex_clew._cli._main import main as cli_main
+
+
+def _project(tmp_path):
+    root = tmp_path / "proj"
+    (root / ".git").mkdir(parents=True)
+    (root / "paper").mkdir()
+    pdf = root / "paper" / "manuscript.pdf"
+    pdf.write_bytes(b"%PDF-1.4\n% test manuscript\n")
+    return root, pdf
+
+
+def _register_value(root):
+    data = root / "data" / "sample.csv"
+    data.parent.mkdir(parents=True, exist_ok=True)
+    data.write_text("dose_mg,response\n0,0.8\n7,7.9\n")
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)
+        clew.add_claim(
+            "paper/abstract.tex",
+            "value",
+            1,
+            "7.9",
+            claim_id="max_response",
+            source_file="data/sample.csv",
+            project_root=root,
+        )
+
+
+def _register_figure(root):
+    figure = root / "figures" / "sample_plot.png"
+    figure.parent.mkdir(parents=True, exist_ok=True)
+    figure.write_bytes(b"\x89PNG\r\n\x1a\n")
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)
+        clew.add_claim(
+            "paper/results.tex",
+            "figure",
+            claim_id="sample_plot",
+            source_file="figures/sample_plot.png",
+            project_root=root,
+        )
+
+
+def test_bundle_carries_a_copy_of_the_manuscript(tmp_path):
+    # Arrange
+    root, pdf = _project(tmp_path)
+    # Act
+    clew.export_live_paper_bundle(tmp_path / "b", manuscript=pdf, project_root=root)
+    # Assert
+    assert (tmp_path / "b" / "manuscript.pdf").read_bytes() == pdf.read_bytes()
+
+
+def test_bundle_claims_json_lists_the_registered_claim(tmp_path):
+    # Arrange
+    root, pdf = _project(tmp_path)
+    _register_value(root)
+    # Act
+    clew.export_live_paper_bundle(tmp_path / "b", manuscript=pdf, project_root=root)
+    # Assert
+    claims = json.loads((tmp_path / "b" / "claims.json").read_text())["claims"]
+    assert [c["claim_id"] for c in claims] == ["max_response"]
+
+
+def test_bundle_claim_source_is_project_relative(tmp_path):
+    # Arrange
+    root, pdf = _project(tmp_path)
+    _register_value(root)
+    # Act
+    clew.export_live_paper_bundle(tmp_path / "b", manuscript=pdf, project_root=root)
+    # Assert
+    (claim,) = json.loads((tmp_path / "b" / "claims.json").read_text())["claims"]
+    assert claim["source_file"] == "data/sample.csv"
+
+
+def test_bundle_evidence_report_covers_each_claim(tmp_path):
+    # Arrange
+    root, pdf = _project(tmp_path)
+    _register_value(root)
+    # Act
+    clew.export_live_paper_bundle(tmp_path / "b", manuscript=pdf, project_root=root)
+    # Assert
+    report = json.loads((tmp_path / "b" / "evidence-report.json").read_text())
+    assert [c["claim_id"] for c in report["claims"]] == ["max_response"]
+
+
+def test_bundle_places_figure_claim_source_under_figz(tmp_path):
+    # Arrange
+    root, pdf = _project(tmp_path)
+    _register_figure(root)
+    # Act
+    result = clew.export_live_paper_bundle(
+        tmp_path / "b", manuscript=pdf, project_root=root
+    )
+    # Assert
+    assert result["figures"] == ["sample_plot.png"]
+
+
+def test_bundle_skips_a_symlinked_figure_source(tmp_path):
+    # Arrange
+    root, pdf = _project(tmp_path)
+    _register_figure(root)
+    figure = root / "figures" / "sample_plot.png"
+    outside = tmp_path / "outside.png"
+    outside.write_bytes(figure.read_bytes())
+    figure.unlink()
+    figure.symlink_to(outside)
+    # Act
+    result = clew.export_live_paper_bundle(
+        tmp_path / "b", manuscript=pdf, project_root=root
+    )
+    # Assert
+    assert result["figures"] == []
+
+
+def test_bundle_with_no_claims_reports_zero(tmp_path):
+    # Arrange
+    root, pdf = _project(tmp_path)
+    # Act
+    result = clew.export_live_paper_bundle(
+        tmp_path / "b", manuscript=pdf, project_root=root
+    )
+    # Assert
+    assert (result["claims"], result["claims_store"]) == (0, "available")
+
+
+def test_no_store_bundle_says_the_store_is_unavailable(tmp_path):
+    # Arrange
+    root, pdf = _project(tmp_path)
+    _register_value(root)  # in the store, but claims=False must not read it
+    # Act
+    clew.export_live_paper_bundle(
+        tmp_path / "b", manuscript=pdf, project_root=root, claims=False
+    )
+    # Assert
+    payload = json.loads((tmp_path / "b" / "claims.json").read_text())
+    assert (payload["claims"], payload["claims_store"]) == ([], "unavailable")
+
+
+def test_no_store_bundle_writes_no_evidence_report(tmp_path):
+    # Arrange
+    root, pdf = _project(tmp_path)
+    # Act
+    clew.export_live_paper_bundle(
+        tmp_path / "b", manuscript=pdf, project_root=root, claims=False
+    )
+    # Assert
+    assert not (tmp_path / "b" / "evidence-report.json").exists()
+
+
+def test_rebuild_replaces_the_previous_bundle_whole(tmp_path):
+    # Arrange
+    root, pdf = _project(tmp_path)
+    out = tmp_path / "b"
+    clew.export_live_paper_bundle(out, manuscript=pdf, project_root=root)
+    (out / "stale.txt").write_text("old")
+    # Act
+    clew.export_live_paper_bundle(out, manuscript=pdf, project_root=root)
+    # Assert
+    assert not (out / "stale.txt").exists()
+
+
+def test_rebuild_leaves_no_staging_directories(tmp_path):
+    # Arrange
+    root, pdf = _project(tmp_path)
+    out = tmp_path / "bundles" / "b"
+    clew.export_live_paper_bundle(out, manuscript=pdf, project_root=root)
+    # Act
+    clew.export_live_paper_bundle(out, manuscript=pdf, project_root=root)
+    # Assert
+    assert [p.name for p in out.parent.iterdir()] == ["b"]
+
+
+def test_tex_manuscript_is_carried_as_manuscript_tex(tmp_path):
+    # Arrange
+    root, _ = _project(tmp_path)
+    tex = root / "paper" / "main.tex"
+    tex.write_text("\\documentclass{article}\n")
+    # Act
+    result = clew.export_live_paper_bundle(
+        tmp_path / "b", manuscript=tex, project_root=root, claims=False
+    )
+    # Assert
+    assert result["manuscript"] == "manuscript.tex"
+
+
+
+def _refusal(out, manuscript, root):
+    """The exception export_live_paper_bundle raised, or None."""
+    try:
+        clew.export_live_paper_bundle(out, manuscript=manuscript, project_root=root)
+    except (ValueError, FileNotFoundError) as exc:
+        return exc
+    return None
+
+
+def test_unsupported_manuscript_format_is_refused(tmp_path):
+    # Arrange
+    root, _ = _project(tmp_path)
+    docx = root / "paper" / "main.docx"
+    docx.write_bytes(b"PK")
+    # Act
+    refusal = _refusal(tmp_path / "b", docx, root)
+    # Assert
+    assert "manuscript must be one of" in str(refusal)
+
+
+def test_missing_manuscript_is_refused(tmp_path):
+    # Arrange
+    root, _ = _project(tmp_path)
+    absent = root / "paper" / "absent.pdf"
+    # Act
+    refusal = _refusal(tmp_path / "b", absent, root)
+    # Assert
+    assert isinstance(refusal, FileNotFoundError)
+
+
+def test_symlinked_bundle_directory_is_refused(tmp_path):
+    # Arrange
+    root, pdf = _project(tmp_path)
+    real = tmp_path / "real"
+    real.mkdir()
+    (tmp_path / "b").symlink_to(real)
+    # Act
+    refusal = _refusal(tmp_path / "b", pdf, root)
+    # Assert
+    assert "symbolic link" in str(refusal)
+
+
+def test_cli_writes_the_bundle_and_reports_json(tmp_path):
+    # Arrange
+    root, pdf = _project(tmp_path)
+    _register_value(root)
+    args = [
+        "export-live-paper",
+        "--manuscript", str(pdf),
+        "--out", str(tmp_path / "b"),
+        "--project-root", str(root),
+        "--json",
+    ]  # fmt: skip
+    # Act
+    result = CliRunner().invoke(cli_main, args)
+    # Assert
+    assert json.loads(result.output)["claims"] == 1, result.output
+
+
+def test_cli_dry_run_writes_nothing(tmp_path):
+    # Arrange
+    root, pdf = _project(tmp_path)
+    args = [
+        "export-live-paper",
+        "--manuscript", str(pdf),
+        "--out", str(tmp_path / "b"),
+        "--project-root", str(root),
+        "--dry-run",
+    ]  # fmt: skip
+    # Act
+    CliRunner().invoke(cli_main, args)
+    # Assert
+    assert not (tmp_path / "b").exists()
+
+
+# EOF
