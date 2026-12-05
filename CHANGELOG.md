@@ -7,7 +7,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [0.42.2] — 2026-12-04
+## [0.42.3] — 2026-12-06
 
 ### Added
 
@@ -20,6 +20,11 @@ versions follow [Semantic Versioning](https://semver.org/).
   bundle. `claims=False` (`--no-claims`) writes the manuscript with an empty,
   labelled claim list and touches no store, for a host without a claim store.
   A host (the SciTeX Hub) uses it to show any compiled project as a Live Paper.
+  Also exposed as the MCP tool `clew_export_live_paper_bundle`.
+
+## [0.42.2] — 2026-12-04
+
+### Added
 
 - **`scitex_clew.project_store(dsn, *, project_scope)`: run clew calls against
   an explicit store for a block.** For a host that owns one private store per
