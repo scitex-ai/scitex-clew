@@ -164,6 +164,9 @@ that arrives undrawn is drawn on demand by the same path.
 `scitex_clew.export_live_paper_bundle(out_dir, manuscript=pdf)` (CLI
 `clew export-live-paper --manuscript PDF --out DIR`) writes everything
 live-paper renders: the manuscript copy, `claims.json`, this evidence report
-and `figz/` for figure claims. It swaps the directory in whole. With
+and `figz/` for figure claims, plus scitex-writer's sidecars of that PDF
+(`pdf-anchors.json`: where each claim and figure is printed;
+`citation-verification.json`: the per-citation verdicts), each copied only
+when its `pdf_sha256` is the bundled PDF's. It swaps the directory in whole. With
 `claims=False` (`--no-claims`) it writes the manuscript and an empty claim list
 and touches no store: the Hub uses that for a project without a claim store.

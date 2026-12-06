@@ -9,6 +9,16 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **`export_live_paper_bundle` carries the compile's citation verdicts.**
+  scitex-writer now writes `manuscript.pdf-citation-verification.json` beside
+  the compiled PDF (scitex-scholar's verdict per cited key, or "unchecked"
+  with the reason). The bundle carries it as `citation-verification.json`,
+  which scitex-live-paper reads to colour each citation; before, every
+  citation in a bundle showed "not yet confirmed". Like `pdf-anchors.json`,
+  it is copied only when its `pdf_sha256` is the bundled PDF's and it is a
+  regular file with a `citations` map. The result reports
+  `citation_verification: true|false`.
+
 - **`clew export-tex` (`scitex_clew.export_manuscript_tex()`): Clew writes the
   manuscript's provenance marks itself.** Re-verifies every claim (unless
   `--no-verify`), then writes `00_shared/clew_rendered.tex` for
