@@ -23,6 +23,7 @@ store, so the call cannot fall back to the host's own store.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import shutil
 import tempfile
@@ -35,6 +36,8 @@ MANUSCRIPT_SUFFIXES = (".pdf", ".tex")
 CLAIMS_FILE = "claims.json"
 EVIDENCE_FILE = "evidence-report.json"
 FIGURES_DIR = "figz"
+#: Claim positions on the PDF pages (scitex-live-paper's bundle sidecar).
+PDF_ANCHORS_FILE = "pdf-anchors.json"
 
 _NO_STORE_NOTE = (
     "No claim store is configured for this project on this host, so this "
@@ -90,6 +93,7 @@ def export_live_paper_bundle(
     try:
         name = f"manuscript{source.suffix.lower()}"
         shutil.copyfile(source, staging / name)
+        anchors = _place_pdf_anchors(staging, source)
         if claims:
             summary = _write_claims(staging, _root(project_root))
         else:
@@ -98,7 +102,35 @@ def export_live_paper_bundle(
     except BaseException:
         shutil.rmtree(staging, ignore_errors=True)
         raise
-    return {"path": str(out), "manuscript": name, **summary}
+    return {"path": str(out), "manuscript": name, "pdf_anchors": anchors, **summary}
+
+
+def _place_pdf_anchors(staging: Path, source: Path) -> bool:
+    """Copy the compile's claim positions next to the manuscript, if they fit.
+
+    scitex-writer writes ``<pdf>-anchors.json`` (``manuscript.pdf-anchors.json``)
+    after a compile: where each ``\\vclaim`` sits on the page. scitex-live-paper
+    reads them from the bundle's ``pdf-anchors.json`` to make each number
+    clickable, and ignores them unless their ``pdf_sha256`` is the bundled
+    PDF's. Only positions written for exactly this PDF are copied: a symbolic
+    link, an unreadable file or positions of another compile are left out.
+    """
+    sidecar = source.with_name(f"{source.name}-anchors.json")
+    if source.suffix.lower() != ".pdf" or sidecar.is_symlink() or not sidecar.is_file():
+        return False
+    try:
+        payload = json.loads(sidecar.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    if not isinstance(payload, dict) or not isinstance(payload.get("anchors"), dict):
+        return False
+    digest = hashlib.sha256(
+        (staging / f"manuscript{source.suffix.lower()}").read_bytes()
+    )
+    if payload.get("pdf_sha256") != digest.hexdigest():
+        return False
+    shutil.copyfile(sidecar, staging / PDF_ANCHORS_FILE)
+    return True
 
 
 def _root(project_root: str | Path | None) -> Path:
