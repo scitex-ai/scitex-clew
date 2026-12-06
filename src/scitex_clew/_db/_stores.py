@@ -122,9 +122,9 @@ def _target(dsn: str | None, name: str) -> Any:
 
 def _is_managed(target: Any) -> bool:
     """Whether the database declares scitex-dev's managed role contract."""
+    from scitex_dev.store import Backend
     from scitex_dev.store._dialect import get_dialect
     from scitex_dev.store._provision import requires_privileged_provisioning
-    from scitex_dev.store._target import Backend
 
     connection = get_dialect(Backend.POSTGRES).connect(target)
     try:
@@ -164,10 +164,11 @@ def provision_stores(
     list of dict
         One ``{"store", "mode", "ready"}`` record per store.
     """
-    from scitex_dev.store import Store, WriterPolicy
-    from scitex_dev.store._provision import (
+    from scitex_dev.store import (
         DEFAULT_OWNER_ROLE,
         DEFAULT_WRITER_ROLE,
+        Store,
+        WriterPolicy,
         provision_store_acl,
     )
 
