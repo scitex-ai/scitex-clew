@@ -23,6 +23,7 @@ Tests follow:
   - PA-307 §3 (test-quality): AAA marker comments + one observable
     assertion per test.
 """
+
 from __future__ import annotations
 
 import json
@@ -31,7 +32,6 @@ from pathlib import Path
 from typing import Dict, Optional
 
 import pytest
-
 import scitex_clew as clew
 from scitex_clew._db import _core as _db_core
 
@@ -378,6 +378,7 @@ def test_default_claims_json_path_helper():
 # Shared fixture for perf B tests — builds an isolated DB with N claims all
 # pointing at the same source_file so dedup behaviour is observable.
 
+
 @pytest.fixture
 def perf_b_sandbox(tmp_path, env_sandbox):
     """Isolated DB + 3 claims sharing one source_file (evidence.txt)."""
@@ -405,7 +406,7 @@ def test_perf_b_shared_source_hashed_once_per_pass(perf_b_sandbox, env_sandbox):
     from scitex_clew._chain._hash_cache import new_hash_cache
     from scitex_clew._claim import verify_claim
 
-    observed_cache: Dict[str, str] = new_hash_cache()
+    observed_cache: dict[str, str] = new_hash_cache()
     src = perf_b_sandbox["src"]
     all_claims = clew.list_claims()
     # Act — call verify_claim 3 times with the SAME cache (simulating verify_all_claims)
@@ -466,6 +467,7 @@ def test_perf_b_missing_source_outcome_preserved(tmp_path, env_sandbox):
     )
     src.unlink()  # delete the source so it's MISSING at verify time
     from scitex_clew._cli import _exit_codes as codes
+
     # Act
     result = clew.verify_all_claims()
     # Assert — source gone must surface as SOURCE_MISSING exit code
@@ -491,6 +493,7 @@ def test_perf_b_hash_mismatch_outcome_preserved(tmp_path, env_sandbox):
     )
     src.write_text("TAMPERED content\n")  # mutate after registration
     from scitex_clew._cli import _exit_codes as codes
+
     # Act
     result = clew.verify_all_claims()
     # Assert — tampered source must surface as HASH_MISMATCH exit code
@@ -540,6 +543,7 @@ def test_perf_b_no_source_unverified_preserved(tmp_path, env_sandbox):
         # source_file omitted — fabrication claim
     )
     from scitex_clew._cli import _exit_codes as codes
+
     # Act
     result = clew.verify_all_claims()
     # Assert
@@ -583,8 +587,8 @@ def test_strict_chain_memo_verify_chain_called_once(strict_chain_sandbox, env_sa
     """With 3 claims sharing one source_file, verify_chain is called once per pass."""
     # Arrange
     import scitex_clew._claim as _claim_mod
-    from scitex_clew._claim import verify_claim
     from scitex_clew._chain._hash_cache import new_hash_cache
+    from scitex_clew._claim import verify_claim
 
     call_count = [0]
     real_verify_chain = None
@@ -595,6 +599,7 @@ def test_strict_chain_memo_verify_chain_called_once(strict_chain_sandbox, env_sa
 
     # Patch at module level (not mock — replaces the real function reference)
     import scitex_clew._chain as _chain_mod
+
     real_verify_chain = _chain_mod.verify_chain
 
     original_import = _claim_mod.__builtins__  # keep ref for teardown
@@ -604,7 +609,7 @@ def test_strict_chain_memo_verify_chain_called_once(strict_chain_sandbox, env_sa
     _chain_mod.verify_chain = counting_verify_chain
     try:
         hash_cache = new_hash_cache()
-        chain_cache: Dict[str, object] = {}
+        chain_cache: dict[str, object] = {}
         all_claims = clew.list_claims()
         # Act — manually thread chain_cache through three verify_claim calls
         for c in all_claims:
@@ -670,6 +675,7 @@ def test_strict_chain_memo_no_lineage_claim_preserves_outcome(tmp_path, env_sand
             source_file=str(src),
         )
     from scitex_clew._cli import _exit_codes as codes
+
     # Act — strict=True; no DB lineage => NO_LINEAGE
     result = clew.verify_all_claims(strict=True)
     # Assert — chain_cache does NOT suppress the NO_LINEAGE outcome
@@ -729,8 +735,14 @@ def test_v11_palette_keys_in_exported_json(v11_sandbox, env_sandbox):
     payload = json.loads(out.read_text())
     # Assert — v1.4 adds the 8th status "unsourced" (registered-source gate)
     assert set(payload.get("palette", {}).keys()) == {
-        "verified", "suspect", "mismatch", "missing", "registered",
-        "exception", "frozen", "unsourced",
+        "verified",
+        "suspect",
+        "mismatch",
+        "missing",
+        "registered",
+        "exception",
+        "frozen",
+        "unsourced",
     }
 
 
@@ -982,7 +994,9 @@ def test_v11_chain_has_frozen_false_for_non_frozen_file(tmp_path, env_sandbox):
     out_file.write_text("x=1\n")
     db.add_run(session_id, script, provenance="tracked")
     db.finish_run(session_id, status="success")
-    db.add_file_hash(session_id, str(out_file), "deadbeef2", role="output", frozen=False)
+    db.add_file_hash(
+        session_id, str(out_file), "deadbeef2", role="output", frozen=False
+    )
     paper = workdir / "paper.tex"
     paper.write_text("claim\n")
     clew.add_claim(
@@ -1072,9 +1086,17 @@ def test_v11_existing_fields_unchanged(tmp_path, env_sandbox):
     claim_dict = json.loads(out.read_text())["claims"][0]
     # Assert — all pre-v1.1 keys must be present
     required_old_keys = {
-        "claim_id", "file_path", "line_number", "claim_type", "claim_value",
-        "source_session", "source_file", "source_hash",
-        "registered_at", "verified_at", "status",
+        "claim_id",
+        "file_path",
+        "line_number",
+        "claim_type",
+        "claim_value",
+        "source_session",
+        "source_file",
+        "source_hash",
+        "registered_at",
+        "verified_at",
+        "status",
     }
     assert required_old_keys.issubset(set(claim_dict.keys()))
 
@@ -1141,6 +1163,7 @@ def test_remove_claim_verify_all_does_not_see_removed_claim(claim_sandbox, env_s
     """After remove_claim, verify_all_claims sees NO_CLAIMS (empty DB)."""
     # Arrange
     from scitex_clew._cli import _exit_codes as codes
+
     claims = clew.list_claims()
     target_id = claims[0].claim_id
     clew.remove_claim(target_id)
@@ -1158,7 +1181,9 @@ def test_remove_claim_accepts_location_string(tmp_path, env_sandbox):
     env_sandbox.set_env("SCITEX_CLEW_AUTO_EXPORT_CLAIMS", "0")
     paper = workdir / "paper.tex"
     paper.write_text("line1\n")
-    clew.add_claim(file_path=str(paper), claim_type="value", line_number=42, claim_value="x")
+    clew.add_claim(
+        file_path=str(paper), claim_type="value", line_number=42, claim_value="x"
+    )
     location = f"{paper}:L42"
     # Act
     result = clew.remove_claim(location)
@@ -1180,10 +1205,13 @@ def test_supersede_claim_returns_true_when_found(claim_sandbox, env_sandbox):
     assert result is True
 
 
-def test_supersede_claim_row_still_exists_with_include_superseded(claim_sandbox, env_sandbox):
+def test_supersede_claim_row_still_exists_with_include_superseded(
+    claim_sandbox, env_sandbox
+):
     """After supersede_claim, the row is still in DB (include_superseded=True sees it)."""
     # Arrange
     from scitex_clew._claim import list_claims as _list_claims
+
     claims = clew.list_claims()
     target_id = claims[0].claim_id
     # Act
@@ -1197,6 +1225,7 @@ def test_supersede_claim_sets_status_to_superseded(claim_sandbox, env_sandbox):
     """After supersede_claim, the row's status is 'superseded'."""
     # Arrange
     from scitex_clew._claim import list_claims as _list_claims
+
     claims = clew.list_claims()
     target_id = claims[0].claim_id
     # Act
@@ -1234,6 +1263,7 @@ def test_verify_all_claims_skips_superseded_claim(claim_sandbox, env_sandbox):
     """verify_all_claims treats superseded claims as invisible (hits NO_CLAIMS)."""
     # Arrange
     from scitex_clew._cli import _exit_codes as codes
+
     claims = clew.list_claims()
     target_id = claims[0].claim_id
     clew.supersede_claim(target_id)
@@ -1243,7 +1273,9 @@ def test_verify_all_claims_skips_superseded_claim(claim_sandbox, env_sandbox):
     assert result.exit_code == codes.NO_CLAIMS
 
 
-def test_verify_all_claims_supersede_only_failing_claim_makes_gate_pass(tmp_path, env_sandbox):
+def test_verify_all_claims_supersede_only_failing_claim_makes_gate_pass(
+    tmp_path, env_sandbox
+):
     """Superseding the only MISMATCH claim lets verify_all_claims exit 0 or NO_CLAIMS."""
     # Arrange
     workdir = _fresh_db(tmp_path, env_sandbox)
@@ -1253,7 +1285,13 @@ def test_verify_all_claims_supersede_only_failing_claim_makes_gate_pass(tmp_path
     src.write_text("original\n")
     paper = workdir / "paper.tex"
     paper.write_text("c1\n")
-    clew.add_claim(file_path=str(paper), claim_type="value", line_number=1, claim_value="v", source_file=str(src))
+    clew.add_claim(
+        file_path=str(paper),
+        claim_type="value",
+        line_number=1,
+        claim_value="v",
+        source_file=str(src),
+    )
     # Mutate to force HASH_MISMATCH
     src.write_text("tampered\n")
     result_before = clew.verify_all_claims()
@@ -1265,16 +1303,21 @@ def test_verify_all_claims_supersede_only_failing_claim_makes_gate_pass(tmp_path
     assert result_after.exit_code != result_before.exit_code
 
 
-def test_verify_all_claims_all_superseded_hits_no_claims_not_crash(tmp_path, env_sandbox):
+def test_verify_all_claims_all_superseded_hits_no_claims_not_crash(
+    tmp_path, env_sandbox
+):
     """When all claims are superseded, verify_all_claims returns NO_CLAIMS (not a crash)."""
     # Arrange
     from scitex_clew._cli import _exit_codes as codes
+
     workdir = _fresh_db(tmp_path, env_sandbox)
     env_sandbox.chdir(workdir)
     env_sandbox.set_env("SCITEX_CLEW_AUTO_EXPORT_CLAIMS", "0")
     paper = workdir / "paper.tex"
     paper.write_text("c1\n")
-    clew.add_claim(file_path=str(paper), claim_type="value", line_number=1, claim_value="v")
+    clew.add_claim(
+        file_path=str(paper), claim_type="value", line_number=1, claim_value="v"
+    )
     clew.supersede_claim(clew.list_claims(include_superseded=True)[0].claim_id)
     # Act
     result = clew.verify_all_claims()
@@ -1294,10 +1337,13 @@ def test_export_claims_json_excludes_superseded_by_default(tmp_path, env_sandbox
     env_sandbox.set_env("SCITEX_CLEW_AUTO_EXPORT_CLAIMS", "0")
     paper = workdir / "paper.tex"
     paper.write_text("c1\n")
-    clew.add_claim(file_path=str(paper), claim_type="value", line_number=1, claim_value="v")
+    clew.add_claim(
+        file_path=str(paper), claim_type="value", line_number=1, claim_value="v"
+    )
     claims_before = clew.list_claims(include_superseded=True)
     clew.supersede_claim(claims_before[0].claim_id)
     import json
+
     # Act
     out = clew.export_claims_json(read_only=False)
     payload = json.loads(out.read_text())
@@ -1319,10 +1365,21 @@ def test_list_claims_file_path_prefix_returns_matching_claims(tmp_path, env_sand
     dir_b = workdir / "proj_b"
     dir_a.mkdir()
     dir_b.mkdir()
-    clew.add_claim(file_path=str(dir_a / "paper.tex"), claim_type="value", line_number=1, claim_value="a")
-    clew.add_claim(file_path=str(dir_b / "paper.tex"), claim_type="value", line_number=1, claim_value="b")
+    clew.add_claim(
+        file_path=str(dir_a / "paper.tex"),
+        claim_type="value",
+        line_number=1,
+        claim_value="a",
+    )
+    clew.add_claim(
+        file_path=str(dir_b / "paper.tex"),
+        claim_type="value",
+        line_number=1,
+        claim_value="b",
+    )
     # Act
     from scitex_clew._claim import list_claims as _list_claims
+
     results = _list_claims(file_path_prefix=str(dir_a))
     # Assert
     assert all(c.file_path.startswith(str(dir_a.resolve())) for c in results)
@@ -1338,10 +1395,21 @@ def test_list_claims_file_path_prefix_excludes_non_matching(tmp_path, env_sandbo
     dir_b = workdir / "proj_b"
     dir_a.mkdir()
     dir_b.mkdir()
-    clew.add_claim(file_path=str(dir_a / "paper.tex"), claim_type="value", line_number=1, claim_value="a")
-    clew.add_claim(file_path=str(dir_b / "paper.tex"), claim_type="value", line_number=1, claim_value="b")
+    clew.add_claim(
+        file_path=str(dir_a / "paper.tex"),
+        claim_type="value",
+        line_number=1,
+        claim_value="a",
+    )
+    clew.add_claim(
+        file_path=str(dir_b / "paper.tex"),
+        claim_type="value",
+        line_number=1,
+        claim_value="b",
+    )
     # Act
     from scitex_clew._claim import list_claims as _list_claims
+
     results = _list_claims(file_path_prefix=str(dir_a))
     # Assert — proj_b claim must NOT appear
     assert not any(str(dir_b.resolve()) in c.file_path for c in results)
@@ -1354,13 +1422,24 @@ def test_remove_claims_by_prefix_returns_count(tmp_path, env_sandbox):
     """remove_claims_by_prefix returns the count of deleted rows."""
     # Arrange
     from scitex_clew._claim import remove_claims_by_prefix
+
     workdir = _fresh_db(tmp_path, env_sandbox)
     env_sandbox.chdir(workdir)
     env_sandbox.set_env("SCITEX_CLEW_AUTO_EXPORT_CLAIMS", "0")
     dir_a = workdir / "proj_a"
     dir_a.mkdir()
-    clew.add_claim(file_path=str(dir_a / "paper.tex"), claim_type="value", line_number=1, claim_value="a")
-    clew.add_claim(file_path=str(dir_a / "paper.tex"), claim_type="value", line_number=2, claim_value="b")
+    clew.add_claim(
+        file_path=str(dir_a / "paper.tex"),
+        claim_type="value",
+        line_number=1,
+        claim_value="a",
+    )
+    clew.add_claim(
+        file_path=str(dir_a / "paper.tex"),
+        claim_type="value",
+        line_number=2,
+        claim_value="b",
+    )
     # Act
     deleted = remove_claims_by_prefix(str(dir_a))
     # Assert
@@ -1371,15 +1450,22 @@ def test_remove_claims_by_prefix_purges_all_matching(tmp_path, env_sandbox):
     """After remove_claims_by_prefix, no claims under that prefix remain."""
     # Arrange
     from scitex_clew._claim import remove_claims_by_prefix
+
     workdir = _fresh_db(tmp_path, env_sandbox)
     env_sandbox.chdir(workdir)
     env_sandbox.set_env("SCITEX_CLEW_AUTO_EXPORT_CLAIMS", "0")
     dir_a = workdir / "proj_a"
     dir_a.mkdir()
-    clew.add_claim(file_path=str(dir_a / "paper.tex"), claim_type="value", line_number=1, claim_value="a")
+    clew.add_claim(
+        file_path=str(dir_a / "paper.tex"),
+        claim_type="value",
+        line_number=1,
+        claim_value="a",
+    )
     remove_claims_by_prefix(str(dir_a))
     # Act
     from scitex_clew._claim import list_claims as _list_claims
+
     remaining = _list_claims(file_path_prefix=str(dir_a))
     # Assert
     assert len(remaining) == 0
@@ -1389,13 +1475,24 @@ def test_supersede_claims_by_prefix_returns_count(tmp_path, env_sandbox):
     """supersede_claims_by_prefix returns the count of updated rows."""
     # Arrange
     from scitex_clew._claim import supersede_claims_by_prefix
+
     workdir = _fresh_db(tmp_path, env_sandbox)
     env_sandbox.chdir(workdir)
     env_sandbox.set_env("SCITEX_CLEW_AUTO_EXPORT_CLAIMS", "0")
     dir_a = workdir / "proj_a"
     dir_a.mkdir()
-    clew.add_claim(file_path=str(dir_a / "paper.tex"), claim_type="value", line_number=1, claim_value="a")
-    clew.add_claim(file_path=str(dir_a / "paper.tex"), claim_type="value", line_number=2, claim_value="b")
+    clew.add_claim(
+        file_path=str(dir_a / "paper.tex"),
+        claim_type="value",
+        line_number=1,
+        claim_value="a",
+    )
+    clew.add_claim(
+        file_path=str(dir_a / "paper.tex"),
+        claim_type="value",
+        line_number=2,
+        claim_value="b",
+    )
     # Act
     updated = supersede_claims_by_prefix(str(dir_a))
     # Assert
@@ -1406,12 +1503,18 @@ def test_supersede_claims_by_prefix_hides_from_default_list(tmp_path, env_sandbo
     """After supersede_claims_by_prefix, default list_claims returns none of them."""
     # Arrange
     from scitex_clew._claim import supersede_claims_by_prefix
+
     workdir = _fresh_db(tmp_path, env_sandbox)
     env_sandbox.chdir(workdir)
     env_sandbox.set_env("SCITEX_CLEW_AUTO_EXPORT_CLAIMS", "0")
     dir_a = workdir / "proj_a"
     dir_a.mkdir()
-    clew.add_claim(file_path=str(dir_a / "paper.tex"), claim_type="value", line_number=1, claim_value="a")
+    clew.add_claim(
+        file_path=str(dir_a / "paper.tex"),
+        claim_type="value",
+        line_number=1,
+        claim_value="a",
+    )
     supersede_claims_by_prefix(str(dir_a))
     # Act
     remaining = clew.list_claims()
@@ -1425,7 +1528,9 @@ def test_supersede_claims_by_prefix_hides_from_default_list(tmp_path, env_sandbo
 # ---------------------------------------------------------------------------
 
 
-def _export_v12(tmp_path, env_sandbox, *, num_verified: int = 1, num_registered: int = 0) -> dict:
+def _export_v12(
+    tmp_path, env_sandbox, *, num_verified: int = 1, num_registered: int = 0
+) -> dict:
     """Helper: build a fresh DB, seed claims, export, return parsed payload."""
     workdir = _fresh_db(tmp_path, env_sandbox)
     env_sandbox.chdir(workdir)
@@ -1501,7 +1606,9 @@ def test_v12_attestation_version_is_nonempty_str(tmp_path, env_sandbox):
     assert isinstance(ver, str) and len(ver) > 0
 
 
-def test_v12_attestation_verified_count_counts_only_verified_status(tmp_path, env_sandbox):
+def test_v12_attestation_verified_count_counts_only_verified_status(
+    tmp_path, env_sandbox
+):
     """attestation.verified_count equals the number of claims with status=='verified'."""
     # Arrange — seed 1 claim (registered, not verified) so verified_count should be 0
     payload = _export_v12(tmp_path, env_sandbox, num_verified=0, num_registered=2)
@@ -1517,7 +1624,10 @@ def test_v12_attestation_counts_sum_to_claims_count(tmp_path, env_sandbox):
     # Arrange
     payload = _export_v12(tmp_path, env_sandbox, num_verified=2, num_registered=1)
     # Act
-    total = payload["attestation"]["verified_count"] + payload["attestation"]["unverified_count"]
+    total = (
+        payload["attestation"]["verified_count"]
+        + payload["attestation"]["unverified_count"]
+    )
     # Assert
     assert total == payload["claims_count"]
 
@@ -1540,8 +1650,7 @@ def test_v12_legend_statuses_colors_are_bare_hex(tmp_path, env_sandbox):
     colors = [entry["color"] for entry in payload["legend"]["statuses"]]
     # Assert — every color is a 6-char hex string with no '#' prefix
     assert all(
-        isinstance(c, str) and len(c) == 6 and not c.startswith("#")
-        for c in colors
+        isinstance(c, str) and len(c) == 6 and not c.startswith("#") for c in colors
     )
 
 
@@ -1563,6 +1672,18 @@ def test_v13_legend_statuses_exactly_4_entries(tmp_path, env_sandbox):
     count = len(payload["legend"]["statuses"])
     # Assert
     assert count == 4
+
+
+def test_legend_wording_is_the_single_clew_definition(tmp_path, env_sandbox):
+    """claims.json legend meanings are the ones export-tex writes (one owner)."""
+    from scitex_clew._claim._legend import STATUS_MEANINGS
+
+    # Arrange
+    payload = _export_v12(tmp_path, env_sandbox)
+    # Act
+    meanings = {e["status"]: e["meaning"] for e in payload["legend"]["statuses"]}
+    # Assert
+    assert meanings == STATUS_MEANINGS
 
 
 def test_v12_backward_compat_palette_still_present(tmp_path, env_sandbox):
@@ -1601,7 +1722,8 @@ def test_v12_backward_compat_per_claim_chain_flags_present(tmp_path, env_sandbox
     payload = _export_v12(tmp_path, env_sandbox, num_registered=1)
     # Act
     missing_flags = [
-        c for c in payload["claims"]
+        c
+        for c in payload["claims"]
         if "chain_has_exception" not in c or "chain_has_frozen" not in c
     ]
     # Assert
@@ -1623,7 +1745,10 @@ def test_v13_display_palette_present_in_payload(tmp_path, env_sandbox):
     # Assert — v1.4.1: unsourced folds into suspect, so the 4-bucket display
     # palette has no separate unsourced key.
     assert isinstance(dp, dict) and set(dp.keys()) == {
-        "verified", "suspect", "failed", "exception"
+        "verified",
+        "suspect",
+        "failed",
+        "exception",
     }
 
 
@@ -1780,7 +1905,9 @@ def test_v13_registered_status_display_group_is_suspect(tmp_path, env_sandbox):
     assert claim_dict["display_group"] == "suspect"
 
 
-def test_v13_verified_with_exception_chain_display_group_is_exception(tmp_path, env_sandbox):
+def test_v13_verified_with_exception_chain_display_group_is_exception(
+    tmp_path, env_sandbox
+):
     """A verified claim whose chain has an exception → display_group 'exception', display_color '8250df'."""
     # Arrange
     workdir = _fresh_db(tmp_path, env_sandbox)
@@ -1814,7 +1941,9 @@ def test_v13_verified_with_exception_chain_display_group_is_exception(tmp_path, 
     assert claim_dict["display_group"] == "exception"
 
 
-def test_v13_verified_with_exception_chain_display_color_is_violet(tmp_path, env_sandbox):
+def test_v13_verified_with_exception_chain_display_color_is_violet(
+    tmp_path, env_sandbox
+):
     """A verified claim with exception chain → display_color '8250df' (violet)."""
     # Arrange
     workdir = _fresh_db(tmp_path, env_sandbox)
@@ -1848,7 +1977,9 @@ def test_v13_verified_with_exception_chain_display_color_is_violet(tmp_path, env
     assert claim_dict["display_color"] == "8250df"
 
 
-def test_v13_verified_with_frozen_chain_display_group_is_verified(tmp_path, env_sandbox):
+def test_v13_verified_with_frozen_chain_display_group_is_verified(
+    tmp_path, env_sandbox
+):
     """A verified claim whose chain has a frozen file → display_group 'verified' (frozen folds in)."""
     # Arrange
     workdir = _fresh_db(tmp_path, env_sandbox)
@@ -1882,7 +2013,9 @@ def test_v13_verified_with_frozen_chain_display_group_is_verified(tmp_path, env_
     assert claim_dict["display_group"] == "verified"
 
 
-def test_v13_verified_with_frozen_chain_resolved_status_is_frozen(tmp_path, env_sandbox):
+def test_v13_verified_with_frozen_chain_resolved_status_is_frozen(
+    tmp_path, env_sandbox
+):
     """A verified claim whose chain has a frozen file → resolved_status 'frozen', color '0072b2'."""
     # Arrange
     workdir = _fresh_db(tmp_path, env_sandbox)
@@ -1947,7 +2080,10 @@ def test_v13_suspect_with_exception_chain_stays_suspect(tmp_path, env_sandbox):
     clew.export_claims_json(path=out, read_only=False)
     claim_dict = json.loads(out.read_text())["claims"][0]
     # Assert — chain-exception never promotes a non-verified claim
-    assert claim_dict["display_group"] == "suspect" and claim_dict["resolved_status"] == "suspect"
+    assert (
+        claim_dict["display_group"] == "suspect"
+        and claim_dict["resolved_status"] == "suspect"
+    )
 
 
 def test_v13_registered_with_frozen_chain_stays_registered(tmp_path, env_sandbox):
@@ -2019,7 +2155,10 @@ def test_v13_mismatch_with_exception_chain_stays_failed(tmp_path, env_sandbox):
     clew.export_claims_json(path=out, read_only=False)
     claim_dict = json.loads(out.read_text())["claims"][0]
     # Assert — hard failure is never masked by a declared exception
-    assert claim_dict["display_group"] == "failed" and claim_dict["resolved_status"] == "mismatch"
+    assert (
+        claim_dict["display_group"] == "failed"
+        and claim_dict["resolved_status"] == "mismatch"
+    )
 
 
 def test_v13_missing_claim_color_is_distinct_dark_red(tmp_path, env_sandbox):
@@ -2104,9 +2243,10 @@ def test_v13_legend_has_exactly_four_display_state_entries(tmp_path, env_sandbox
     # Act
     statuses = {e["status"] for e in legend["statuses"]}
     # Assert — 4 display states (v1.4.1 folds unsourced into suspect), no subbadges
-    assert statuses == {
-        "verified", "suspect", "failed", "exception"
-    } and "subbadges" not in legend
+    assert (
+        statuses == {"verified", "suspect", "failed", "exception"}
+        and "subbadges" not in legend
+    )
 
 
 def test_v13_legend_all_statuses_have_wavy_underline_marker(tmp_path, env_sandbox):
@@ -2119,7 +2259,9 @@ def test_v13_legend_all_statuses_have_wavy_underline_marker(tmp_path, env_sandbo
     assert markers == {"wavy-underline"}
 
 
-def test_v13_back_compat_partial_stored_status_surfaces_as_suspect(tmp_path, env_sandbox):
+def test_v13_back_compat_partial_stored_status_surfaces_as_suspect(
+    tmp_path, env_sandbox
+):
     """A row stored with status 'partial' in the DB surfaces as 'suspect' via list_claims."""
     # Arrange
     workdir = _fresh_db(tmp_path, env_sandbox)
@@ -2161,7 +2303,9 @@ def _make_exception_run(db, workdir, session_id, out_filename, reason=None):
     return out_file
 
 
-def test_v13_exception_reasons_contains_reason_for_exception_chain(tmp_path, env_sandbox):
+def test_v13_exception_reasons_contains_reason_for_exception_chain(
+    tmp_path, env_sandbox
+):
     """A claim whose chain has an exception run with a recorded reason → exception_reasons has that reason."""
     # Arrange
     workdir = _fresh_db(tmp_path, env_sandbox)
@@ -2170,7 +2314,13 @@ def test_v13_exception_reasons_contains_reason_for_exception_chain(tmp_path, env
     env_sandbox.set_env("SCITEX_CLEW_AUTO_EXPORT_CLAIMS", "0")
     db = clew.get_db()
     session_id = "2026Y-06M-01D-00h00m00s_EXCR1"
-    out_file = _make_exception_run(db, workdir, session_id, "result_r1.csv", reason="4.1 TB gPAC job, too expensive to re-run")
+    out_file = _make_exception_run(
+        db,
+        workdir,
+        session_id,
+        "result_r1.csv",
+        reason="4.1 TB gPAC job, too expensive to re-run",
+    )
     paper = workdir / "paper.tex"
     paper.write_text("claim\n")
     clew.add_claim(
@@ -2186,7 +2336,10 @@ def test_v13_exception_reasons_contains_reason_for_exception_chain(tmp_path, env
     clew.export_claims_json(path=out, read_only=False)
     payload = json.loads(out.read_text())
     # Assert — the claim's exception_reasons contains the recorded reason
-    assert "4.1 TB gPAC job, too expensive to re-run" in payload["claims"][0]["exception_reasons"]
+    assert (
+        "4.1 TB gPAC job, too expensive to re-run"
+        in payload["claims"][0]["exception_reasons"]
+    )
 
 
 def test_v13_exception_reasons_empty_for_no_exception_chain(tmp_path, env_sandbox):
@@ -2232,7 +2385,9 @@ def test_v13_exception_reason_null_becomes_no_reason_given(tmp_path, env_sandbox
     db = clew.get_db()
     session_id = "2026Y-06M-01D-00h00m00s_NULLR"
     # reason=None → NULL in DB
-    out_file = _make_exception_run(db, workdir, session_id, "result_null.csv", reason=None)
+    out_file = _make_exception_run(
+        db, workdir, session_id, "result_null.csv", reason=None
+    )
     paper = workdir / "paper.tex"
     paper.write_text("claim\n")
     clew.add_claim(
@@ -2260,7 +2415,9 @@ def test_v13_top_level_exceptions_deduped_across_claims(tmp_path, env_sandbox):
     env_sandbox.set_env("SCITEX_CLEW_AUTO_EXPORT_CLAIMS", "0")
     db = clew.get_db()
     session_id = "2026Y-06M-01D-00h00m00s_DEDUP"
-    out_file = _make_exception_run(db, workdir, session_id, "result_dedup.csv", reason="shared exception reason")
+    out_file = _make_exception_run(
+        db, workdir, session_id, "result_dedup.csv", reason="shared exception reason"
+    )
     paper = workdir / "paper.tex"
     paper.write_text("claim1\nclaim2\n")
     # Two claims pointing at the same exception session
@@ -2290,7 +2447,9 @@ def test_v13_top_level_exceptions_has_session_id_and_reason(tmp_path, env_sandbo
     env_sandbox.set_env("SCITEX_CLEW_AUTO_EXPORT_CLAIMS", "0")
     db = clew.get_db()
     session_id = "2026Y-06M-01D-00h00m00s_EXCS1"
-    out_file = _make_exception_run(db, workdir, session_id, "result_excs.csv", reason="known provenance gap")
+    out_file = _make_exception_run(
+        db, workdir, session_id, "result_excs.csv", reason="known provenance gap"
+    )
     paper = workdir / "paper.tex"
     paper.write_text("claim\n")
     clew.add_claim(
@@ -2306,11 +2465,14 @@ def test_v13_top_level_exceptions_has_session_id_and_reason(tmp_path, env_sandbo
     clew.export_claims_json(path=out, read_only=False)
     exceptions = json.loads(out.read_text())["exceptions"]
     # Assert — the one entry has both fields
-    assert exceptions[0]["session_id"] == session_id and exceptions[0]["reason"] == "known provenance gap"
+    assert (
+        exceptions[0]["session_id"] == session_id
+        and exceptions[0]["reason"] == "known provenance gap"
+    )
 
 
 def test_v13_legend_exception_label_is_honest_wording(tmp_path, env_sandbox):
-    """The exception legend label uses the operator-locked honest (non-vouching) wording."""
+    """The exception legend label says plainly that the declared step is not auto-checked."""
     # Arrange
     workdir = _fresh_db(tmp_path, env_sandbox)
     env_sandbox.chdir(workdir)
@@ -2322,8 +2484,8 @@ def test_v13_legend_exception_label_is_honest_wording(tmp_path, env_sandbox):
     clew.export_claims_json(path=out, read_only=False)
     legend_statuses = json.loads(out.read_text())["legend"]["statuses"]
     exc_entry = next(e for e in legend_statuses if e["status"] == "exception")
-    # Assert — operator-locked wording: transparent, no vouching
-    assert exc_entry["label"] == (
-        "exception — auto-verification chain does not connect through this declared node"
-        " (transparently NOT auto-verified)"
+    # Assert — honest, non-vouching: it says the declared step is NOT checked
+    # automatically (plain wording, defined once in _claim._legend)
+    assert exc_entry["label"].startswith("exception — ") and (
+        "hand-declared step is not checked" in exc_entry["label"]
     )

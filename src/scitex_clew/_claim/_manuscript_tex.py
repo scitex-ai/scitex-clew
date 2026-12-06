@@ -16,6 +16,7 @@ sanitized to ``[a-zA-Z0-9]``, the transform the writer applies to
     \\def\\clew@total{N}  \\def\\clew@verified{M}  \\def\\clew@allverified{0|1}
     \\def\\clew@version{X.Y.Z}
     \\def\\clewExplainerBody{...}          (the reader's explanation)
+    \\@namedef{clew@meaning@<status>}{...} (one line per status, ._legend)
     \\@namedef{clew@val@<id>}{<value>}      (display-ready, verbatim)
     \\@namedef{clew@hex@<id>}{<6hex>}
     \\@namedef{clew@status@<id>}{verified|suspect|failed|exception}
@@ -31,6 +32,8 @@ import json
 import re
 from collections.abc import Iterable
 from pathlib import Path, PurePosixPath
+
+from ._legend import STATUS_MEANINGS, STATUS_ORDER
 
 #: Default output, relative to the writer workspace / project root.
 DEFAULT_TEX_RELPATH = Path("00_shared") / "clew_rendered.tex"
@@ -170,6 +173,14 @@ def render_manuscript_tex(feed: dict) -> str:
         "",
         "%% --- the reader's explanation (Clew owns the wording) ---",
         f"\\def\\clewExplainerBody{{{EXPLAINER_BODY}}}",
+        "",
+        "%% --- what each status means (one definition: scitex_clew._claim._legend) ---",
+    ]
+    for status in STATUS_ORDER:
+        lines.append(
+            f"\\@namedef{{clew@meaning@{status}}}{{{latex_escape(STATUS_MEANINGS[status])}}}"
+        )
+    lines += [
         "",
         "%% --- per-claim data ---",
     ]
