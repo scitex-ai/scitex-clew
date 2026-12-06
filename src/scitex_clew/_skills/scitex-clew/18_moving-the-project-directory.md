@@ -27,7 +27,7 @@ the marker with the current root:
 | OLD | gone (moved, copied then deleted, container run dir removed) | re-keys every record under OLD onto this root; logs one line |
 | OLD | a symlink or mount pointing here | same: re-keys onto the resolved root |
 | OLD | still exists as another directory (a copy beside its original) | nothing; warns with the exact `clew store rebase` command |
-| OLD containing this root, or inside it | — | nothing; warns |
+| OLD containing this root, or inside it | — | nothing; warns (OLD inside: with the `clew store rebase` command) |
 
 Re-keyed: runs (`script_path`, paths inside the run metadata), file hashes
 (`file_path`, `derived_from`, an external input's in-project `via`), claims
@@ -61,7 +61,27 @@ Use it when:
 * the store was written by clew < 0.43, before the marker existed, and the
   project already moved (`clew store list-roots` shows the old root as MISSING).
 
-The rebase is idempotent and refuses the filesystem root and nested roots.
+* a **nested checkout is deleted**: a git worktree kept inside the main
+  checkout (`<repo>/.worktrees/<name>`, the Claude Code layout) shares the
+  main checkout's scope, so its records are keyed under
+  `<repo>/.worktrees/<name>/...` and turn `SOURCE_MISSING` once the worktree
+  is removed. Adopt them into the checkout that contains it:
+
+  ```bash
+  clew store rebase --from <repo>/.worktrees/<name> --to <repo>
+  ```
+
+  Only paths under the worktree move (`<repo>/.worktrees/<name>/a` ->
+  `<repo>/a`); the parent's own records and a sibling worktree's
+  (`<repo>/.worktrees/<name>2/...`: matching is by whole path components)
+  are untouched.
+
+The rebase is idempotent. It refuses the filesystem root and a NEW root
+inside the OLD one (`--from <repo> --to <repo>/.worktrees/<name>` would move
+`<repo>/.worktrees/<name>/a` to `<repo>/.worktrees/<name>/.worktrees/<name>/a`).
+`--from` equal to `--to` changes nothing. clew never does a nested rebase on
+its own; when the marker names a directory inside the current root it warns
+with the explicit command.
 
 ## Not covered here
 

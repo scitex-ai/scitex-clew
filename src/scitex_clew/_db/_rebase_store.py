@@ -120,9 +120,14 @@ def write_marker(root: str | os.PathLike, project: str) -> bool:
     return True
 
 
+def _inside(inner: str, outer: str) -> bool:
+    """True when ``inner`` is ``outer`` or lies below it (path components)."""
+    return relocated(inner, outer, outer) is not None
+
+
 def _nested(a: str, b: str) -> bool:
     """True when one root is the other or lies below it."""
-    return relocated(a, b, b) is not None or relocated(b, a, a) is not None
+    return _inside(a, b) or _inside(b, a)
 
 
 def _same_directory(old: str, root: Path) -> bool:
@@ -184,11 +189,15 @@ def _adopt(project: str, root: Path, db) -> dict | None:
         return None
     command = f"clew store rebase --from {old} --to {root}"
     if _nested(old, str(root)):
+        # Never automatic: a nested pair is not an unambiguous move. When OLD
+        # lies inside this root (a nested checkout such as a git worktree),
+        # the explicit rebase is safe and the warning names it.
+        hint = f":\n\n    {command}\n" if _inside(old, str(root)) else "."
         _warn_once(
             f"nested:{old}:{root}",
             f"clew: this project's records were written at {old}, which "
             f"contains (or lies inside) the current root {root}. Nothing was "
-            "changed; rebase explicitly if the project really moved.",
+            f"changed; rebase explicitly if the project really moved{hint}",
         )
         return None
     if os.path.exists(old) and not _same_directory(old, root):
@@ -238,7 +247,10 @@ def rebase_store(
     Raises
     ------
     ProjectRebaseError
-        A root is the filesystem root, or one root contains the other.
+        A root is the filesystem root, or ``new_root`` lies inside
+        ``old_root``. ``old_root`` inside ``new_root`` is allowed: a nested
+        checkout (a git worktree under ``<repo>/.worktrees/``) is adopted by
+        the checkout that contains it, and only paths under ``old_root`` move.
     """
     from ._paths import _find_project_root
     from ._scope import resolve_project_scope
@@ -249,10 +261,15 @@ def rebase_store(
     )
     if not old or not new or new == os.sep:
         raise ProjectRebaseError("refusing to rebase from or to the filesystem root")
-    if old != new and _nested(old, new):
+    if old != new and _inside(new, old):
+        # NEW inside OLD: every path already under NEW is also under OLD and
+        # would move again (OLD/x/a -> OLD/x/x/a). OLD inside NEW is fine: a
+        # nested checkout (``<repo>/.worktrees/<name>``) adopted by the
+        # checkout that contains it; only paths under OLD match, and none are
+        # left under OLD afterwards, so a second run is a no-op.
         raise ProjectRebaseError(
-            f"{old} and {new} contain one another; a rebase between nested "
-            "roots would rewrite paths that are already in place"
+            f"{new} lies inside {old}; rebasing onto a directory inside the "
+            "old root would rewrite paths that are already in place"
         )
     scope = project if project is not None else resolve_project_scope()
     report: dict = {
