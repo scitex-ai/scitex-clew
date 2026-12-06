@@ -11,6 +11,7 @@ from pathlib import Path, PurePosixPath
 from typing import Dict, List, Optional, Union
 
 from .._db import get_db
+from ._legend import legend_statuses as _legend_statuses
 from ._model import (
     _CLAIM_PALETTE,
     _DISPLAY_GROUPS,
@@ -325,38 +326,10 @@ def export_claims_json(
         1 for e in enriched_claims if e["resolved_status"] == "unsourced"
     )
 
-    # Schema v1.3: 4 display buckets — the reader's legend (color-only, no icons).
-    legend_statuses = [
-        {
-            "status": "verified",
-            "color": _DISPLAY_PALETTE["verified"],
-            "marker": "wavy-underline",
-            "label": "verified — matches its source",
-        },
-        {
-            "status": "suspect",
-            "color": _DISPLAY_PALETTE["suspect"],
-            "marker": "wavy-underline",
-            "label": (
-                "suspect — not confirmed: upstream unverified, never verified, "
-                "or reaches no registered source"
-            ),
-        },
-        {
-            "status": "failed",
-            "color": _DISPLAY_PALETTE["failed"],
-            "marker": "wavy-underline",
-            "label": "failed — mismatch or missing against source",
-        },
-        {
-            "status": "exception",
-            "color": _DISPLAY_PALETTE["exception"],
-            "marker": "wavy-underline",
-            "label": "exception — auto-verification chain does not connect through this declared node (transparently NOT auto-verified)",
-        },
-        # Schema v1.4.1 (operator decision): NO separate `unsourced` legend row —
-        # it folds into the amber `suspect` bucket above (see _DISPLAY_GROUPS).
-    ]
+    # Schema v1.3: 4 display buckets — the reader's legend (color-only, no
+    # icons). v1.4.1: NO separate `unsourced` row — it folds into `suspect`.
+    # The wording is defined once in ._legend (also used by `clew export-tex`).
+    legend_statuses = _legend_statuses(_DISPLAY_PALETTE)
 
     payload = {
         "_note": (

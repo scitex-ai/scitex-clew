@@ -7,6 +7,21 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.46.0] — 2026-12-07
+
+### Changed
+
+- **One wording for the four reader statuses, owned by Clew.** The manuscript
+  box and the Live Paper Key described the same colours differently (the PDF
+  said an exception was "verification could not be run", which is not what
+  Clew decides: an exception claim passed verification through a step the
+  author declared by hand). The meanings are now defined once
+  (`scitex_clew._claim._legend.STATUS_MEANINGS`), checked against what
+  `clew verify` decides, and used by both outputs: `clew export-tex` writes
+  them as `\clew@meaning@<status>`, and `claims.json` `legend.statuses`
+  entries carry them as `meaning` (with `label` = "status — meaning", the
+  field readers already show).
+
 ## [0.45.0] — 2026-12-07
 
 ### Added
