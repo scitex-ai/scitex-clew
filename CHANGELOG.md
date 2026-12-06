@@ -7,6 +7,17 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.42.4] — 2026-12-06
+
+### Added
+
+- **`export_live_paper_bundle` carries the compile's claim positions.** When
+  scitex-writer left `manuscript.pdf-anchors.json` beside the compiled PDF
+  and its `pdf_sha256` is that PDF's, the bundle gets it as
+  `pdf-anchors.json`, the sidecar scitex-live-paper reads to make each
+  `\vclaim` number clickable on the page. Positions of another compile, or a
+  symlinked sidecar, are left out. The result reports `pdf_anchors`.
+
 ## [0.42.3] — 2026-12-06
 
 ### Added
