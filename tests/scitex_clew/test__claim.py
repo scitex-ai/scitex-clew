@@ -2487,5 +2487,5 @@ def test_v13_legend_exception_label_is_honest_wording(tmp_path, env_sandbox):
     # Assert — honest, non-vouching: it says the declared step is NOT checked
     # automatically (plain wording, defined once in _claim._legend)
     assert exc_entry["label"].startswith("exception — ") and (
-        "declared by hand and is not checked automatically" in exc_entry["label"]
+        "hand-declared step is not checked" in exc_entry["label"]
     )

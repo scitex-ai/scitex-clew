@@ -32,8 +32,8 @@ class TestLegendDefinition:
         # Arrange
         # Act
         longest = max(len(m) for m in STATUS_MEANINGS.values())
-        # Assert -- short enough for a PDF bullet and a reader's Key row
-        assert longest <= 110 and not any("\n" in m for m in STATUS_MEANINGS.values())
+        # Assert -- one line in a PDF bullet and in a reader's Key row
+        assert longest <= 64 and not any("\n" in m for m in STATUS_MEANINGS.values())
 
     def test_exception_is_not_described_as_a_failed_check(self):
         # Arrange -- an exception claim PASSED verification (_resolve_status)

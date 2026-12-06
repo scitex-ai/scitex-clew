@@ -29,19 +29,10 @@ from __future__ import annotations
 
 #: Display bucket -> one plain line saying what it means to a reader.
 STATUS_MEANINGS: dict[str, str] = {
-    "verified": (
-        "matches its source, and the recorded analysis behind that source "
-        "still checks out."
-    ),
-    "suspect": (
-        "not confirmed: never checked, or it could not be traced fully back "
-        "to its recorded analysis."
-    ),
-    "failed": "differs from its source, or the source file changed or is gone.",
-    "exception": (
-        "matches its source, but one step behind it was declared by hand and "
-        "is not checked automatically."
-    ),
+    "verified": "matches its source; the analysis behind it still checks out.",
+    "suspect": "not confirmed: never checked, or its analysis trail is broken.",
+    "failed": "differs from its source, or the source changed or is gone.",
+    "exception": "matches its source, but a hand-declared step is not checked.",
 }
 
 #: Bucket order every surface lists them in.
