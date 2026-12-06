@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Dict, List, Optional, Union
 
@@ -270,6 +271,7 @@ def verify_all_claims(
     *,
     strict: bool = False,
     config: str | Path | None = None,
+    severity_overrides: Mapping[str, object] | None = None,
 ) -> VerificationResult:
     """Verify every registered claim and reduce to a fail-loud result.
 
@@ -294,6 +296,11 @@ def verify_all_claims(
     config : str or pathlib.Path, optional
         Explicit ``.scitex/clew`` config file/dir overriding the resolved
         user/project severity map (see :mod:`scitex_clew._core._config`).
+    severity_overrides : mapping, optional
+        ``{pattern_key: severity}`` applied over the config, like
+        ``resolve_severity(overrides=...)``. A pattern set here keeps that
+        severity under ``strict`` (``{"env_not_reproducible": "warning"}``
+        verifies strictly without failing a claim on its environment).
 
     Returns
     -------
@@ -317,7 +324,9 @@ def verify_all_claims(
         resolve_severity,
     )
 
-    severities = resolve_severity(explicit=config, strict=strict)
+    severities = resolve_severity(
+        explicit=config, strict=strict, overrides=severity_overrides
+    )
 
     # Registered-source gate (opt-in): load the manifest ONCE per pass. When
     # absent -> None -> gate inactive (zero behavior change). A malformed

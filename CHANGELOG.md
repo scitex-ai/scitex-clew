@@ -7,6 +7,22 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **The evidence report states the software environment beside a claim's
+  verdict instead of as it.** A claim whose value, hashes and lineage check
+  out stayed `not_supported` (ENV_NOT_REPRODUCIBLE) in the Live Paper when
+  its run imported an editable/local build or a distribution edited after
+  install, although clew defines that pattern as "nothing recorded is
+  false", a replay caveat. `build_evidence_report` / `build_evidence_graph`
+  now verify strictly with `env_not_reproducible` at WARNING: such a claim is
+  `supported`, its reason notes that the environment cannot be re-installed
+  from a package index as recorded, `details` lists each finding, and the
+  entry carries `environment: {reproducible_from_index: false, findings}`.
+  `clew verify --strict` (the DONE gate) is unchanged.
+- `verify_all_claims(..., severity_overrides=)` applies a `{pattern: severity}`
+  map over the config; a pattern set there keeps its severity under `strict`.
+
 ### Added
 
 - **`export_live_paper_bundle` carries the compile's claim positions.** When
