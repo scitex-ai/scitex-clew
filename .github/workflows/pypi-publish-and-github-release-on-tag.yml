@@ -25,6 +25,9 @@ env:
 jobs:
   test:
     # Disposable PostgreSQL on the Docker runner; no managed store fallback.
+    # Same bound as pr-ci.yml / release-ci.yml (2x the slowest green leg),
+    # instead of GitHub's 6 h default.
+    timeout-minutes: 150
     runs-on: [self-hosted, Linux, X64, scitex-docker]
     services:
       postgres:
@@ -35,7 +38,13 @@ jobs:
           POSTGRES_DB: scitex
         ports:
           - '127.0.0.1::5432'
+        # tmpfs: the data directory lives in memory. This database is created
+        # and dropped inside the job, so durability buys nothing, while fsync
+        # to a loaded shared runner host stalled every DDL (2026-12-06,
+        # IO/DataFileImmediateSync on CREATE INDEX). The step "Make the CI
+        # database non-durable" also turns fsync etc. off and verifies it.
         options: >-
+          --tmpfs /var/lib/postgresql/data
           --health-cmd pg_isready
           --health-interval 10s
           --health-timeout 5s
@@ -75,6 +84,10 @@ jobs:
         # interpreter, not of the code). A skip here would hide the entire
         # store suite from the release gate, so fail the job instead.
         run: .github/ci/native-job.sh .venv/bin/python -c "import psycopg; print('psycopg', psycopg.__version__)"
+      - name: Make the CI database non-durable
+        env:
+          SCITEX_CLEW_TEST_DSN: postgresql://postgres:postgres@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/scitex
+        run: .github/ci/native-job.sh --service-tests .venv/bin/python .github/ci/postgres_nondurable.py
       - name: Run tests against the service database
         env:
           RUN_E2E: '1'
