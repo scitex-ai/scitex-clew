@@ -1,7 +1,7 @@
 ---
 description: |
   [TOPIC] Moving, copying or mounting a project directory
-  [DETAILS] Recorded lineage follows the project directory on the same store: each checkout keeps a project-root marker (`.scitex/clew/runtime/project-root.json`); when clew opens a project whose marker names another root that is gone (or is a symlink/mount to here), every record under it is re-keyed onto the current root. A copy beside its still-existing original is left alone with a warning. `clew store roots` lists recorded roots; `clew store rebase --from OLD [--to NEW] [--dry-run]` (`scitex_clew.rebase_store`) rebases explicitly. External paths stay absolute.
+  [DETAILS] Recorded lineage follows the project directory on the same store: each checkout keeps a project-root marker (`.scitex/clew/runtime/project-root.json`); when clew opens a project whose marker names another root that is gone (or is a symlink/mount to here), every record under it is re-keyed onto the current root. A copy beside its still-existing original is left alone with a warning. `clew store list-roots` lists recorded roots; `clew store rebase --from OLD [--to NEW] [--dry-run]` (`scitex_clew.rebase_store`) rebases explicitly. External paths stay absolute.
 tags: [scitex-clew-moving-the-project-directory]
 ---
 
@@ -42,7 +42,7 @@ external.
 ## Explicit rebase
 
 ```bash
-clew store roots                                   # roots the runs were recorded at
+clew store list-roots                              # roots the runs were recorded at
 clew store rebase --from /old/path/paper --dry-run # what would move
 clew store rebase --from /old/path/paper           # --to defaults to the current root
 clew store rebase --from /work/run-1234 --to /home/me/paper --json
@@ -59,7 +59,7 @@ Use it when:
 * a copy should take over the records while its original still exists (the
   two share one scope, so the records can point at only one of them);
 * the store was written by clew < 0.43, before the marker existed, and the
-  project already moved (`clew store roots` shows the old root as MISSING).
+  project already moved (`clew store list-roots` shows the old root as MISSING).
 
 The rebase is idempotent and refuses the filesystem root and nested roots.
 

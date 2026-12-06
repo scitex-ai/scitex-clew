@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""`clew store {roots,rebase}` — keep recorded lineage valid after a move.
+"""`clew store {list-roots,rebase}` — keep recorded lineage valid after a move.
 
 See :mod:`scitex_clew._db._rebase_store`. clew re-keys a moved project's
 records by itself when the move is unambiguous; these commands cover the rest:
@@ -46,28 +46,31 @@ def _echo_json(payload) -> None:
     help_spec=CliHelp(
         summary="Where this project's records point: list roots, rebase after a move.",
         examples=(
-            Example("{prog} store roots"),
+            Example("{prog} store list-roots"),
             Example("{prog} store rebase --from /old/path/paper --dry-run"),
             Example("{prog} store rebase --from /old/path/paper --to /new/path/paper"),
         ),
     ),
 )
 def store() -> None:
-    """This project's records in the store: roots / rebase."""
+    """This project's records in the store: list-roots / rebase."""
 
 
 @store.command(
-    "roots",
+    "list-roots",
     cls=SpecCommand,
     help_spec=CliHelp(
         summary="List the project roots this project's runs were recorded at.",
-        examples=(Example("{prog} store roots"), Example("{prog} store roots --json")),
+        examples=(
+            Example("{prog} store list-roots"),
+            Example("{prog} store list-roots --json"),
+        ),
     ),
 )
 @_YES_OPTION
 @_JSON_OPTION
 @click.pass_context
-def roots(ctx, yes: bool, as_json: bool) -> None:
+def list_roots(ctx, yes: bool, as_json: bool) -> None:
     """Recorded roots, with how many runs each holds and whether it still exists."""
     del yes
     from .._db._rebase_store import recorded_roots

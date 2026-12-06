@@ -312,7 +312,7 @@ main.add_command(bundle)
 # Project-records transfer between stores: clew records {export,import}.
 main.add_command(records)
 
-# Recorded roots + rebase after a project move: clew store {roots,rebase}.
+# Recorded roots + rebase after a project move: clew store {list-roots,rebase}.
 main.add_command(store)
 
 # Citation gate: verify-citations (compiler pre-flight) + citation group.

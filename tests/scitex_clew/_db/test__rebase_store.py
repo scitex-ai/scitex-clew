@@ -245,6 +245,29 @@ class TestExplicitRebase:
             str(a / "data" / "result.json"),
         )
 
+    def test_mcp_rebase_store_mirrors_the_api(self, base):
+        # Arrange — the MCP tool, registered on a real FastMCP server.
+        import asyncio
+
+        fastmcp = pytest.importorskip("fastmcp")
+        from scitex_clew._mcp import get_tools_sync
+        from scitex_clew._mcp.tools.store import register_tools
+
+        server = fastmcp.FastMCP(name="test-clew-store")
+        register_tools(server)
+        tools = get_tools_sync(server)
+        tools = tools if isinstance(tools, dict) else {t.name: t for t in tools}
+        a, b = base / "A", base / "B"
+        _record_project(a)
+        shutil.copytree(a, b, symlinks=True)
+        # Act
+        with project_root(b):
+            out = asyncio.run(
+                tools["clew_rebase_store"].fn(old_root=str(a), dry_run=True)
+            )
+        # Assert
+        assert json.loads(out)["claims"] == 1
+
     def test_nested_roots_are_refused(self, base):
         # Arrange
         a = base / "A"

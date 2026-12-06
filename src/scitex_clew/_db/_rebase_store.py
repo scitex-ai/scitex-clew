@@ -36,7 +36,7 @@ THE DESIGN
   storing it relative would fork every existing row and break older clew
   versions reading the same host store. Stores written before this change
   still verify in place; one whose project already moved is rebased with the
-  explicit command (``clew store roots`` lists the roots its runs recorded).
+  explicit command (``clew store list-roots`` lists the roots its runs recorded).
 """
 
 from __future__ import annotations

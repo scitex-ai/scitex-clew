@@ -25,7 +25,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- **`clew store roots` and `clew store rebase --from OLD [--to NEW]
+- **`clew store list-roots` and `clew store rebase --from OLD [--to NEW]
   [--dry-run]`** (`scitex_clew.recorded_roots()`,
   `scitex_clew.rebase_store(old_root, new_root=None, dry_run=False)`): list
   the roots a project's runs were recorded at, and point the records under

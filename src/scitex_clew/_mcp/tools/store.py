@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+"""MCP wrappers for where a project's records point (``_db/_rebase_store``).
+
+One-for-one mirrors of ``scitex_clew.recorded_roots`` and
+``scitex_clew.rebase_store`` (and of ``clew store list-roots`` /
+``clew store rebase``). Output is indented JSON.
+"""
+
+from __future__ import annotations
+
+import json
+from typing import Optional
+
+try:
+    from fastmcp import FastMCP
+except ImportError as exc:
+    if exc.name != "fastmcp":
+        raise
+    raise ImportError(
+        "fastmcp is required for MCP support; install with: pip install 'scitex-clew[all]'"
+    ) from exc
+
+
+def _json(data) -> str:
+    return json.dumps(data, indent=2, default=str)
+
+
+def register_tools(mcp: FastMCP) -> None:
+    """Register clew_recorded_roots / clew_rebase_store."""
+
+    @mcp.tool()
+    async def clew_recorded_roots() -> str:
+        """List the project roots this project's runs were recorded at.
+
+        Mirrors ``scitex_clew.recorded_roots``. Each entry has ``root``,
+        ``runs``, ``exists`` and ``current``; a root that no longer exists is
+        the ``old_root`` to pass to ``clew_rebase_store`` after a move.
+        """
+        from scitex_clew import recorded_roots
+
+        return _json({"roots": recorded_roots()})
+
+    @mcp.tool()
+    async def clew_rebase_store(
+        old_root: str,
+        new_root: str | None = None,
+        dry_run: bool = False,
+    ) -> str:
+        """Point this project's records under ``old_root`` at ``new_root``.
+
+        Mirrors ``scitex_clew.rebase_store``: every run, file-hash, claim and
+        citation path under ``old_root`` is rewritten to the same relative
+        path under ``new_root`` (default: the current project root). Hashes
+        and statuses are kept; paths outside ``old_root`` stay absolute and
+        are counted as ``external``. Idempotent.
+
+        Parameters
+        ----------
+        old_root : str
+            The root the records were written at (need not exist any more).
+        new_root : str, optional
+            The root to point them at (default: the current project root).
+        dry_run : bool
+            Count what would move; write nothing.
+        """
+        from scitex_clew import rebase_store
+        from scitex_clew._db._rebase_store import ProjectRebaseError
+
+        try:
+            return _json(rebase_store(old_root, new_root, dry_run=dry_run))
+        except ProjectRebaseError as exc:
+            return _json({"error": str(exc)})
+
+
+# EOF
