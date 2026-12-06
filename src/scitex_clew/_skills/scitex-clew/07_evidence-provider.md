@@ -72,6 +72,20 @@ recorded computation behind it.
 `provider_status` is `{name, code}` and `details` is clew's per-claim
 details list.
 
+**The software environment is not part of the verdict.** The report verifies
+strictly but with `env_not_reproducible` at WARNING
+(`ENVIRONMENT_AS_NOTE`): an editable/local build or a distribution edited
+after install is a replay caveat ("nothing recorded is false"), not evidence
+against the claim. A claim whose value, hashes and lineage check out stays
+`supported`; its reason gains "its software environment cannot be
+re-installed from a package index as recorded", `details` lists one
+`environment: <dist>==<ver> (<kind>): …` line per finding, and the entry
+carries `environment: {reproducible_from_index: false, findings: [...]}`.
+`clew verify --strict` (the DONE gate) still fails with 23 unless the
+project config sets `env_not_reproducible` explicitly. The
+ENV_NOT_REPRODUCIBLE row above applies only to a caller that verifies with
+that pattern at ERROR.
+
 **Paths (contract 1.3.0).** Live Paper readers see the report, so it never
 names where the project lives on the build host. `project_root` is omitted;
 `project_name` is the root's basename. `location.file`, `source.file` and

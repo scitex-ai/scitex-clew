@@ -34,8 +34,8 @@ import scitex_logging as slogging
 
 from .._exchange._relpaths import portable_text
 from ._failures import mark_failures
-from ._graph import is_external, relative_to_root, pruned_to_graph
-from ._states import classify_outcome
+from ._graph import is_external, pruned_to_graph, relative_to_root
+from ._states import SUPPORTED, classify_outcome
 
 __all__ = [
     "PROVIDER_NAME",
@@ -71,7 +71,9 @@ def _render_option(options: Mapping[str, Any] | None):
     return opts.get("graph_renderer")
 
 
-def _attach_rendering(graph: dict | None, renderer, *, state, claim_type) -> dict | None:
+def _attach_rendering(
+    graph: dict | None, renderer, *, state, claim_type
+) -> dict | None:
     """Add the contract 1.4.0 ``rendering`` to *graph* (in place).
 
     figrecipe draws (clew only supplies the data). Without figrecipe, or when
@@ -183,6 +185,42 @@ def _portable_location(location: str | None, root: Path) -> str | None:
     return f"{relative_to_root(path, root)}{sep}{line}"
 
 
+#: The software environment is a replay caveat, not part of the verdict.
+#: clew defines ENV_NOT_REPRODUCIBLE as "nothing recorded is false": the
+#: values, hashes and recorded lineage still hold; only re-installing the
+#: imported distributions by name and version from an index might run other
+#: code (an editable or local build, files edited after install). Under
+#: ``clew verify --strict`` -- the agent's DONE gate -- it stays an error. A
+#: reader's verdict instead says whether the evidence supports the claim, so
+#: the report verifies strictly with this pattern at WARNING and states the
+#: environment beside the verdict (``environment`` + notes in ``details``).
+ENVIRONMENT_AS_NOTE = {"env_not_reproducible": "warning"}
+ENVIRONMENT_NOTE = (
+    "its software environment cannot be re-installed from a package index as recorded"
+)
+
+
+def _environment_block(row, root: Path) -> dict | None:
+    """``{"reproducible_from_index": False, "findings", "notes"}`` or None."""
+    findings = list(getattr(row, "environment", None) or [])
+    if not findings:
+        return None
+    portable = [
+        {
+            "distribution": f.get("distribution"),
+            "version": f.get("version"),
+            "kind": f.get("kind"),
+            "message": portable_text(str(f.get("message") or ""), root),
+        }
+        for f in findings
+    ]
+    notes = [
+        f"environment: {f['distribution']}=={f['version']} ({f['kind']}): {f['message']}"
+        for f in portable
+    ]
+    return {"reproducible_from_index": False, "findings": portable, "notes": notes}
+
+
 def _entry(row, record, root: Path, with_graph: bool, renderer=_NO_RENDER) -> dict:
     details = [str(d) for d in (row.details or [])]
     state, reason, status = classify_outcome(row.outcome, details)
@@ -211,6 +249,12 @@ def _entry(row, record, root: Path, with_graph: bool, renderer=_NO_RENDER) -> di
         "details": [portable_text(d, root) for d in details],
         "provider_status": status,
     }
+    environment = _environment_block(row, root)
+    if environment is not None:
+        if state == SUPPORTED:
+            entry["reason"] = f"{entry['reason']}; {ENVIRONMENT_NOTE}"
+        entry["details"].extend(environment.pop("notes"))
+        entry["environment"] = environment
     if not with_graph:
         return entry  # key omitted: the consumer asks evidence_graph on demand
     if not source_file:
@@ -261,6 +305,9 @@ def build_evidence_report(
 
     Verification is always strict: ``supported`` requires the source to have
     a recorded computation behind it, which non-strict verify does not check.
+    The one exception is the software environment (see
+    :data:`ENVIRONMENT_AS_NOTE`): it is reported with the claim, never as
+    its verdict.
     """
     from .._claim import list_claims, verify_all_claims
     from .._db._paths import project_root as project_root_cm
@@ -270,7 +317,7 @@ def build_evidence_report(
     renderer = _render_option(options)
     wanted = set(claim_ids) if claim_ids is not None else None
     with project_root_cm(root):
-        result = verify_all_claims(strict=True)
+        result = verify_all_claims(strict=True, severity_overrides=ENVIRONMENT_AS_NOTE)
         records = {c.claim_id: c for c in list_claims(limit=_CLAIM_LIMIT)}
         claims = [
             _entry(row, records.get(row.claim_id), root, with_graphs, renderer)
@@ -310,7 +357,11 @@ def build_evidence_graph(
             return None
         # The same strict verdict the report uses, so the failing nodes of an
         # on-demand graph equal the report's (scoped to this claim's file).
-        result = verify_all_claims(file_path=record.file_path, strict=True)
+        result = verify_all_claims(
+            file_path=record.file_path,
+            strict=True,
+            severity_overrides=ENVIRONMENT_AS_NOTE,
+        )
         row = next(r for r in result.claims if r.claim_id == claim_id)
         details = [str(d) for d in (row.details or [])]
         state, reason, _status = classify_outcome(row.outcome, details)
