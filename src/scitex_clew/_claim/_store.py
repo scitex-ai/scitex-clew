@@ -202,12 +202,13 @@ _CLAIMS_SCHEMA = Schema.build(
 )
 
 
-def _new_store() -> ProjectScopedStore:
+def _new_store(project: str | None = None) -> ProjectScopedStore:
     # The target of an enclosing ``scitex_clew.project_store()`` block when
     # there is one (see ``_db/_explicit.py``), otherwise the host store; the
-    # scope follows the same rule inside ``resolve_project_scope()``.
+    # scope follows the same rule inside ``resolve_project_scope()`` unless
+    # ``project`` pins it.
     target = store_target("claims")
-    return ProjectScopedStore(
+    store = ProjectScopedStore(
         Store(
             target,
             _CLAIMS_SCHEMA,
@@ -216,8 +217,17 @@ def _new_store() -> ProjectScopedStore:
             # project — there is no single durable "owner" per claim, so
             # MULTI_WRITER (no per-record ownership check) is correct.
             writer_policy=WriterPolicy.MULTI_WRITER,
-        )
+        ),
+        project=project,
     )
+    if project is None:
+        # A project directory that moved since its claims were recorded is
+        # re-keyed here before anything reads a claim path (see
+        # ``_db/_rebase_store.py``); a no-op file read when it did not move.
+        from .._db._rebase_store import adopt_moved_root
+
+        adopt_moved_root(store.project)
+    return store
 
 
 class _Borrowed:
