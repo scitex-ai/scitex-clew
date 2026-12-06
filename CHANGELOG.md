@@ -31,6 +31,20 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **`clew store rebase` adopts a nested checkout into the checkout that
+  contains it.** A git worktree kept inside its main checkout
+  (`<repo>/.worktrees/<name>`) shares the main checkout's scope, so its
+  records are keyed under the worktree and every claim turned
+  `SOURCE_MISSING` once the worktree was deleted. The repair,
+  `clew store rebase --from <repo>/.worktrees/<name> --to <repo>`, was
+  refused ("contain one another"). OLD inside NEW is now allowed: only paths
+  under OLD move (OLD prefix -> NEW prefix, matched by whole path
+  components); the parent's own records and sibling worktrees are untouched,
+  and a second run changes nothing. NEW inside OLD is still refused (it would
+  rewrite paths already in place), as is the filesystem root. The automatic
+  marker check still never rebases a nested pair; when the marker names a
+  directory inside the current root, its warning now gives the command.
+
 - **A store missing from a managed database now says what to run.** A project
   whose `claims` store had been provisioned but whose `runs` store had not
   recorded claims with no lineage: every session failed with a bare
