@@ -161,6 +161,9 @@ __all__ = [
     # Project scope: which project clew uses, and a chdir-free override
     "project_root",
     "project_root_info",
+    # Lineage that moves with the project directory (rebase after a move)
+    "rebase_store",
+    "recorded_roots",
     # Explicit store: a host's per-project store for a block of calls
     "project_store",
     "store_target",
@@ -226,6 +229,7 @@ if TYPE_CHECKING:
     from ._db import VerificationDB, get_db, reset_db  # noqa: F401
     from ._db._explicit import project_store, store_target
     from ._db._paths import project_root, project_root_info
+    from ._db._rebase_store import rebase_store, recorded_roots
     from ._estimate import (  # noqa: F401
         HEAVY_THRESHOLD_SECONDS,
         EstimateResult,

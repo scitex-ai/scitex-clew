@@ -41,17 +41,23 @@ def relocate_claim_paths(
     *,
     session_id: str | None = None,
     outputs: dict[str, str] | None = None,
+    store=None,
+    dry_run: bool = False,
 ) -> list[str]:
     """Rewrite claim paths under ``old_prefix`` to ``new_prefix``.
 
     ``outputs`` (``{final path: hash}`` of the closing session, already
     relocated) lets a claim with no ``source_session`` be bound to
     ``session_id`` when its ``source_hash`` matches the recorded output.
-    Returns the ids of the claims changed.
+    ``store`` is a claims store to use (and leave open) instead of opening
+    one; ``dry_run`` writes nothing. Returns the ids of the claims changed
+    (or that would change).
     """
     outputs = outputs or {}
     changed: list[str] = []
-    store = _open_store()
+    owned = store is None
+    if owned:
+        store = _open_store()
     try:
         with store.batch():
             for row in store.rows():
@@ -62,6 +68,9 @@ def relocate_claim_paths(
                     if moved is not None:
                         payload[name] = moved
                 if not payload:
+                    continue
+                if dry_run:
+                    changed.append(values["claim_id"])
                     continue
                 source = payload.get("source_file", values.get("source_file"))
                 if (
@@ -77,7 +86,8 @@ def relocate_claim_paths(
                 )
                 changed.append(values["claim_id"])
     finally:
-        store.close()
+        if owned:
+            store.close()
     return changed
 
 

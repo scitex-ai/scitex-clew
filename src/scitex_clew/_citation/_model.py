@@ -246,7 +246,7 @@ CITATIONS_SCHEMA = Schema.build(
 )
 
 
-def citations_store() -> Store:
+def citations_store(project: Optional[str] = None) -> Store:
     """Open (creating if absent) the citations ``Store`` on the host store.
 
     Table creation (and any additive-column migration) happens inside the
@@ -257,16 +257,24 @@ def citations_store() -> Store:
 
     The caller is responsible for closing the returned store — use it as a
     context manager (``with citations_store() as store: ...``).
+    ``project`` pins the scope instead of resolving it.
     """
     target = store_target("citations")
-    return ProjectScopedStore(
+    store = ProjectScopedStore(
         Store(
             target,
             CITATIONS_SCHEMA,
             node=socket.gethostname(),
             writer_policy=WriterPolicy.MULTI_WRITER,
-        )
+        ),
+        project=project,
     )
+    if project is None:
+        # Re-key a moved project's records first (``_db/_rebase_store.py``).
+        from .._db._rebase_store import adopt_moved_root
+
+        adopt_moved_root(store.project)
+    return store
 
 
 def migrate_add_citations_table() -> None:

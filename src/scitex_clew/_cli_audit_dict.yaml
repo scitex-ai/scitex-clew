@@ -22,6 +22,12 @@ transitive_verbs:
   # reads as verb ("unregister") + noun ("source"), matching register-source.
   - unregister
 
+  # `clew store rebase --from OLD --to NEW` — point a project's recorded
+  # paths under one root at another after the project directory moved. The
+  # git sense of the verb (re-apply relative to a new base), and the same
+  # word `clew records import --rebase` already uses; Moby has no entry.
+  - rebase
+
 intransitive_verbs:
   # `clew status` — git-status-like overview of verification state. The
   # action is a complete unit ("report the current verification state");

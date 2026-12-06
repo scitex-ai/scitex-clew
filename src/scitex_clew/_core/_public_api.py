@@ -49,7 +49,10 @@ _LAZY_ATTRS: dict[str, tuple[str, str | None]] = {
     "export_claims_json": ("._claim", "export_claims_json"),
     "export_manuscript_claims": ("._claim", "export_manuscript_claims"),
     "export_manuscript_hints": ("._claim", "export_manuscript_hints"),
-    "export_live_paper_bundle": ("._evidence_provider._live_paper_bundle", "export_live_paper_bundle"),
+    "export_live_paper_bundle": (
+        "._evidence_provider._live_paper_bundle",
+        "export_live_paper_bundle",
+    ),
     "format_claims": ("._claim", "format_claims"),
     "verify_claims_dag": ("._claim", "verify_claims_dag"),
     "remove_claim": ("._claim", "remove_claim"),
@@ -57,6 +60,9 @@ _LAZY_ATTRS: dict[str, tuple[str, str | None]] = {
     "supersede_claim": ("._claim", "supersede_claim"),
     "supersede_claims_by_prefix": ("._claim", "supersede_claims_by_prefix"),
     "relocate_claims": ("._claim", "relocate_claims"),
+    # _db._rebase_store (lineage that moves with the project directory)
+    "rebase_store": ("._db._rebase_store", "rebase_store"),
+    "recorded_roots": ("._db._rebase_store", "recorded_roots"),
     "Claim": ("._claim", "Claim"),
     "ClaimVerification": ("._claim", "ClaimVerification"),
     "VerificationResult": ("._claim", "VerificationResult"),
