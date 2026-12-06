@@ -7,7 +7,42 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **`clew export-tex` (`scitex_clew.export_manuscript_tex()`): Clew writes the
+  manuscript's provenance marks itself.** Re-verifies every claim (unless
+  `--no-verify`), then writes `00_shared/clew_rendered.tex` for
+  scitex-writer's "Provenance marks" box: the palette, the counts
+  (`\clew@total` / `\clew@verified` / `\clew@allverified`), each claim's
+  value, status, colour and source, and, new, the reader's explanation
+  `\clewExplainerBody` (what a mark means, and that it records provenance,
+  not correctness). Until now the TeX was produced by writer code and the
+  box read "Provenance wording pending from SciTeX Clew". Clew owns the data
+  and the wording; Writer keeps the rendering. `render_manuscript_tex(feed)`
+  renders a feed without touching the store; `build_manuscript_feed()` returns
+  the unified feed `export-claims --unified` writes.
+- **`clew store provision` (`scitex_clew._db._stores.provision_stores`) and
+  one list of Clew's stores (`store_schemas()`).** Creates all eight stores
+  (runs, file_hashes, verification_results, session_parents, environments,
+  claims, citations, stamps) in one database: through
+  `scitex_dev.store.provision_store_acl` on a database with the managed
+  owner/writer roles (or with `--owner-role` / `--writer-role`), by opening
+  each store otherwise. Idempotent; `--dry-run` lists them.
+
 ### Fixed
+
+- **A store missing from a managed database now says what to run.** A project
+  whose `claims` store had been provisioned but whose `runs` store had not
+  recorded claims with no lineage: every session failed with a bare
+  `StoreProvisionError: Store 'runs' needs PostgreSQL DDL` and every claim
+  showed as unverified. Clew published neither the list of its stores nor a
+  command to create them, so whoever provisioned a database created only the
+  stores they had hit. Opening any Clew store now raises
+  `ClewStoreNotProvisioned` (a `StoreProvisionError`, so existing handlers are
+  unchanged) naming the store, the database without credentials, the command
+  `clew store provision --dsn <migration-identity DSN>`, and the other cause
+  of claims without lineage: `SCITEX_STORE_DSN` differing between the process
+  that registered the claims and the one that ran the analysis.
 
 - **Recorded lineage now moves with the project directory.** Copying,
   moving or mounting a project somewhere else (or deleting the run directory

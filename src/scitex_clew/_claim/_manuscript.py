@@ -128,44 +128,14 @@ def _citation_entry(citation, root: Optional[Path] = None) -> Dict:
     return entry
 
 
-def export_manuscript_claims(
-    path: Optional[Union[str, Path]] = None,
-    *,
-    read_only: bool = True,
-) -> Path:
-    """Emit the unified render feed (value + citation + figure) to claims.json.
+def build_manuscript_feed() -> Dict:
+    """The unified render feed (value + citation + figure) as a dict.
 
-    Reads both clew ledgers and writes ONE ``claims`` list in scitex-writer's
-    frozen render schema. This is the compile-time exporter behind
-    ``clew export-claims --unified``; the compiler calls it last so render_clew
-    reads the complete unified shape.
-
-    Parameters
-    ----------
-    path : str | Path, optional
-        Output path. Resolution mirrors :func:`export_claims_json`:
-        explicit ``path`` > ``$SCITEX_CLEW_CLAIMS_JSON`` >
-        ``<project_root>/.scitex/clew/runtime/claims.json`` (the canonical file
-        render_clew reads). Pass an explicit path for a dedicated file.
-    read_only : bool, optional
-        ``chmod 0o444`` the file after writing (default True — it is derived).
-
-    Returns
-    -------
-    Path
-        The path written (absolute).
+    The payload :func:`export_manuscript_claims` writes to ``claims.json`` and
+    :func:`scitex_clew.export_manuscript_tex` renders to TeX: one ``claims``
+    list in the frozen render schema plus ``palette`` and ``attestation``.
+    Statuses are the stored ones, i.e. the outcome of the last ``clew verify``.
     """
-    from .._db import _core as _db_core
-
-    if path is None:
-        env_path = os.environ.get("SCITEX_CLEW_CLAIMS_JSON")
-        if env_path:
-            path = Path(env_path)
-        else:
-            path = _db_core._default_claims_json_path(_db_core._find_project_root())
-    path = Path(path).resolve()
-    path.parent.mkdir(parents=True, exist_ok=True)
-
     # Registered-source gate (opt-in): load the manifest ONCE. Absent -> None
     # -> gate inactive (grounded stays None). Malformed -> ValueError.
     from .._db import get_db
@@ -277,6 +247,48 @@ def export_manuscript_claims(
         },
         "claims": entries,
     }
+    return payload
+
+
+def export_manuscript_claims(
+    path: Optional[Union[str, Path]] = None,
+    *,
+    read_only: bool = True,
+) -> Path:
+    """Emit the unified render feed (value + citation + figure) to claims.json.
+
+    Reads both clew ledgers and writes ONE ``claims`` list in scitex-writer's
+    frozen render schema. This is the compile-time exporter behind
+    ``clew export-claims --unified``; the compiler calls it last so render_clew
+    reads the complete unified shape.
+
+    Parameters
+    ----------
+    path : str | Path, optional
+        Output path. Resolution mirrors :func:`export_claims_json`:
+        explicit ``path`` > ``$SCITEX_CLEW_CLAIMS_JSON`` >
+        ``<project_root>/.scitex/clew/runtime/claims.json`` (the canonical file
+        render_clew reads). Pass an explicit path for a dedicated file.
+    read_only : bool, optional
+        ``chmod 0o444`` the file after writing (default True — it is derived).
+
+    Returns
+    -------
+    Path
+        The path written (absolute).
+    """
+    from .._db import _core as _db_core
+
+    if path is None:
+        env_path = os.environ.get("SCITEX_CLEW_CLAIMS_JSON")
+        if env_path:
+            path = Path(env_path)
+        else:
+            path = _db_core._default_claims_json_path(_db_core._find_project_root())
+    path = Path(path).resolve()
+    path.parent.mkdir(parents=True, exist_ok=True)
+
+    payload = build_manuscript_feed()
 
     if path.exists():
         try:
