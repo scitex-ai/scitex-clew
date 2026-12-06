@@ -259,16 +259,17 @@ def citations_store(project: Optional[str] = None) -> Store:
     context manager (``with citations_store() as store: ...``).
     ``project`` pins the scope instead of resolving it.
     """
+    from .._db._stores import explain_unprovisioned
+
     target = store_target("citations")
-    store = ProjectScopedStore(
-        Store(
+    with explain_unprovisioned("citations", target):
+        raw = Store(
             target,
             CITATIONS_SCHEMA,
             node=socket.gethostname(),
             writer_policy=WriterPolicy.MULTI_WRITER,
-        ),
-        project=project,
-    )
+        )
+    store = ProjectScopedStore(raw, project=project)
     if project is None:
         # Re-key a moved project's records first (``_db/_rebase_store.py``).
         from .._db._rebase_store import adopt_moved_root

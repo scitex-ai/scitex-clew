@@ -34,6 +34,7 @@ from ._export import export_claims as export_claims_cmd
 from ._export_evidence import export_evidence as export_evidence_cmd
 from ._export_hints import export_hints as export_hints_cmd
 from ._export_live_paper import export_live_paper as export_live_paper_cmd
+from ._export_tex import export_tex as export_tex_cmd
 from ._hash import hash_directory, hash_file
 from ._help_specs import CLI_HELP
 from ._introspect import list_python_apis
@@ -293,6 +294,7 @@ main.add_command(mcp)
 main.add_command(claim)
 main.add_command(export_claims_cmd)
 main.add_command(export_hints_cmd)
+main.add_command(export_tex_cmd)
 main.add_command(export_evidence_cmd)
 main.add_command(export_live_paper_cmd)
 
