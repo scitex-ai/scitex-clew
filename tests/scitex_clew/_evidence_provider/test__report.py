@@ -16,6 +16,7 @@ from scitex_clew._evidence_provider import (
     EvidenceEntry,
     load_schema,
 )
+from scitex_clew._evidence_provider._report import ENVIRONMENT_NOTE
 
 from ._clew_project import EXPECTED_OUTCOMES, EXPECTED_REPORT
 
@@ -78,8 +79,12 @@ def test_report_holds_exactly_the_registered_claims(by_id):
 def test_claim_state_reason_and_provider_status(by_id, claim_id):
     # Arrange
     claim = by_id[claim_id]
+    # The environment note depends on HOW this interpreter installed its
+    # packages (an editable checkout adds it; a wheel does not), so the
+    # verdict is compared without it. test__report_environment covers it.
+    reason = claim["reason"].removesuffix(f"; {ENVIRONMENT_NOTE}")
     # Act
-    verdict = (claim["state"], claim["reason"], claim["provider_status"])
+    verdict = (claim["state"], reason, claim["provider_status"])
     # Assert
     assert verdict == EXPECTED_REPORT[claim_id], claim["details"]
 
