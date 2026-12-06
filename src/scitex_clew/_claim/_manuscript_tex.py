@@ -1,0 +1,261 @@
+#!/usr/bin/env python3
+"""The "Provenance marks" data for a LaTeX manuscript — ``clew_rendered.tex``.
+
+Clew owns WHAT the provenance marks say (which claims, their values, the
+verdict of the last verification, the palette, the counts and the reader's
+explanation); scitex-writer owns HOW they look (``clew_presentation.tex``:
+wavy underlines, the boxed intro, the badge). This module is Clew's half of
+that contract: it writes the include ``00_shared/clew_rendered.tex`` that the
+writer's style reads.
+
+Contract (every macro inside ``\\makeatletter`` ... ``\\makeatother``; claim ids
+sanitized to ``[a-zA-Z0-9]``, the transform the writer applies to
+``\\clewval{id}``)::
+
+    \\definecolor{clewVerified|clewSuspect|clewUnverified|clewException}{HTML}{..}
+    \\def\\clew@total{N}  \\def\\clew@verified{M}  \\def\\clew@allverified{0|1}
+    \\def\\clew@version{X.Y.Z}
+    \\def\\clewExplainerBody{...}          (the reader's explanation)
+    \\@namedef{clew@val@<id>}{<value>}      (display-ready, verbatim)
+    \\@namedef{clew@hex@<id>}{<6hex>}
+    \\@namedef{clew@status@<id>}{verified|suspect|failed|exception}
+    \\@namedef{clew@link@<id>}{<source>}    (LaTeX-escaped; only when known)
+
+``clewUnverified`` is the writer's historical name for the red (``failed``)
+colour; the status text itself uses Clew's four reader buckets.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from collections.abc import Iterable
+from pathlib import Path, PurePosixPath
+
+#: Default output, relative to the writer workspace / project root.
+DEFAULT_TEX_RELPATH = Path("00_shared") / "clew_rendered.tex"
+
+#: Reader bucket -> the colour name ``clew_presentation.tex`` uses.
+_COLOR_NAMES = {
+    "verified": "clewVerified",
+    "suspect": "clewSuspect",
+    "failed": "clewUnverified",
+    "exception": "clewException",
+}
+
+#: The reader's explanation, shown in the manuscript's "Provenance marks"
+#: box. The manuscript is the subject; it says what a mark records and, as
+#: plainly, what it does not (provenance, not correctness).
+EXPLAINER_BODY = (
+    "Underlined values in this manuscript are claims registered with SciTeX "
+    "Clew. Each is linked to the analysis output it came from, and its colour "
+    "shows whether the value still matches that output at compile time "
+    "(hover over a value to see its source). A mark records provenance: where "
+    "a value came from and that it is unchanged since. It does not show that "
+    "the analysis behind it is correct."
+)
+
+#: scitex-writer registers ``\\vclaim`` values in Clew wrapped in this JSON
+#: envelope; its ``display`` member is the string to show.
+_WRITER_ENVELOPE = "scitex-writer-claim/1"
+
+#: Prefix of a source outside the project: only the file name follows, the
+#: directory belongs to the build host, not to the paper.
+EXTERNAL_LINK_PREFIX = "external: "
+
+_LATEX_ESCAPES = {
+    "\\": r"\textbackslash{}",
+    "&": r"\&",
+    "%": r"\%",
+    "$": r"\$",
+    "#": r"\#",
+    "_": r"\_",
+    "{": r"\{",
+    "}": r"\}",
+    "~": r"\textasciitilde{}",
+    "^": r"\textasciicircum{}",
+}
+
+
+def sanitize_claim_id(claim_id) -> str:
+    """``[a-zA-Z0-9]`` only: the key ``\\clewval{id}`` looks up."""
+    return re.sub(r"[^a-zA-Z0-9]", "", str(claim_id))
+
+
+def latex_escape(text: str) -> str:
+    """Escape LaTeX-special characters of non-display text (paths, URLs)."""
+    return "".join(_LATEX_ESCAPES.get(ch, ch) for ch in text)
+
+
+def _display_value(value) -> str:
+    if value is None:
+        return ""
+    if isinstance(value, str) and value.lstrip().startswith("{"):
+        try:
+            payload = json.loads(value)  # stx-allow: STX-IO006 (an in-memory string, not a file)
+        except ValueError:
+            return value
+        if isinstance(payload, dict) and payload.get("schema") == _WRITER_ENVELOPE:
+            return str(payload.get("display") or "")
+    return str(value)
+
+
+def _hex(value) -> str | None:
+    if not value:
+        return None
+    text = str(value).lstrip("#").strip().upper()
+    return text if re.fullmatch(r"[0-9A-F]{6}", text) else None
+
+
+def _link(entry: dict) -> str:
+    link = entry.get("link") or ""
+    if not link:
+        return ""
+    if entry.get("source_file_external") and link == entry.get("source_file"):
+        return EXTERNAL_LINK_PREFIX + PurePosixPath(str(link).replace("\\", "/")).name
+    return str(link)
+
+
+def _tex_safe_version(version) -> str:
+    return re.sub(r"[^0-9A-Za-z.\-]", "", str(version or ""))
+
+
+def render_manuscript_tex(feed: dict) -> str:
+    """Render the unified feed (:func:`build_manuscript_feed`) as TeX.
+
+    Pure: no store access, so a host can render a feed it received.
+
+    Parameters
+    ----------
+    feed : dict
+        The unified render feed (``schema_version`` ``1.7-unified``).
+
+    Returns
+    -------
+    str
+        The body of ``clew_rendered.tex``.
+    """
+    entries: Iterable[dict] = feed.get("claims") or []
+    entries = list(entries)
+    palette = {k: _hex(v) for k, v in (feed.get("palette") or {}).items()}
+    attestation = feed.get("attestation") or {}
+    counts = attestation.get("counts") or {}
+    total = counts.get("total", len(entries))
+    verified = counts.get(
+        "verified", sum(1 for e in entries if e.get("status") == "verified")
+    )
+    allverified = 1 if total and verified == total else 0
+
+    lines = [
+        "%% AUTO-GENERATED by scitex-clew (clew export-tex). Do not edit:",
+        "%% re-run `clew export-tex` (scitex-writer does at every compile).",
+        "\\makeatletter",
+        "",
+        "%% --- palette (Clew's colour-blind-safe reader buckets) ---",
+    ]
+    for bucket, name in _COLOR_NAMES.items():
+        if palette.get(bucket):
+            lines.append(f"\\definecolor{{{name}}}{{HTML}}{{{palette[bucket]}}}")
+    lines += [
+        "",
+        "%% --- counts (from the last `clew verify`) ---",
+        f"\\def\\clew@total{{{int(total)}}}",
+        f"\\def\\clew@verified{{{int(verified)}}}",
+        f"\\def\\clew@allverified{{{allverified}}}",
+    ]
+    version = _tex_safe_version(attestation.get("version"))
+    if version:
+        lines.append(f"\\def\\clew@version{{{version}}}")
+    lines += [
+        "",
+        "%% --- the reader's explanation (Clew owns the wording) ---",
+        f"\\def\\clewExplainerBody{{{EXPLAINER_BODY}}}",
+        "",
+        "%% --- per-claim data ---",
+    ]
+    for entry in entries:
+        key = sanitize_claim_id(entry.get("claim_id") or "")
+        if not key:
+            continue
+        status = str(entry.get("status") or "suspect")
+        color = _hex(entry.get("display_color")) or palette.get(status)
+        lines.append(f"%% {entry.get('claim_id')} [{status}]")
+        lines.append(
+            f"\\@namedef{{clew@val@{key}}}{{{_display_value(entry.get('claim_value'))}}}"
+        )
+        if color:
+            lines.append(f"\\@namedef{{clew@hex@{key}}}{{{color}}}")
+        lines.append(f"\\@namedef{{clew@status@{key}}}{{{status}}}")
+        link = _link(entry)
+        if link:
+            lines.append(f"\\@namedef{{clew@link@{key}}}{{{latex_escape(link)}}}")
+        lines.append("")
+    lines.append("\\makeatother")
+    return "\n".join(lines) + "\n"
+
+
+def export_manuscript_tex(
+    path: str | Path | None = None,
+    *,
+    verify: bool = True,
+    strict: bool = False,
+) -> Path:
+    """Write ``clew_rendered.tex``: the provenance marks of a LaTeX manuscript.
+
+    scitex-writer calls this at every compile (``clew export-tex``) and its
+    ``clew_presentation.tex`` renders the result: a "Provenance marks" box
+    with the explanation, a badge "N claims, M unverified", and a coloured
+    wavy underline on every ``\\clewval{id}``.
+
+    Parameters
+    ----------
+    path : str | Path, optional
+        Output file. Default ``<project_root>/00_shared/clew_rendered.tex``.
+    verify : bool, optional
+        Re-verify every claim first (``clew verify``), so the marks show the
+        state at this compile, not at the last manual verify. Default True.
+    strict : bool, optional
+        Verify in strict mode (a claim also needs computation lineage).
+
+    Returns
+    -------
+    Path
+        The file written (absolute).
+
+    Examples
+    --------
+    >>> import scitex_clew as clew
+    >>> clew.export_manuscript_tex("paper/00_shared/clew_rendered.tex")
+    PosixPath('.../paper/00_shared/clew_rendered.tex')
+    """
+    from ._manuscript import build_manuscript_feed
+
+    if path is None:
+        from .._db import _core as _db_core
+
+        path = Path(_db_core._find_project_root()) / DEFAULT_TEX_RELPATH
+    path = Path(path).resolve()
+
+    if verify:
+        from ._verify import verify_all_claims
+
+        # The outcome is written back to each claim's stored status, which
+        # the feed below reads; the exit code is the gate's business, not
+        # the marks' (a failing claim is shown red, not hidden).
+        verify_all_claims(strict=strict)
+
+    tex = render_manuscript_tex(build_manuscript_feed())
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(tex, encoding="utf-8")
+    return path
+
+
+__all__ = [
+    "DEFAULT_TEX_RELPATH",
+    "EXPLAINER_BODY",
+    "export_manuscript_tex",
+    "render_manuscript_tex",
+    "sanitize_claim_id",
+]
+
+# EOF
