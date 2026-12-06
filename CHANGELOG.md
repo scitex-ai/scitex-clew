@@ -7,6 +7,33 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.43.0] — 2026-12-07
+
+### Fixed
+
+- **Recorded lineage now moves with the project directory.** Copying,
+  moving or mounting a project somewhere else (or deleting the run directory
+  it was recorded in, e.g. a container's work dir) left every record pointing
+  at the old absolute paths: `clew verify` / `export-evidence` from the copy
+  reported `SOURCE_MISSING`, and reaching it through a symlink gave
+  `NO_LINEAGE`. Each checkout now keeps a project-root marker
+  (`.scitex/clew/runtime/project-root.json`); when clew opens a project whose
+  marker names an old root that is gone, or is a symlink/mount to the current
+  one, it re-keys every run, file-hash, claim and citation record under that
+  root onto the current root (hashes and statuses kept; verify re-hashes the
+  files in place). Paths outside the old root stay absolute and are reported
+  as external. A copy whose original still exists is left alone with a
+  warning naming the command below. Nothing to change for callers.
+
+### Added
+
+- **`clew store list-roots` and `clew store rebase --from OLD [--to NEW]
+  [--dry-run]`** (`scitex_clew.recorded_roots()`,
+  `scitex_clew.rebase_store(old_root, new_root=None, dry_run=False)`): list
+  the roots a project's runs were recorded at, and point the records under
+  one of them at another root explicitly — for a copy beside its original, or
+  a store written before the marker existed whose project already moved.
+
 ## [0.42.5] — 2026-12-06
 
 ### Changed

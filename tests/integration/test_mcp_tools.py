@@ -272,6 +272,9 @@ class TestRegisterAllTools:
             "clew_stamp",
             "clew_list_stamps",
             "clew_check_stamp",
+            # where the records point after a project move
+            "clew_recorded_roots",
+            "clew_rebase_store",
         }
         # Assert
         # Assert

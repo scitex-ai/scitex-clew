@@ -49,6 +49,7 @@ from ._sources import (
     unregister_source_cmd,
 )
 from ._stamp import check_stamp, list_stamps, stamp
+from ._store import store
 from ._submission_gate import gate_completeness_cmd
 from ._verification import (
     chain,
@@ -102,7 +103,7 @@ COMMAND_CATEGORIES = [
         ],
     ),
     ("Signing", ["keygen", "sign", "verify-signatures"]),
-    ("Exchange", ["bundle", "records"]),
+    ("Exchange", ["bundle", "records", "store"]),
     ("Citations", ["verify-citations", "citation"]),
     ("Hashing", ["hash-file", "hash-directory"]),
     ("Recording", ["recover-journals"]),
@@ -310,6 +311,9 @@ main.add_command(bundle)
 
 # Project-records transfer between stores: clew records {export,import}.
 main.add_command(records)
+
+# Recorded roots + rebase after a project move: clew store {list-roots,rebase}.
+main.add_command(store)
 
 # Citation gate: verify-citations (compiler pre-flight) + citation group.
 main.add_command(verify_citations_cmd)
