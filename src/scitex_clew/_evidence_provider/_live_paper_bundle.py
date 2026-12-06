@@ -10,7 +10,10 @@ that boundary: it writes, in one directory,
 * ``evidence-report.json`` -- :func:`build_evidence_report`
   (``scitex-live-paper.evidence-report`` 1.4.0): per claim, its verdict and
   minimal evidence graph (claim <- source file <- run <- inputs);
-* ``figz/<figure_id>.<ext>`` -- the source file of every figure claim.
+* ``figz/<figure_id>.<ext>`` -- the source file of every figure claim;
+* ``pdf-anchors.json`` and ``citation-verification.json`` -- scitex-writer's
+  sidecars of the compiled PDF (where each claim and figure is printed; the
+  per-citation verdicts), copied only when written for exactly that PDF.
 
 The bundle is built in a sibling temporary directory and swapped in at the
 end, so a viewer reading the directory never sees half a bundle.
@@ -38,6 +41,14 @@ EVIDENCE_FILE = "evidence-report.json"
 FIGURES_DIR = "figz"
 #: Claim positions on the PDF pages (scitex-live-paper's bundle sidecar).
 PDF_ANCHORS_FILE = "pdf-anchors.json"
+#: Per-citation verdicts for the PDF (scitex-live-paper's bundle sidecar).
+CITATION_VERIFICATION_FILE = "citation-verification.json"
+#: scitex-writer's sidecar suffix (after ``<pdf name>``) -> (bundle file name,
+#: the mapping it must carry).
+_WRITER_SIDECARS = {
+    "-anchors.json": (PDF_ANCHORS_FILE, "anchors"),
+    "-citation-verification.json": (CITATION_VERIFICATION_FILE, "citations"),
+}
 
 _NO_STORE_NOTE = (
     "No claim store is configured for this project on this host, so this "
@@ -93,7 +104,8 @@ def export_live_paper_bundle(
     try:
         name = f"manuscript{source.suffix.lower()}"
         shutil.copyfile(source, staging / name)
-        anchors = _place_pdf_anchors(staging, source)
+        anchors = _place_sidecar(staging, source, "-anchors.json")
+        citations = _place_sidecar(staging, source, "-citation-verification.json")
         if claims:
             summary = _write_claims(staging, _root(project_root))
         else:
@@ -102,34 +114,43 @@ def export_live_paper_bundle(
     except BaseException:
         shutil.rmtree(staging, ignore_errors=True)
         raise
-    return {"path": str(out), "manuscript": name, "pdf_anchors": anchors, **summary}
+    return {
+        "path": str(out),
+        "manuscript": name,
+        "pdf_anchors": anchors,
+        "citation_verification": citations,
+        **summary,
+    }
 
 
-def _place_pdf_anchors(staging: Path, source: Path) -> bool:
-    """Copy the compile's claim positions next to the manuscript, if they fit.
+def _place_sidecar(staging: Path, source: Path, suffix: str) -> bool:
+    """Copy one of the compile's PDF sidecars into the bundle, if it fits.
 
-    scitex-writer writes ``<pdf>-anchors.json`` (``manuscript.pdf-anchors.json``)
-    after a compile: where each ``\\vclaim`` sits on the page. scitex-live-paper
-    reads them from the bundle's ``pdf-anchors.json`` to make each number
-    clickable, and ignores them unless their ``pdf_sha256`` is the bundled
-    PDF's. Only positions written for exactly this PDF are copied: a symbolic
-    link, an unreadable file or positions of another compile are left out.
+    scitex-writer writes, beside the compiled PDF, ``<pdf>-anchors.json``
+    (where each ``\\vclaim`` and figure sits on the page) and
+    ``<pdf>-citation-verification.json`` (the per-citation verdicts).
+    scitex-live-paper reads them from the bundle as ``pdf-anchors.json`` and
+    ``citation-verification.json``, and ignores them unless their
+    ``pdf_sha256`` is the bundled PDF's. Only a sidecar written for exactly
+    this PDF is copied: a symbolic link, an unreadable file or a sidecar of
+    another compile is left out.
     """
-    sidecar = source.with_name(f"{source.name}-anchors.json")
+    sidecar = source.with_name(f"{source.name}{suffix}")
     if source.suffix.lower() != ".pdf" or sidecar.is_symlink() or not sidecar.is_file():
         return False
     try:
         payload = json.loads(sidecar.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         return False
-    if not isinstance(payload, dict) or not isinstance(payload.get("anchors"), dict):
+    name, required = _WRITER_SIDECARS[suffix]
+    if not isinstance(payload, dict) or not isinstance(payload.get(required), dict):
         return False
     digest = hashlib.sha256(
         (staging / f"manuscript{source.suffix.lower()}").read_bytes()
     )
     if payload.get("pdf_sha256") != digest.hexdigest():
         return False
-    shutil.copyfile(sidecar, staging / PDF_ANCHORS_FILE)
+    shutil.copyfile(sidecar, staging / name)
     return True
 
 
