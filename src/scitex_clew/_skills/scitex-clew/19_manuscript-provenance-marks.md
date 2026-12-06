@@ -28,10 +28,22 @@ The file defines (claim ids reduced to `[a-zA-Z0-9]`, as `\clewval{id}` does):
 | `\clew@total`, `\clew@verified`, `\clew@allverified` | counts after verification |
 | `\clew@version` | the scitex-clew version that wrote it |
 | `\clewExplainerBody` | the explanation shown in the box (provenance, not correctness) |
+| `\clew@meaning@<status>` | one line per status: what it means to a reader |
 | `\clew@val@<id>`, `\clew@hex@<id>`, `\clew@status@<id>`, `\clew@link@<id>` | per claim |
 
-Statuses are Clew's four reader buckets: verified / suspect / failed /
-exception. scitex-writer calls `clew export-tex` in its compile pipeline when
+Statuses are Clew's four reader buckets. Their wording is defined once
+(`scitex_clew._claim._legend.STATUS_MEANINGS`) and used both here and in the
+`legend.statuses` of `claims.json` (each entry has `meaning` and `label` =
+"status — meaning"), which a Live Paper bundle carries to the reader's Key:
+
+| Status | Meaning |
+|---|---|
+| verified | matches its source, and the recorded analysis behind that source still checks out. |
+| suspect | not confirmed: never checked, or it could not be traced fully back to its recorded analysis. |
+| failed | differs from its source, or the source file changed or is gone. |
+| exception | matches its source, but one step behind it was declared by hand and is not checked automatically. |
+
+scitex-writer calls `clew export-tex` in its compile pipeline when
 `clew` is on PATH; with `clew_presentation: on` (the default for new writer
 projects) the box, badge and underlines appear.
 
