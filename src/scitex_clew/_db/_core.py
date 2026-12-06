@@ -47,8 +47,8 @@ from scitex_dev.store import ANY_REVISION, Store, WriterPolicy
 
 from ._chain import ChainMixin
 from ._content_queries import ContentQueryMixin
-from ._explicit import explicit_db, store_target
 from ._environments import EnvironmentStoreMixin
+from ._explicit import explicit_db, store_target
 from ._file_hashes import FileHashMixin
 
 #: Re-exported: several modules import these from ``._db._core``.
@@ -169,6 +169,14 @@ class VerificationDB(
         self._opener = _open
         self._lazy: dict[str, ProjectScopedStore] = {}
         self._env_cache: dict[str, dict] = {}
+        if project is None:
+            # The environment's project: if its directory moved since these
+            # records were written, re-key them onto the current root before
+            # anything reads a path (``_rebase_store.py``). One small file
+            # read when it did not move.
+            from ._rebase_store import adopt_moved_root
+
+            adopt_moved_root(self._runs.project, db=self)
 
     def _lazy_store(self, name: str, schema) -> ProjectScopedStore:
         if name not in self._lazy:

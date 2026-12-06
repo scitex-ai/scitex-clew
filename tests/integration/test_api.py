@@ -36,10 +36,12 @@ class TestPublicAPI:
         # scope for a block, for hosts serving many projects, 2026-12-04).
         # +1 for ``export_live_paper_bundle`` (a compiled manuscript and its
         # claims as a Live Paper bundle, 2026-12-06).
+        # +2 for ``rebase_store`` / ``recorded_roots`` (recorded lineage that
+        # follows a moved project directory, 2026-12-07).
         # Arrange
         # Act
         # Assert
-        assert len(clew.__all__) == 50
+        assert len(clew.__all__) == 52
 
     def test_all_names_set_clew_all_expected(self):
         # Arrange
@@ -93,6 +95,8 @@ class TestPublicAPI:
             "recover_journals",
             "project_root",
             "project_root_info",
+            "rebase_store",
+            "recorded_roots",
             "project_store",
             "store_target",
         }
