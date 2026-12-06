@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""`clew store {list-roots,rebase}` — keep recorded lineage valid after a move.
+"""`clew store {list-roots,rebase,provision}` — where Clew's records live.
 
 See :mod:`scitex_clew._db._rebase_store`. clew re-keys a moved project's
 records by itself when the move is unambiguous; these commands cover the rest:
@@ -44,7 +44,7 @@ def _echo_json(payload) -> None:
     "store",
     cls=SpecGroup,
     help_spec=CliHelp(
-        summary="Where this project's records point: list roots, rebase after a move.",
+        summary="Where this project's records live: provision, list roots, rebase.",
         examples=(
             Example("{prog} store list-roots"),
             Example("{prog} store rebase --from /old/path/paper --dry-run"),
@@ -144,6 +144,69 @@ def rebase(
     click.echo(f"  external (left absolute): {report['external']}")
     for example in report["external_examples"]:
         click.echo(f"    external: {example}")
+
+
+@store.command(
+    "provision",
+    cls=SpecCommand,
+    help_spec=CliHelp(
+        summary="Create every Clew store (runs, claims, ...) in one database.",
+        description=(
+            "Clew keeps eight stores in one database; a claim verifies only when "
+            "its run lineage is in the same database. A database with scitex-dev's "
+            "managed roles (scitex_store_owner / scitex_rw) refuses to let an "
+            "application login create tables, so run this once as the database's "
+            "migration identity. On any other database each store is opened once, "
+            "which creates it. Idempotent."
+        ),
+        examples=(
+            Example("{prog} store provision --dry-run"),
+            Example(
+                "{prog} store provision --dsn postgresql://admin@/paper?host=/run/pg&port=55999"
+            ),
+            Example(
+                "{prog} store provision --dsn $ADMIN_DSN --owner-role paper_owner --writer-role paper_rw"
+            ),
+        ),
+    ),
+)
+@click.option("--dsn", default=None, metavar="DSN",
+              help="Database to provision, as a login that may create tables "
+                   "(default: the store Clew uses here).")  # fmt: skip
+@click.option("--owner-role", default=None,
+              help="NOLOGIN owner role (default on a managed DB: scitex_store_owner).")  # fmt: skip
+@click.option("--writer-role", default=None,
+              help="DML role (default on a managed DB: scitex_rw).")  # fmt: skip
+@click.option("--dry-run", "dry_run", is_flag=True,
+              help="List the stores and the mode; create nothing.")  # fmt: skip
+@_YES_OPTION
+@_JSON_OPTION
+@click.pass_context
+def provision(
+    ctx, dsn, owner_role, writer_role, dry_run: bool, yes: bool, as_json: bool
+) -> None:
+    """Provision all of Clew's stores in one database."""
+    del yes
+    from .._db._stores import provision_stores
+
+    report = provision_stores(
+        dsn, owner_role=owner_role, writer_role=writer_role, dry_run=dry_run
+    )
+    if _json_mode(ctx, as_json):
+        _echo_json(report)
+        return
+    verb = "DRY RUN — would provision" if dry_run else "[PROVISIONED]"
+    mode = report[0]["mode"] if report else "-"
+    click.echo(f"{verb} {len(report)} Clew store(s) (mode: {mode})")
+    for entry in report:
+        state = (
+            ""
+            if entry["ready"] is None
+            else ("  ready" if entry["ready"] else "  NOT READY")
+        )
+        click.echo(f"  {entry['store']}{state}")
+    if any(entry["ready"] is False for entry in report):
+        raise click.ClickException("some stores are not ready (see above)")
 
 
 # EOF

@@ -24,7 +24,8 @@ from __future__ import annotations
 
 from ._export import export_claims_json
 from ._hints import export_manuscript_hints
-from ._manuscript import export_manuscript_claims
+from ._manuscript import build_manuscript_feed, export_manuscript_claims
+from ._manuscript_tex import export_manuscript_tex, render_manuscript_tex
 from ._model import (
     CLAIM_TYPES,
     Claim,
@@ -49,7 +50,10 @@ __all__ = [
     "VerificationResult",
     "add_claim",
     "export_claims_json",
+    "build_manuscript_feed",
     "export_manuscript_claims",
+    "export_manuscript_tex",
+    "render_manuscript_tex",
     "export_manuscript_hints",
     "format_claims",
     "list_claims",
