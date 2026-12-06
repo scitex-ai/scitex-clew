@@ -143,15 +143,17 @@ def _stamps_store() -> Store:
     contract. Each call opens its own connection; the underlying connection
     is reclaimed when the Store is garbage-collected.
     """
+    from .._db._stores import explain_unprovisioned
+
     target = store_target("stamps")
-    return ProjectScopedStore(
-        Store(
+    with explain_unprovisioned("stamps", target):
+        raw = Store(
             target,
             STAMPS_SCHEMA,
             node=resolve_node_id(),
             writer_policy=WriterPolicy.MULTI_WRITER,
         )
-    )
+    return ProjectScopedStore(raw)
 
 
 def migrate_add_stamps_table() -> None:

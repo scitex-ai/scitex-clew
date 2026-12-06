@@ -38,10 +38,12 @@ class TestPublicAPI:
         # claims as a Live Paper bundle, 2026-12-06).
         # +2 for ``rebase_store`` / ``recorded_roots`` (recorded lineage that
         # follows a moved project directory, 2026-12-07).
+        # +1 for ``export_manuscript_tex`` (Clew writes the manuscript's
+        # provenance marks, 2026-12-07).
         # Arrange
         # Act
         # Assert
-        assert len(clew.__all__) == 52
+        assert len(clew.__all__) == 53
 
     def test_all_names_set_clew_all_expected(self):
         # Arrange
@@ -65,6 +67,7 @@ class TestPublicAPI:
             "verify_all_claims",
             "export_claims_json",
             "export_manuscript_claims",
+            "export_manuscript_tex",
             "export_manuscript_hints",
             "export_live_paper_bundle",
             "register_intermediate",

@@ -207,9 +207,11 @@ def _new_store(project: str | None = None) -> ProjectScopedStore:
     # there is one (see ``_db/_explicit.py``), otherwise the host store; the
     # scope follows the same rule inside ``resolve_project_scope()`` unless
     # ``project`` pins it.
+    from .._db._stores import explain_unprovisioned
+
     target = store_target("claims")
-    store = ProjectScopedStore(
-        Store(
+    with explain_unprovisioned("claims", target):
+        raw = Store(
             target,
             _CLAIMS_SCHEMA,
             node=_node_id(),
@@ -217,9 +219,8 @@ def _new_store(project: str | None = None) -> ProjectScopedStore:
             # project — there is no single durable "owner" per claim, so
             # MULTI_WRITER (no per-record ownership check) is correct.
             writer_policy=WriterPolicy.MULTI_WRITER,
-        ),
-        project=project,
-    )
+        )
+    store = ProjectScopedStore(raw, project=project)
     if project is None:
         # A project directory that moved since its claims were recorded is
         # re-keyed here before anything reads a claim path (see

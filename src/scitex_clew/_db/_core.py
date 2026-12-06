@@ -138,16 +138,17 @@ class VerificationDB(
         }
 
         def _open(name: str, schema, project: str | None = None) -> ProjectScopedStore:
-            return ProjectScopedStore(
-                Store(
+            from ._stores import explain_unprovisioned
+
+            with explain_unprovisioned(name, targets[name]):
+                store = Store(
                     targets[name],
                     schema,
                     node=node,
                     writer_policy=WriterPolicy.MULTI_WRITER,
                     open_timeout=open_timeout,
-                ),
-                project=project,
-            )
+                )
+            return ProjectScopedStore(store, project=project)
 
         #: Which store this is, without the DSN (it may hold a password).
         from .._journal._file import store_fingerprint
