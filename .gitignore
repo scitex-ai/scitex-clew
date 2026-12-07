@@ -92,6 +92,8 @@ data/*
 **/*.mp4
 **/*.npy
 **/*.pdf
+# Clew's mark for the LaTeX attribution line ships with the package.
+!src/scitex_clew/_claim/_assets/*.pdf
 **/*.pkl
 **/*.png
 **/*.pth
