@@ -165,6 +165,18 @@ def verify_claim(
                     f"this machine: {missing_external[:5]}"
                 )
             _check_environment(result, chain, env_cache)
+            from .._chain._types import exception_nodes
+
+            exceptions = exception_nodes(chain.runs)
+            if exceptions:
+                # A hand-declared step on the lineage: reported, and the claim
+                # reads "exception" (never "verified") when the rest holds.
+                result["exceptions"] = exceptions
+                for e in exceptions:
+                    result["details"].append(
+                        f"Lineage passes through hand-declared step "
+                        f"{e['session_id']} (not re-run): {e['reason']}"
+                    )
             # "no_lineage": no recorded run produced the source at all.
             # Anything else that is not verified is a lineage that EXISTS but
             # no longer holds (changed upstream input, failed run, ...).
@@ -313,6 +325,7 @@ def verify_all_claims(
     """
     from .._cli._exit_codes import (
         ENV_NOT_REPRODUCIBLE,
+        EXCEPTION,
         KEY_BY_CODE,
         NO_CLAIMS,
         OK,
@@ -405,6 +418,19 @@ def verify_all_claims(
             else:
                 per_codes.append(ENV_NOT_REPRODUCIBLE)
 
+        # Exception gate: an otherwise-OK claim whose lineage passes through a
+        # hand-declared step. It reads "exception", never "verified"; at
+        # WARNING (the default, also under --strict) it still counts as passing
+        # and the pattern is surfaced, at ERROR it is the claim's outcome.
+        exceptions = result.get("exceptions") or []
+        exception_status = None
+        if code == OK and exceptions:
+            exception_status = "exception"
+            if severities[EXCEPTION] == Severity.ERROR:
+                code = EXCEPTION
+            else:
+                per_codes.append(EXCEPTION)
+
         # Source gate: an otherwise-OK (link-verified) claim whose chain reaches
         # NO registered source is DEMOTED to UNSOURCED. Hash/lineage failures
         # already carry a stronger code and are never overridden here.
@@ -427,7 +453,9 @@ def verify_all_claims(
                 claim_id=c.claim_id,
                 location=c.location,
                 claim_value=c.claim_value,
-                status=gate_status or rclaim.get("status", c.status),
+                status=gate_status
+                or exception_status
+                or rclaim.get("status", c.status),
                 source_file=rclaim.get("source_file", c.source_file),
                 source_session=rclaim.get("source_session", c.source_session),
                 source_verified=result.get("source_verified", False),
@@ -436,6 +464,7 @@ def verify_all_claims(
                 severity=sev,
                 details=result.get("details", []),
                 environment=environment,
+                exceptions=exceptions,
             )
         )
 

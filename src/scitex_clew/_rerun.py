@@ -88,6 +88,20 @@ def _verify_single(
     if not run_info:
         return _unknown_result(session_id, None)
 
+    if run_info.get("provenance") == "exception":
+        # A hand-declared step (e.g. an offline run computed on another host)
+        # is never re-executed here: its declared files are hash-checked
+        # instead, and it stays an exception node.
+        from ._chain._verify_ops import verify_run
+
+        logger.warning(
+            "clew rerun: %s is a hand-declared step (%s) — not re-run; "
+            "its declared files are hash-checked instead",
+            session_id,
+            run_info.get("exception_reason") or "no reason given",
+        )
+        return verify_run(session_id, db=db)
+
     script_path = run_info.get("script_path")
     is_command = _entry_kind(run_info) == "command"
     if not is_command and (not script_path or not Path(script_path).exists()):
@@ -155,9 +169,7 @@ def _verify_single(
             return _unknown_result(session_id, script_path)
         else:
             file_verifications = _compare_hashes(
-                relative_outputs(
-                    original_hashes, plan.out_root, run_dir_of(run_info)
-                ),
+                relative_outputs(original_hashes, plan.out_root, run_dir_of(run_info)),
                 replay.new_outputs,
             )
             status = _determine_status(file_verifications)

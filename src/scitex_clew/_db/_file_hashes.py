@@ -83,6 +83,7 @@ class FileHashMixin(RecordViewsMixin):
         defer: bool = False,
         recorded_at: str | None = None,
         journal=None,
+        host: str | None = None,
     ) -> None:
         """Add a file hash record.
 
@@ -116,9 +117,10 @@ class FileHashMixin(RecordViewsMixin):
             as declared by the writing tool (level-2 pruned graph). ``None``
             records "undeclared".
         external : dict, optional
-            INPUT rows only: ``{"via", "size", "mtime"}`` when the file was
-            read from OUTSIDE the project root (``via`` is the in-project
-            path used, e.g. a symlink, else None). ``None`` = in-project.
+            ``{"via", "size", "mtime"}`` when the file lies OUTSIDE the
+            project root (``via`` is the in-project path used, e.g. a
+            symlink, else None). ``None`` = in-project. Set on INPUT rows by
+            capture; an ingested offline run also sets it on outputs.
         defer : bool, optional
             Queue the row instead of committing it now (see
             :mod:`scitex_clew._db._deferred`): written in one transaction with
@@ -131,8 +133,12 @@ class FileHashMixin(RecordViewsMixin):
             With ``defer``: the session journal the queued row is also
             appended to, so a killed process cannot lose it
             (:mod:`scitex_clew._journal`).
+        host : str, optional
+            The host the file was recorded on (default: this host, see
+            :func:`_resolve_host`). An ingested offline run passes the host
+            it ran on.
         """
-        host = _resolve_host()
+        host = host or _resolve_host()
         write = self._file_hashes.defer_put if defer else self._file_hashes.put
         if defer:
             kwargs = {"journal": journal} if journal is not None else {}
@@ -201,7 +207,9 @@ class FileHashMixin(RecordViewsMixin):
         Filtered in SQL: a client-side scan of the table per session made
         ``verify`` cost (runs in the pruned graph) x (rows in the project).
         """
-        return [decode_record(r.values) for r in self._rows_for_session(session_id, None)]
+        return [
+            decode_record(r.values) for r in self._rows_for_session(session_id, None)
+        ]
 
     def find_producer_records(
         self,

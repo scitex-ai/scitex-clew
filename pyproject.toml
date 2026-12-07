@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "scitex-clew"
-version = "0.47.0"
+version = "0.48.0"
 description = "Verifiable knowledge graph for scientific experiments"
 readme = "README.md"
 license = "AGPL-3.0-only"
@@ -60,6 +60,8 @@ dependencies = [
     "scitex-dev>=0.70.1",
     "click>=8.1",
     "scitex-logging>=0.2.2",
+    # Offline-run manifests (`clew offline-run`) and .scitex/clew config are YAML.
+    "pyyaml>=6.0",
 ]
 [project.optional-dependencies]
 gui = ["scitex-dev>=0.66.0", "scitex-sdk[gui]>=0.3.25", "django>=5.2", "scitex-logging>=0.2.2", "psycopg[binary]>=3.1"]
