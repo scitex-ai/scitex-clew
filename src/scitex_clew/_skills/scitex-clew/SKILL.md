@@ -52,6 +52,7 @@ scitex_clew.status(...)
 * [16_unconscious-capture.md](16_unconscious-capture.md), [17_killed-runs-journal.md](17_killed-runs-journal.md) — capture, kills
 * [18_moving-the-project-directory.md](18_moving-the-project-directory.md) — lineage follows a moved/copied/mounted project: root marker, auto re-key, `clew store list-roots` / `clew store rebase`
 * [19_manuscript-provenance-marks.md](19_manuscript-provenance-marks.md) — `clew export-tex` writes the manuscript's provenance marks (clew_rendered.tex, incl. the explanation); `clew store provision` creates every Clew store
+* [24_citation-claims.md](24_citation-claims.md) — citations as their own kind of claim: `register_citations` records the bib entry (file + hash) and a DOI resolution record (offline resolver, field-by-field match)
 * [20_env-vars.md](20_env-vars.md), [14_grouping.md](14_grouping.md) — env vars + DAG-node grouping
 * [21_agentic-reasoning.md](21_agentic-reasoning.md) — when-to-call discipline for AI agents using Clew as a reasoning substrate
 * [23_offline-runs.md](23_offline-runs.md) — computation on other machines: same store over a Postgres DSN, or `clew records import --rebase`; `clew declare-exception SESSION --reason`; `clew declare-withheld PATH --reason` (redacted copy); manifest fallback `clew offline-run write` / `validate` / `ingest`; the run becomes an `exception` node with its reason; `clew verify` reports exit `25 EXCEPTION` as a warning (`--fail-on-exception` to refuse)
