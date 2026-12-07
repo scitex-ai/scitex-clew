@@ -68,8 +68,16 @@ def register_sync_command(claim_group) -> None:
     @click.option(
         "--dry-run", is_flag=True, help="Report what would change; write nothing."
     )
+    @click.option(
+        "-y",
+        "--yes",
+        "yes",
+        is_flag=True,
+        help="Confirmation flag retained for audit-cli compliance (never prompts; "
+        "withdrawal is reversible).",
+    )
     @click.pass_context
-    def claim_sync(ctx, registrar, document, from_file, project_root, dry_run):
+    def claim_sync(ctx, registrar, document, from_file, project_root, dry_run, yes):
         """Register a claims file as one registrar's current claim set."""
         from scitex_clew._claim import load_claim_specs, sync_claims
 
