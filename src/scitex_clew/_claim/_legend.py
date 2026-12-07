@@ -71,16 +71,16 @@ def attribution_text(version=None) -> str:
     return f"{ATTRIBUTION_BASE} v{known}" if known else ATTRIBUTION_BASE
 
 
-#: Clew's official mark (the app icon), the one source for every surface.
-ICON_SVG = (
-    Path(__file__).resolve().parent.parent / "_django/static/clew_app/clew-icon.svg"
-)
+#: Clew's official mark: the ball-of-yarn icon of the SciTeX package icon set
+#: (an original SciTeX drawing, not a Font Awesome icon), vendored unchanged.
+#: The one source for every surface.
+ICON_SVG = Path(__file__).resolve().parent / "_assets" / "clew.svg"
 
 #: The same mark as a vector PDF for LaTeX, in SciTeX navy. Converted once from
-#: :data:`ICON_SVG` (cairosvg, ``currentColor`` -> ``#1a2a40``); the sidecar
-#: ``clew-icon.pdf.source.json`` records the SVG's SHA-256 so a test catches a
-#: mark that changed without its PDF. Nothing is converted at compile time.
-ICON_PDF = Path(__file__).resolve().parent / "_assets" / "clew-icon.pdf"
+#: :data:`ICON_SVG` (cairosvg, ink ``#111111`` -> ``#1a2a40``); the sidecar
+#: ``clew.pdf.source.json`` records the SVG's SHA-256 so a test catches a mark
+#: that changed without its PDF. Nothing is converted at compile time.
+ICON_PDF = Path(__file__).resolve().parent / "_assets" / "clew.pdf"
 
 
 def icon_data_uri() -> str | None:

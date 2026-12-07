@@ -171,9 +171,9 @@ class TestAttributionIcon:
     def test_tex_names_the_icon_when_given(self):
         # Arrange
         # Act
-        tex = render_manuscript_tex({"claims": []}, icon_file="clew-icon.pdf")
+        tex = render_manuscript_tex({"claims": []}, icon_file="clew.pdf")
         # Assert
-        assert "\\def\\clewAttributionIcon{clew-icon.pdf}" in tex
+        assert "\\def\\clewAttributionIcon{clew.pdf}" in tex
 
     def test_tex_without_icon_defines_no_icon(self):
         # Arrange

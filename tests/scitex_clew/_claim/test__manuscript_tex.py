@@ -91,7 +91,7 @@ class TestExportManuscriptTex:
         # Act
         _export(tmp_path)
         # Assert
-        assert (tmp_path / "clew-icon.pdf").read_bytes() == ICON_PDF.read_bytes()
+        assert (tmp_path / "clew.pdf").read_bytes() == ICON_PDF.read_bytes()
 
     def test_export_names_the_placed_mark(self, isolated_db, tmp_path):
         # Arrange
@@ -99,7 +99,7 @@ class TestExportManuscriptTex:
         # Act
         tex = _export(tmp_path)
         # Assert
-        assert "\\def\\clewAttributionIcon{clew-icon.pdf}" in tex
+        assert "\\def\\clewAttributionIcon{clew.pdf}" in tex
 
     def test_not_all_verified_flag(self, isolated_db, tmp_path):
         # Arrange

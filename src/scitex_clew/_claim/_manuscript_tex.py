@@ -18,7 +18,7 @@ sanitized to ``[a-zA-Z0-9]``, the transform the writer applies to
     \\def\\clewExplainerBody{...}          (the reader's explanation)
     \\def\\clewAttributionText{...}        (what provided the marks, ._legend)
     \\def\\clewAttributionURL{<url>}       (its project page)
-    \\def\\clewAttributionIcon{clew-icon.pdf} (Clew's mark, a vector PDF beside it)
+    \\def\\clewAttributionIcon{clew.pdf} (Clew's mark, a vector PDF beside it)
     \\@namedef{clew@meaning@<status>}{...} (one line per status, ._legend)
     \\@namedef{clew@val@<id>}{<value>}      (display-ready, verbatim)
     \\@namedef{clew@hex@<id>}{<6hex>}
