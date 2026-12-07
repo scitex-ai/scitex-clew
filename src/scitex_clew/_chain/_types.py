@@ -80,10 +80,22 @@ class FileVerification:
     """True for a SYMLINK the run went through to reach a recorded file (#192):
     ``path`` is the link, the hashes are ``symlink-><resolved target>``; it
     verifies when the link still exists and resolves to the recorded target."""
+    declared: bool = False
+    """True for a file of an OFFLINE run (:mod:`scitex_clew._offline`) that is
+    not on this host: its recorded hash stands as the run's author declared
+    it, unchecked here. It passes only because the run is itself an
+    ``exception`` node, so a claim resting on it never reads ``verified``."""
 
     @property
     def is_verified(self) -> bool:
         return self.status == VerificationStatus.VERIFIED
+
+    @property
+    def weak(self) -> bool:
+        """True when the file is identified by its size only (no sha256)."""
+        from .._hash import is_weak_hash
+
+        return is_weak_hash(self.expected_hash)
 
 
 @dataclass
@@ -125,9 +137,39 @@ class RunVerification:
         return [f for f in self.files if f.status == VerificationStatus.MISSING]
 
     @property
+    def declared_files(self) -> list[FileVerification]:
+        """Offline-run files absent here, taken as declared (see FileVerification)."""
+        return [f for f in self.files if f.declared]
+
+    @property
+    def weak_files(self) -> list[FileVerification]:
+        """Files checked by size only (no sha256 was recorded)."""
+        return [f for f in self.files if f.weak]
+
+    @property
     def missing_external_files(self) -> list[FileVerification]:
         """External inputs absent on this machine (see FileVerification)."""
         return [f for f in self.missing_files if f.external]
+
+
+def exception_nodes(runs) -> list[dict]:
+    """The hand-declared (``exception``) runs among ``runs``, for reporting.
+
+    Each: ``session_id``, ``script_path``, ``reason``, ``declared_files``
+    (files absent here, taken as declared) and ``weak_files`` (checked by size
+    only).
+    """
+    return [
+        {
+            "session_id": r.session_id,
+            "script_path": r.script_path,
+            "reason": r.exception_reason or "no reason given",
+            "declared_files": len(r.declared_files),
+            "weak_files": len(r.weak_files),
+        }
+        for r in runs
+        if r.provenance == "exception"
+    ]
 
 
 def missing_external_paths(runs) -> list[str]:

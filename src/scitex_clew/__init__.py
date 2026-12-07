@@ -165,6 +165,10 @@ __all__ = [
     # Lineage that moves with the project directory (rebase after a move)
     "rebase_store",
     "recorded_roots",
+    # Offline runs: steps computed where no store was reachable (exception nodes)
+    "ingest_offline_run",
+    "read_offline_manifest",
+    "write_offline_manifest",
     # Explicit store: a host's per-project store for a block of calls
     "project_store",
     "store_target",
@@ -251,6 +255,11 @@ if TYPE_CHECKING:
     )
     from ._journal import recover_journals
     from ._observers import on_session_close, on_session_start
+    from ._offline import (
+        ingest_offline_run,
+        read_offline_manifest,
+        write_offline_manifest,
+    )
     from ._register_intermediate import register_intermediate
     from ._rerun import rerun_claims, rerun_dag, verify_by_rerun  # noqa: F401
     from ._sources import (  # noqa: F401

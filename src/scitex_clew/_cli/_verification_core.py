@@ -63,6 +63,8 @@ def _echo_verify_all_human(result) -> None:
         click.echo(f"  warnings (tolerated): {', '.join(result.warnings)}")
     for c in result.claims:
         cicon = "OK" if c.outcome == "OK" else "!!"
+        if c.outcome == "OK" and c.status == "exception":
+            cicon = "EX"
         val = f" = {c.claim_value}" if c.claim_value else ""
         tag = "" if c.severity in ("ok", "error") else f" [{c.severity}]"
         click.echo(f"  [{cicon}] {c.outcome:<14} {c.location}{val}{tag}")
@@ -70,6 +72,10 @@ def _echo_verify_all_human(result) -> None:
             click.echo(
                 f"      environment: {f['distribution']}=={f['version']} "
                 f"[{f['kind']}] {f['message']}"
+            )
+        for e in getattr(c, "exceptions", None) or []:
+            click.echo(
+                f"      exception: {e['session_id']} (not re-run) — {e['reason']}"
             )
 
 
@@ -150,9 +156,26 @@ def list_runs(ctx: click.Context, limit: int, status_filter, as_json: bool):
         "verify.severity map overrides the resolved user/project config."
     ),
 )
+@click.option(
+    "--fail-on-exception",
+    "fail_on_exception",
+    is_flag=True,
+    help=(
+        "Claim-set mode only: fail (exit 25 EXCEPTION) when a claim's lineage "
+        "passes through a hand-declared step such as an offline run; by "
+        "default, also under --strict, it is reported as a warning."
+    ),
+)
 @click.option("--json", "as_json", is_flag=True, help="Emit JSON output.")
 @click.pass_context
-def verify(ctx: click.Context, session_id, strict: bool, config, as_json: bool):
+def verify(
+    ctx: click.Context,
+    session_id,
+    strict: bool,
+    config,
+    fail_on_exception: bool,
+    as_json: bool,
+):
     """Verify registered claims (no arg) or a specific run (SESSION_ID).
 
     \b
@@ -175,6 +198,9 @@ def verify(ctx: click.Context, session_id, strict: bool, config, as_json: bool):
                           a warning otherwise
       24  VALUE_UNCHECKED a stated value has no source_keys and no unique
                           match in its source (warning; error under --strict)
+      25  EXCEPTION       the lineage passes through a hand-declared step (an
+                          offline run) — warning, also under --strict; an
+                          error with --fail-on-exception
 
     A solver MUST run ``clew verify [--strict]`` before signalling DONE.
     DONE is legitimate ONLY on exit 0; any nonzero code means the agent
@@ -188,7 +214,11 @@ def verify(ctx: click.Context, session_id, strict: bool, config, as_json: bool):
 
     # ----- Claim-set mode (no SESSION_ID): the DONE-gate ------------------
     if session_id is None:
-        result = clew.verify_all_claims(strict=strict, config=config)
+        result = clew.verify_all_claims(
+            strict=strict,
+            config=config,
+            severity_overrides={"exception": "error"} if fail_on_exception else None,
+        )
 
         if _json_mode(ctx):
             click.echo(json.dumps(result.to_dict(), indent=2, default=str))
@@ -207,6 +237,8 @@ def verify(ctx: click.Context, session_id, strict: bool, config, as_json: bool):
             "script_path": result.script_path,
             "status": result.status.value,
             "is_verified": result.is_verified,
+            "provenance": result.provenance,
+            "exception_reason": result.exception_reason,
             "exit_code": code,
             "files": [
                 {
@@ -218,6 +250,8 @@ def verify(ctx: click.Context, session_id, strict: bool, config, as_json: bool):
                     "is_verified": f.is_verified,
                     "frozen": getattr(f, "frozen", False),
                     "external": getattr(f, "external", False),
+                    "declared": f.declared,
+                    "weak": f.weak,
                 }
                 for f in result.files
             ],
@@ -230,8 +264,19 @@ def verify(ctx: click.Context, session_id, strict: bool, config, as_json: bool):
     if getattr(result, "provenance", "tracked") == "exception":
         reason = getattr(result, "exception_reason", None) or "no reason given"
         click.echo(f"  EXCEPTION (reason: {reason})")
+        if result.declared_files:
+            click.echo(
+                f"  {len(result.declared_files)} declared file(s) not on this "
+                "host: taken as declared, not checked"
+            )
     for f in result.files:
         ficon = "OK" if f.is_verified else "!!"
+        if getattr(f, "declared", False):
+            click.echo(f"  [--] {f.role:<6} DECLARED (not on this host): {f.path}")
+            continue
+        if f.weak:
+            click.echo(f"  [{ficon}] {f.role:<6} SIZE ONLY (no sha256): {f.path}")
+            continue
         if getattr(f, "frozen", False):
             click.echo(
                 f"  [{ficon}] {f.role:<6} FROZEN (trusted hash, not re-read): {f.path}"

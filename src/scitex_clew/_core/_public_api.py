@@ -64,6 +64,11 @@ _LAZY_ATTRS: dict[str, tuple[str, str | None]] = {
     # _db._rebase_store (lineage that moves with the project directory)
     "rebase_store": ("._db._rebase_store", "rebase_store"),
     "recorded_roots": ("._db._rebase_store", "recorded_roots"),
+    # _offline (steps computed where no store was reachable)
+    "ingest_offline_run": ("._offline", "ingest_offline_run"),
+    "read_offline_manifest": ("._offline", "read_offline_manifest"),
+    "write_offline_manifest": ("._offline", "write_offline_manifest"),
+    "OfflineManifestError": ("._offline", "OfflineManifestError"),
     "Claim": ("._claim", "Claim"),
     "ClaimVerification": ("._claim", "ClaimVerification"),
     "VerificationResult": ("._claim", "VerificationResult"),

@@ -69,18 +69,14 @@ def _resolve_chain_flags(claim) -> tuple:
 
     # chain_has_exception: any `runs` row in the resolved session set has
     # provenance == 'exception'. chain_has_frozen: any `file_hashes` row in
-    # the resolved session set has frozen == True. Store has no WHERE/JOIN —
-    # a plain Python scan + membership check over all_ids replaces the two
-    # SQL queries (see _db/_core.py module docstring for why this reads the
-    # Store directly instead of the retired legacy mirror).
+    # the resolved session set has frozen == True. Read per session (one
+    # filtered query each), never a scan of the whole tables: an ingested
+    # offline run alone can hold tens of thousands of file rows.
     chain_has_exception = any(
-        r.values.get("session_id") in all_ids
-        and r.values.get("provenance") == "exception"
-        for r in db._runs.rows()
+        (db.get_run(sid) or {}).get("provenance") == "exception" for sid in all_ids
     )
     chain_has_frozen = any(
-        r.values.get("session_id") in all_ids and r.values.get("frozen")
-        for r in db._file_hashes.rows()
+        r.get("frozen") for sid in all_ids for r in db.session_file_records(sid)
     )
 
     return chain_has_exception, chain_has_frozen

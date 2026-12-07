@@ -22,6 +22,34 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Offline runs: steps computed where no store was reachable join the claim
+  graph as `exception` nodes.** A GPU job on an HPC cluster (or any run on
+  another machine) is described on its host by a manifest — `manifest.yaml`
+  (step, reason, code identity incl. git commit and dirty flag, config files,
+  `n_*` counts) + `files.csv` (`role, kind, path, size, mtime, sha256`,
+  project-relative paths, tens of thousands of rows) — written by
+  `clew offline-run write` (`scitex_clew.write_offline_manifest`) or by the
+  job itself, checked by `clew offline-run validate`
+  (`read_offline_manifest`), and recorded here by `clew offline-run ingest`
+  (`ingest_offline_run`). The lineage becomes raw data -> offline step ->
+  local sessions -> claims instead of the step's outputs posing as root
+  inputs. Verification hash-checks the declared files present here (an input
+  without sha256 by size, reported as weaker), takes files not on this host
+  as declared, and never re-runs the step (`clew rerun` hash-checks it
+  instead). Claims downstream read `exception` — the existing status for "a
+  hand-declared step is not checked" — never `verified`, and carry the
+  declared reason. MCP: `clew_read_offline_manifest`,
+  `clew_ingest_offline_run`, `clew_write_offline_manifest`. Skill leaf
+  `23_offline-runs.md`; worked example `examples/offline_run/`.
+- **`clew verify` reports exceptions: new pattern `25 EXCEPTION`.** A claim
+  whose lineage passes through a hand-declared step is listed with the
+  step's reason. It is a warning by default and also under `--strict`
+  (allowed, always reported); `clew verify --fail-on-exception`, or
+  `verify.severity.exception: error` in `.scitex/clew/config.yaml`, makes it
+  fail with exit 25. `ClaimVerification.exceptions` carries the nodes.
+- **`pyyaml` is a declared dependency** (it was imported for config files
+  without being declared).
+
 - **`export_live_paper_bundle` carries the compile's citation verdicts.**
   scitex-writer now writes `manuscript.pdf-citation-verification.json` beside
   the compiled PDF (scitex-scholar's verdict per cited key, or "unchecked"

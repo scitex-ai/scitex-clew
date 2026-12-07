@@ -40,10 +40,13 @@ class TestPublicAPI:
         # follows a moved project directory, 2026-12-07).
         # +1 for ``export_manuscript_tex`` (Clew writes the manuscript's
         # provenance marks, 2026-12-07).
+        # +3 for ``ingest_offline_run`` / ``read_offline_manifest`` /
+        # ``write_offline_manifest`` (steps computed where no store was
+        # reachable, as exception nodes, 2026-12-07).
         # Arrange
         # Act
         # Assert
-        assert len(clew.__all__) == 53
+        assert len(clew.__all__) == 56
 
     def test_all_names_set_clew_all_expected(self):
         # Arrange
@@ -102,6 +105,9 @@ class TestPublicAPI:
             "recorded_roots",
             "project_store",
             "store_target",
+            "ingest_offline_run",
+            "read_offline_manifest",
+            "write_offline_manifest",
         }
         # Assert
         assert set(clew.__all__) == expected
