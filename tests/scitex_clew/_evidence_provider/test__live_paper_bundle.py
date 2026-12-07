@@ -110,6 +110,102 @@ def test_bundle_places_figure_claim_source_under_figz(tmp_path):
     assert result["figures"] == ["sample_plot.png"]
 
 
+def _register_figure_with_media_copy(root):
+    """A figure saved by its script, plus the manuscript's renamed copy.
+
+    The way scitex-writer lays a project out: the script writes
+    ``scripts/plot_out/fig_concept.png`` (the file the claim is registered
+    against), and the manuscript embeds a copy under another name,
+    ``paper/figures/01_concept.png``.
+    """
+    figure = root / "scripts" / "plot_out" / "fig_concept.png"
+    figure.parent.mkdir(parents=True, exist_ok=True)
+    figure.write_bytes(b"\x89PNG\r\n\x1a\n source figure")
+    media = root / "paper" / "figures" / "01_concept.png"
+    media.parent.mkdir(parents=True, exist_ok=True)
+    media.write_bytes(figure.read_bytes())
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)
+        clew.add_claim(
+            "paper/results.tex",
+            "figure",
+            claim_id="fig_01_concept",
+            source_file="scripts/plot_out/fig_concept.png",
+            project_root=root,
+        )
+    return figure
+
+
+def test_claims_json_figure_id_is_the_source_file_stem(tmp_path):
+    # Arrange: the source and the manuscript copy have different file names
+    root, pdf = _project(tmp_path)
+    _register_figure_with_media_copy(root)
+    # Act
+    clew.export_live_paper_bundle(tmp_path / "b", manuscript=pdf, project_root=root)
+    # Assert
+    claims = json.loads((tmp_path / "b" / "claims.json").read_text())["claims"]
+    assert [c["figure_id"] for c in claims if c.get("figure_id")] == ["fig_concept"]
+
+
+def test_every_figure_id_in_claims_json_has_a_figz_blob(tmp_path):
+    # Arrange: the source and the manuscript copy have different file names
+    root, pdf = _project(tmp_path)
+    _register_figure_with_media_copy(root)
+    # Act
+    clew.export_live_paper_bundle(tmp_path / "b", manuscript=pdf, project_root=root)
+    # Assert
+    claims = json.loads((tmp_path / "b" / "claims.json").read_text())["claims"]
+    blobs = {p.stem for p in (tmp_path / "b" / "figz").iterdir()}
+    assert {c["figure_id"] for c in claims if c.get("figure_id")} <= blobs
+
+
+def test_figz_blob_holds_the_bytes_of_the_file_the_claim_verifies(tmp_path):
+    # Arrange
+    root, pdf = _project(tmp_path)
+    source = _register_figure_with_media_copy(root)
+    # Act
+    clew.export_live_paper_bundle(tmp_path / "b", manuscript=pdf, project_root=root)
+    # Assert
+    blob = tmp_path / "b" / "figz" / "fig_concept.png"
+    assert blob.read_bytes() == source.read_bytes()
+
+
+def test_figz_never_carries_the_manuscript_media_copy_name(tmp_path):
+    # Arrange
+    root, pdf = _project(tmp_path)
+    _register_figure_with_media_copy(root)
+    # Act
+    result = clew.export_live_paper_bundle(
+        tmp_path / "b", manuscript=pdf, project_root=root
+    )
+    # Assert
+    assert result["figures"] == ["fig_concept.png"]
+
+
+def test_bundle_reports_a_figure_claim_left_without_a_blob(tmp_path):
+    # Arrange
+    root, pdf = _project(tmp_path)
+    _register_figure_with_media_copy(root).unlink()
+    # Act
+    result = clew.export_live_paper_bundle(
+        tmp_path / "b", manuscript=pdf, project_root=root
+    )
+    # Assert
+    assert result["figures_missing"] == ["fig_01_concept"]
+
+
+def test_bundle_with_every_figure_placed_reports_none_missing(tmp_path):
+    # Arrange
+    root, pdf = _project(tmp_path)
+    _register_figure_with_media_copy(root)
+    # Act
+    result = clew.export_live_paper_bundle(
+        tmp_path / "b", manuscript=pdf, project_root=root
+    )
+    # Assert
+    assert result["figures_missing"] == []
+
+
 def test_bundle_skips_a_symlinked_figure_source(tmp_path):
     # Arrange
     root, pdf = _project(tmp_path)
@@ -196,7 +292,6 @@ def test_tex_manuscript_is_carried_as_manuscript_tex(tmp_path):
     )
     # Assert
     assert result["manuscript"] == "manuscript.tex"
-
 
 
 def _refusal(out, manuscript, root):
