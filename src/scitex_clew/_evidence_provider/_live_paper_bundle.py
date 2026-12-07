@@ -6,7 +6,8 @@ two meet only through published contracts). This module is clew's side of
 that boundary: it writes, in one directory,
 
 * ``manuscript.pdf`` (or ``manuscript.tex``) -- a copy of the compiled paper;
-* ``claims.json`` -- :func:`export_claims_json` (claims schema 1.6);
+* ``claims.json`` -- :func:`export_claims_json` (claims schema 1.7: the
+  data claims, plus the citation claims in their own ``citations`` list);
 * ``evidence-report.json`` -- :func:`build_evidence_report`
   (``scitex-live-paper.evidence-report`` 1.4.0): per claim, its verdict and
   minimal evidence graph (claim <- source file <- run <- inputs);
@@ -84,7 +85,8 @@ def export_live_paper_bundle(
     -------
     dict
         ``path`` (the bundle directory), ``manuscript`` (its file name),
-        ``claims`` (how many claims it carries), ``evidence`` (whether an
+        ``claims`` (how many claims it carries), ``citations`` (how many
+        citation claims), ``evidence`` (whether an
         evidence report was written), ``figures`` (``figz/`` file names) and
         ``claims_store`` (``"available"`` or ``"unavailable"``).
     """
@@ -178,6 +180,7 @@ def _write_claims(staging: Path, root: Path) -> dict:
     entries = exported.get("claims") or []
     return {
         "claims": len(entries),
+        "citations": len(exported.get("citations") or []),
         "evidence": True,
         "figures": _place_figures(staging, root, entries),
         "claims_store": "available",
@@ -187,16 +190,19 @@ def _write_claims(staging: Path, root: Path) -> dict:
 def _write_no_store_claims(staging: Path) -> dict:
     payload = {
         "_note": _NO_STORE_NOTE,
-        "schema_version": "1.6",
+        "schema_version": "1.7",
         "claims_store": "unavailable",
         "claims_count": 0,
         "claims": [],
+        "citations_count": 0,
+        "citations": [],
     }
     (staging / CLAIMS_FILE).write_text(
         json.dumps(payload, indent=2) + "\n", encoding="utf-8"
     )
     return {
         "claims": 0,
+        "citations": 0,
         "evidence": False,
         "figures": [],
         "claims_store": "unavailable",

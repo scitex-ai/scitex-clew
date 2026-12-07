@@ -47,6 +47,69 @@ STATUS_MEANINGS: dict[str, str] = {
 STATUS_ORDER: tuple[str, ...] = ("verified", "suspect", "failed", "exception")
 
 
+#: Citations are their own kind of claim: the source is the cited work. They
+#: are shown in three of the four states (no hand-declared step exists for a
+#: citation), each with its own meaning.
+CITATION_STATUS_ORDER: tuple[str, ...] = ("verified", "suspect", "failed")
+
+#: Citation state -> one plain line saying what it means to a reader.
+CITATION_MEANINGS: dict[str, str] = {
+    "verified": "its DOI resolves and the title, author and year match the record.",
+    "suspect": "not checked against its source: no DOI, or no lookup was available.",
+    "failed": "its DOI does not resolve, the record differs, or the entry is gone.",
+}
+
+#: Citation check outcome (``scitex_clew._citation._check``) -> the reason a
+#: reader sees for that one citation.
+CITATION_OUTCOME_REASONS: dict[str, str] = {
+    "matched": "The DOI resolves and the record's title, first author and year match the entry.",
+    "no_doi": "The entry has no DOI, so it could not be looked up.",
+    "unchecked": "Not checked: no offline lookup could answer for this DOI.",
+    "incomplete": "The DOI resolves, but the title could not be compared.",
+    "unresolved": "The DOI does not resolve to any record.",
+    "mismatch": "The DOI resolves, but the record differs from the entry",
+    "missing": "Cited, but the bibliography has no entry for this key.",
+    "missing_since": "The entry was removed from the bibliography after it was checked.",
+    "changed": "The entry changed after it was checked; compile again to re-check it.",
+}
+
+
+def _plural(n: int, word: str) -> str:
+    return f"{n} {word}" if n == 1 else f"{n} {word}s"
+
+
+def citation_summary_text(total: int, checked: int, failed: int = 0) -> str:
+    """``"K citations, M checked against their source"`` (+ how many failed).
+
+    ``checked`` counts citations whose DOI was looked up and compared;
+    ``failed`` those in the failed state (not resolving, differing or gone).
+    Empty string when there are no citations.
+    """
+    total, checked, failed = int(total), int(checked), int(failed)
+    if total <= 0:
+        return ""
+    text = f"{_plural(total, 'citation')}, {checked} checked against their source"
+    if failed:
+        text += f"; {failed} failed"
+    return text
+
+
+def legend_citations(palette: dict[str, str]) -> dict:
+    """The ``legend.citations`` block of ``claims.json``: the citation states."""
+    return {
+        "statuses": [
+            {
+                "status": status,
+                "color": palette[status],
+                "marker": "wavy-underline",
+                "label": f"{status} — {CITATION_MEANINGS[status]}",
+                "meaning": CITATION_MEANINGS[status],
+            }
+            for status in CITATION_STATUS_ORDER
+        ],
+    }
+
+
 #: The project page the attribution line links to: the package's declared
 #: Homepage (pyproject ``[project.urls]``). A plain URL, no tracking query.
 PROJECT_URL = "https://github.com/ywatanabe1989/scitex-clew"
@@ -146,14 +209,19 @@ def legend_statuses(palette: dict[str, str]) -> list[dict]:
 
 __all__ = [
     "ATTRIBUTION_BASE",
+    "CITATION_MEANINGS",
+    "CITATION_OUTCOME_REASONS",
+    "CITATION_STATUS_ORDER",
     "ICON_PDF",
     "ICON_SVG",
     "PROJECT_URL",
     "STATUS_MEANINGS",
     "STATUS_ORDER",
     "attribution_text",
+    "citation_summary_text",
     "icon_data_uri",
     "legend_attribution",
+    "legend_citations",
     "legend_line",
     "legend_statuses",
 ]

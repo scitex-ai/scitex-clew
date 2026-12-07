@@ -712,7 +712,7 @@ def v11_sandbox(tmp_path, env_sandbox):
 
 
 def test_v11_schema_version_in_exported_json(v11_sandbox, env_sandbox):
-    """Exported JSON has schema_version == '1.6' (1.5 + figure identity)."""
+    """Exported JSON has schema_version == '1.7' (1.6 + citation claims)."""
     # Arrange
     workdir = v11_sandbox
     _seed_claim(workdir)
@@ -721,7 +721,7 @@ def test_v11_schema_version_in_exported_json(v11_sandbox, env_sandbox):
     clew.export_claims_json(path=out, read_only=False)
     payload = json.loads(out.read_text())
     # Assert
-    assert payload.get("schema_version") == "1.6"
+    assert payload.get("schema_version") == "1.7"
 
 
 def test_v11_palette_keys_in_exported_json(v11_sandbox, env_sandbox):
@@ -1556,14 +1556,14 @@ def _export_v12(
     return json.loads(out.read_text())
 
 
-def test_v12_schema_version_is_1_6(tmp_path, env_sandbox):
-    """schema_version field is exactly '1.6' after the figure-identity bump."""
+def test_v12_schema_version_is_1_7(tmp_path, env_sandbox):
+    """schema_version field is exactly '1.7' after the citation-claims bump."""
     # Arrange
     payload = _export_v12(tmp_path, env_sandbox)
     # Act
     version = payload["schema_version"]
-    # Assert — bumped to 1.6 (figure_id / figure_path on figure claims)
-    assert version == "1.6"
+    # Assert — bumped to 1.7 (citation claims listed apart)
+    assert version == "1.7"
 
 
 def test_v12_attestation_text_present(tmp_path, env_sandbox):

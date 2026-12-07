@@ -32,6 +32,17 @@ These reduce onto the aggregate exit-code contract (see
 :mod:`scitex_clew._cli._exit_codes`): ``verified``->OK, ``stub``->CITATION_STUB,
 ``unverified``->CITATION_UNRESOLVED (or HASH_MISMATCH on drift), ``unknown``->
 CITATION_UNLINKED — so citations gate ``clew verify`` alongside value claims.
+
+Citation claims (Clew's own check)
+----------------------------------
+:func:`register_citations` makes every cited entry a citation claim whose
+source is the cited work: the bib entry (file + SHA-256) and a resolution
+record -- the DOI resolves through an offline resolver (crossref-local /
+openalex-local / a JSON snapshot, :mod:`._resolve`) and the record's title,
+first author and year match the entry (:mod:`._check`). Reader states:
+verified (resolves and matches), suspect (no DOI, or not checkable offline),
+failed (does not resolve, differs, or the entry is gone). Citations are
+counted on their own, never among the data claims.
 """
 
 from __future__ import annotations
@@ -44,6 +55,18 @@ from ._api import (
     verify_all_citations,
     verify_citations,
 )
+from ._check import (
+    OUTCOME_GROUP,
+    CitationCheck,
+    check_citations,
+    load_bib_entries,
+)
+from ._claims import (
+    citation_counts,
+    citation_entries,
+    citation_entry,
+    register_citations,
+)
 from ._ingest import (
     CITATION_ARTIFACT_SCHEMA_PREFIX,
     ingest_citations_artifact,
@@ -54,9 +77,29 @@ from ._model import (
     Citation,
     migrate_add_citations_table,
 )
+from ._resolve import (
+    ChainResolver,
+    PackageResolver,
+    ResolverUnavailable,
+    SnapshotResolver,
+    default_resolver,
+)
 
 __all__ = [
     "CITATION_STATUSES",
+    "OUTCOME_GROUP",
+    "CitationCheck",
+    "ChainResolver",
+    "PackageResolver",
+    "ResolverUnavailable",
+    "SnapshotResolver",
+    "check_citations",
+    "citation_counts",
+    "citation_entries",
+    "citation_entry",
+    "default_resolver",
+    "load_bib_entries",
+    "register_citations",
     "Citation",
     "add_citation",
     "list_citations",

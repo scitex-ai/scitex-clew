@@ -133,13 +133,13 @@ def test_figure_claim_without_source_file_carries_no_figure_fields(tmp_path):
     assert {"figure_id", "figure_path"}.isdisjoint(claim)
 
 
-def test_export_schema_version_is_1_6(tmp_path):
+def test_export_schema_version_is_1_7(tmp_path):
     # Arrange
     _export_one(tmp_path, "figure", "fig.png")
     # Act
     version = json.loads((tmp_path / "claims.json").read_text())["schema_version"]
     # Assert
-    assert version == "1.6"
+    assert version == "1.7"
 
 
 def test_figure_identity_ignores_non_figure_types():
