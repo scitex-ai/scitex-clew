@@ -120,6 +120,7 @@ class TestAttribution:
         assert block == {
             "text": ATTRIBUTION_BASE,
             "url": PROJECT_URL,
+            "address": "github.com/scitex-ai/scitex-clew",
             "icon": icon_data_uri(),
             "tool": "scitex-clew",
             "version": None,
@@ -135,6 +136,21 @@ class TestAttribution:
             "\\def\\clewAttributionText{Provenance marks provided by SciTeX Clew v1.2.3}"
             in tex
         )
+
+    def test_project_page_is_the_scitex_ai_repository(self):
+        # Arrange
+        # Act
+        url = legend_attribution("1.2.3")["url"]
+        # Assert
+        assert url == "https://github.com/scitex-ai/scitex-clew"
+
+    def test_tex_defines_the_short_address(self):
+        # Arrange
+        feed = {"claims": [], "attestation": {"version": "1.2.3"}}
+        # Act
+        tex = render_manuscript_tex(feed)
+        # Assert
+        assert "\\def\\clewAttributionAddress{github.com/scitex-ai/scitex-clew}" in tex
 
     def test_tex_defines_the_attribution_url(self):
         # Arrange
