@@ -49,6 +49,14 @@ describes it in two files written on that host:
   this run, which is reported.
 * ``mtime`` (epoch seconds or ISO 8601) is when the bytes were written; it
   orders this run before the sessions that later read its outputs.
+* A ``kind`` other than input/output (e.g. ``sidecar`` for SQLite -shm/-wal
+  files) is listed but not provenance: counted and reported, not recorded.
+* ``counts: [{role_kind: "pac_db/output", n: 9250}, ...]`` in the header is
+  checked exactly per ``role/kind``; with it present a disagreeing legacy
+  ``n_<x>`` is only a warning.
+* ``missing_inputs: [...]`` in the header, or ``missing_inputs.txt`` beside
+  it (``missing: <path>`` per line), names inputs the step referenced but
+  that were absent: reported, and stated in the exception reason.
 
 Nothing here touches the store: :func:`read_offline_manifest` only parses and
 checks, so it also runs on the remote host to validate before copying.
@@ -60,24 +68,28 @@ import csv
 import hashlib
 import re
 from dataclasses import dataclass, field
-from datetime import datetime
 from pathlib import Path, PurePosixPath
 from typing import Any
 
 from .._hash import STAT_HASH_PREFIX
+from ._checks import (
+    _KINDS,
+    OfflineManifestError,
+    _check_counts,
+    _check_header,
+    _load_yaml,
+    _missing_inputs,
+    _sha256,
+    _truthy,
+    to_local_iso,
+)
 
 #: Schema name written by :func:`scitex_clew.write_offline_manifest`.
 SCHEMA = "scitex-clew.offline-run"
 SCHEMA_VERSION = "1.0.0"
 
 
-_HEX64 = re.compile(r"^[0-9a-fA-F]{64}$")
-_KINDS = ("input", "output")
 _REQUIRED_COLUMNS = ("path",)
-
-
-class OfflineManifestError(ValueError):
-    """The manifest or its file list is malformed or inconsistent."""
 
 
 @dataclass
@@ -112,6 +124,12 @@ class OfflineRun:
     files: list[OfflineFile]
     digest: str  # sha256 over manifest.yaml + files.csv bytes
     warnings: list[str] = field(default_factory=list)
+    #: ``"role/kind" -> n`` of listed rows that are not provenance (a kind
+    #: other than input/output, e.g. SQLite ``sidecar`` -shm/-wal files).
+    non_provenance: dict[str, int] = field(default_factory=dict)
+    #: Inputs the step referenced but that were absent when the manifest was
+    #: written (``missing_inputs`` in the header, or ``missing_inputs.txt``).
+    missing_inputs: list[str] = field(default_factory=list)
 
     @property
     def step(self) -> str:
@@ -151,6 +169,11 @@ class OfflineRun:
         weak_in = sum(1 for f in self.inputs if f.weak)
         if weak_in:
             parts.append(f"{weak_in} input(s) identified by size only (no sha256)")
+        if self.missing_inputs:
+            parts.append(
+                f"{len(self.missing_inputs)} referenced input(s) absent when recorded: "
+                + ", ".join(self.missing_inputs[:3])
+            )
         return "; ".join(parts)
 
     def counts(self) -> dict[str, int]:
@@ -158,92 +181,16 @@ class OfflineRun:
         return _listed_counts(self.files)
 
 
-def _truthy(value: Any) -> bool:
-    if isinstance(value, str):
-        return value.strip().lower() in {"1", "true", "yes", "y", "dirty"}
-    return bool(value)
+def _read_files(path: Path) -> tuple[list[OfflineFile], dict[str, int]]:
+    """``(files, rows)``: provenance files, and ``"role/kind" -> n`` over EVERY row.
 
-
-def to_local_iso(value: Any) -> str | None:
-    """Epoch seconds or ISO 8601 -> naive local ISO (how Clew stores times).
-
-    Clew compares record times as naive local datetimes, so an aware time is
-    converted to local time and its offset dropped. Empty -> None.
+    A row whose ``kind`` is neither input nor output (e.g. ``sidecar``) is
+    listed but not provenance: it is counted, not recorded.
     """
-    if value is None:
-        return None
-    if isinstance(value, datetime):
-        dt = value
-    else:
-        text = str(value).strip()
-        if not text:
-            return None
-        try:
-            return datetime.fromtimestamp(float(text)).isoformat()
-        except ValueError:
-            pass
-        try:
-            dt = datetime.fromisoformat(text.replace("Z", "+00:00"))
-        except ValueError as exc:
-            raise OfflineManifestError(f"unreadable time {value!r}") from exc
-    if dt.tzinfo is not None:
-        dt = dt.astimezone().replace(tzinfo=None)
-    return dt.isoformat()
-
-
-def _load_yaml(path: Path) -> dict[str, Any]:
-    import yaml
-
-    try:
-        data = yaml.safe_load(path.read_text(encoding="utf-8"))
-    except yaml.YAMLError as exc:
-        raise OfflineManifestError(f"{path}: not valid YAML: {exc}") from exc
-    if not isinstance(data, dict):
-        raise OfflineManifestError(f"{path}: top level must be a mapping")
-    return data
-
-
-def _sha256(value: Any, where: str) -> str | None:
-    text = str(value or "").strip()
-    if not text:
-        return None
-    if not _HEX64.match(text):
-        raise OfflineManifestError(
-            f"{where}: sha256 must be 64 hex characters, got {text!r}"
-        )
-    return text.lower()
-
-
-def _check_header(header: dict[str, Any], where: Path) -> None:
-    if not str(header.get("step") or "").strip():
-        raise OfflineManifestError(f"{where}: 'step' is required")
-    if not str(header.get("reason") or "").strip():
-        raise OfflineManifestError(
-            f"{where}: 'reason' is required — say why this step cannot be re-run "
-            "where the claims are verified"
-        )
-    strictness = header.get("strictness")
-    if strictness not in (None, "", "exception"):
-        raise OfflineManifestError(
-            f"{where}: strictness {strictness!r} is not supported; an offline run "
-            "is always recorded as 'exception'"
-        )
-    code = header.get("code")
-    if code is not None and not isinstance(code, dict):
-        raise OfflineManifestError(f"{where}: 'code' must be a mapping")
-    if code and code.get("script_sha256") is not None:
-        _sha256(code.get("script_sha256"), f"{where}: code.script_sha256")
-    config = header.get("config")
-    if config is not None and not isinstance(config, list):
-        raise OfflineManifestError(
-            f"{where}: 'config' must be a list of {{path, sha256}}"
-        )
-
-
-def _read_files(path: Path) -> list[OfflineFile]:
     if not path.is_file():
         raise OfflineManifestError(f"file list not found: {path}")
     files: list[OfflineFile] = []
+    rows: dict[str, int] = {}
     with path.open(newline="", encoding="utf-8") as fh:
         reader = csv.DictReader(fh)
         columns = [c.strip() for c in (reader.fieldnames or [])]
@@ -260,10 +207,14 @@ def _read_files(path: Path) -> list[OfflineFile]:
             role = row.get("role", "")
             if not kind and role.lower() in _KINDS:
                 kind = role.lower()
-            if kind not in _KINDS:
+            if not kind:
                 raise OfflineManifestError(
                     f"{where}: kind must be input or output, got {kind!r}"
                 )
+            key = f"{role or kind}/{kind}"
+            rows[key] = rows.get(key, 0) + 1
+            if kind not in _KINDS:
+                continue  # listed, not provenance (e.g. a SQLite sidecar)
             if not row.get("path"):
                 raise OfflineManifestError(f"{where}: empty path")
             size_text = row.get("size", "")
@@ -283,36 +234,7 @@ def _read_files(path: Path) -> list[OfflineFile]:
             except OfflineManifestError as exc:
                 raise OfflineManifestError(f"{where}: {exc}") from exc
             files.append(OfflineFile(kind, role or kind, row["path"], size, mtime, sha))
-    return files
-
-
-def _check_counts(header: dict[str, Any], counts: dict[str, int], where: Path) -> None:
-    """Every ``n_<x>`` the header states must match the file list.
-
-    The guard against a truncated or partially copied ``files.csv``: a short
-    list would otherwise be recorded as if it were the whole run.
-    """
-    aliases = {"inputs": "input", "outputs": "output"}
-    for key, value in header.items():
-        if not (isinstance(key, str) and key.startswith("n_")):
-            continue
-        name = key[2:]
-        if name == "files":
-            actual = counts["input"] + counts["output"]
-        else:
-            name = aliases.get(name, name)
-            if name not in counts:
-                continue  # a count of something not listed per file
-            actual = counts[name]
-        try:
-            stated = int(value)
-        except (TypeError, ValueError):
-            continue
-        if stated != actual:
-            raise OfflineManifestError(
-                f"{where}: {key}={stated} but files.csv lists {actual} — "
-                "the file list is incomplete or the manifest is stale"
-            )
+    return files, rows
 
 
 def read_offline_manifest(manifest: str | Path) -> OfflineRun:
@@ -342,9 +264,9 @@ def read_offline_manifest(manifest: str | Path) -> OfflineRun:
     header = _load_yaml(path)
     _check_header(header, path)
     files_csv = path.parent / str(header.get("files_csv") or "files.csv")
-    files = _read_files(files_csv)
+    files, rows = _read_files(files_csv)
     # Checked over files.csv rows only (config entries come from the header).
-    _check_counts(header, _listed_counts(files), path)
+    count_warnings = _check_counts(header, rows, path)
 
     for i, entry in enumerate(header.get("config") or []):
         if not isinstance(entry, dict) or not entry.get("path"):
@@ -361,6 +283,21 @@ def read_offline_manifest(manifest: str | Path) -> OfflineRun:
     digest.update(b"\0")
     digest.update(files_csv.read_bytes())
     run = OfflineRun(path, files_csv, header, files, digest.hexdigest())
+    run.warnings.extend(count_warnings)
+    run.non_provenance = {
+        k: n for k, n in rows.items() if k.rpartition("/")[2] not in _KINDS
+    }
+    if run.non_provenance:
+        run.warnings.append(
+            "listed but not provenance (not recorded): "
+            + ", ".join(f"{k} {n}" for k, n in sorted(run.non_provenance.items()))
+        )
+    run.missing_inputs = _missing_inputs(header, path)
+    if run.missing_inputs:
+        run.warnings.append(
+            f"{len(run.missing_inputs)} referenced input(s) absent when the manifest "
+            f"was written: {', '.join(run.missing_inputs[:5])}"
+        )
 
     weak_out = sum(1 for f in run.outputs if f.weak)
     if weak_out:
