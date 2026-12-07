@@ -30,6 +30,7 @@ The file defines (claim ids reduced to `[a-zA-Z0-9]`, as `\clewval{id}` does):
 | `\clewExplainerBody` | the explanation shown in the box (provenance, not correctness) |
 | `\clew@meaning@<status>` | one line per status: what it means to a reader |
 | `\clewAttributionText`, `\clewAttributionURL` | the small credit line at the foot of the box ("Provenance marks provided by SciTeX Clew vX.Y.Z") and its project page |
+| `\clewAttributionIcon` | file name of Clew's mark (`clew-icon.pdf`, vector) that export-tex places beside the file; the line starts with it |
 | `\clew@val@<id>`, `\clew@hex@<id>`, `\clew@status@<id>`, `\clew@link@<id>` | per claim |
 
 Statuses are Clew's four reader buckets. Their wording is defined once
@@ -45,7 +46,7 @@ Statuses are Clew's four reader buckets. Their wording is defined once
 | exception | matches its source, but a hand-declared step is not checked. |
 
 The same credit line is in `claims.json` as `legend.attribution` (`text`,
-`url`, `tool`, `version`; `scitex_clew._claim._legend.legend_attribution`), so
+`url`, `icon` (inline SVG data URI), `tool`, `version`; `scitex_clew._claim._legend.legend_attribution`), so
 a Live Paper Key can show it in small text. It is generic: the tool, its
 version and its project page, nothing about the manuscript.
 

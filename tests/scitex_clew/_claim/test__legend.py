@@ -3,8 +3,14 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
+
 from scitex_clew._claim._legend import (
     ATTRIBUTION_BASE,
+    ICON_PDF,
+    ICON_SVG,
+    icon_data_uri,
     PROJECT_URL,
     STATUS_MEANINGS,
     STATUS_ORDER,
@@ -114,6 +120,7 @@ class TestAttribution:
         assert block == {
             "text": ATTRIBUTION_BASE,
             "url": PROJECT_URL,
+            "icon": icon_data_uri(),
             "tool": "scitex-clew",
             "version": None,
         }
@@ -136,6 +143,51 @@ class TestAttribution:
         tex = render_manuscript_tex(feed)
         # Assert
         assert f"\\def\\clewAttributionURL{{{PROJECT_URL}}}" in tex
+
+
+class TestAttributionIcon:
+    def test_icon_is_an_inline_svg_data_uri(self):
+        # Arrange
+        # Act
+        uri = icon_data_uri()
+        # Assert
+        assert uri.startswith("data:image/svg+xml;base64,")
+
+    def test_icon_pdf_was_converted_from_the_current_svg(self):
+        # Arrange -- the sidecar written when the PDF was converted
+        sidecar = json.loads(ICON_PDF.with_name(ICON_PDF.name + ".source.json").read_text())
+        # Act
+        current = hashlib.sha256(ICON_SVG.read_bytes()).hexdigest()
+        # Assert -- reconvert the PDF when the mark changes
+        assert sidecar["source_sha256"] == current
+
+    def test_icon_pdf_is_a_pdf(self):
+        # Arrange
+        # Act
+        head = ICON_PDF.read_bytes()[:5]
+        # Assert
+        assert head == b"%PDF-"
+
+    def test_tex_names_the_icon_when_given(self):
+        # Arrange
+        # Act
+        tex = render_manuscript_tex({"claims": []}, icon_file="clew-icon.pdf")
+        # Assert
+        assert "\\def\\clewAttributionIcon{clew-icon.pdf}" in tex
+
+    def test_tex_without_icon_defines_no_icon(self):
+        # Arrange
+        # Act
+        tex = render_manuscript_tex({"claims": []})
+        # Assert
+        assert "clewAttributionIcon" not in tex
+
+    def test_tex_refuses_an_icon_name_with_a_path(self):
+        # Arrange
+        # Act
+        tex = render_manuscript_tex({"claims": []}, icon_file="../x.pdf")
+        # Assert
+        assert "clewAttributionIcon" not in tex
 
 
 class TestTexUsesTheSameLegend:

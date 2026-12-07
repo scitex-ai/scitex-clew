@@ -12,10 +12,9 @@ from __future__ import annotations
 import os
 
 import pytest
-from click.testing import CliRunner
-
 import scitex_clew as clew
 import scitex_clew._db as _db_module
+from click.testing import CliRunner
 from scitex_clew._claim._manuscript_tex import (
     EXPLAINER_BODY,
     render_manuscript_tex,
@@ -83,6 +82,24 @@ class TestExportManuscriptTex:
         tex = _export(tmp_path)
         # Assert
         assert "\\@namedef{clew@status@auc}{failed}" in tex
+
+    def test_export_places_clews_mark_beside_the_file(self, isolated_db, tmp_path):
+        # Arrange
+        from scitex_clew._claim._legend import ICON_PDF
+
+        _three_claims(isolated_db, tmp_path)
+        # Act
+        _export(tmp_path)
+        # Assert
+        assert (tmp_path / "clew-icon.pdf").read_bytes() == ICON_PDF.read_bytes()
+
+    def test_export_names_the_placed_mark(self, isolated_db, tmp_path):
+        # Arrange
+        _three_claims(isolated_db, tmp_path)
+        # Act
+        tex = _export(tmp_path)
+        # Assert
+        assert "\\def\\clewAttributionIcon{clew-icon.pdf}" in tex
 
     def test_not_all_verified_flag(self, isolated_db, tmp_path):
         # Arrange

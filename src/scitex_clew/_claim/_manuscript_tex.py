@@ -18,6 +18,7 @@ sanitized to ``[a-zA-Z0-9]``, the transform the writer applies to
     \\def\\clewExplainerBody{...}          (the reader's explanation)
     \\def\\clewAttributionText{...}        (what provided the marks, ._legend)
     \\def\\clewAttributionURL{<url>}       (its project page)
+    \\def\\clewAttributionIcon{clew-icon.pdf} (Clew's mark, a vector PDF beside it)
     \\@namedef{clew@meaning@<status>}{...} (one line per status, ._legend)
     \\@namedef{clew@val@<id>}{<value>}      (display-ready, verbatim)
     \\@namedef{clew@hex@<id>}{<6hex>}
@@ -35,7 +36,13 @@ import re
 from collections.abc import Iterable
 from pathlib import Path, PurePosixPath
 
-from ._legend import PROJECT_URL, STATUS_MEANINGS, STATUS_ORDER, attribution_text
+from ._legend import (
+    ICON_PDF,
+    PROJECT_URL,
+    STATUS_MEANINGS,
+    STATUS_ORDER,
+    attribution_text,
+)
 
 #: Default output, relative to the writer workspace / project root.
 DEFAULT_TEX_RELPATH = Path("00_shared") / "clew_rendered.tex"
@@ -125,7 +132,7 @@ def _tex_safe_version(version) -> str:
     return re.sub(r"[^0-9A-Za-z.\-]", "", str(version or ""))
 
 
-def render_manuscript_tex(feed: dict) -> str:
+def render_manuscript_tex(feed: dict, icon_file: str | None = None) -> str:
     """Render the unified feed (:func:`build_manuscript_feed`) as TeX.
 
     Pure: no store access, so a host can render a feed it received.
@@ -134,6 +141,9 @@ def render_manuscript_tex(feed: dict) -> str:
     ----------
     feed : dict
         The unified render feed (``schema_version`` ``1.7-unified``).
+    icon_file : str, optional
+        File name of Clew's mark (a PDF) placed beside ``clew_rendered.tex``;
+        emitted as ``\\clewAttributionIcon`` for the attribution line.
 
     Returns
     -------
@@ -179,6 +189,10 @@ def render_manuscript_tex(feed: dict) -> str:
         "%% --- what provided the marks (one small credit line; ._legend) ---",
         f"\\def\\clewAttributionText{{{latex_escape(attribution_text(version))}}}",
         f"\\def\\clewAttributionURL{{{PROJECT_URL}}}",
+    ]
+    if icon_file and re.fullmatch(r"[A-Za-z0-9._-]+\.pdf", icon_file):
+        lines.append(f"\\def\\clewAttributionIcon{{{icon_file}}}  %% beside this file")
+    lines += [
         "",
         "%% --- what each status means (one definition: scitex_clew._claim._legend) ---",
     ]
@@ -209,6 +223,18 @@ def render_manuscript_tex(feed: dict) -> str:
         lines.append("")
     lines.append("\\makeatother")
     return "\n".join(lines) + "\n"
+
+
+def _place_icon(directory: Path) -> str | None:
+    """Copy Clew's mark (vector PDF) into ``directory``; its file name, or None."""
+    target = directory / ICON_PDF.name
+    try:
+        data = ICON_PDF.read_bytes()
+        if not target.is_file() or target.read_bytes() != data:
+            target.write_bytes(data)
+    except OSError:
+        return None
+    return ICON_PDF.name
 
 
 def export_manuscript_tex(
@@ -261,8 +287,9 @@ def export_manuscript_tex(
         # the marks' (a failing claim is shown red, not hidden).
         verify_all_claims(strict=strict)
 
-    tex = render_manuscript_tex(build_manuscript_feed())
     path.parent.mkdir(parents=True, exist_ok=True)
+    icon_file = _place_icon(path.parent)
+    tex = render_manuscript_tex(build_manuscript_feed(), icon_file=icon_file)
     path.write_text(tex, encoding="utf-8")
     return path
 
