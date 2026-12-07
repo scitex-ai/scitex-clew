@@ -11,6 +11,7 @@ from pathlib import Path, PurePosixPath
 from typing import Dict, List, Optional, Union
 
 from .._db import get_db
+from ._legend import legend_attribution as _legend_attribution
 from ._legend import legend_statuses as _legend_statuses
 from ._model import (
     _CLAIM_PALETTE,
@@ -69,18 +70,17 @@ def _resolve_chain_flags(claim) -> tuple:
 
     # chain_has_exception: any `runs` row in the resolved session set has
     # provenance == 'exception'. chain_has_frozen: any `file_hashes` row in
-    # the resolved session set has frozen == True. Store has no WHERE/JOIN —
-    # a plain Python scan + membership check over all_ids replaces the two
-    # SQL queries (see _db/_core.py module docstring for why this reads the
-    # Store directly instead of the retired legacy mirror).
+    # the resolved session set has frozen == True. Read per session (one
+    # filtered query each), never a scan of the whole tables: an ingested
+    # offline run alone can hold tens of thousands of file rows.
+    from .._offline._withheld import unchecked_withheld
+
+    runs = [db.get_run(sid) or {} for sid in all_ids]
     chain_has_exception = any(
-        r.values.get("session_id") in all_ids
-        and r.values.get("provenance") == "exception"
-        for r in db._runs.rows()
+        r.get("provenance") == "exception" or unchecked_withheld(r) for r in runs
     )
     chain_has_frozen = any(
-        r.values.get("session_id") in all_ids and r.values.get("frozen")
-        for r in db._file_hashes.rows()
+        r.get("frozen") for sid in all_ids for r in db.session_file_records(sid)
     )
 
     return chain_has_exception, chain_has_frozen
@@ -141,6 +141,15 @@ def _resolve_exception_reasons(claim) -> list[tuple]:
         if not reason:
             reason = "no reason given"
         result.append((sid, reason))
+
+    # Inputs withheld (real content private) and not present here.
+    from .._offline._withheld import unchecked_withheld, withheld_reason
+
+    listed = {sid for sid, _ in result}
+    for sid in sorted(all_ids - listed):
+        held = unchecked_withheld(db.get_run(sid))
+        if held:
+            result.append((sid, withheld_reason(held)))
 
     return result
 
@@ -366,6 +375,9 @@ def export_claims_json(
                 "template": "{verified} verified · {unverified} unverified",
                 "all_clear": "Clew Verified — all {n} claims match source",
             },
+            # Additive: what provided the marks -- one small line a host may
+            # show under its key (text + project link; generic, ._legend).
+            "attribution": _legend_attribution(_pkg_version),
         },
         # Schema v1.3 additive: deduped exception nodes across all claims.
         # Stable sort by session_id for determinism.

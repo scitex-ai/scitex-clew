@@ -301,18 +301,42 @@ def verify_run(
     frozen_outputs = db.get_frozen_files(session_id, role="output")
     external_inputs = db.get_external_files(session_id, role="input")
 
+    # A declared step (an ingested offline run, or a recorded run declared an
+    # exception; see scitex_clew._offline) may have its files on another host:
+    # those present here are checked, those absent stand as declared. The run is an exception node, so nothing resting on
+    # it can read "verified".
+    from .._offline._ingest import files_may_be_elsewhere
+
+    offline = files_may_be_elsewhere(run_info)
+    external_outputs = db.get_external_files(session_id, role="output") if offline else {}
+    # Inputs declared WITHHELD (real content private; see _offline._withheld):
+    # checked when the real bytes are here, else declared, and the run then
+    # reads as an exception with the withheld reason.
+    from .._offline._withheld import withheld_entries
+
+    withheld = withheld_entries(run_info)
+    unchecked_withheld: list[dict] = []
+
+    def check(path, expected, role, frozen=False) -> FileVerification:
+        fv = verify_file(path, expected, role=role, hash_cache=hash_cache, frozen=frozen)
+        if offline and fv.status == VerificationStatus.MISSING:
+            fv.status = VerificationStatus.VERIFIED
+            fv.declared = True
+        elif path in withheld and fv.status in (
+            VerificationStatus.MISSING,
+            VerificationStatus.MISMATCH,
+        ):
+            fv.status = VerificationStatus.VERIFIED
+            fv.declared = fv.withheld = True
+            unchecked_withheld.append(withheld[path])
+        return fv
+
     # Verify each file
     file_verifications = []
     upstream_failed = False
 
     for path, expected in input_hashes.items():
-        fv = verify_file(
-            path,
-            expected,
-            role="input",
-            hash_cache=hash_cache,
-            frozen=path in frozen_inputs,
-        )
+        fv = check(path, expected, "input", frozen=path in frozen_inputs)
         fv.external = path in external_inputs
         file_verifications.append(fv)
 
@@ -322,15 +346,9 @@ def verify_run(
             upstream_failed = True
 
     for path, expected in output_hashes.items():
-        file_verifications.append(
-            verify_file(
-                path,
-                expected,
-                role="output",
-                hash_cache=hash_cache,
-                frozen=path in frozen_outputs,
-            )
-        )
+        fv = check(path, expected, "output", frozen=path in frozen_outputs)
+        fv.external = offline and path in external_outputs
+        file_verifications.append(fv)
 
     # The symlinks the run went through to reach those files (#192): an
     # input link that vanished or was retargeted is a changed input.
@@ -341,11 +359,8 @@ def verify_run(
 
     # Verify script if present
     if run_info.get("script_path") and run_info.get("script_hash"):
-        script_verification = verify_file(
-            run_info["script_path"],
-            run_info["script_hash"],
-            role="script",
-            hash_cache=hash_cache,
+        script_verification = check(
+            run_info["script_path"], run_info["script_hash"], "script"
         )
         file_verifications.append(script_verification)
 
@@ -418,9 +433,21 @@ def verify_run(
         files=file_verifications,
         combined_hash_expected=run_info.get("combined_hash"),
         combined_hash_current=None,
-        provenance=run_info.get("provenance", "tracked") or "tracked",
-        exception_reason=run_info.get("exception_reason"),
+        **_exception_fields(run_info, unchecked_withheld),
     )
+
+
+def _exception_fields(run_info: dict, unchecked_withheld: list[dict]) -> dict:
+    """``provenance`` / ``exception_reason``, a withheld input not checked here included."""
+    provenance = run_info.get("provenance", "tracked") or "tracked"
+    reason = run_info.get("exception_reason")
+    if unchecked_withheld:
+        from .._offline._withheld import withheld_reason
+
+        held = withheld_reason(unchecked_withheld)
+        reason = f"{reason}; {held}" if provenance == "exception" and reason else held
+        provenance = "exception"
+    return {"provenance": provenance, "exception_reason": reason}
 
 
 # EOF

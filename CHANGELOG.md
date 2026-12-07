@@ -7,6 +7,59 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.47.0] — 2026-12-07
+
+### Added
+
+- **Offline runs: steps computed where no store was reachable join the claim
+  graph as `exception` nodes.** A GPU job on an HPC cluster (or any run on
+  another machine) is described on its host by a manifest — `manifest.yaml`
+  (step, reason, code identity incl. git commit and dirty flag, config files,
+  `n_*` counts) + `files.csv` (`role, kind, path, size, mtime, sha256`,
+  project-relative paths, tens of thousands of rows) — written by
+  `clew offline-run write` (`scitex_clew.write_offline_manifest`) or by the
+  job itself, checked by `clew offline-run validate`
+  (`read_offline_manifest`), and recorded here by `clew offline-run ingest`
+  (`ingest_offline_run`). The lineage becomes raw data -> offline step ->
+  local sessions -> claims instead of the step's outputs posing as root
+  inputs. Verification hash-checks the declared files present here (an input
+  without sha256 by size, reported as weaker), takes files not on this host
+  as declared, and never re-runs the step (`clew rerun` hash-checks it
+  instead). Claims downstream read `exception` — the existing status for "a
+  hand-declared step is not checked" — never `verified`, and carry the
+  declared reason. MCP: `clew_read_offline_manifest`,
+  `clew_ingest_offline_run`, `clew_write_offline_manifest`. Skill leaf
+  `23_offline-runs.md`; worked example `examples/offline_run/`.
+- **`clew declare-exception SESSION --reason "..."`
+  (`scitex_clew.declare_exception`): declare a recorded run a step that is
+  not re-run.** For computation on other machines recorded into the same
+  store (a Postgres DSN reachable from the cluster) or merged in with
+  `clew records import --rebase CLUSTER_ROOT=LOCAL_ROOT` — the preferred
+  routes; the manifest is the fallback when no store is reachable. The run
+  becomes an `exception` node with the reason (e.g. "GPU computation is
+  heavy; rerunning it under Clew is impractical"): files present here are
+  still hash-checked, files not on this host stand as declared, `clew rerun`
+  never executes it, and claims downstream read `exception`. A run marked
+  `exception` without this declaration keeps the strict missing-file rule.
+  MCP: `clew_declare_exception`.
+- **`clew declare-withheld PATH --reason "..."`
+  (`scitex_clew.declare_withheld`): an input whose real content stays
+  private while a redacted stand-in is published.** Every recorded run that
+  read exactly those bytes records the path, the sha256 of the real content
+  and the reason. Where the real file is present it is hash-checked as usual;
+  where it is absent or a stand-in, the input stands as declared and the run
+  reads as an exception ("<file> withheld: <reason>"), so claims downstream
+  read `exception` instead of failing — in `clew verify` and in
+  `claims.json`. MCP: `clew_declare_withheld`.
+- **`clew verify` reports exceptions: new pattern `25 EXCEPTION`.** A claim
+  whose lineage passes through a hand-declared step is listed with the
+  step's reason. It is a warning by default and also under `--strict`
+  (allowed, always reported); `clew verify --fail-on-exception`, or
+  `verify.severity.exception: error` in `.scitex/clew/config.yaml`, makes it
+  fail with exit 25. `ClaimVerification.exceptions` carries the nodes.
+- **`pyyaml` is a declared dependency** (it was imported for config files
+  without being declared).
+
 ## [0.46.0] — 2026-12-07
 
 ### Changed

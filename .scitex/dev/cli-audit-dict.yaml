@@ -123,3 +123,10 @@ intransitive_verbs:
   # break the writer-editor <-> CLI <-> Python-API parity the feature is
   # built on.
   - grounding
+
+nouns:
+  # `clew offline-run {write,validate,ingest}` — a run executed where no
+  # Clew store was reachable (an HPC job, another machine), described by a
+  # manifest and ingested as an `exception` node. "offline run" is the
+  # compound noun the group names; the hyphenated token is not in Moby.
+  - offline-run

@@ -265,6 +265,9 @@ class ClaimVerification:
     #: Non-reproducible environment requirements of the claim's pruned graph
     #: (``{"distribution", "version", "kind", "message", "runs"}`` each).
     environment: list[dict] = field(default_factory=list)
+    #: Hand-declared steps on the claim's lineage (``session_id``,
+    #: ``script_path``, ``reason``, ``declared_files``, ``weak_files`` each).
+    exceptions: list[dict] = field(default_factory=list)
 
     @property
     def is_verified(self) -> bool:
@@ -284,6 +287,7 @@ class ClaimVerification:
             "severity": self.severity,
             "details": self.details,
             "environment": self.environment,
+            "exceptions": self.exceptions,
         }
 
 
