@@ -47,10 +47,12 @@ class TestPublicAPI:
         # is not re-run, with a reason, 2026-12-07).
         # +1 for ``declare_withheld`` (an input whose real content stays
         # private, a redacted stand-in published, 2026-12-07).
+        # +2 for ``register_citations`` / ``check_citations`` (citations as
+        # their own kind of claim, checked against the cited work, 2026-12-07).
         # Arrange
         # Act
         # Assert
-        assert len(clew.__all__) == 58
+        assert len(clew.__all__) == 60
 
     def test_all_names_set_clew_all_expected(self):
         # Arrange
@@ -107,6 +109,8 @@ class TestPublicAPI:
             "project_root_info",
             "rebase_store",
             "recorded_roots",
+            "register_citations",
+            "check_citations",
             "project_store",
             "store_target",
             "declare_exception",

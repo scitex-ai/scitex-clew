@@ -7,6 +7,29 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Citations are their own kind of claim, checked against the cited work.**
+  `clew.register_citations(keys, bib_files, manuscript_file=...)` (and
+  `clew citation register`) records, for every cited key, the bib entry (file
+  and a SHA-256 over its fields) and a resolution record: the DOI looked up in
+  an offline resolver (`crossref-local`, then `openalex-local` where
+  installed, or a JSON snapshot; `SCITEX_CLEW_CITATION_RESOLVER`) and the
+  record's title, first author and year compared with the entry, field by
+  field. States: verified (resolves and matches), suspect (no DOI, or not
+  checkable offline), failed (does not resolve, differs, or the entry is gone
+  or changed). A key no longer cited is withdrawn. `clew.check_citations`
+  runs the same check without storing.
+- **`claims.json` 1.7 lists citations apart from claims.** A `citations` list
+  (each entry `claim_type: "citation"` with the formatted reference, DOI link,
+  reason and the field-by-field comparison), `citations_count`,
+  `attestation.citation_counts` (now also `checked` and the summary `text`)
+  and `legend.citations`. `claims_count` and every claim count are unchanged.
+- **The manuscript's citation line.** `clew export-tex` writes
+  `\clew@citationschecked{M}` and `\clewCitationSummary` ("K citations, M
+  checked against their source"), worded in `_legend` like the statuses.
+
+
 ### Fixed
 
 - **The manuscript's "N claims" no longer counts citations.** The unified

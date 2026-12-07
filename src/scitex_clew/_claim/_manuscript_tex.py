@@ -16,6 +16,8 @@ sanitized to ``[a-zA-Z0-9]``, the transform the writer applies to
     \\def\\clew@total{N}  \\def\\clew@verified{M}  \\def\\clew@allverified{0|1}
                                           (N, M: claims only, never citations)
     \\def\\clew@citations{K}              (citations, counted on their own)
+    \\def\\clew@citationschecked{M}       (of those, looked up and compared)
+    \\def\\clewCitationSummary{...}        (the citation line, ._legend; empty if K=0)
     \\def\\clew@version{X.Y.Z}
     \\def\\clewExplainerBody{...}          (the reader's explanation)
     \\def\\clewAttributionText{...}        (what provided the marks, ._legend)
@@ -40,6 +42,7 @@ from pathlib import Path, PurePosixPath
 
 from ._legend import (
     ICON_PDF,
+    citation_summary_text,
     PROJECT_URL,
     STATUS_MEANINGS,
     STATUS_ORDER,
@@ -167,7 +170,15 @@ def render_manuscript_tex(feed: dict, icon_file: str | None = None) -> str:
         "verified", sum(1 for e in claim_entries if e.get("status") == "verified")
     )
     citation_counts = attestation.get("citation_counts") or {}
-    citations = citation_counts.get("total", len(entries) - len(claim_entries))
+    citation_entries = [e for e in entries if e.get("claim_type") == "citation"]
+    citations = citation_counts.get("total", len(citation_entries))
+    checked = citation_counts.get(
+        "checked", sum(1 for e in citation_entries if e.get("checked"))
+    )
+    failed_citations = citation_counts.get(
+        "failed", sum(1 for e in citation_entries if e.get("status") == "failed")
+    )
+    citation_line = citation_summary_text(citations, checked, failed_citations)
     allverified = 1 if total and verified == total else 0
 
     lines = [
@@ -187,6 +198,10 @@ def render_manuscript_tex(feed: dict, icon_file: str | None = None) -> str:
         f"\\def\\clew@verified{{{int(verified)}}}",
         f"\\def\\clew@allverified{{{allverified}}}",
         f"\\def\\clew@citations{{{int(citations)}}}",
+        f"\\def\\clew@citationschecked{{{int(checked)}}}",
+        "",
+        "%% --- the citation line (Clew owns the wording; ._legend) ---",
+        f"\\def\\clewCitationSummary{{{latex_escape(citation_line)}}}",
     ]
     version = _tex_safe_version(attestation.get("version"))
     if version:

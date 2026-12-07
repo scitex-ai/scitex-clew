@@ -29,6 +29,23 @@ CLI_HELP = {
             Example("{prog} citation list --status stub --json", ""),
         ),
     ),
+    "citation_register": CliHelp(
+        summary="Check each cited entry against the work its DOI names and register it.",
+        description=(
+            "Records a citation claim per key: the bib entry (file + SHA-256) and the\n"
+            "resolution record (the DOI resolves through an offline resolver, and the\n"
+            "record's title, first author and year match the entry). verified = resolves\n"
+            "and matches; suspect = no DOI or not checkable offline; failed = does not\n"
+            "resolve, differs, or the entry is gone.",
+        ),
+        examples=(
+            Example("{prog} citation register --bib refs.bib --keys smith2020,doe2021", ""),
+            Example(
+                "{prog} citation register --bib refs.bib --keys smith2020 --resolver off --dry-run",
+                "",
+            ),
+        ),
+    ),
     "claim": CliHelp(
         summary="Manuscript-claim operations (add / list / verify / remove / supersede).",
         examples=(Example("{prog} claim list", ""),),

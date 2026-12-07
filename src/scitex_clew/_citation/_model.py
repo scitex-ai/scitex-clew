@@ -88,6 +88,9 @@ class Citation:
     url: Optional[str] = None
     registered_at: Optional[str] = None
     verified_at: Optional[str] = None
+    #: Clew's own check (``_check.CitationCheck.to_dict()``): the bib entry's
+    #: file + hash and the DOI resolution record. None for a scholar push.
+    check: Optional[Dict] = None
 
     @property
     def location(self) -> str:
@@ -116,6 +119,7 @@ class Citation:
             "link": self.link,
             "registered_at": self.registered_at,
             "verified_at": self.verified_at,
+            "check": self.check,
         }
 
 
@@ -139,8 +143,10 @@ class Verdict(NamedTuple):
 #
 # Columns kept 1:1 with the original hand-rolled ``citations`` table, minus
 # the autoincrement ``id`` (the store has its own row identity keyed by
-# ``cite_key``). No hard delete exists anywhere in this package (grepped the
-# whole ``_citation/`` tree), so there is no HIDE_FLAG field either.
+# ``cite_key``). Rows are never deleted: a citation no longer cited is hidden
+# (``hidden``, the HIDE_FLAG) by :func:`scitex_clew.register_citations`.
+# ``check_json`` holds Clew's own check of the entry (bib file + entry hash +
+# DOI resolution record, ``_check.CHECK_SCHEMA``); scholar pushes leave it empty.
 CITATIONS_SCHEMA = Schema.build(
     "citations",
     {
@@ -242,6 +248,20 @@ CITATIONS_SCHEMA = Schema.build(
             merge=MergeRule.LAST_WRITER_WINS,
             indexed=False,
         ),
+        "check_json": FieldPolicy(
+            kind=FieldKind.JSON,
+            role=FieldRole.DATA,
+            required=False,
+            merge=MergeRule.LAST_WRITER_WINS,
+            indexed=False,
+        ),
+        "hidden": FieldPolicy(
+            kind=FieldKind.BOOL,
+            role=FieldRole.HIDE_FLAG,
+            required=False,
+            merge=MergeRule.LAST_WRITER_WINS,
+            indexed=False,
+        ),
     },
 )
 
@@ -307,6 +327,7 @@ def row_to_citation(row) -> Citation:
         url=values.get("url"),
         registered_at=values.get("registered_at"),
         verified_at=values.get("verified_at"),
+        check=values.get("check_json") or None,
     )
 
 

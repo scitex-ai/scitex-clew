@@ -26,9 +26,11 @@ Per-entry frozen schema (what writer joins/renders on)::
 Top-level adds ``palette`` (4-bucket display palette), ``status_palette``
 (full-7 status→hex), ``display_groups`` (full-7 status → display bucket) +
 ``attestation`` (badge facts: ``badge_state`` + ``counts``). Status mapping
-for citations: verified→verified, stub→failed (red), unverified→suspect
-(amber) — clew's stored citation statuses; ``unknown`` is a verify-time
-verdict only, never a stored row, so it never appears here.
+for citations comes from Clew's own check (:mod:`scitex_clew._citation._check`):
+verified = the DOI resolves and the record matches; suspect = no DOI, or not
+checkable offline; failed = the DOI does not resolve, the record differs, or
+the entry is gone. A scholar-pushed citation without that check maps its
+stored status: verified→verified, stub→failed, unverified→suspect.
 
 Emit model (writer's Option A): the compile calls this LAST (last-write-wins) so
 render_clew reads the complete unified shape. It writes to the same canonical
@@ -54,14 +56,6 @@ from ._model import (
     _resolve_status,
 )
 from ._register import list_claims
-
-# Stored citation status -> writer's 4-bucket render group.
-_CITATION_STATUS_TO_GROUP: Dict[str, str] = {
-    "verified": "verified",
-    "stub": "failed",  # hallucinated / placeholder -> RED
-    "unverified": "suspect",  # cited, not yet scholar-confirmed -> amber
-}
-
 
 def _claim_entry(claim, grounded=None, root: Optional[Path] = None) -> Dict:
     """Map a value/figure/statistic/table/text claim to a unified render entry.
@@ -104,27 +98,14 @@ def _claim_entry(claim, grounded=None, root: Optional[Path] = None) -> Dict:
 
 
 def _citation_entry(citation, root: Optional[Path] = None) -> Dict:
-    """Map a citation node to a unified render entry."""
-    group = _CITATION_STATUS_TO_GROUP.get(citation.status, "failed")
-    entry = {
-        "claim_id": citation.cite_key,
-        "claim_type": "citation",
-        "status": group,
-        "claim_value": None,
-        "display_color": _DISPLAY_PALETTE[group],
-        "link": citation.link,  # scholar url > https://doi.org/<doi> > None
-        # --- provenance (writer ignores for rendering) ---
-        "raw_status": citation.status,
-        "doi": citation.doi,
-        "source_id": citation.source_id,
-        "is_stub": citation.is_stub,
-        "manuscript_file": citation.manuscript_file,
-        "line_number": citation.line_number,
-    }
-    if root is not None:
-        from ._portable import portable_fields
+    """Map a citation claim to a unified render entry (:func:`citation_entry`)."""
+    from .._citation._claims import citation_entry
 
-        portable_fields(entry, ("manuscript_file",), root)
+    entry = citation_entry(citation, root)
+    entry["claim_value"] = None
+    entry["manuscript_file"] = entry.get("file_path")
+    entry["source_id"] = citation.source_id
+    entry["is_stub"] = citation.is_stub
     return entry
 
 
@@ -190,15 +171,9 @@ def build_manuscript_feed() -> Dict:
     # Raw ledger statuses (claims only; citations never carry these).
     mismatch_count = sum(1 for e in claim_entries if e.get("raw_status") == "mismatch")
     missing_count = sum(1 for e in claim_entries if e.get("raw_status") == "missing")
-    citation_buckets = {
-        bucket: sum(1 for e in citation_entries if e["status"] == bucket)
-        for bucket in ("verified", "suspect", "failed")
-    }
-    citation_counts = {
-        "total": len(citation_entries),
-        **citation_buckets,
-        "unverified": len(citation_entries) - citation_buckets["verified"],
-    }
+    from .._citation._claims import citation_counts as _citation_counts
+
+    citation_counts = _citation_counts(citation_entries)
 
     # Badge state covers every mark a reader sees, citations included:
     # failing if ANY entry is in the failed bucket (claim mismatch/missing or
@@ -263,7 +238,9 @@ def build_manuscript_feed() -> Dict:
                 "missing": missing_count,
             },
             # Citations are not claims: their own count, never in `total`.
-            # failed = stub; suspect = not yet scholar-confirmed.
+            # verified = DOI resolves and matches; suspect = no DOI or not
+            # checkable offline; failed = unresolved, differs, or gone.
+            # `checked` = looked up and compared; `text` = the summary line.
             "citation_counts": citation_counts,
         },
         "claims": entries,
