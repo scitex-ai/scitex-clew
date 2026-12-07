@@ -7,7 +7,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [0.47.0] — 2026-12-07
+## [0.48.0] — 2026-12-07
 
 ### Added
 
@@ -59,6 +59,20 @@ versions follow [Semantic Versioning](https://semver.org/).
   fail with exit 25. `ClaimVerification.exceptions` carries the nodes.
 - **`pyyaml` is a declared dependency** (it was imported for config files
   without being declared).
+
+## [0.47.0] — 2026-12-07
+
+### Added
+
+- **The provenance marks say what provided them.** One short, generic line,
+  "Provenance marks provided by SciTeX Clew vX.Y.Z", linked to the project
+  page (the package's declared Homepage, no tracking), defined once in
+  `scitex_clew._claim._legend` (`attribution_text`, `legend_attribution`).
+  `clew export-tex` writes it as `\clewAttributionText` / `\clewAttributionURL`
+  (scitex-writer draws it as a small grey line at the foot of the box), and
+  `claims.json` carries it as `legend.attribution` (`text`, `url`, `tool`,
+  `version`) for a Live Paper Key. Without a known version the line ends at
+  "SciTeX Clew".
 
 ## [0.46.0] — 2026-12-07
 
