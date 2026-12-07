@@ -1686,6 +1686,20 @@ def test_legend_wording_is_the_single_clew_definition(tmp_path, env_sandbox):
     assert meanings == STATUS_MEANINGS
 
 
+def test_legend_attribution_names_the_installed_clew(tmp_path, env_sandbox):
+    """claims.json legend.attribution is ._legend's line for the installed version."""
+    import importlib.metadata
+
+    from scitex_clew._claim._legend import legend_attribution
+
+    # Arrange
+    payload = _export_v12(tmp_path, env_sandbox)
+    # Act
+    attribution = payload["legend"]["attribution"]
+    # Assert
+    assert attribution == legend_attribution(importlib.metadata.version("scitex-clew"))
+
+
 def test_v12_backward_compat_palette_still_present(tmp_path, env_sandbox):
     """v1.1 'palette' top-level key is still present (backward-compat)."""
     # Arrange
