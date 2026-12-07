@@ -49,10 +49,12 @@ class TestPublicAPI:
         # private, a redacted stand-in published, 2026-12-07).
         # +2 for ``register_citations`` / ``check_citations`` (citations as
         # their own kind of claim, checked against the cited work, 2026-12-07).
+        # +2 for ``sync_claims`` / ``ClaimSpec`` (one registrar's current
+        # claim set; claims that left it are withdrawn, 2026-12-07).
         # Arrange
         # Act
         # Assert
-        assert len(clew.__all__) == 60
+        assert len(clew.__all__) == 62
 
     def test_all_names_set_clew_all_expected(self):
         # Arrange
@@ -82,6 +84,8 @@ class TestPublicAPI:
             "register_intermediate",
             "remove_claim",
             "supersede_claim",
+            "sync_claims",
+            "ClaimSpec",
             "add_citation",
             "list_citations",
             "verify_citations",

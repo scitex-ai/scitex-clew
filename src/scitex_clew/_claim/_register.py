@@ -191,8 +191,13 @@ def _register(
     source_keys,
     tolerance,
     metadata,
+    export: bool = True,
 ) -> Claim:
-    """add_claim's body, run inside the caller's project scope."""
+    """add_claim's body, run inside the caller's project scope.
+
+    ``export=False`` skips the claims.json re-export, for a caller that
+    registers many claims and exports once at the end (``sync_claims``).
+    """
     file_path = str(Path(file_path).resolve())
     if claim_id is not None:
         resolved_id = str(claim_id).strip()
@@ -312,7 +317,7 @@ def _register(
     # claims and the per-call rewrite cost matters. The cost is O(N×K)
     # where N is total claims in the DB and K is rewrite size — for
     # typical research papers (N < 100, K < 50 KB) it's negligible.
-    if os.environ.get("SCITEX_CLEW_AUTO_EXPORT_CLAIMS", "1") != "0":
+    if export and os.environ.get("SCITEX_CLEW_AUTO_EXPORT_CLAIMS", "1") != "0":
         try:
             from ._export import export_claims_json
 

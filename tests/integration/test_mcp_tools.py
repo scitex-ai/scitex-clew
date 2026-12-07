@@ -258,6 +258,7 @@ class TestRegisterAllTools:
             "clew_register_intermediate",
             "clew_remove_claim",
             "clew_supersede_claim",
+            "clew_sync_claims",
             "clew_export_manuscript_claims",
             "clew_export_manuscript_hints",
             "clew_export_live_paper_bundle",
