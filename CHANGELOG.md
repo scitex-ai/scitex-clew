@@ -9,6 +9,14 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **The Live Paper bundle reports figure claims left without an image.**
+  `export_live_paper_bundle` returns `figures_missing` (the ids of figure
+  claims with no `figz/` blob: source missing, outside the project or a
+  link), and `clew export-live-paper` warns about them. Tests pin that every
+  `figure_id` in the bundle's `claims.json` has its blob, named from the same
+  record, and that the blob is the file the claim verifies even when the
+  manuscript embeds a copy under another name.
+
 - **Citations are their own kind of claim, checked against the cited work.**
   `clew.register_citations(keys, bib_files, manuscript_file=...)` (and
   `clew citation register`) records, for every cited key, the bib entry (file

@@ -109,6 +109,14 @@ def export_live_paper(
             f"[EXPORTED] Live Paper bundle: {result['claims']} claim(s), "
             f"{len(result['figures'])} figure(s) -> {result['path']}"
         )
+        missing = result.get("figures_missing") or []
+        if missing:
+            click.echo(
+                f"[WARN] {len(missing)} figure claim(s) without an image in "
+                f"figz/ (source missing, outside the project or a link): "
+                f"{', '.join(missing)}",
+                err=True,
+            )
 
 
 # EOF
