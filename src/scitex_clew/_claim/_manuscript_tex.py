@@ -14,6 +14,8 @@ sanitized to ``[a-zA-Z0-9]``, the transform the writer applies to
 
     \\definecolor{clewVerified|clewSuspect|clewUnverified|clewException}{HTML}{..}
     \\def\\clew@total{N}  \\def\\clew@verified{M}  \\def\\clew@allverified{0|1}
+                                          (N, M: claims only, never citations)
+    \\def\\clew@citations{K}              (citations, counted on their own)
     \\def\\clew@version{X.Y.Z}
     \\def\\clewExplainerBody{...}          (the reader's explanation)
     \\def\\clewAttributionText{...}        (what provided the marks, ._legend)
@@ -104,7 +106,9 @@ def _display_value(value) -> str:
         return ""
     if isinstance(value, str) and value.lstrip().startswith("{"):
         try:
-            payload = json.loads(value)  # stx-allow: STX-IO006 (an in-memory string, not a file)
+            payload = json.loads(
+                value
+            )  # stx-allow: STX-IO006 (an in-memory string, not a file)
         except ValueError:
             return value
         if isinstance(payload, dict) and payload.get("schema") == _WRITER_ENVELOPE:
@@ -155,10 +159,15 @@ def render_manuscript_tex(feed: dict, icon_file: str | None = None) -> str:
     palette = {k: _hex(v) for k, v in (feed.get("palette") or {}).items()}
     attestation = feed.get("attestation") or {}
     counts = attestation.get("counts") or {}
-    total = counts.get("total", len(entries))
+    # Claims only: a citation gets a mark but is not a claim (see
+    # build_manuscript_feed), so "N claims" matches claims.json and the viewer.
+    claim_entries = [e for e in entries if e.get("claim_type") != "citation"]
+    total = counts.get("total", len(claim_entries))
     verified = counts.get(
-        "verified", sum(1 for e in entries if e.get("status") == "verified")
+        "verified", sum(1 for e in claim_entries if e.get("status") == "verified")
     )
+    citation_counts = attestation.get("citation_counts") or {}
+    citations = citation_counts.get("total", len(entries) - len(claim_entries))
     allverified = 1 if total and verified == total else 0
 
     lines = [
@@ -177,6 +186,7 @@ def render_manuscript_tex(feed: dict, icon_file: str | None = None) -> str:
         f"\\def\\clew@total{{{int(total)}}}",
         f"\\def\\clew@verified{{{int(verified)}}}",
         f"\\def\\clew@allverified{{{allverified}}}",
+        f"\\def\\clew@citations{{{int(citations)}}}",
     ]
     version = _tex_safe_version(attestation.get("version"))
     if version:
