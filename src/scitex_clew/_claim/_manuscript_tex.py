@@ -22,6 +22,7 @@ sanitized to ``[a-zA-Z0-9]``, the transform the writer applies to
     \\def\\clewExplainerBody{...}          (the reader's explanation)
     \\def\\clewAttributionText{...}        (what provided the marks, ._legend)
     \\def\\clewAttributionURL{<url>}       (its project page)
+    \\def\\clewAttributionAddress{...}     (its short address, readable on paper)
     \\def\\clewAttributionIcon{clew.pdf} (Clew's mark, a vector PDF beside it)
     \\@namedef{clew@meaning@<status>}{...} (one line per status, ._legend)
     \\@namedef{clew@val@<id>}{<value>}      (display-ready, verbatim)
@@ -42,6 +43,7 @@ from pathlib import Path, PurePosixPath
 
 from ._legend import (
     ICON_PDF,
+    PROJECT_ADDRESS,
     citation_summary_text,
     PROJECT_URL,
     STATUS_MEANINGS,
@@ -214,6 +216,7 @@ def render_manuscript_tex(feed: dict, icon_file: str | None = None) -> str:
         "%% --- what provided the marks (one small credit line; ._legend) ---",
         f"\\def\\clewAttributionText{{{latex_escape(attribution_text(version))}}}",
         f"\\def\\clewAttributionURL{{{PROJECT_URL}}}",
+        f"\\def\\clewAttributionAddress{{{latex_escape(PROJECT_ADDRESS)}}}",
     ]
     if icon_file and re.fullmatch(r"[A-Za-z0-9._-]+\.pdf", icon_file):
         lines.append(f"\\def\\clewAttributionIcon{{{icon_file}}}  %% beside this file")

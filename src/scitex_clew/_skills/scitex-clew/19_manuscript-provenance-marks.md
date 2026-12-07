@@ -33,6 +33,7 @@ The file defines (claim ids reduced to `[a-zA-Z0-9]`, as `\clewval{id}` does):
 | `\clewExplainerBody` | the explanation shown in the box (provenance, not correctness) |
 | `\clew@meaning@<status>` | one line per status: what it means to a reader |
 | `\clewAttributionText`, `\clewAttributionURL` | the small credit line at the foot of the box ("Provenance marks provided by SciTeX Clew vX.Y.Z") and its project page |
+| `\clewAttributionAddress` | the project page's short address (`github.com/scitex-ai/scitex-clew`), printed beside the credit so it reads on paper |
 | `\clewAttributionIcon` | file name of Clew's mark (`clew.pdf`, vector) that export-tex places beside the file; the line starts with it |
 | `\clew@val@<id>`, `\clew@hex@<id>`, `\clew@status@<id>`, `\clew@link@<id>` | per claim |
 

@@ -19,8 +19,8 @@
   <a href="https://scitex-clew.readthedocs.io/"><img src="https://img.shields.io/readthedocs/scitex-clew?label=docs" alt="docs"></a>
 </p>
 <p align="center">
-  <a href="https://github.com/ywatanabe1989/scitex-clew/actions/workflows/pytest-matrix-on-ubuntu-py3-11-3-12-3-13.yml"><img src="https://img.shields.io/github/actions/workflow/status/ywatanabe1989/scitex-clew/pytest-matrix-on-ubuntu-py3-11-3-12-3-13.yml?branch=develop&label=tests" alt="tests"></a>
-  <a href="https://codecov.io/gh/ywatanabe1989/scitex-clew"><img src="https://img.shields.io/codecov/c/github/ywatanabe1989/scitex-clew/develop?label=cov" alt="cov"></a>
+  <a href="https://github.com/scitex-ai/scitex-clew/actions/workflows/pytest-matrix-on-ubuntu-py3-11-3-12-3-13.yml"><img src="https://img.shields.io/github/actions/workflow/status/ywatanabe1989/scitex-clew/pytest-matrix-on-ubuntu-py3-11-3-12-3-13.yml?branch=develop&label=tests" alt="tests"></a>
+  <a href="https://codecov.io/gh/scitex-ai/scitex-clew"><img src="https://img.shields.io/codecov/c/github/scitex-ai/scitex-clew/develop?label=cov" alt="cov"></a>
 </p>
 <!-- scitex-badges:end -->
 
