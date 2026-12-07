@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Ball of yarn for SciTeX Clew">
+  <title>Clew — Ball of Yarn (original icon)</title>
+  <defs><clipPath id="ball"><circle cx="244" cy="246" r="148"/></clipPath></defs>
+  <circle cx="244" cy="246" r="148" fill="none" stroke="#111111" stroke-width="23"/>
+  <g clip-path="url(#ball)" fill="none" stroke="#111111" stroke-width="20" stroke-linecap="round">
+    <path d="M92 184 C155 137 250 133 382 186"/>
+    <path d="M88 251 C160 197 254 193 402 262"/>
+    <path d="M99 325 C184 267 285 281 396 339"/>
+    <path d="M142 381 C200 336 294 324 357 369"/>
+    <path d="M163 88 C127 183 165 316 239 401"/>
+    <path d="M245 92 C210 182 244 313 321 395"/>
+    <path d="M320 125 C286 219 310 303 378 343"/>
+  </g>
+  <path d="M385 343 C416 346 440 367 440 397 C440 420 425 442 404 441 C390 440 380 429 384 418 C387 408 400 406 407 414" fill="none" stroke="#111111" stroke-width="21" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

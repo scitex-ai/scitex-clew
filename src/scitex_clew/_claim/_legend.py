@@ -32,6 +32,9 @@ nothing about the manuscript.
 
 from __future__ import annotations
 
+import base64
+from pathlib import Path
+
 #: Display bucket -> one plain line saying what it means to a reader.
 STATUS_MEANINGS: dict[str, str] = {
     "verified": "matches its source; the analysis behind it still checks out.",
@@ -68,6 +71,27 @@ def attribution_text(version=None) -> str:
     return f"{ATTRIBUTION_BASE} v{known}" if known else ATTRIBUTION_BASE
 
 
+#: Clew's official mark: the ball-of-yarn icon of the SciTeX package icon set
+#: (an original SciTeX drawing, not a Font Awesome icon), vendored unchanged.
+#: The one source for every surface.
+ICON_SVG = Path(__file__).resolve().parent / "_assets" / "clew.svg"
+
+#: The same mark as a vector PDF for LaTeX, in SciTeX navy. Converted once from
+#: :data:`ICON_SVG` (cairosvg, ink ``#111111`` -> ``#1a2a40``); the sidecar
+#: ``clew.pdf.source.json`` records the SVG's SHA-256 so a test catches a mark
+#: that changed without its PDF. Nothing is converted at compile time.
+ICON_PDF = Path(__file__).resolve().parent / "_assets" / "clew.pdf"
+
+
+def icon_data_uri() -> str | None:
+    """:data:`ICON_SVG` as ``data:image/svg+xml;base64,...``, or None if absent."""
+    try:
+        raw = ICON_SVG.read_bytes()
+    except OSError:
+        return None
+    return "data:image/svg+xml;base64," + base64.b64encode(raw).decode("ascii")
+
+
 def legend_attribution(version=None) -> dict:
     """The ``legend.attribution`` block of ``claims.json``.
 
@@ -75,12 +99,14 @@ def legend_attribution(version=None) -> dict:
     -------
     dict
         ``text`` (the line a host shows as-is, in small type), ``url``
-        (:data:`PROJECT_URL`), ``tool``, and ``version`` (``None`` when
-        unknown).
+        (:data:`PROJECT_URL`), ``icon`` (Clew's mark as an inline SVG data
+        URI, for a host to draw at text height), ``tool``, and ``version``
+        (``None`` when unknown).
     """
     return {
         "text": attribution_text(version),
         "url": PROJECT_URL,
+        "icon": icon_data_uri(),
         "tool": "scitex-clew",
         "version": _known_version(version) or None,
     }
@@ -120,10 +146,13 @@ def legend_statuses(palette: dict[str, str]) -> list[dict]:
 
 __all__ = [
     "ATTRIBUTION_BASE",
+    "ICON_PDF",
+    "ICON_SVG",
     "PROJECT_URL",
     "STATUS_MEANINGS",
     "STATUS_ORDER",
     "attribution_text",
+    "icon_data_uri",
     "legend_attribution",
     "legend_line",
     "legend_statuses",
