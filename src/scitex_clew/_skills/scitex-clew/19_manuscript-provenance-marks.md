@@ -25,7 +25,8 @@ The file defines (claim ids reduced to `[a-zA-Z0-9]`, as `\clewval{id}` does):
 | Macro | Content |
 |---|---|
 | `\definecolor{clewVerified/Suspect/Unverified/Exception}` | reader palette (`clewUnverified` = red, `failed`) |
-| `\clew@total`, `\clew@verified`, `\clew@allverified` | counts after verification |
+| `\clew@total`, `\clew@verified`, `\clew@allverified` | claim counts after verification (claims only, never citations) |
+| `\clew@citations` | number of citations, counted on their own |
 | `\clew@version` | the scitex-clew version that wrote it |
 | `\clewExplainerBody` | the explanation shown in the box (provenance, not correctness) |
 | `\clew@meaning@<status>` | one line per status: what it means to a reader |
