@@ -80,6 +80,8 @@ _LAZY_ATTRS: dict[str, tuple[str, str | None]] = {
     "verify_citations": ("._citation", "verify_citations"),
     "verify_all_citations": ("._citation", "verify_all_citations"),
     "format_citations": ("._citation", "format_citations"),
+    "register_citations": ("._citation", "register_citations"),
+    "check_citations": ("._citation", "check_citations"),
     "Citation": ("._citation", "Citation"),
     # _sources (registered-source gate)
     "register_source": ("._sources", "register_source"),

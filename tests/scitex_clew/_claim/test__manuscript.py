@@ -199,6 +199,8 @@ class TestUnifiedExportTopLevel:
             "suspect": 0,
             "failed": 1,
             "unverified": 1,
+            "checked": 1,
+            "text": "2 citations, 1 checked against their source; 1 failed",
         }
 
     def test_unverified_count_excludes_citations(self, isolated_db, tmp_path):

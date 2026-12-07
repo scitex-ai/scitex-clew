@@ -34,6 +34,8 @@ Public API::
     clew.list_citations(...)           # list registered citation nodes
     clew.verify_citations(entries)     # per-key {status,doi,source_id,link,reason}
     clew.verify_all_citations(entries) # fail-loud VerificationResult (same-run)
+    clew.register_citations(keys, bibs) # citation claims: entry hash + DOI check
+    clew.check_citations(keys, bibs)   # the same check, nothing stored
 
     # Stamping
     clew.stamp(...)                    # create temporal proof
@@ -132,6 +134,8 @@ __all__ = [
     "list_citations",
     "verify_citations",
     "verify_all_citations",
+    "register_citations",
+    "check_citations",
     # Registered-source gate (chain-walk grounding -> unsourced verdict)
     "register_source",
     "unregister_source",
@@ -208,8 +212,10 @@ if TYPE_CHECKING:
     from ._citation import (  # noqa: F401
         Citation,
         add_citation,
+        check_citations,
         format_citations,
         list_citations,
+        register_citations,
         verify_all_citations,
         verify_citations,
     )

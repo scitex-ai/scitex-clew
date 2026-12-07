@@ -27,6 +27,8 @@ The file defines (claim ids reduced to `[a-zA-Z0-9]`, as `\clewval{id}` does):
 | `\definecolor{clewVerified/Suspect/Unverified/Exception}` | reader palette (`clewUnverified` = red, `failed`) |
 | `\clew@total`, `\clew@verified`, `\clew@allverified` | claim counts after verification (claims only, never citations) |
 | `\clew@citations` | number of citations, counted on their own |
+| `\clew@citationschecked` | of those, how many were looked up and compared with their source |
+| `\clewCitationSummary` | the citation line under the statuses ("K citations, M checked against their source"; empty when nothing is cited), see [24_citation-claims.md](24_citation-claims.md) |
 | `\clew@version` | the scitex-clew version that wrote it |
 | `\clewExplainerBody` | the explanation shown in the box (provenance, not correctness) |
 | `\clew@meaning@<status>` | one line per status: what it means to a reader |

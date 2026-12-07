@@ -1,12 +1,10 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """Citation classification — hashing, the local stub heuristic, verdicts."""
 
 from __future__ import annotations
 
 import hashlib
 import json
-from typing import Dict, List, Optional
 
 from ._model import (
     METADATA_FIELDS,
@@ -18,11 +16,11 @@ from ._model import (
 )
 
 
-def normalize_metadata(metadata: Optional[Dict]) -> Dict[str, str]:
+def normalize_metadata(metadata: dict | None) -> dict[str, str]:
     """Reduce a bib entry to the stable subset used for the content hash."""
     if not metadata:
         return {}
-    out: Dict[str, str] = {}
+    out: dict[str, str] = {}
     for field in ("author", "year", "title", "journal", "doi"):
         value = metadata.get(field)
         if value is not None and str(value).strip():
@@ -30,7 +28,7 @@ def normalize_metadata(metadata: Optional[Dict]) -> Dict[str, str]:
     return out
 
 
-def metadata_hash(metadata: Optional[Dict]) -> Optional[str]:
+def metadata_hash(metadata: dict | None) -> str | None:
     """SHA256 over the normalized metadata subset (None if empty)."""
     norm = normalize_metadata(metadata)
     if not norm:
@@ -39,7 +37,7 @@ def metadata_hash(metadata: Optional[Dict]) -> Optional[str]:
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
-def local_stub_reason(entry: Dict) -> Optional[str]:
+def local_stub_reason(entry: dict) -> str | None:
     """Return why ``entry`` looks like a stub locally, or None.
 
     Byte-identical to scitex-writer's pre-flight heuristic so the two layers
@@ -57,7 +55,7 @@ def local_stub_reason(entry: Dict) -> Optional[str]:
     return None
 
 
-def derive_status(*, resolved: bool, is_stub: bool, doi: Optional[str]) -> str:
+def derive_status(*, resolved: bool, is_stub: bool, doi: str | None) -> str:
     """Derive the public status from scholar's pushed signals."""
     if is_stub:
         return "stub"
@@ -66,9 +64,9 @@ def derive_status(*, resolved: bool, is_stub: bool, doi: Optional[str]) -> str:
     return "unverified"
 
 
-def coerce_entries(entries) -> List[Dict]:
+def coerce_entries(entries) -> list[dict]:
     """Accept ``list[dict]`` (each with a 'key') or ``list[str]`` of keys."""
-    out: List[Dict] = []
+    out: list[dict] = []
     for e in entries:
         if isinstance(e, str):
             out.append({"key": e})
@@ -81,7 +79,7 @@ def coerce_entries(entries) -> List[Dict]:
     return out
 
 
-def classify_entry(record: Optional[Citation], entry: Dict) -> Verdict:
+def classify_entry(record: Citation | None, entry: dict) -> Verdict:
     """Classify one cited key into a :class:`Verdict` (single source of truth).
 
     ``record`` is the scholar-pushed node (authoritative) or None. ``entry`` is
@@ -118,6 +116,28 @@ def classify_entry(record: Optional[Citation], entry: Dict) -> Verdict:
                     "(reference changed since registration)"
                 ),
             )
+        if (record.check or {}).get("schema"):
+            # Clew checked this entry itself (register_citations): its
+            # resolution record decides, re-read against the bib file.
+            from ._claims import citation_state
+
+            state = citation_state(record)
+            if state["group"] == "verified":
+                status, code = "verified", OK
+            elif state["outcome"] == "missing":
+                status, code = "unknown", CITATION_UNLINKED
+            elif state["group"] == "failed":
+                status, code = "stub", CITATION_STUB
+            else:
+                status, code = "unverified", CITATION_UNRESOLVED
+            return Verdict(
+                status=status,
+                code=code,
+                doi=record.doi,
+                source_id=record.source_id,
+                link=rec_link,
+                reason=state["reason"],
+            )
         if record.status == "verified":
             return Verdict(
                 status="verified",
@@ -147,8 +167,7 @@ def classify_entry(record: Optional[Citation], entry: Dict) -> Verdict:
 
     # No scholar record — judge the bib entry locally.
     has_metadata = any(
-        entry.get(f) is not None and str(entry.get(f)).strip()
-        for f in METADATA_FIELDS
+        entry.get(f) is not None and str(entry.get(f)).strip() for f in METADATA_FIELDS
     )
     if not has_metadata:
         return Verdict(

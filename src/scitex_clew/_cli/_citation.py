@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """Citation CLI — `clew verify-citations` (compiler pre-flight) + `clew citation`.
 
 ``verify-citations`` is the check the compiler (scitex-writer) calls at compile
@@ -14,11 +13,10 @@ from __future__ import annotations
 import json as _json
 import re
 from pathlib import Path
-from typing import Dict, List, Optional
 
 import click
-
 from scitex_dev.ecosystem import SpecCommand, SpecGroup
+
 from ._help_specs import CLI_HELP
 
 
@@ -41,16 +39,16 @@ _ENTRY_RE = re.compile(r"@\w+\s*\{\s*([^,\s}]+)\s*,", re.IGNORECASE)
 _WANTED_FIELDS = ("doi", "journal", "note", "title", "author", "year")
 
 
-def _parse_bib(text: str) -> Dict[str, Dict[str, str]]:
+def _parse_bib(text: str) -> dict[str, dict[str, str]]:
     """Extract ``{cite_key: {field: value}}`` from BibTeX source (best-effort)."""
-    entries: Dict[str, Dict[str, str]] = {}
+    entries: dict[str, dict[str, str]] = {}
     for match in _ENTRY_RE.finditer(text):
         key = match.group(1)
         # Slice from just after this entry header to the next '@' (or EOF).
         start = match.end()
         next_at = text.find("@", start)
         body = text[start:] if next_at == -1 else text[start:next_at]
-        fields: Dict[str, str] = {}
+        fields: dict[str, str] = {}
         for field in _WANTED_FIELDS:
             fm = re.search(
                 rf"\b{field}\s*=\s*[{{\"]([^}}\"]*)[}}\"]",
@@ -63,11 +61,9 @@ def _parse_bib(text: str) -> Dict[str, Dict[str, str]]:
     return entries
 
 
-def _build_entries(
-    bib: Optional[str], keys: Optional[str]
-) -> List[Dict[str, str]]:
+def _build_entries(bib: str | None, keys: str | None) -> list[dict[str, str]]:
     """Combine --bib metadata with the --keys filter into gate entries."""
-    bib_entries: Dict[str, Dict[str, str]] = {}
+    bib_entries: dict[str, dict[str, str]] = {}
     if bib:
         bib_path = Path(bib)
         if not bib_path.exists():
@@ -84,7 +80,9 @@ def _build_entries(
     raise click.ClickException("provide --bib and/or --keys")
 
 
-@click.command("verify-citations", cls=SpecCommand, help_spec=CLI_HELP['verify_citations_cmd'])
+@click.command(
+    "verify-citations", cls=SpecCommand, help_spec=CLI_HELP["verify_citations_cmd"]
+)
 @click.option("--bib", "bib", default=None, help="Path to a merged .bib file.")
 @click.option(
     "--keys",
@@ -101,7 +99,7 @@ def _build_entries(
 )
 @click.pass_context
 def verify_citations_cmd(
-    ctx: click.Context, bib: Optional[str], keys: Optional[str], fmt: str
+    ctx: click.Context, bib: str | None, keys: str | None, fmt: str
 ) -> None:
     """Verify manuscript \\cite keys against the clew citation ledger.
 
@@ -139,12 +137,12 @@ def verify_citations_cmd(
     ctx.exit(result.exit_code)
 
 
-@click.group("citation", cls=SpecGroup, help_spec=CLI_HELP['citation'])
+@click.group("citation", cls=SpecGroup, help_spec=CLI_HELP["citation"])
 def citation() -> None:
     """Citation-node operations (list / verify \\cite -> scholar source)."""
 
 
-@citation.command("list", cls=SpecCommand, help_spec=CLI_HELP['citation_list'])
+@citation.command("list", cls=SpecCommand, help_spec=CLI_HELP["citation_list"])
 @click.option(
     "--manuscript", "manuscript", default=None, help="Filter by manuscript file."
 )
@@ -177,6 +175,79 @@ def citation_list(
         )
     else:
         click.echo(format_citations(cits))
+
+
+@citation.command("register", cls=SpecCommand, help_spec=CLI_HELP["citation_register"])
+@click.option(
+    "--bib",
+    "bibs",
+    multiple=True,
+    required=True,
+    help="Bibliography file the manuscript reads (repeatable; the first holding a key wins).",
+)
+@click.option(
+    "--keys",
+    "keys",
+    required=True,
+    help="Comma-separated cited keys, in reading order.",
+)
+@click.option("--manuscript", "manuscript", default=None, help="The citing manuscript.")
+@click.option(
+    "--resolver",
+    "resolver",
+    default=None,
+    help="auto | off | crossref-local,openalex-local | <snapshot>.json "
+    "(default: $SCITEX_CLEW_CITATION_RESOLVER, else auto).",
+)
+@click.option("--dry-run", is_flag=True, help="Check only; store nothing.")
+@click.option(
+    "--yes",
+    "-y",
+    "yes",
+    is_flag=True,
+    help="Confirmation flag retained for audit-cli compliance (never prompts).",
+)
+@click.option("--json", "as_json", is_flag=True, help="Emit JSON.")
+@click.pass_context
+def citation_register(
+    ctx: click.Context,
+    bibs,
+    keys: str,
+    manuscript,
+    resolver,
+    dry_run: bool,
+    yes: bool,
+    as_json: bool,
+) -> None:
+    """Check each cited entry against the work its DOI names and register it."""
+    from scitex_clew._citation import (
+        check_citations,
+        default_resolver,
+        register_citations,
+    )
+
+    wanted = [k.strip() for k in keys.split(",") if k.strip()]
+    chosen = default_resolver(resolver)
+    if dry_run:
+        checks = check_citations(wanted, list(bibs), chosen)
+    else:
+        checks = register_citations(
+            wanted, list(bibs), manuscript_file=manuscript, resolver=chosen
+        )
+    if as_json or _json_mode(ctx):
+        click.echo(
+            _json.dumps(
+                {"count": len(checks), "citations": [c.to_dict() for c in checks]},
+                indent=2,
+                default=str,
+            )
+        )
+        return
+    icons = {"verified": "✓", "suspect": "~", "failed": "✗"}
+    for check in checks:
+        click.echo(
+            f"  {icons[check.group]} {check.cite_key}: {check.group} — {check.reason}"
+        )
 
 
 # EOF
