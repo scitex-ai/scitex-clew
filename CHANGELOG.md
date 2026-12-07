@@ -7,6 +7,21 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.49.1] — 2026-12-07
+
+### Fixed
+
+- **The manuscript's "N claims" no longer counts citations.** The unified
+  render feed counted every entry, citations included, as a claim, so a
+  project with references showed a larger total in the PDF's Provenance marks
+  box than in `claims.json` and the Live Paper viewer (e.g. 98 against 96).
+  `attestation.total`, `verified_count`, `unverified_count` and `counts` now
+  count claims only, matching `claims_count`; citations get their own
+  `attestation.citation_counts` (`total`, `verified`, `suspect`, `failed`,
+  `unverified`) and `clew export-tex` writes `\clew@citations{K}`.
+  `badge_state` still covers every mark, so a stub citation keeps it
+  `failing`.
+
 ## [0.49.0] — 2026-12-07
 
 ### Added
