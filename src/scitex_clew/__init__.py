@@ -129,6 +129,8 @@ __all__ = [
     "register_intermediate",
     "remove_claim",
     "supersede_claim",
+    "sync_claims",
+    "ClaimSpec",
     # Citations (\cite -> scholar-verified source gate)
     "add_citation",
     "list_citations",
@@ -235,6 +237,9 @@ if TYPE_CHECKING:
         remove_claims_by_prefix,
         supersede_claim,
         supersede_claims_by_prefix,
+        ClaimSpec,
+        SyncReport,
+        sync_claims,
         verify_all_claims,
         verify_claim,
         verify_claims_dag,

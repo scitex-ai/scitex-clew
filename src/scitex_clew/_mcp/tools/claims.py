@@ -203,6 +203,35 @@ def register_tools(mcp: FastMCP) -> None:
         return _json({"superseded": found, "claim_id_or_location": claim_id_or_location})
 
     @mcp.tool()
+    async def clew_sync_claims(
+        registrar: str,
+        document: str,
+        claims: list[dict],
+        dry_run: bool = False,
+        project_root: Optional[str] = None,
+    ) -> str:
+        """Make ``claims`` the current claim set of one registrar and document.
+
+        Registers or updates each claim (add_claim's keys: file_path,
+        claim_type, claim_id, line_number, claim_value, source_file, value,
+        source_keys, tolerance, metadata), then withdraws the claims this
+        registrar registered for this document that are not in the list.
+        Other registrars' and documents' claims are never changed. Returns the
+        added / updated / unchanged / withdrawn claim ids and conflicts.
+
+        Mirrors ``scitex_clew.sync_claims``.
+        """
+        from scitex_clew import sync_claims
+
+        try:
+            report = sync_claims(
+                registrar, document, claims, dry_run=dry_run, project_root=project_root
+            )
+        except ValueError as exc:
+            return _json({"error": str(exc)})
+        return _json(report.to_dict())
+
+    @mcp.tool()
     async def clew_is_claim_grounded(
         claim_location: str,
         workdir: str = ".",

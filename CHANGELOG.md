@@ -9,6 +9,18 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Claim-set sync: removing a claim from its spec removes it from the store.**
+  `clew.sync_claims(registrar, document, claims, dry_run=False)` (and
+  `clew claim sync --registrar R --document D --from claims.yaml [--dry-run]`,
+  MCP `clew_sync_claims`) registers or updates the given claims, then
+  withdraws the claims the same registrar registered for the same document
+  that are no longer in the set. It returns the added, updated, unchanged and
+  withdrawn claim ids, and conflicts (an id owned by someone else, left
+  alone). A withdrawn claim keeps its row and history (status `withdrawn`,
+  hidden) and drops out of `claims.json` and every total. Claims of other
+  registrars or documents, and claims registered without a registrar, are
+  never changed. Ownership is recorded as `metadata["registrar"]` /
+  `metadata["document"]` (`Claim.registrar`, `Claim.document`).
 - **Citations are their own kind of claim, checked against the cited work.**
   `clew.register_citations(keys, bib_files, manuscript_file=...)` (and
   `clew citation register`) records, for every cited key, the bib entry (file

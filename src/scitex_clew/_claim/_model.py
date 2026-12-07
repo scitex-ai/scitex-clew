@@ -221,6 +221,16 @@ class Claim:
         return self.value if self.value is not None else self.claim_value
 
     @property
+    def registrar(self) -> str | None:
+        """Who registered the claim (``metadata["registrar"]``; see ``sync_claims``)."""
+        return (self.metadata or {}).get("registrar")
+
+    @property
+    def document(self) -> str | None:
+        """The document the registrar registered it for (``metadata["document"]``)."""
+        return (self.metadata or {}).get("document")
+
+    @property
     def location(self) -> str:
         """Human-readable location string."""
         if self.line_number:

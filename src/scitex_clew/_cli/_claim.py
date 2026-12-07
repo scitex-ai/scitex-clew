@@ -484,5 +484,10 @@ from ._claim_mutate import register_mutate_commands as _reg
 _reg(claim)
 del _reg
 
+from ._claim_sync import register_sync_command as _reg_sync
+
+_reg_sync(claim)
+del _reg_sync
+
 
 # EOF
