@@ -92,6 +92,8 @@ data/*
 **/*.mp4
 **/*.npy
 **/*.pdf
+# Clew's mark for the LaTeX attribution line ships with the package.
+!src/scitex_clew/_claim/_assets/*.pdf
 **/*.pkl
 **/*.png
 **/*.pth
@@ -119,6 +121,7 @@ data/*
 **/*.svg
 # Leaf GUI icons are package assets, not generated scientific outputs.
 !src/scitex_clew/_django/static/**/*.svg
+!src/scitex_clew/_claim/_assets/*.svg
 **/*.psd
 **/*.tif
 **/*.raw

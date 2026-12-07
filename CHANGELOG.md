@@ -7,6 +7,21 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.49.0] — 2026-12-07
+
+### Added
+
+- **Clew's mark on the attribution line.** The line "Provenance marks provided
+  by SciTeX Clew vX.Y.Z" now starts with Clew's official icon (the ball of yarn from
+  the SciTeX package icon set, an original SciTeX drawing, vendored unchanged
+  as `_claim/_assets/clew.svg`). `clew export-tex` places a vector
+  PDF of it, in SciTeX navy, beside `clew_rendered.tex` and names it
+  `\clewAttributionIcon`; scitex-writer draws it at text height. The PDF is
+  shipped, converted once from the SVG, and a test checks that it was made from
+  the current SVG. Nothing is converted or fetched at compile time.
+  `claims.json` `legend.attribution` gains `icon`: the same SVG as an inline
+  data URI, for a Live Paper Key.
+
 ## [0.48.0] — 2026-12-07
 
 ### Added
