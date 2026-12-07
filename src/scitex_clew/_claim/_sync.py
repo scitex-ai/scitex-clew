@@ -291,14 +291,12 @@ def sync_claims(
                     continue
                 owner = _owner(_decode_json(row.values.get("metadata")))
                 if owner != (registrar, document):
-                    who = (
-                        f"registrar {owner[0]!r} for document {owner[1]!r}"
+                    reason = (
+                        f"registered by {owner[0]!r} for document {owner[1]!r}"
                         if owner[0]
-                        else "no registrar"
+                        else "registered without a registrar"
                     )
-                    report.conflicts.append(
-                        {"claim_id": cid, "reason": f"claim is registered by {who}"}
-                    )
+                    report.conflicts.append({"claim_id": cid, "reason": reason})
                 elif _differs(row.values, desired) or row.values["status"] in (
                     "superseded",
                     WITHDRAWN,
