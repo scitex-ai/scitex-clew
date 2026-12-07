@@ -13,7 +13,6 @@ from scitex_clew._offline import OfflineManifestError, read_offline_manifest
 from .conftest import make_manifest
 
 
-
 class TestReadManifest:
     def test_cluster_shaped_manifest_counts_config_as_input(self, scenario):
         # Arrange
@@ -96,6 +95,105 @@ class TestReadManifest:
         warnings = read_offline_manifest(s.manifest).warnings
         # Assert
         assert any("cannot be linked" in w for w in warnings)
+
+
+SIDECAR = "pac_db,sidecar,data/pac/summary.json-wal,0,1764550000," + "e3" * 32
+COUNTS = (
+    "files_csv: files.csv\ncounts:\n"
+    "  - {role_kind: pac_db/output, n: 1}\n  - {role_kind: pac_db/sidecar, n: 1}\n"
+)
+
+
+class TestClusterShape:
+    """The shape a cluster job writes: sidecars, a counts block, missing inputs."""
+
+    def test_sidecar_rows_are_counted_as_non_provenance(self, project):
+        # Arrange
+        s = make_manifest(project, rows_extra=(SIDECAR,), n_outputs=1)
+        # Act
+        run = read_offline_manifest(s.manifest)
+        # Assert
+        assert run.non_provenance == {"pac_db/sidecar": 1}
+
+    def test_sidecar_rows_are_not_recorded_as_outputs(self, project):
+        # Arrange
+        s = make_manifest(project, rows_extra=(SIDECAR,), n_outputs=1)
+        # Act
+        run = read_offline_manifest(s.manifest)
+        # Assert
+        assert len(run.outputs) == 1
+
+    def test_counts_block_matching_the_list_is_accepted(self, project):
+        # Arrange
+        s = make_manifest(
+            project,
+            rows_extra=(SIDECAR,),
+            n_outputs=1,
+            header_edits={"files_csv: files.csv\n": COUNTS},
+        )
+        # Act
+        run = read_offline_manifest(s.manifest)
+        # Assert
+        assert run.session_id.startswith("offline-")
+
+    def test_counts_block_disagreeing_with_the_list_is_refused(self, project):
+        # Arrange
+        edits = {
+            "files_csv: files.csv\n": COUNTS.replace("sidecar, n: 1", "sidecar, n: 9")
+        }
+        s = make_manifest(
+            project, rows_extra=(SIDECAR,), n_outputs=1, header_edits=edits
+        )
+        # Act
+        # Assert
+        with pytest.raises(OfflineManifestError, match="pac_db/sidecar=9"):
+            read_offline_manifest(s.manifest)
+
+    def test_legacy_count_is_a_warning_when_a_counts_block_exists(self, project):
+        # Arrange
+        s = make_manifest(
+            project,
+            rows_extra=(SIDECAR,),
+            n_outputs=7,
+            header_edits={"files_csv: files.csv\n": COUNTS},
+        )
+        # Act
+        warnings = read_offline_manifest(s.manifest).warnings
+        # Assert
+        assert any("legacy field" in w for w in warnings)
+
+    def test_legacy_role_count_includes_sidecars(self, project):
+        # Arrange: n_pac_db counts the db files AND their sidecars
+        edits = {"files_csv: files.csv\n": "files_csv: files.csv\nn_pac_db: 2\n"}
+        s = make_manifest(
+            project, rows_extra=(SIDECAR,), n_outputs=1, header_edits=edits
+        )
+        # Act
+        run = read_offline_manifest(s.manifest)
+        # Assert
+        assert run.counts()["pac_db"] == 1
+
+    def test_missing_inputs_file_is_stated_in_the_reason(self, project):
+        # Arrange
+        s = make_manifest(project)
+        (s.manifest.parent / "missing_inputs.txt").write_text(
+            "missing: data/seizures/all.csv\n"
+        )
+        # Act
+        reason = read_offline_manifest(s.manifest).exception_reason()
+        # Assert
+        assert "absent when recorded: data/seizures/all.csv" in reason
+
+    def test_yaml_timestamps_are_kept_as_text(self, project):
+        # Arrange
+        edits = {
+            "status: completed": "status: completed\ncreated_utc: 2026-12-07T00:45:36Z"
+        }
+        s = make_manifest(project, header_edits=edits)
+        # Act
+        header = read_offline_manifest(s.manifest).header
+        # Assert
+        assert isinstance(header["created_utc"], str)
 
 
 # EOF
