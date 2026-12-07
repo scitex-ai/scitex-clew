@@ -11,6 +11,15 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Offline-run manifests in the shape cluster jobs write.** A `files.csv`
+  row whose `kind` is not input/output (e.g. `sidecar` for SQLite -shm/-wal
+  files) is counted and reported as non-provenance instead of refused; a
+  `counts: [{role_kind, n}]` block is checked exactly (a disagreeing legacy
+  `n_<x>` is then a warning); `missing_inputs` / `missing_inputs.txt` names
+  inputs absent at run time, reported and stated in the exception reason;
+  unquoted YAML timestamps in the header no longer break ingest. Checked
+  end to end on a 20,478-row cluster manifest: ingest 24 s, verify 5 s,
+  peak RSS 145 MB.
 - **Offline runs: steps computed where no store was reachable join the claim
   graph as `exception` nodes.** A GPU job on an HPC cluster (or any run on
   another machine) is described on its host by a manifest — `manifest.yaml`

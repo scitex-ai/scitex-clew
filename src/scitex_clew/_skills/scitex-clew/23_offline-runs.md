@@ -93,7 +93,9 @@ A job may also write the two files itself; the format:
 | `status` | no | `success` (default) / `failed` |
 | `code` | no, recommended | `script`, `script_sha256`, `script_last_commit`, `repo_head`, `script_dirty` |
 | `config` | no | `[{path, sha256}]` config files the step read (recorded as inputs) |
-| `n_inputs`, `n_outputs`, `n_files`, `n_<role>` | no | counts, CHECKED against `files.csv` (a truncated list is refused) |
+| `counts` | no | `[{role_kind: pac_db/output, n: 9250}, ...]`, checked exactly per role/kind (a truncated list is refused) |
+| `n_inputs`, `n_outputs`, `n_files`, `n_<role>` | no | legacy counts, checked (`n_<role>` counts every row of the role); only a warning when `counts` is present |
+| `missing_inputs` | no | inputs referenced but absent at run time (or `missing_inputs.txt` beside it, `missing: <path>` per line); reported and put in the reason |
 | `files_csv` | no | default `files.csv` beside the manifest |
 | `environment`, `inputs`, `outputs`, others | no | kept in the run's metadata |
 
@@ -101,7 +103,7 @@ A job may also write the two files itself; the format:
 
 | Column | Meaning |
 |---|---|
-| `kind` | `input` or `output` (a `role` of `input`/`output` works without it) |
+| `kind` | `input` or `output` (a `role` of `input`/`output` works without it); any other kind, e.g. `sidecar` (SQLite -shm/-wal), is counted and reported but not recorded |
 | `role` | free label, e.g. `raw_ecog_h5`, `pac_db` |
 | `path` | project-relative; an absolute path outside `project_root` = a file outside the project |
 | `size` | bytes |
