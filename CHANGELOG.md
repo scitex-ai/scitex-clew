@@ -16,6 +16,15 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Sentence claims carry the author's mark.** A sentence is linked to its
+  evidence by its author, not by a deterministic check, so it may be green yet
+  must look different from a checked value. `claims.json` gains
+  `legend.kinds.sentence` (`label` "Sentence · author's responsibility",
+  `meaning`, `line`, `icon` as an SVG data URI, `icon_credit`), and
+  `clew_rendered.tex` tags each sentence claim (`clew@kind@<id>`), defines
+  `\clewAuthorMark` (the mark, placed beside the file as `author.pdf`) and ends
+  the reader's explanation with the sentence line. The mark is Font Awesome
+  Free 6.7.2 "user-pen" (CC BY 4.0), vendored with its credit.
 - **The short address beside the credit line.** `legend.attribution.address`
   and `\clewAttributionAddress` carry `github.com/scitex-ai/scitex-clew`, so
   a host can print it in small grey type where a link cannot be followed (paper).

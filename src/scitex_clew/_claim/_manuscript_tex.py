@@ -30,6 +30,18 @@ sanitized to ``[a-zA-Z0-9]``, the transform the writer applies to
     \\@namedef{clew@status@<id>}{verified|suspect|failed|exception}
     \\@namedef{clew@link@<id>}{<source>}    (LaTeX-escaped; only when known)
 
+  Sentence claims (only when the manuscript has any; scitex-clew 0.50+):
+
+    \\def\\clew@sentences{N}
+    \\def\\clewSentenceLine{sentence --- linked to its evidence by the author; ...}
+    \\def\\clewAuthorIcon{author.pdf}      (the author mark, a vector PDF beside it)
+    \\def\\clewAuthorMark{...}             (draws that mark at text height, or nothing)
+    \\@namedef{clew@kind@<id>}{sentence}   (per sentence claim)
+
+  A sentence is linked to its evidence by the author, not by a deterministic
+  check: the writer puts \\clewAuthorMark at the start of its mark, and the
+  explanation ends with the sentence line, led by the same mark.
+
 ``clewUnverified`` is the writer's historical name for the red (``failed``)
 colour; the status text itself uses Clew's four reader buckets.
 """
@@ -42,13 +54,16 @@ from collections.abc import Iterable
 from pathlib import Path, PurePosixPath
 
 from ._legend import (
+    AUTHOR_ICON_PDF,
     ICON_PDF,
+    KIND_SENTENCE,
     PROJECT_ADDRESS,
-    citation_summary_text,
     PROJECT_URL,
     STATUS_MEANINGS,
     STATUS_ORDER,
     attribution_text,
+    citation_summary_text,
+    kind_line,
 )
 
 #: Default output, relative to the writer workspace / project root.
@@ -141,7 +156,45 @@ def _tex_safe_version(version) -> str:
     return re.sub(r"[^0-9A-Za-z.\-]", "", str(version or ""))
 
 
-def render_manuscript_tex(feed: dict, icon_file: str | None = None) -> str:
+#: ``\\clewAuthorMark``: the author mark at text height, looked up beside the
+#: include (``00_shared/`` from the compile workspace) and as given, exactly as
+#: the writer finds Clew's attribution mark; nothing when the file is absent.
+_AUTHOR_MARK = (
+    "\\def\\clewAuthorMark{\\begingroup"
+    "\\edef\\clew@authorpath{00_shared/\\clewAuthorIcon}%\n"
+    "  \\expandafter\\IfFileExists\\expandafter{\\clew@authorpath}{}"
+    "{\\edef\\clew@authorpath{\\clewAuthorIcon}}%\n"
+    "  \\expandafter\\IfFileExists\\expandafter{\\clew@authorpath}"
+    "{\\raisebox{-0.1em}{\\includegraphics[height=0.85em]{\\clew@authorpath}}"
+    "\\kern0.2em}{}%\n"
+    "  \\endgroup}"
+)
+
+
+def _sentence_lines(sentences: int, author_icon_file: str | None) -> list[str]:
+    """The sentence-kind macros (empty list when there are no sentences)."""
+    if not sentences:
+        return []
+    line = kind_line(KIND_SENTENCE).replace(" — ", " --- ")
+    lines = [
+        "",
+        "%% --- sentence claims: linked to evidence by the author (._legend) ---",
+        f"\\def\\clew@sentences{{{int(sentences)}}}",
+        f"\\def\\clewSentenceLine{{{latex_escape(line)}}}",
+    ]
+    if author_icon_file and re.fullmatch(r"[A-Za-z0-9._-]+\.pdf", author_icon_file):
+        lines.append(
+            f"\\def\\clewAuthorIcon{{{author_icon_file}}}  %% beside this file"
+        )
+        lines.append(_AUTHOR_MARK)
+    else:
+        lines.append("\\def\\clewAuthorMark{}")
+    return lines
+
+
+def render_manuscript_tex(
+    feed: dict, icon_file: str | None = None, author_icon_file: str | None = None
+) -> str:
     """Render the unified feed (:func:`build_manuscript_feed`) as TeX.
 
     Pure: no store access, so a host can render a feed it received.
@@ -153,6 +206,9 @@ def render_manuscript_tex(feed: dict, icon_file: str | None = None) -> str:
     icon_file : str, optional
         File name of Clew's mark (a PDF) placed beside ``clew_rendered.tex``;
         emitted as ``\\clewAttributionIcon`` for the attribution line.
+    author_icon_file : str, optional
+        File name of the author mark (a PDF) placed beside the file; emitted
+        as ``\\clewAuthorIcon`` when the manuscript has sentence claims.
 
     Returns
     -------
@@ -208,10 +264,17 @@ def render_manuscript_tex(feed: dict, icon_file: str | None = None) -> str:
     version = _tex_safe_version(attestation.get("version"))
     if version:
         lines.append(f"\\def\\clew@version{{{version}}}")
+    sentences = sum(1 for e in entries if e.get("kind") == KIND_SENTENCE)
+    lines += _sentence_lines(sentences, author_icon_file)
+    # With sentence claims the explanation ends with the sentence line, led by
+    # the author mark the reader will see at the start of each sentence.
+    explainer = EXPLAINER_BODY
+    if sentences:
+        explainer += "\\par\\smallskip\\clewAuthorMark\\clewSentenceLine"
     lines += [
         "",
         "%% --- the reader's explanation (Clew owns the wording) ---",
-        f"\\def\\clewExplainerBody{{{EXPLAINER_BODY}}}",
+        f"\\def\\clewExplainerBody{{{explainer}}}",
         "",
         "%% --- what provided the marks (one small credit line; ._legend) ---",
         f"\\def\\clewAttributionText{{{latex_escape(attribution_text(version))}}}",
@@ -248,21 +311,23 @@ def render_manuscript_tex(feed: dict, icon_file: str | None = None) -> str:
         link = _link(entry)
         if link:
             lines.append(f"\\@namedef{{clew@link@{key}}}{{{latex_escape(link)}}}")
+        if entry.get("kind") == KIND_SENTENCE:
+            lines.append(f"\\@namedef{{clew@kind@{key}}}{{{KIND_SENTENCE}}}")
         lines.append("")
     lines.append("\\makeatother")
     return "\n".join(lines) + "\n"
 
 
-def _place_icon(directory: Path) -> str | None:
-    """Copy Clew's mark (vector PDF) into ``directory``; its file name, or None."""
-    target = directory / ICON_PDF.name
+def _place_icon(directory: Path, icon: Path = ICON_PDF) -> str | None:
+    """Copy a vector mark (Clew's by default) into ``directory``; its name, or None."""
+    target = directory / icon.name
     try:
-        data = ICON_PDF.read_bytes()
+        data = icon.read_bytes()
         if not target.is_file() or target.read_bytes() != data:
             target.write_bytes(data)
     except OSError:
         return None
-    return ICON_PDF.name
+    return icon.name
 
 
 def export_manuscript_tex(
@@ -317,7 +382,13 @@ def export_manuscript_tex(
 
     path.parent.mkdir(parents=True, exist_ok=True)
     icon_file = _place_icon(path.parent)
-    tex = render_manuscript_tex(build_manuscript_feed(), icon_file=icon_file)
+    feed = build_manuscript_feed()
+    author_icon_file = None
+    if any(e.get("kind") == KIND_SENTENCE for e in feed.get("claims") or []):
+        author_icon_file = _place_icon(path.parent, AUTHOR_ICON_PDF)
+    tex = render_manuscript_tex(
+        feed, icon_file=icon_file, author_icon_file=author_icon_file
+    )
     path.write_text(tex, encoding="utf-8")
     return path
 

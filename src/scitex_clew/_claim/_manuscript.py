@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """Unified manuscript-claims export — one render feed for value + citation + figure.
 
 This is the compile-time bridge scitex-writer's "Clew Render" pre-flight calls
@@ -44,11 +43,12 @@ from __future__ import annotations
 import importlib.metadata
 import json
 import os
-from datetime import datetime, timezone
+from datetime import UTC, datetime, timezone
 from pathlib import Path
 from typing import Dict, List, Optional, Union
 
 from ._export import _resolve_chain_flags
+from ._legend import claim_kind
 from ._model import (
     _CLAIM_PALETTE,
     _DISPLAY_GROUPS,
@@ -57,7 +57,8 @@ from ._model import (
 )
 from ._register import list_claims
 
-def _claim_entry(claim, grounded=None, root: Optional[Path] = None) -> Dict:
+
+def _claim_entry(claim, grounded=None, root: Path | None = None) -> dict:
     """Map a value/figure/statistic/table/text claim to a unified render entry.
 
     ``grounded`` is the registered-source gate signal (None => gate inactive,
@@ -89,6 +90,10 @@ def _claim_entry(claim, grounded=None, root: Optional[Path] = None) -> Dict:
         "chain_has_exception": has_exception,
         "chain_has_frozen": has_frozen,
     }
+    kind = claim_kind(claim.claim_type, claim.metadata)
+    if kind:
+        # A sentence: linked to its evidence by the author (._legend).
+        entry["kind"] = kind
     if root is not None:
         from ._portable import portable_fields
 
@@ -97,7 +102,7 @@ def _claim_entry(claim, grounded=None, root: Optional[Path] = None) -> Dict:
     return entry
 
 
-def _citation_entry(citation, root: Optional[Path] = None) -> Dict:
+def _citation_entry(citation, root: Path | None = None) -> dict:
     """Map a citation claim to a unified render entry (:func:`citation_entry`)."""
     from .._citation._claims import citation_entry
 
@@ -109,7 +114,7 @@ def _citation_entry(citation, root: Optional[Path] = None) -> Dict:
     return entry
 
 
-def build_manuscript_feed() -> Dict:
+def build_manuscript_feed() -> dict:
     """The unified render feed (value + citation + figure) as a dict.
 
     The payload :func:`export_manuscript_claims` writes to ``claims.json`` and
@@ -134,7 +139,7 @@ def build_manuscript_feed() -> Dict:
     from ._portable import PATHS_NOTE, export_root
 
     root = export_root()
-    entries: List[Dict] = [
+    entries: list[dict] = [
         _claim_entry(c, _grounded_for(c), root) for c in list_claims(limit=100_000)
     ]
 
@@ -143,9 +148,7 @@ def build_manuscript_feed() -> Dict:
     try:
         from .._citation import list_citations
 
-        entries.extend(
-            _citation_entry(c, root) for c in list_citations(limit=100_000)
-        )
+        entries.extend(_citation_entry(c, root) for c in list_citations(limit=100_000))
     except Exception:  # noqa: BLE001 — citation ledger optional
         pass
 
@@ -208,7 +211,7 @@ def build_manuscript_feed() -> Dict:
         "schema_version": "1.7-unified",
         # Schema v1.7-unified: what the per-entry paths are relative to.
         "paths": dict(PATHS_NOTE),
-        "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "generated_at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         # 4-bucket display palette (what writer renders with).
         "palette": dict(_DISPLAY_PALETTE),
         # Full-7 status palette + collapse map (author tooling / DAG fidelity).
@@ -249,7 +252,7 @@ def build_manuscript_feed() -> Dict:
 
 
 def export_manuscript_claims(
-    path: Optional[Union[str, Path]] = None,
+    path: str | Path | None = None,
     *,
     read_only: bool = True,
 ) -> Path:
