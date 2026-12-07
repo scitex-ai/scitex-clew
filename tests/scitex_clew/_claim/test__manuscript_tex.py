@@ -147,6 +147,59 @@ class TestExportManuscriptTex:
         assert out == (tmp_path / "00_shared" / "clew_rendered.tex").resolve()
 
 
+def _two_claims_one_citation(tmp_path):
+    """A manuscript with two value claims and one cited reference."""
+    paper = tmp_path / "paper.tex"
+    paper.write_text("x\n")
+    clew.add_claim(file_path=str(paper), claim_type="value", claim_id="acc",
+                   line_number=1, claim_value="0.94")  # fmt: skip
+    clew.add_claim(file_path=str(paper), claim_type="value", claim_id="n",
+                   line_number=2, claim_value="15")  # fmt: skip
+    clew.add_citation("Smith2020", doi="10.1/example")
+
+
+class TestCitationsAreNotClaims:
+    def test_total_counts_claims_only(self, isolated_db, tmp_path):
+        # Arrange
+        _two_claims_one_citation(tmp_path)
+        # Act
+        tex = _export(tmp_path, verify=False)
+        # Assert
+        assert "\\def\\clew@total{2}" in tex
+
+    def test_citations_get_their_own_count(self, isolated_db, tmp_path):
+        # Arrange
+        _two_claims_one_citation(tmp_path)
+        # Act
+        tex = _export(tmp_path, verify=False)
+        # Assert
+        assert "\\def\\clew@citations{1}" in tex
+
+    def test_total_matches_claims_json_count(self, isolated_db, tmp_path):
+        # Arrange
+        import json
+
+        _two_claims_one_citation(tmp_path)
+        tex = _export(tmp_path, verify=False)
+        out = clew.export_claims_json(tmp_path / "claims.json", read_only=False)
+        claims_count = json.loads(out.read_text())["claims_count"]
+        # Act
+        line = f"\\def\\clew@total{{{claims_count}}}"
+        # Assert
+        assert line in tex
+
+    def test_render_fallback_skips_citation_entries(self):
+        # Arrange -- a feed without attestation counts
+        feed = {"claims": [
+            {"claim_id": "a", "claim_type": "value", "status": "verified"},
+            {"claim_id": "Smith2020", "claim_type": "citation", "status": "verified"},
+        ]}  # fmt: skip
+        # Act
+        tex = render_manuscript_tex(feed)
+        # Assert
+        assert "\\def\\clew@total{1}" in tex
+
+
 class TestRenderManuscriptTex:
     def test_explainer_states_provenance_not_correctness(self):
         # Arrange

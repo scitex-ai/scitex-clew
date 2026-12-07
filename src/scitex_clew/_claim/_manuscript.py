@@ -168,9 +168,15 @@ def build_manuscript_feed() -> Dict:
     except Exception:  # noqa: BLE001 — citation ledger optional
         pass
 
-    total = len(entries)
+    # Counts are of CLAIMS only. Citations share the render list (they get a
+    # mark too) but are not claims: counting them would make the manuscript's
+    # "N claims" disagree with every other surface (claims.json's
+    # ``claims_count``, the Live Paper viewer). They get their own count.
+    claim_entries = [e for e in entries if e["claim_type"] != "citation"]
+    citation_entries = [e for e in entries if e["claim_type"] == "citation"]
+    total = len(claim_entries)
     bucket_counts = {
-        bucket: sum(1 for e in entries if e["status"] == bucket)
+        bucket: sum(1 for e in claim_entries if e["status"] == bucket)
         for bucket in ("verified", "suspect", "failed", "exception")
     }
     # Schema v1.4.1: `unsourced` FOLDS into the suspect display bucket, so it is
@@ -178,19 +184,29 @@ def build_manuscript_feed() -> Dict:
     # claims are ungrounded, counted from the full-8 `resolved_status` (which
     # keeps `unsourced` distinct for author/DAG fidelity).
     unsourced_count = sum(
-        1 for e in entries if e.get("resolved_status") == "unsourced"
+        1 for e in claim_entries if e.get("resolved_status") == "unsourced"
     )
     verified_count = bucket_counts["verified"]
     # Raw ledger statuses (claims only; citations never carry these).
-    mismatch_count = sum(1 for e in entries if e.get("raw_status") == "mismatch")
-    missing_count = sum(1 for e in entries if e.get("raw_status") == "missing")
+    mismatch_count = sum(1 for e in claim_entries if e.get("raw_status") == "mismatch")
+    missing_count = sum(1 for e in claim_entries if e.get("raw_status") == "missing")
+    citation_buckets = {
+        bucket: sum(1 for e in citation_entries if e["status"] == bucket)
+        for bucket in ("verified", "suspect", "failed")
+    }
+    citation_counts = {
+        "total": len(citation_entries),
+        **citation_buckets,
+        "unverified": len(citation_entries) - citation_buckets["verified"],
+    }
 
-    # Badge state: failing if ANY entry is in the failed bucket (claim
-    # mismatch/missing or stub citation); all_verified iff every entry is
-    # verified (vacuously true for an empty ledger); else partial.
-    if bucket_counts["failed"] > 0:
+    # Badge state covers every mark a reader sees, citations included:
+    # failing if ANY entry is in the failed bucket (claim mismatch/missing or
+    # stub citation); all_verified iff every entry is verified (vacuously true
+    # for an empty ledger); else partial.
+    if any(e["status"] == "failed" for e in entries):
         badge_state = "failing"
-    elif verified_count == total:
+    elif all(e["status"] == "verified" for e in entries):
         badge_state = "all_verified"
     else:
         badge_state = "partial"
@@ -207,9 +223,11 @@ def build_manuscript_feed() -> Dict:
             "frozen schema. Regenerated at compile; do NOT edit by hand. "
             "Per-entry status is the 4-bucket display group "
             "(verified|suspect|failed|exception); attestation.counts maps the "
-            "ledger statuses onto it: failed = claim mismatch+missing + stub "
-            "citations; suspect includes registered (never-verified) claims "
-            "and scholar-unconfirmed citations; unverified = total - verified. "
+            "ledger statuses onto it, for CLAIMS only (citations are counted "
+            "separately in attestation.citation_counts): failed = mismatch + "
+            "missing; suspect includes registered (never-verified) claims; "
+            "unverified = total - verified. badge_state covers every entry, "
+            "citations included (a stub citation makes it failing). "
             "Superseded claims are excluded from all entries and counts."
         ),
         "schema_version": "1.7-unified",
@@ -244,6 +262,9 @@ def build_manuscript_feed() -> Dict:
                 "mismatch": mismatch_count,
                 "missing": missing_count,
             },
+            # Citations are not claims: their own count, never in `total`.
+            # failed = stub; suspect = not yet scholar-confirmed.
+            "citation_counts": citation_counts,
         },
         "claims": entries,
     }
