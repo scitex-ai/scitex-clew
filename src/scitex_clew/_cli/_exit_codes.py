@@ -99,6 +99,15 @@ VALUE_UNCHECKED 24   A claim states a value (a structured ``value``, or a
                      WARNING by default, an ERROR under ``--strict`` (the
                      same posture as NO_LINEAGE: absent evidence, not a
                      contradiction). Fix: declare ``source_keys``.
+EXCEPTION     25     A claim verifies, but its lineage passes through a step
+                     declared by hand (an ``exception`` node, e.g. an
+                     offline run ingested from a manifest) that was not
+                     re-run or checked automatically. The claim reads
+                     ``exception``, not ``verified``. A WARNING by default,
+                     ALSO under ``--strict`` (the exception is allowed but
+                     always reported, with its declared reason); severity
+                     key ``exception``, or ``--fail-on-exception``, makes
+                     it an ERROR.
 CITATION_UNLINKED 16  At least one ``\\cite{}`` key present in the
                      manuscript has no clew citation node at all — never
                      registered by scholar and nothing to judge it against
@@ -161,6 +170,12 @@ ENV_NOT_REPRODUCIBLE: int = 23
 # not justify: unchecked, not contradicted (warning; --strict makes it fatal).
 # 23 is ENV_NOT_REPRODUCIBLE (scitex-clew PR #204).
 VALUE_UNCHECKED: int = 24
+# The claim verifies, but its lineage passes through a step declared by hand
+# (an ``exception`` node, e.g. an offline run ingested from a manifest): that
+# step was not re-run or checked automatically. A warning by default, in both
+# modes — the exception is allowed but always reported; set the ``exception``
+# severity to ``error`` (``clew verify --fail-on-exception``) to refuse it.
+EXCEPTION: int = 25
 
 # Human-readable name per code (for summaries / JSON payloads).
 NAMES: dict[int, str] = {
@@ -180,6 +195,7 @@ NAMES: dict[int, str] = {
     EXTERNAL_MISSING: "EXTERNAL_MISSING",
     ENV_NOT_REPRODUCIBLE: "ENV_NOT_REPRODUCIBLE",
     VALUE_UNCHECKED: "VALUE_UNCHECKED",
+    EXCEPTION: "EXCEPTION",
 }
 
 # One-line reason per code (printed in the human summary; embedded in JSON).
@@ -239,6 +255,11 @@ REASONS: dict[int, str] = {
         "a claim states a value that nothing checked (no source_keys, and no "
         "unique match in its source) — declare source_keys"
     ),
+    EXCEPTION: (
+        "a claim's lineage passes through a hand-declared step (an exception "
+        "node, e.g. an offline run) that was not re-run or checked "
+        "automatically — its declared reason is reported"
+    ),
 }
 
 # Severity ranking: higher wins when several failure classes co-occur.
@@ -252,24 +273,27 @@ REASONS: dict[int, str] = {
 SEVERITY: dict[int, int] = {
     OK: 0,
     NO_CLAIMS: 1,
-    # Absent evidence ranks lowest: an unchecked value below a missing
+    # A declared exception is the weakest finding: everything checked holds,
+    # one step was declared by hand instead of checked.
+    EXCEPTION: 2,
+    # Absent evidence ranks next: an unchecked value below a missing
     # lineage.
-    VALUE_UNCHECKED: 2,
-    NO_LINEAGE: 3,
+    VALUE_UNCHECKED: 3,
+    NO_LINEAGE: 4,
     # The weakest failure that is not about the claim set itself: the lineage
     # holds; only a replay elsewhere is at risk.
-    ENV_NOT_REPRODUCIBLE: 4,
-    UNSOURCED: 5,
-    UNVERIFIED: 6,
-    EXTERNAL_MISSING: 7,
-    STALE_LINEAGE: 8,
-    VERIFY_ERROR: 9,
-    VALUE_MISMATCH: 10,
-    SOURCE_MISSING: 11,
-    HASH_MISMATCH: 12,
-    CITATION_UNLINKED: 13,
-    CITATION_UNRESOLVED: 14,
-    CITATION_STUB: 15,
+    ENV_NOT_REPRODUCIBLE: 5,
+    UNSOURCED: 6,
+    UNVERIFIED: 7,
+    EXTERNAL_MISSING: 8,
+    STALE_LINEAGE: 9,
+    VERIFY_ERROR: 10,
+    VALUE_MISMATCH: 11,
+    SOURCE_MISSING: 12,
+    HASH_MISMATCH: 13,
+    CITATION_UNLINKED: 14,
+    CITATION_UNRESOLVED: 15,
+    CITATION_STUB: 16,
 }
 
 
@@ -323,6 +347,7 @@ KEY_BY_CODE: dict[int, str] = {
     EXTERNAL_MISSING: "external_missing",
     ENV_NOT_REPRODUCIBLE: "env_not_reproducible",
     VALUE_UNCHECKED: "value_unchecked",
+    EXCEPTION: "exception",
 }
 CODE_BY_KEY: dict[str, int] = {key: code for code, key in KEY_BY_CODE.items()}
 
@@ -354,6 +379,9 @@ DEFAULT_SEVERITY: dict[int, Severity] = {
     # A stated value nothing checked is never silent: a warning by default,
     # promoted to ERROR by --strict (like NO_LINEAGE).
     VALUE_UNCHECKED: Severity.WARNING,
+    # A hand-declared step is allowed but always reported, also under
+    # --strict; a project (or --fail-on-exception) can make it an error.
+    EXCEPTION: Severity.WARNING,
 }
 
 
@@ -455,6 +483,7 @@ __all__ = [
     "CODE_BY_KEY",
     "DEFAULT_SEVERITY",
     "ENV_NOT_REPRODUCIBLE",
+    "EXCEPTION",
     "EXTERNAL_MISSING",
     "HASH_MISMATCH",
     "KEY_BY_CODE",

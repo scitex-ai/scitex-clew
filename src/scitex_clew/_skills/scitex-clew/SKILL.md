@@ -54,6 +54,7 @@ scitex_clew.status(...)
 * [19_manuscript-provenance-marks.md](19_manuscript-provenance-marks.md) — `clew export-tex` writes the manuscript's provenance marks (clew_rendered.tex, incl. the explanation); `clew store provision` creates every Clew store
 * [20_env-vars.md](20_env-vars.md), [14_grouping.md](14_grouping.md) — env vars + DAG-node grouping
 * [21_agentic-reasoning.md](21_agentic-reasoning.md) — when-to-call discipline for AI agents using Clew as a reasoning substrate
+* [23_offline-runs.md](23_offline-runs.md) — computation on other machines: same store over a Postgres DSN, or `clew records import --rebase`; `clew declare-exception SESSION --reason`; `clew declare-withheld PATH --reason` (redacted copy); manifest fallback `clew offline-run write` / `validate` / `ingest`; the run becomes an `exception` node with its reason; `clew verify` reports exit `25 EXCEPTION` as a warning (`--fail-on-exception` to refuse)
 * [22_agentic-reasoning-examples.md](22_agentic-reasoning-examples.md) — rationale (cache/tamper/provenance), anti-patterns, and a worked five-step example for 21_agentic-reasoning
 
 ## Commands and tools
@@ -70,8 +71,10 @@ clew list-python-apis -v     # the public Python API
 registered claim is source-verified; distinct nonzero codes for the
 fabrication case (`10`), missing/changed source (`11`/`12`), missing
 lineage under `--strict` (`13`), ungrounded-against-a-registered-source
-(`17`, when the [source gate](13_registered-source-gate.md) is active), and
-no claims (`20`). Per-pattern severity
+(`17`, when the [source gate](13_registered-source-gate.md) is active),
+no claims (`20`), and a lineage through a hand-declared step such as an
+[offline run](23_offline-runs.md) (`25`, a warning unless
+`--fail-on-exception`). Per-pattern severity
 (`error`/`warning`/`ignore`) is tunable in `.scitex/clew/config.yaml`. See
 [04_cli-reference.md](04_cli-reference.md#clew-verify--fail-loud-exit-codes-the-done-gate).
 

@@ -15,6 +15,16 @@ from typing import Dict, Optional, Union
 #: :func:`hashes_match` accepts.
 LEGACY_TRUNCATED_HASH_LEN = 32
 
+#: Recorded "hash" of a file known only by its size: an offline run's input
+#: declared without a sha256 (:mod:`scitex_clew._offline`). Verified by
+#: comparing the size — a weaker check, always reported as such.
+STAT_HASH_PREFIX = "stat-v1:size="
+
+
+def is_weak_hash(recorded: str | None) -> bool:
+    """True when ``recorded`` identifies a file by its size only."""
+    return bool(recorded) and str(recorded).startswith(STAT_HASH_PREFIX)
+
 
 def hashes_match(recorded: str | None, current: str | None) -> bool:
     """Decide whether a recorded hash and a current hash name the same bytes.
@@ -140,6 +150,10 @@ def hash_like(
     """
     from ._chain._notebook import NOTEBOOK_CODE_PREFIX, hash_notebook_code
 
+    if recorded and str(recorded).startswith(STAT_HASH_PREFIX):
+        # A file declared by size only (an offline run's unhashed input):
+        # the weaker check compares the size.
+        return f"{STAT_HASH_PREFIX}{Path(path).stat().st_size}"
     if not (recorded and str(recorded).startswith(NOTEBOOK_CODE_PREFIX)):
         return hash_file(path, hash_cache=hash_cache)
     key = NOTEBOOK_CODE_PREFIX + str(Path(path).resolve())

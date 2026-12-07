@@ -13,7 +13,16 @@ except ImportError as exc:
 
 def register_all_tools(mcp: FastMCP) -> None:
     """Register all clew MCP tools with the server."""
-    from . import citations, claims, hashing, skills, stamping, store, verification
+    from . import (
+        citations,
+        claims,
+        hashing,
+        offline,
+        skills,
+        stamping,
+        store,
+        verification,
+    )
 
     verification.register_tools(mcp)
     claims.register_tools(mcp)
@@ -22,6 +31,7 @@ def register_all_tools(mcp: FastMCP) -> None:
     stamping.register_tools(mcp)
     skills.register_tools(mcp)
     store.register_tools(mcp)
+    offline.register_tools(mcp)
 
 
 __all__ = ["register_all_tools"]
