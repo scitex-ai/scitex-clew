@@ -9,7 +9,13 @@ outputs link to it by content hash, and their claims verify as ``exception``
 — the lowest passing level — instead of ``verified``.
 """
 
-from ._ingest import METADATA_KEY, ingest_offline_run, is_offline_run
+from ._declare import DECLARED_KEY, declare_exception
+from ._ingest import (
+    METADATA_KEY,
+    files_may_be_elsewhere,
+    ingest_offline_run,
+    is_offline_run,
+)
 from ._manifest import (
     STAT_HASH_PREFIX,
     OfflineFile,
@@ -20,7 +26,10 @@ from ._manifest import (
 from ._write import write_offline_manifest
 
 __all__ = [
+    "DECLARED_KEY",
     "METADATA_KEY",
+    "declare_exception",
+    "files_may_be_elsewhere",
     "STAT_HASH_PREFIX",
     "OfflineFile",
     "OfflineManifestError",

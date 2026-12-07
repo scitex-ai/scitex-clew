@@ -1,22 +1,51 @@
 ---
 description: |
-  [TOPIC] Offline runs — steps computed where no Clew store was reachable (HPC jobs, other machines)
-  [DETAILS] Describe the run on its host with a manifest (`manifest.yaml` + `files.csv`: step, reason, code identity, inputs/outputs with sha256 or size, project-relative paths) via `clew offline-run write` or by hand; check it with `clew offline-run validate`; record it here with `clew offline-run ingest` (`scitex_clew.ingest_offline_run`). It becomes a run node with status `exception` and its declared reason: raw data -> offline step -> local sessions -> claims, instead of treating its outputs as root inputs. Verification hash-checks its declared files that are present here, never re-runs it; claims downstream read `exception` (lowest passing level). `clew verify` reports it as a warning (exit 0, also under --strict); `--fail-on-exception` (severity key `exception`) makes it exit 25.
+  [TOPIC] Computation on other machines (HPC, collaborators) and declared exceptions with a reason
+  [DETAILS] Preferred: runs on another machine record into the SAME project store (a Postgres DSN reachable from the cluster, `SCITEX_STORE_DSN` + `SCITEX_CLEW_PROJECT`) or into a store there that is merged in with `clew records export` / `clew records import --rebase CLUSTER_ROOT=LOCAL_ROOT` (paths re-rooted so records from every machine line up). A step that cannot be re-run here is declared with `clew declare-exception SESSION --reason "..."` (`scitex_clew.declare_exception`). Fallback when no store is reachable at all: a manifest (`manifest.yaml` + `files.csv`) via `clew offline-run write` / `validate` / `ingest`. Either way the step is an `exception` node with its reason; present files are hash-checked, absent ones stand as declared, it is never re-run; claims downstream read `exception`. `clew verify` reports exit 25 EXCEPTION as a warning (also under --strict); `--fail-on-exception` makes it an error.
 tags: [scitex-clew-offline-runs]
 ---
 
-# Offline runs
+# Computation on other machines, and declared exceptions
 
-Some steps cannot run where the claims are verified: a GPU job on an HPC
-cluster whose nodes reach no database, a collaborator's machine, a vendor
-pipeline. Without a record their outputs look like hand-made root inputs.
-An offline run links them in:
+A GPU job on a cluster, a collaborator's machine, a vendor pipeline: the
+lineage should still read
 
 ```
-raw data -> offline step (exception, with a reason) -> local sessions -> claims
+raw data -> remote step (exception, with a reason) -> local sessions -> claims
 ```
 
-## 1. On the remote host: describe the run
+never "its outputs are root inputs". Pick the first route that works:
+
+| Route | When | How |
+|---|---|---|
+| A. same store | the cluster reaches the project's Postgres | on the cluster: `SCITEX_STORE_DSN=postgresql://user@host:port/db SCITEX_CLEW_PROJECT=<project scope>`; here: `clew store rebase --from <cluster root> --to <local root>` |
+| B. merge stores | the cluster has a store of its own (its own Postgres, or the per-user local store) | there: `clew records export --out records.json`; here: `clew records import records.json --project-scope <scope> --rebase <cluster root>=<local root>` (idempotent; DML only) |
+| C. manifest | no store reachable at all | `clew offline-run write` there, `clew offline-run ingest` here (below) |
+
+Clew stores paths in resolved form against a project root; `--rebase` /
+`clew store rebase` re-root every record from the cluster's root onto this
+checkout, so records from any machine line up. Paths outside the root stay
+absolute (external).
+
+## Declaring an exception (routes A and B)
+
+A recorded step that cannot be re-run where claims are verified:
+
+```bash
+clew declare-exception 2026Y-12M-01D-10h00m00s_GPU1 \
+    --reason "GPU computation is heavy; rerunning it under Clew is impractical"
+```
+
+Python: `scitex_clew.declare_exception(session_id, reason)`. A reason is
+required. The run becomes `provenance = exception`; its files present here
+are still hash-checked (a changed one fails), files not on this host stand as
+declared, `clew rerun` never executes it, and claims downstream read
+`exception` with the reason. (A run marked `exception` by other means, without
+this declaration, keeps the strict rule: a missing file fails it.)
+
+## Route C: the manifest fallback
+
+### 1. On the remote host: describe the run
 
 After the job, from the project root (nothing but `scitex-clew` needed, no store):
 
@@ -61,7 +90,7 @@ A job may also write the two files itself; the format:
 | `mtime` | epoch seconds or ISO 8601: when the bytes were written |
 | `sha256` | 64 hex; may be empty for an input (then identified by size only — weaker, reported) |
 
-## 2. Here: ingest
+### 2. Here: ingest
 
 ```bash
 clew offline-run ingest run_manifest            # --dry-run to preview, --json
@@ -78,7 +107,7 @@ clew offline-run ingest run_manifest            # --dry-run to preview, --json
   files updates the same node.
 * Outputs without `sha256` cannot link downstream sessions (warned).
 
-## 3. Verify
+## Verify (all routes)
 
 | Situation | Result |
 |---|---|

@@ -65,6 +65,7 @@ _LAZY_ATTRS: dict[str, tuple[str, str | None]] = {
     "rebase_store": ("._db._rebase_store", "rebase_store"),
     "recorded_roots": ("._db._rebase_store", "recorded_roots"),
     # _offline (steps computed where no store was reachable)
+    "declare_exception": ("._offline", "declare_exception"),
     "ingest_offline_run": ("._offline", "ingest_offline_run"),
     "read_offline_manifest": ("._offline", "read_offline_manifest"),
     "write_offline_manifest": ("._offline", "write_offline_manifest"),

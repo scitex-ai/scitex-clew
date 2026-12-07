@@ -229,16 +229,42 @@ def ingest_offline_run(
     return summary
 
 
+def _has_metadata_key(run_info: dict, key: str) -> bool:
+    meta = run_info.get("metadata")
+    if isinstance(meta, dict):
+        return key in meta
+    return isinstance(meta, str) and f'"{key}"' in meta
+
+
 def is_offline_run(run_info: dict | None) -> bool:
     """True for a run recorded by :func:`ingest_offline_run`."""
     if not run_info or run_info.get("provenance") != "exception":
         return False
-    meta = run_info.get("metadata")
-    if isinstance(meta, dict):
-        return METADATA_KEY in meta
-    return isinstance(meta, str) and f'"{METADATA_KEY}"' in meta
+    return _has_metadata_key(run_info, METADATA_KEY)
 
 
-__all__ = ["METADATA_KEY", "ingest_offline_run", "is_offline_run"]
+def files_may_be_elsewhere(run_info: dict | None) -> bool:
+    """True when a run's declared files absent here stand as declared.
+
+    Only for steps an author declared explicitly: an ingested offline run, or
+    a recorded run declared with
+    :func:`~scitex_clew._offline._declare.declare_exception`. A run merely
+    marked ``exception`` keeps the strict rule (a missing file fails it).
+    """
+    from ._declare import DECLARED_KEY
+
+    if not run_info or run_info.get("provenance") != "exception":
+        return False
+    return _has_metadata_key(run_info, METADATA_KEY) or _has_metadata_key(
+        run_info, DECLARED_KEY
+    )
+
+
+__all__ = [
+    "METADATA_KEY",
+    "files_may_be_elsewhere",
+    "ingest_offline_run",
+    "is_offline_run",
+]
 
 # EOF

@@ -139,5 +139,33 @@ def register_tools(mcp: FastMCP) -> None:
             return _json({"error": str(exc)})
         return _json({"manifest": str(path)})
 
+    @mcp.tool()
+    async def clew_declare_exception(
+        session_id: str, reason: str, dry_run: bool = False
+    ) -> str:
+        """Declare a recorded run a step that is not re-run, with a reason.
+
+        Mirrors ``scitex_clew.declare_exception``: the run becomes an
+        ``exception`` node; its files present here are still hash-checked,
+        files not on this host stand as declared, it is never re-executed,
+        and claims downstream read ``exception`` with the reason.
+
+        Parameters
+        ----------
+        session_id : str
+            The run to declare.
+        reason : str
+            Why it is not re-run, e.g. "GPU computation is heavy; rerunning it
+            under Clew is impractical".
+        dry_run : bool
+            Report what would change; write nothing.
+        """
+        from scitex_clew._offline import declare_exception
+
+        try:
+            return _json(declare_exception(session_id, reason, dry_run=dry_run))
+        except (ValueError, LookupError) as exc:
+            return _json({"error": str(exc)})
+
 
 # EOF

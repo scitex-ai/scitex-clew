@@ -41,6 +41,18 @@ versions follow [Semantic Versioning](https://semver.org/).
   declared reason. MCP: `clew_read_offline_manifest`,
   `clew_ingest_offline_run`, `clew_write_offline_manifest`. Skill leaf
   `23_offline-runs.md`; worked example `examples/offline_run/`.
+- **`clew declare-exception SESSION --reason "..."`
+  (`scitex_clew.declare_exception`): declare a recorded run a step that is
+  not re-run.** For computation on other machines recorded into the same
+  store (a Postgres DSN reachable from the cluster) or merged in with
+  `clew records import --rebase CLUSTER_ROOT=LOCAL_ROOT` — the preferred
+  routes; the manifest is the fallback when no store is reachable. The run
+  becomes an `exception` node with the reason (e.g. "GPU computation is
+  heavy; rerunning it under Clew is impractical"): files present here are
+  still hash-checked, files not on this host stand as declared, `clew rerun`
+  never executes it, and claims downstream read `exception`. A run marked
+  `exception` without this declaration keeps the strict missing-file rule.
+  MCP: `clew_declare_exception`.
 - **`clew verify` reports exceptions: new pattern `25 EXCEPTION`.** A claim
   whose lineage passes through a hand-declared step is listed with the
   step's reason. It is a warning by default and also under `--strict`

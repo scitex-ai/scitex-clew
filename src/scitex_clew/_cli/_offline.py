@@ -334,6 +334,50 @@ def ingest(ctx, manifest, project_root, dry_run, yes, as_json) -> None:
         click.echo(f"  warning: {w}")
 
 
-__all__ = ["offline_run"]
+@click.command(
+    "declare-exception",
+    cls=SpecCommand,
+    help_spec=CliHelp(
+        summary="Declare a recorded run a step that is not re-run, with a reason (exception).",
+        description=(
+            "For a run in this project's store — recorded on another machine into the "
+            "same store, or merged in with `clew records import --rebase` — that cannot "
+            "be re-run where claims are verified. Its files present here are still "
+            "hash-checked; files not on this host stand as declared; `clew rerun` never "
+            "executes it; claims downstream read 'exception' with the reason.",
+        ),
+        examples=(
+            Example(
+                "{prog} declare-exception 2026Y-12M-01D-10h00m00s_GPU1 "
+                "--reason 'GPU computation is heavy; rerunning it under Clew is impractical'"
+            ),
+            Example("{prog} declare-exception <session_id> --reason '...' --dry-run --json"),
+        ),
+    ),
+)
+@click.argument("session_id")
+@click.option("--reason", required=True, help="Why this step is not re-run where claims are verified.")
+@click.option("--dry-run", is_flag=True, help="Report what would change; write nothing.")
+@_YES_OPTION
+@click.option("--json", "as_json", is_flag=True, help="Emit JSON output.")
+@click.pass_context
+def declare_exception_cmd(ctx, session_id, reason, dry_run, yes, as_json) -> None:
+    """Declare a recorded run an exception (not re-run), with a reason."""
+    del yes
+    from .._offline import declare_exception
+
+    try:
+        result = declare_exception(session_id, reason, dry_run=dry_run)
+    except (ValueError, LookupError) as exc:
+        raise click.ClickException(str(exc)) from exc
+    if _json_mode(ctx, as_json):
+        _echo_json(result)
+        return
+    verb = "DRY RUN — would declare" if dry_run else "[DECLARED]"
+    click.echo(f"{verb} {session_id} an exception (was {result['previous_provenance']})")
+    click.echo(f"  reason: {reason}")
+
+
+__all__ = ["declare_exception_cmd", "offline_run"]
 
 # EOF

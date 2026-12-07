@@ -40,7 +40,7 @@ from ._help_specs import CLI_HELP
 from ._introspect import list_python_apis
 from ._mcp import mcp
 from ._notebook import execute_notebook_cmd
-from ._offline import offline_run
+from ._offline import declare_exception_cmd, offline_run
 from ._records import records
 from ._recover import recover_journals, recover_quietly
 from ._signing import keygen_cmd, sign_cmd, verify_signatures_cmd
@@ -320,6 +320,7 @@ main.add_command(store)
 
 # Steps computed where no store was reachable: clew offline-run {write,check,ingest}.
 main.add_command(offline_run)
+main.add_command(declare_exception_cmd)
 
 # Citation gate: verify-citations (compiler pre-flight) + citation group.
 main.add_command(verify_citations_cmd)

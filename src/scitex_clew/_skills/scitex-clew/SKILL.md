@@ -54,7 +54,7 @@ scitex_clew.status(...)
 * [19_manuscript-provenance-marks.md](19_manuscript-provenance-marks.md) — `clew export-tex` writes the manuscript's provenance marks (clew_rendered.tex, incl. the explanation); `clew store provision` creates every Clew store
 * [20_env-vars.md](20_env-vars.md), [14_grouping.md](14_grouping.md) — env vars + DAG-node grouping
 * [21_agentic-reasoning.md](21_agentic-reasoning.md) — when-to-call discipline for AI agents using Clew as a reasoning substrate
-* [23_offline-runs.md](23_offline-runs.md) — steps computed where no store was reachable (HPC, other hosts): `clew offline-run write` / `validate` / `ingest` a manifest; the run becomes an `exception` node with its reason; `clew verify` reports exit `25 EXCEPTION` as a warning (`--fail-on-exception` to refuse)
+* [23_offline-runs.md](23_offline-runs.md) — computation on other machines: same store over a Postgres DSN, or `clew records import --rebase`; `clew declare-exception SESSION --reason`; manifest fallback `clew offline-run write` / `validate` / `ingest`; the run becomes an `exception` node with its reason; `clew verify` reports exit `25 EXCEPTION` as a warning (`--fail-on-exception` to refuse)
 * [22_agentic-reasoning-examples.md](22_agentic-reasoning-examples.md) — rationale (cache/tamper/provenance), anti-patterns, and a worked five-step example for 21_agentic-reasoning
 
 ## Commands and tools

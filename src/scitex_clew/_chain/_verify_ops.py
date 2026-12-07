@@ -301,13 +301,13 @@ def verify_run(
     frozen_outputs = db.get_frozen_files(session_id, role="output")
     external_inputs = db.get_external_files(session_id, role="input")
 
-    # An offline run (an ingested manifest, see scitex_clew._offline) declared
-    # its files on another host: those present here are checked, those absent
-    # stand as declared. The run is an exception node, so nothing resting on
+    # A declared step (an ingested offline run, or a recorded run declared an
+    # exception; see scitex_clew._offline) may have its files on another host:
+    # those present here are checked, those absent stand as declared. The run is an exception node, so nothing resting on
     # it can read "verified".
-    from .._offline._ingest import is_offline_run
+    from .._offline._ingest import files_may_be_elsewhere
 
-    offline = is_offline_run(run_info)
+    offline = files_may_be_elsewhere(run_info)
     external_outputs = db.get_external_files(session_id, role="output") if offline else {}
 
     def check(path, expected, role, frozen=False) -> FileVerification:
