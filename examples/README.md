@@ -156,7 +156,7 @@ See the individual example scripts for detailed comments.
 ## Further Reading
 
 - **scitex-clew Documentation**: https://scitex-clew.readthedocs.io
-- **GitHub Repository**: https://github.com/ywatanabe1989/scitex-clew
+- **GitHub Repository**: https://github.com/scitex-ai/scitex-clew
 - **Mermaid Syntax**: https://mermaid.js.org/syntax/flowchart.html
 
 ## Notes

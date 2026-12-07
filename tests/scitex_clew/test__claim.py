@@ -1583,7 +1583,7 @@ def test_v12_attestation_url_present(tmp_path, env_sandbox):
     # Act
     url = payload["attestation"]["url"]
     # Assert
-    assert url == "https://github.com/ywatanabe1989/scitex-clew"
+    assert url == "https://github.com/scitex-ai/scitex-clew"
 
 
 def test_v12_attestation_tool_present(tmp_path, env_sandbox):

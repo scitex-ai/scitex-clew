@@ -7,6 +7,19 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **The project page is `github.com/scitex-ai/scitex-clew`.** The attribution
+  link (`\clewAttributionURL`, `legend.attribution.url`), the attestation
+  URL in `claims.json` and pyproject's Homepage / Repository / Issues pointed at
+  the old personal location.
+
+### Added
+
+- **The short address beside the credit line.** `legend.attribution.address`
+  and `\clewAttributionAddress` carry `github.com/scitex-ai/scitex-clew`, so
+  a host can print it in small grey type where a link cannot be followed (paper).
+
 ### Added
 
 - **Citations are their own kind of claim, checked against the cited work.**
