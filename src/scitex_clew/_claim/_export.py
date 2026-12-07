@@ -371,7 +371,7 @@ def export_claims_json(
             "text": "Provenance checked by SciTeX Clew.",
             "tool": "scitex-clew",
             "version": _pkg_version,
-            "url": "https://github.com/ywatanabe1989/scitex-clew",
+            "url": "https://github.com/scitex-ai/scitex-clew",
             "color": _CLAIM_PALETTE["verified"],
             "verified_count": verified_count,
             "unverified_count": unverified_count,

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "scitex-clew"
-version = "0.50.0"
+version = "0.50.1"
 description = "Verifiable knowledge graph for scientific experiments"
 readme = "README.md"
 license = "AGPL-3.0-only"
@@ -177,8 +177,9 @@ scitex-clew = "scitex_clew._observers:register_with_scitex_io"
 [project.entry-points."scitex_session.observers"]
 scitex-clew = "scitex_clew._observers:register_with_scitex_session"
 [project.urls]
-Homepage = "https://github.com/ywatanabe1989/scitex-clew"
-Repository = "https://github.com/ywatanabe1989/scitex-clew"
+Homepage = "https://github.com/scitex-ai/scitex-clew"
+Repository = "https://github.com/scitex-ai/scitex-clew"
+Issues = "https://github.com/scitex-ai/scitex-clew/issues"
 Documentation = "https://scitex-clew.readthedocs.io"
 [tool.hatch.build.targets.wheel]
 packages = ["src/scitex_clew"]

@@ -112,7 +112,11 @@ def legend_citations(palette: dict[str, str]) -> dict:
 
 #: The project page the attribution line links to: the package's declared
 #: Homepage (pyproject ``[project.urls]``). A plain URL, no tracking query.
-PROJECT_URL = "https://github.com/ywatanabe1989/scitex-clew"
+PROJECT_URL = "https://github.com/scitex-ai/scitex-clew"
+
+#: The same address in its short written form, shown beside the credit line so
+#: it can be read (and typed) from paper, where a link cannot be followed.
+PROJECT_ADDRESS = PROJECT_URL.removeprefix("https://")
 
 #: The attribution line without a version.
 ATTRIBUTION_BASE = "Provenance marks provided by SciTeX Clew"
@@ -162,13 +166,15 @@ def legend_attribution(version=None) -> dict:
     -------
     dict
         ``text`` (the line a host shows as-is, in small type), ``url``
-        (:data:`PROJECT_URL`), ``icon`` (Clew's mark as an inline SVG data
+        (:data:`PROJECT_URL`), ``address`` (:data:`PROJECT_ADDRESS`, the short
+        written form a host may show beside the text, in small grey type), ``icon`` (Clew's mark as an inline SVG data
         URI, for a host to draw at text height), ``tool``, and ``version``
         (``None`` when unknown).
     """
     return {
         "text": attribution_text(version),
         "url": PROJECT_URL,
+        "address": PROJECT_ADDRESS,
         "icon": icon_data_uri(),
         "tool": "scitex-clew",
         "version": _known_version(version) or None,
@@ -214,6 +220,7 @@ __all__ = [
     "CITATION_STATUS_ORDER",
     "ICON_PDF",
     "ICON_SVG",
+    "PROJECT_ADDRESS",
     "PROJECT_URL",
     "STATUS_MEANINGS",
     "STATUS_ORDER",

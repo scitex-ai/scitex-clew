@@ -34,6 +34,6 @@ Development Installation
 
 .. code-block:: bash
 
-   git clone https://github.com/ywatanabe1989/scitex-clew.git
+   git clone https://github.com/scitex-ai/scitex-clew.git
    cd scitex-clew
    pip install -e ".[all]"
