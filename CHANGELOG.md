@@ -7,8 +7,28 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **The project page is `github.com/scitex-ai/scitex-clew`.** The attribution
+  link (`\clewAttributionURL`, `legend.attribution.url`), the attestation
+  URL in `claims.json` and pyproject's Homepage / Repository / Issues pointed at
+  the old personal location.
+
 ### Added
 
+- **The short address beside the credit line.** `legend.attribution.address`
+  and `\clewAttributionAddress` carry `github.com/scitex-ai/scitex-clew`, so
+  a host can print it in small grey type where a link cannot be followed (paper).
+
+### Added
+
+- **The Live Paper bundle reports figure claims left without an image.**
+  `export_live_paper_bundle` returns `figures_missing` (the ids of figure
+  claims with no `figz/` blob: source missing, outside the project or a
+  link), and `clew export-live-paper` warns about them. Tests pin that every
+  `figure_id` in the bundle's `claims.json` has its blob, named from the same
+  record, and that the blob is the file the claim verifies even when the
+  manuscript embeds a copy under another name.
 - **Claim-set sync: removing a claim from its spec removes it from the store.**
   `clew.sync_claims(registrar, document, claims, dry_run=False)` (and
   `clew claim sync --registrar R --document D --from claims.yaml [--dry-run]`,

@@ -58,7 +58,7 @@ canonical JSON; the run row holds `package_provenance_ref`. Reads
 ## Editable install (development)
 
 ```bash
-git clone https://github.com/ywatanabe1989/scitex-clew
+git clone https://github.com/scitex-ai/scitex-clew
 cd scitex-clew
 pip install -e .
 ```
