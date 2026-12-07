@@ -309,12 +309,26 @@ def verify_run(
 
     offline = files_may_be_elsewhere(run_info)
     external_outputs = db.get_external_files(session_id, role="output") if offline else {}
+    # Inputs declared WITHHELD (real content private; see _offline._withheld):
+    # checked when the real bytes are here, else declared, and the run then
+    # reads as an exception with the withheld reason.
+    from .._offline._withheld import withheld_entries
+
+    withheld = withheld_entries(run_info)
+    unchecked_withheld: list[dict] = []
 
     def check(path, expected, role, frozen=False) -> FileVerification:
         fv = verify_file(path, expected, role=role, hash_cache=hash_cache, frozen=frozen)
         if offline and fv.status == VerificationStatus.MISSING:
             fv.status = VerificationStatus.VERIFIED
             fv.declared = True
+        elif path in withheld and fv.status in (
+            VerificationStatus.MISSING,
+            VerificationStatus.MISMATCH,
+        ):
+            fv.status = VerificationStatus.VERIFIED
+            fv.declared = fv.withheld = True
+            unchecked_withheld.append(withheld[path])
         return fv
 
     # Verify each file
@@ -419,9 +433,21 @@ def verify_run(
         files=file_verifications,
         combined_hash_expected=run_info.get("combined_hash"),
         combined_hash_current=None,
-        provenance=run_info.get("provenance", "tracked") or "tracked",
-        exception_reason=run_info.get("exception_reason"),
+        **_exception_fields(run_info, unchecked_withheld),
     )
+
+
+def _exception_fields(run_info: dict, unchecked_withheld: list[dict]) -> dict:
+    """``provenance`` / ``exception_reason``, a withheld input not checked here included."""
+    provenance = run_info.get("provenance", "tracked") or "tracked"
+    reason = run_info.get("exception_reason")
+    if unchecked_withheld:
+        from .._offline._withheld import withheld_reason
+
+        held = withheld_reason(unchecked_withheld)
+        reason = f"{reason}; {held}" if provenance == "exception" and reason else held
+        provenance = "exception"
+    return {"provenance": provenance, "exception_reason": reason}
 
 
 # EOF

@@ -23,12 +23,15 @@ from ._manifest import (
     OfflineRun,
     read_offline_manifest,
 )
+from ._withheld import WITHHELD_KEY, declare_withheld
 from ._write import write_offline_manifest
 
 __all__ = [
     "DECLARED_KEY",
     "METADATA_KEY",
+    "WITHHELD_KEY",
     "declare_exception",
+    "declare_withheld",
     "files_may_be_elsewhere",
     "STAT_HASH_PREFIX",
     "OfflineFile",

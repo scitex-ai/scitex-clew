@@ -72,8 +72,11 @@ def _resolve_chain_flags(claim) -> tuple:
     # the resolved session set has frozen == True. Read per session (one
     # filtered query each), never a scan of the whole tables: an ingested
     # offline run alone can hold tens of thousands of file rows.
+    from .._offline._withheld import unchecked_withheld
+
+    runs = [db.get_run(sid) or {} for sid in all_ids]
     chain_has_exception = any(
-        (db.get_run(sid) or {}).get("provenance") == "exception" for sid in all_ids
+        r.get("provenance") == "exception" or unchecked_withheld(r) for r in runs
     )
     chain_has_frozen = any(
         r.get("frozen") for sid in all_ids for r in db.session_file_records(sid)
@@ -137,6 +140,15 @@ def _resolve_exception_reasons(claim) -> list[tuple]:
         if not reason:
             reason = "no reason given"
         result.append((sid, reason))
+
+    # Inputs withheld (real content private) and not present here.
+    from .._offline._withheld import unchecked_withheld, withheld_reason
+
+    listed = {sid for sid, _ in result}
+    for sid in sorted(all_ids - listed):
+        held = unchecked_withheld(db.get_run(sid))
+        if held:
+            result.append((sid, withheld_reason(held)))
 
     return result
 

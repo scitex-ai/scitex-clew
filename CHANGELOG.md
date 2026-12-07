@@ -53,6 +53,15 @@ versions follow [Semantic Versioning](https://semver.org/).
   never executes it, and claims downstream read `exception`. A run marked
   `exception` without this declaration keeps the strict missing-file rule.
   MCP: `clew_declare_exception`.
+- **`clew declare-withheld PATH --reason "..."`
+  (`scitex_clew.declare_withheld`): an input whose real content stays
+  private while a redacted stand-in is published.** Every recorded run that
+  read exactly those bytes records the path, the sha256 of the real content
+  and the reason. Where the real file is present it is hash-checked as usual;
+  where it is absent or a stand-in, the input stands as declared and the run
+  reads as an exception ("<file> withheld: <reason>"), so claims downstream
+  read `exception` instead of failing — in `clew verify` and in
+  `claims.json`. MCP: `clew_declare_withheld`.
 - **`clew verify` reports exceptions: new pattern `25 EXCEPTION`.** A claim
   whose lineage passes through a hand-declared step is listed with the
   step's reason. It is a warning by default and also under `--strict`

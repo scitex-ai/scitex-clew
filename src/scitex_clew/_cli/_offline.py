@@ -378,6 +378,53 @@ def declare_exception_cmd(ctx, session_id, reason, dry_run, yes, as_json) -> Non
     click.echo(f"  reason: {reason}")
 
 
-__all__ = ["declare_exception_cmd", "offline_run"]
+@click.command(
+    "declare-withheld",
+    cls=SpecCommand,
+    help_spec=CliHelp(
+        summary="Declare an input withheld: real content private, a stand-in published.",
+        description=(
+            "Run where the real file is (its sha256 is computed), or pass --sha256 of "
+            "the real content. Every recorded run that read exactly those bytes is "
+            "marked. Where the real file is present it is hash-checked as usual; where "
+            "it is absent or a stand-in, the run reads as an exception with the reason "
+            "and claims downstream read 'exception' instead of failing.",
+        ),
+        examples=(
+            Example(
+                "{prog} declare-withheld config/recordings.yaml "
+                "--reason 'withheld for privacy (data agreement)'"
+            ),
+            Example("{prog} declare-withheld config/recordings.yaml --reason '...' --dry-run --json"),
+        ),
+    ),
+)
+@click.argument("path", type=click.Path(dir_okay=False))
+@click.option("--reason", required=True, help="Why the real content is withheld.")
+@click.option("--sha256", default=None, help="sha256 of the real content (default: computed from PATH).")
+@click.option("--dry-run", is_flag=True, help="List the runs that would be marked; write nothing.")
+@_YES_OPTION
+@click.option("--json", "as_json", is_flag=True, help="Emit JSON output.")
+@click.pass_context
+def declare_withheld_cmd(ctx, path, reason, sha256, dry_run, yes, as_json) -> None:
+    """Declare an input withheld (real content kept private), with a reason."""
+    del yes
+    from .._offline import declare_withheld
+
+    try:
+        result = declare_withheld(path, reason, sha256=sha256, dry_run=dry_run)
+    except ValueError as exc:
+        raise click.ClickException(str(exc)) from exc
+    if _json_mode(ctx, as_json):
+        _echo_json(result)
+        return
+    verb = "DRY RUN — would declare" if dry_run else "[DECLARED]"
+    click.echo(f"{verb} {result['path']} withheld ({len(result['runs'])} run(s))")
+    click.echo(f"  reason: {reason}")
+    if result["skipped"]:
+        click.echo(f"  {len(result['skipped'])} run(s) read other content there: not marked")
+
+
+__all__ = ["declare_exception_cmd", "declare_withheld_cmd", "offline_run"]
 
 # EOF

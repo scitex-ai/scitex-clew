@@ -43,6 +43,24 @@ declared, `clew rerun` never executes it, and claims downstream read
 `exception` with the reason. (A run marked `exception` by other means, without
 this declaration, keeps the strict rule: a missing file fails it.)
 
+## Withheld inputs (a redacted copy is published)
+
+When the published copy replaces a sensitive input (e.g. recording start
+dates in a config file) with a stand-in and the real file stays on the
+private machine, declare it there:
+
+```bash
+clew declare-withheld config/recordings.yaml \
+    --reason "withheld for privacy (data agreement)"   # or --sha256 <real content>
+```
+
+Python: `scitex_clew.declare_withheld(path, reason, sha256=None)`. Every run
+that read exactly those bytes records `{path, sha256, reason}`. Where the
+real file is present, it is hash-checked as usual (claims stay `verified`);
+where it is absent or a stand-in, the input stands as declared, the run reads
+as an exception ("recordings.yaml withheld: <reason>") and claims downstream
+read `exception` — same report as above. Whole files only for now.
+
 ## Route C: the manifest fallback
 
 ### 1. On the remote host: describe the run

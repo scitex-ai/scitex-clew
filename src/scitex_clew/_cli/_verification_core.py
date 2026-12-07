@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """Core verification CLI subcommands: status, list-runs, verify, show-stats.
 
 Extracted from ``_verification.py`` to keep each module under 512 lines.
@@ -10,11 +9,10 @@ from __future__ import annotations
 import json
 
 import click
-
 from scitex_dev.ecosystem import SpecCommand, SpecGroup
-from ._help_specs import CLI_HELP
 
 from ._claim import _json_mode
+from ._help_specs import CLI_HELP
 
 
 def _run_status_to_exit_code(result) -> int:
@@ -79,7 +77,7 @@ def _echo_verify_all_human(result) -> None:
             )
 
 
-@click.command(cls=SpecCommand, help_spec=CLI_HELP['status'])
+@click.command(cls=SpecCommand, help_spec=CLI_HELP["status"])
 @click.option(
     "--json",
     "as_json",
@@ -104,7 +102,7 @@ def status(ctx: click.Context, as_json: bool):
         click.echo(json.dumps(result, indent=2, default=str))
 
 
-@click.command("list-runs", cls=SpecCommand, help_spec=CLI_HELP['list_runs'])
+@click.command("list-runs", cls=SpecCommand, help_spec=CLI_HELP["list_runs"])
 @click.option("--limit", type=int, default=50, help="Maximum number of runs.")
 @click.option(
     "--status",
@@ -136,7 +134,7 @@ def list_runs(ctx: click.Context, limit: int, status_filter, as_json: bool):
         click.echo(f"  {run_status:<8} {sid}  {script}")
 
 
-@click.command(cls=SpecCommand, help_spec=CLI_HELP['verify'])
+@click.command(cls=SpecCommand, help_spec=CLI_HELP["verify"])
 @click.argument("session_id", required=False, default=None)
 @click.option(
     "--strict",
@@ -271,6 +269,9 @@ def verify(
             )
     for f in result.files:
         ficon = "OK" if f.is_verified else "!!"
+        if getattr(f, "withheld", False):
+            click.echo(f"  [--] {f.role:<6} WITHHELD (real content not here): {f.path}")
+            continue
         if getattr(f, "declared", False):
             click.echo(f"  [--] {f.role:<6} DECLARED (not on this host): {f.path}")
             continue
@@ -291,7 +292,7 @@ def verify(
     ctx.exit(code)
 
 
-@click.command("show-stats", cls=SpecCommand, help_spec=CLI_HELP['stats'])
+@click.command("show-stats", cls=SpecCommand, help_spec=CLI_HELP["stats"])
 @click.option("--json", "as_json", is_flag=True, help="Emit JSON output.")
 @click.pass_context
 def stats(ctx: click.Context, as_json: bool):

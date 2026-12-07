@@ -168,4 +168,33 @@ def register_tools(mcp: FastMCP) -> None:
             return _json({"error": str(exc)})
 
 
+    @mcp.tool()
+    async def clew_declare_withheld(
+        path: str, reason: str, sha256: str | None = None, dry_run: bool = False
+    ) -> str:
+        """Declare an input withheld: real content private, a redacted stand-in published.
+
+        Mirrors ``scitex_clew.declare_withheld``. Where the real file is
+        present it is hash-checked; where absent or a stand-in, runs that
+        read it are exceptions with the reason and claims read ``exception``.
+
+        Parameters
+        ----------
+        path : str
+            The input as the runs read it.
+        reason : str
+            Why it is withheld, e.g. "withheld for privacy (data agreement)".
+        sha256 : str, optional
+            sha256 of the real content (default: computed from ``path``).
+        dry_run : bool
+            List the runs that would be marked; write nothing.
+        """
+        from scitex_clew._offline import declare_withheld
+
+        try:
+            return _json(declare_withheld(path, reason, sha256=sha256, dry_run=dry_run))
+        except ValueError as exc:
+            return _json({"error": str(exc)})
+
+
 # EOF

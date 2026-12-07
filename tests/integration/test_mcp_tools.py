@@ -280,6 +280,7 @@ class TestRegisterAllTools:
             "clew_ingest_offline_run",
             "clew_write_offline_manifest",
             "clew_declare_exception",
+            "clew_declare_withheld",
         }
         # Assert
         # Assert

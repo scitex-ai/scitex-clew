@@ -167,6 +167,7 @@ __all__ = [
     "recorded_roots",
     # Offline runs: steps computed where no store was reachable (exception nodes)
     "declare_exception",
+    "declare_withheld",
     "ingest_offline_run",
     "read_offline_manifest",
     "write_offline_manifest",
@@ -258,6 +259,7 @@ if TYPE_CHECKING:
     from ._observers import on_session_close, on_session_start
     from ._offline import (
         declare_exception,
+        declare_withheld,
         ingest_offline_run,
         read_offline_manifest,
         write_offline_manifest,

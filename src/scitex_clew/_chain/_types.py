@@ -85,6 +85,10 @@ class FileVerification:
     not on this host: its recorded hash stands as the run's author declared
     it, unchecked here. It passes only because the run is itself an
     ``exception`` node, so a claim resting on it never reads ``verified``."""
+    withheld: bool = False
+    """True for an input declared WITHHELD whose real content is not here
+    (absent, or a redacted stand-in): declared, and the run reads as an
+    ``exception`` with the withheld reason."""
 
     @property
     def is_verified(self) -> bool:
