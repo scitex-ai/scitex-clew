@@ -23,6 +23,11 @@ The meanings follow what ``clew verify`` actually decides
   changed since registration, or it is missing.
 * ``exception`` -- a verified claim whose lineage passes through a node the
   author declared by hand, which the automatic check does not cover.
+
+Every surface that explains the marks also says, in one small line, what
+provided them (:func:`attribution_text`): a credit, not part of the verdict.
+It is generic -- the tool, its version and its project page -- and says
+nothing about the manuscript.
 """
 
 from __future__ import annotations
@@ -37,6 +42,48 @@ STATUS_MEANINGS: dict[str, str] = {
 
 #: Bucket order every surface lists them in.
 STATUS_ORDER: tuple[str, ...] = ("verified", "suspect", "failed", "exception")
+
+
+#: The project page the attribution line links to: the package's declared
+#: Homepage (pyproject ``[project.urls]``). A plain URL, no tracking query.
+PROJECT_URL = "https://github.com/ywatanabe1989/scitex-clew"
+
+#: The attribution line without a version.
+ATTRIBUTION_BASE = "Provenance marks provided by SciTeX Clew"
+
+
+def _known_version(version) -> str:
+    """``version`` as shown, or ``""`` when unknown (unset or a dev placeholder)."""
+    text = str(version or "").strip()
+    return "" if not text or text.startswith("0.0.0") else text
+
+
+def attribution_text(version=None) -> str:
+    """``"Provenance marks provided by SciTeX Clew vX.Y.Z"``.
+
+    Without a known version (unset, or the ``0.0.0`` placeholder of an
+    uninstalled checkout) the line ends at ``"SciTeX Clew"``.
+    """
+    known = _known_version(version)
+    return f"{ATTRIBUTION_BASE} v{known}" if known else ATTRIBUTION_BASE
+
+
+def legend_attribution(version=None) -> dict:
+    """The ``legend.attribution`` block of ``claims.json``.
+
+    Returns
+    -------
+    dict
+        ``text`` (the line a host shows as-is, in small type), ``url``
+        (:data:`PROJECT_URL`), ``tool``, and ``version`` (``None`` when
+        unknown).
+    """
+    return {
+        "text": attribution_text(version),
+        "url": PROJECT_URL,
+        "tool": "scitex-clew",
+        "version": _known_version(version) or None,
+    }
 
 
 def legend_line(status: str) -> str:
@@ -71,6 +118,15 @@ def legend_statuses(palette: dict[str, str]) -> list[dict]:
     ]
 
 
-__all__ = ["STATUS_MEANINGS", "STATUS_ORDER", "legend_line", "legend_statuses"]
+__all__ = [
+    "ATTRIBUTION_BASE",
+    "PROJECT_URL",
+    "STATUS_MEANINGS",
+    "STATUS_ORDER",
+    "attribution_text",
+    "legend_attribution",
+    "legend_line",
+    "legend_statuses",
+]
 
 # EOF

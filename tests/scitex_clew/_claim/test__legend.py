@@ -4,8 +4,12 @@
 from __future__ import annotations
 
 from scitex_clew._claim._legend import (
+    ATTRIBUTION_BASE,
+    PROJECT_URL,
     STATUS_MEANINGS,
     STATUS_ORDER,
+    attribution_text,
+    legend_attribution,
     legend_line,
     legend_statuses,
 )
@@ -71,6 +75,67 @@ class TestLegendStatuses:
         entries = legend_statuses(_DISPLAY_PALETTE)
         # Assert
         assert all(e["color"] == _DISPLAY_PALETTE[e["status"]] for e in entries)
+
+
+class TestAttribution:
+    def test_text_names_the_tool_and_version(self):
+        # Arrange
+        # Act
+        text = attribution_text("1.2.3")
+        # Assert
+        assert text == "Provenance marks provided by SciTeX Clew v1.2.3"
+
+    def test_unknown_version_drops_the_suffix(self):
+        # Arrange
+        # Act
+        texts = {attribution_text(v) for v in (None, "", "0.0.0", "0.0.0+local")}
+        # Assert
+        assert texts == {ATTRIBUTION_BASE}
+
+    def test_is_one_short_line(self):
+        # Arrange
+        # Act
+        text = attribution_text("10.20.30")
+        # Assert -- one small line under the box / Key
+        assert len(text) <= 64 and "\n" not in text
+
+    def test_url_is_https_without_tracking_query(self):
+        # Arrange
+        # Act
+        url = legend_attribution("1.2.3")["url"]
+        # Assert
+        assert url.startswith("https://") and "?" not in url
+
+    def test_block_without_known_version_has_all_fields(self):
+        # Arrange
+        # Act
+        block = legend_attribution("0.0.0")
+        # Assert
+        assert block == {
+            "text": ATTRIBUTION_BASE,
+            "url": PROJECT_URL,
+            "tool": "scitex-clew",
+            "version": None,
+        }
+
+    def test_tex_defines_the_attribution_text(self):
+        # Arrange
+        feed = {"claims": [], "attestation": {"version": "1.2.3"}}
+        # Act
+        tex = render_manuscript_tex(feed)
+        # Assert
+        assert (
+            "\\def\\clewAttributionText{Provenance marks provided by SciTeX Clew v1.2.3}"
+            in tex
+        )
+
+    def test_tex_defines_the_attribution_url(self):
+        # Arrange
+        feed = {"claims": []}
+        # Act
+        tex = render_manuscript_tex(feed)
+        # Assert
+        assert f"\\def\\clewAttributionURL{{{PROJECT_URL}}}" in tex
 
 
 class TestTexUsesTheSameLegend:
