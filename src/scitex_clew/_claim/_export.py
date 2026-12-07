@@ -11,6 +11,7 @@ from pathlib import Path, PurePosixPath
 from typing import Dict, List, Optional, Union
 
 from .._db import get_db
+from ._legend import legend_attribution as _legend_attribution
 from ._legend import legend_statuses as _legend_statuses
 from ._model import (
     _CLAIM_PALETTE,
@@ -366,6 +367,9 @@ def export_claims_json(
                 "template": "{verified} verified · {unverified} unverified",
                 "all_clear": "Clew Verified — all {n} claims match source",
             },
+            # Additive: what provided the marks -- one small line a host may
+            # show under its key (text + project link; generic, ._legend).
+            "attribution": _legend_attribution(_pkg_version),
         },
         # Schema v1.3 additive: deduped exception nodes across all claims.
         # Stable sort by session_id for determinism.
