@@ -7,6 +7,21 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.51.0] — 2026-12-08
+
+### Added
+
+- Attach located evidence to a claim. Store a hash-pinned project file with a
+  rectangle, coordinate system and optional page, or a time interval in seconds.
+  Python, CLI and MCP registration accept the same representation. Verification
+  reports modified and missing source files.
+- Share source references explicitly in signed, portable evidence bundles.
+  Public Live Paper exports omit the reference paths, hashes and selectors.
+
+### Fixed
+
+- Preserve recorded figure IDs in exported Live Paper bundles.
+
 ## [0.50.1] — 2026-12-07
 
 ### Changed
@@ -25,6 +40,14 @@ versions follow [Semantic Versioning](https://semver.org/).
 ## [0.50.0] — 2026-12-07
 
 ### Added
+
+- **The Live Paper bundle reports figure claims left without an image.**
+  `export_live_paper_bundle` returns `figures_missing` (the ids of figure
+  claims with no `figz/` blob: source missing, outside the project or a
+  link), and `clew export-live-paper` warns about them. Tests pin that every
+  `figure_id` in the bundle's `claims.json` has its blob, named from the same
+  record, and that the blob is the file the claim verifies even when the
+  manuscript embeds a copy under another name.
 
 - **Citations are their own kind of claim, checked against the cited work.**
   `clew.register_citations(keys, bib_files, manuscript_file=...)` (and

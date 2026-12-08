@@ -7,11 +7,17 @@ that boundary: it writes, in one directory,
 
 * ``manuscript.pdf`` (or ``manuscript.tex``) -- a copy of the compiled paper;
 * ``claims.json`` -- :func:`export_claims_json` (claims schema 1.7: the
-  data claims, plus the citation claims in their own ``citations`` list);
+  data claims, plus the citation claims in their own ``citations`` list;
+  located source references are omitted);
 * ``evidence-report.json`` -- :func:`build_evidence_report`
   (``scitex-live-paper.evidence-report`` 1.4.0): per claim, its verdict and
   minimal evidence graph (claim <- source file <- run <- inputs);
-* ``figz/<figure_id>.<ext>`` -- the source file of every figure claim;
+* ``figz/<figure_id>.<ext>`` -- the source file of every figure claim,
+  named by the ``figure_id`` written into ``claims.json`` (one record, so a
+  viewer always finds the blob a claim names). The copy is the file the
+  claim verifies, not the manuscript's media copy: the two can carry
+  different names (scitex-writer renames the figures it embeds), and only
+  the source carries the hash the claim is checked against;
 * ``pdf-anchors.json`` and ``citation-verification.json`` -- scitex-writer's
   sidecars of the compiled PDF (where each claim and figure is printed; the
   per-citation verdicts), copied only when written for exactly that PDF.
@@ -87,7 +93,9 @@ def export_live_paper_bundle(
         ``path`` (the bundle directory), ``manuscript`` (its file name),
         ``claims`` (how many claims it carries), ``citations`` (how many
         citation claims), ``evidence`` (whether an
-        evidence report was written), ``figures`` (``figz/`` file names) and
+        evidence report was written), ``figures`` (``figz/`` file names),
+        ``figures_missing`` (ids of figure claims left without a ``figz/``
+        blob: source outside the project, a symbolic link or missing) and
         ``claims_store`` (``"available"`` or ``"unavailable"``).
     """
     source = Path(manuscript)
@@ -175,14 +183,20 @@ def _write_claims(staging: Path, root: Path) -> dict:
         json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
     with project_root_cm(root):
-        export_claims_json(path=staging / CLAIMS_FILE, read_only=False)
+        export_claims_json(
+            path=staging / CLAIMS_FILE,
+            read_only=False,
+            include_source_references=False,
+        )
     exported = json.loads((staging / CLAIMS_FILE).read_text(encoding="utf-8"))
     entries = exported.get("claims") or []
+    placed = _place_figures(staging, root, entries)
     return {
         "claims": len(entries),
         "citations": len(exported.get("citations") or []),
         "evidence": True,
-        "figures": _place_figures(staging, root, entries),
+        "figures": placed,
+        "figures_missing": _figures_missing(entries, placed),
         "claims_store": "available",
     }
 
@@ -205,6 +219,7 @@ def _write_no_store_claims(staging: Path) -> dict:
         "citations": 0,
         "evidence": False,
         "figures": [],
+        "figures_missing": [],
         "claims_store": "unavailable",
     }
 
@@ -231,6 +246,16 @@ def _place_figures(staging: Path, root: Path, entries: list) -> list[str]:
         shutil.copyfile(figure, target)
         placed.append(target.name)
     return sorted(placed)
+
+
+def _figures_missing(entries: list, placed: list[str]) -> list[str]:
+    """Claim ids whose ``figure_id`` has no blob among ``placed``."""
+    stems = {Path(name).stem for name in placed}
+    return sorted(
+        entry["claim_id"]
+        for entry in entries
+        if entry.get("figure_id") and entry["figure_id"] not in stems
+    )
 
 
 def _swap(staging: Path, out: Path) -> None:

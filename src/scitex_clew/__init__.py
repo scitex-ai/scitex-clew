@@ -150,6 +150,8 @@ __all__ = [
     "list_stamps",
     "check_stamp",
     # Hashing
+    "capture_source_references",
+    "verify_source_references",
     "hash_file",
     "hash_directory",
     # Visualization
@@ -238,6 +240,10 @@ if TYPE_CHECKING:
         verify_all_claims,
         verify_claim,
         verify_claims_dag,
+    )
+    from ._core._source_reference import (  # noqa: F401
+        capture_source_references,
+        verify_source_references,
     )
     from ._cli._exit_codes import Severity  # noqa: F401
     from ._db import VerificationDB, get_db, reset_db  # noqa: F401

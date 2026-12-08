@@ -214,6 +214,7 @@ class Claim:
     tolerance: dict | None = None
     #: Free-form caller metadata, stored verbatim.
     metadata: dict | None = None
+    source_references: list[dict] | None = None
 
     @property
     def checked_value(self) -> object:
@@ -244,6 +245,7 @@ class Claim:
             "source_keys": self.source_keys,
             "tolerance": self.tolerance,
             "metadata": self.metadata,
+            **({"source_references": self.source_references} if self.source_references else {}),
         }
 
 
@@ -268,6 +270,7 @@ class ClaimVerification:
     #: Hand-declared steps on the claim's lineage (``session_id``,
     #: ``script_path``, ``reason``, ``declared_files``, ``weak_files`` each).
     exceptions: list[dict] = field(default_factory=list)
+    source_references: list[dict] = field(default_factory=list)
 
     @property
     def is_verified(self) -> bool:
@@ -288,6 +291,7 @@ class ClaimVerification:
             "details": self.details,
             "environment": self.environment,
             "exceptions": self.exceptions,
+            **({"source_references": self.source_references} if self.source_references else {}),
         }
 
 
@@ -415,6 +419,7 @@ def _row_to_claim(row) -> Claim:
         source_keys=_decode_json(v.get("source_keys")),
         tolerance=_decode_json(v.get("tolerance")),
         metadata=_decode_json(v.get("metadata")),
+        source_references=_decode_json(v.get("source_references")),
     )
 
 
