@@ -7,7 +7,8 @@ that boundary: it writes, in one directory,
 
 * ``manuscript.pdf`` (or ``manuscript.tex``) -- a copy of the compiled paper;
 * ``claims.json`` -- :func:`export_claims_json` (claims schema 1.7: the
-  data claims, plus the citation claims in their own ``citations`` list);
+  data claims, plus the citation claims in their own ``citations`` list;
+  located source references are omitted);
 * ``evidence-report.json`` -- :func:`build_evidence_report`
   (``scitex-live-paper.evidence-report`` 1.4.0): per claim, its verdict and
   minimal evidence graph (claim <- source file <- run <- inputs);
@@ -182,7 +183,11 @@ def _write_claims(staging: Path, root: Path) -> dict:
         json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
     with project_root_cm(root):
-        export_claims_json(path=staging / CLAIMS_FILE, read_only=False)
+        export_claims_json(
+            path=staging / CLAIMS_FILE,
+            read_only=False,
+            include_source_references=False,
+        )
     exported = json.loads((staging / CLAIMS_FILE).read_text(encoding="utf-8"))
     entries = exported.get("claims") or []
     placed = _place_figures(staging, root, entries)

@@ -159,6 +159,7 @@ _CLAIMS_SCHEMA = Schema.build(
         #   source_keys — {field | ".": locator} into source_file
         #   tolerance   — claim-level {"abs_tol", "rel_tol"}
         #   metadata    — free-form caller data, stored verbatim
+        #   source_references — hash-pinned locations inside project artifacts
         # See ``_claim/_locator.py`` for the locator/tolerance rules.
         **{
             name: FieldPolicy(
@@ -168,7 +169,7 @@ _CLAIMS_SCHEMA = Schema.build(
                 merge=MergeRule.LAST_WRITER_WINS,
                 indexed=False,
             )
-            for name in ("value", "source_keys", "tolerance", "metadata")
+            for name in ("value", "source_keys", "tolerance", "metadata", "source_references")
         },
         "registered_at": FieldPolicy(
             kind=FieldKind.TEXT,

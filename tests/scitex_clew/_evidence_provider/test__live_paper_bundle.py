@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import warnings
 
+import pytest
 from click.testing import CliRunner
 
 import scitex_clew as clew
@@ -96,6 +97,64 @@ def test_bundle_evidence_report_covers_each_claim(tmp_path):
     # Assert
     report = json.loads((tmp_path / "b" / "evidence-report.json").read_text())
     assert [c["claim_id"] for c in report["claims"]] == ["max_response"]
+
+
+def _change_reference_artifact(artifact, change):
+    if change == "replace":
+        artifact.write_bytes(b"changed fixture")
+        return
+    artifact.unlink()
+    if change == "directory":
+        artifact.mkdir()
+
+
+@pytest.mark.parametrize(
+    ("change", "outcome"),
+    [
+        ("remove", "SOURCE_MISSING"),
+        ("replace", "HASH_MISMATCH"),
+        ("directory", "VERIFY_ERROR"),
+    ],
+)
+def test_bundle_reports_reference_failures_without_private_metadata(
+    tmp_path, change, outcome
+):
+    # Arrange
+    root, pdf = _project(tmp_path)
+    artifact = root / "private-recording.wav"
+    artifact.write_bytes(b"synthetic fixture")
+    claim = clew.add_claim(
+        "paper/abstract.tex",
+        "text",
+        claim_id="transcript",
+        project_root=root,
+        source_references=[
+            {
+                "artifact": {"path": artifact.name},
+                "selector": {
+                    "kind": "temporal",
+                    "start": 37.625,
+                    "end": 38.75,
+                    "unit": "second",
+                },
+            }
+        ],
+    )
+    digest = claim.source_references[0]["artifact"]["sha256"]
+    _change_reference_artifact(artifact, change)
+    target = tmp_path / "b"
+    # Act
+    clew.export_live_paper_bundle(target, manuscript=pdf, project_root=root)
+    # Assert
+    claims_json = (target / "claims.json").read_text(encoding="utf-8")
+    evidence_json = (target / "evidence-report.json").read_text(encoding="utf-8")
+    combined_json = claims_json + evidence_json
+    status = json.loads(evidence_json)["claims"][0]["provider_status"]["name"]
+    private_values = ("source_references", artifact.name, digest, "37.625")
+    assert (status, [value for value in private_values if value in combined_json]) == (
+        outcome,
+        [],
+    )
 
 
 def test_bundle_places_figure_claim_source_under_figz(tmp_path):

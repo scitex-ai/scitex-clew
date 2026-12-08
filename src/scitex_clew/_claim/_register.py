@@ -12,7 +12,7 @@ from typing import List, Optional
 from scitex_dev.store import ANY_REVISION
 
 from .._db import get_db
-from .._db._paths import with_project_root
+from .._db._paths import _find_project_root, with_project_root
 from ._model import (
     CLAIM_TYPES,
     Claim,
@@ -36,6 +36,7 @@ def add_claim(
     source_keys: dict | None = None,
     tolerance: dict | None = None,
     metadata: dict | None = None,
+    source_references: list[dict] | None = None,
     project_root: str | Path | None = None,
 ) -> Claim:
     """Register a claim linking a manuscript assertion to the verification chain.
@@ -81,6 +82,11 @@ def add_claim(
         the precision the value was written with is used (0.91 -> ±0.005).
     metadata : dict, optional
         Free-form JSON-serialisable caller data, stored verbatim.
+    source_references : list of dict, optional
+        Located evidence, each with an artifact path relative to the project
+        and a spatial or temporal selector. Clew records the whole artifact's
+        SHA-256 and checks it on verification. These references are independent
+        of the structured value locators in source_keys.
     project_root : str or Path, optional
         Register into this project's scope (and resolve relative paths
         against it) without ``chdir``. Default: resolved from the cwd.
@@ -107,6 +113,15 @@ def add_claim(
         except (TypeError, ValueError) as e:
             raise ValueError(f"{name} must be JSON-serialisable: {e}") from e
 
+    if source_references is not None:
+        from .._core._source_reference import capture_source_references
+
+        root = Path(project_root) if project_root is not None else _find_project_root()
+        try:
+            source_references = capture_source_references(source_references, root) or None
+        except OSError as error:
+            raise ValueError(f"Could not capture source references: {error}") from error
+
     if project_root is not None:
         root = Path(project_root)
         file_path = str(root / file_path)  # absolute paths are kept as-is
@@ -127,6 +142,7 @@ def add_claim(
                 source_keys,
                 tolerance,
                 metadata,
+                source_references,
             )
     return _register(
         file_path,
@@ -140,6 +156,7 @@ def add_claim(
         source_keys,
         tolerance,
         metadata,
+        source_references,
     )
 
 
@@ -191,6 +208,7 @@ def _register(
     source_keys,
     tolerance,
     metadata,
+    source_references,
 ) -> Claim:
     """add_claim's body, run inside the caller's project scope."""
     file_path = str(Path(file_path).resolve())
@@ -258,6 +276,7 @@ def _register(
         source_keys=source_keys,
         tolerance=tolerance,
         metadata=metadata,
+        source_references=source_references,
     )
 
     # Store in database. ANY_REVISION preserves the old ``INSERT OR REPLACE``
@@ -289,6 +308,7 @@ def _register(
                         ("source_keys", source_keys),
                         ("tolerance", tolerance),
                         ("metadata", metadata),
+                        ("source_references", source_references),
                     )
                 },
                 "status": "registered",
