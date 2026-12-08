@@ -142,8 +142,8 @@ _LAZY_ATTRS: dict[str, tuple[str, str | None]] = {
     "init_examples": ("._examples", "init_examples"),
     # _hash
     "hash_directory": ("._hash", "hash_directory"),
-    "capture_source_references": ("._source_reference", "capture_source_references"),
-    "verify_source_references": ("._source_reference", "verify_source_references"),
+    "capture_source_references": ("._core._source_reference", "capture_source_references"),
+    "verify_source_references": ("._core._source_reference", "verify_source_references"),
     "hash_file": ("._hash", "hash_file"),
     "hash_files": ("._hash", "hash_files"),
     "combine_hashes": ("._hash", "combine_hashes"),

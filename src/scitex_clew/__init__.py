@@ -241,7 +241,7 @@ if TYPE_CHECKING:
         verify_claim,
         verify_claims_dag,
     )
-    from ._source_reference import (  # noqa: F401
+    from ._core._source_reference import (  # noqa: F401
         capture_source_references,
         verify_source_references,
     )

@@ -11,7 +11,7 @@ import re
 import stat
 from pathlib import Path
 
-from ._hash import hash_file
+from .._hash import hash_file
 
 __all__ = [
     "capture_source_references",

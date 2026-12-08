@@ -84,7 +84,7 @@ def verify_claim(
     }
 
     if claim.source_references:
-        from .._source_reference import verify_source_references
+        from .._core._source_reference import verify_source_references
 
         try:
             references = verify_source_references(
@@ -92,18 +92,18 @@ def verify_claim(
             )
         except (OSError, ValueError) as error:
             result["source_reference_error"] = str(error)
-            result["details"].append(f"Could not verify source references: {error}")
+            result["details"].append("Source references could not be verified.")
             _update_claim_status(claim.claim_id, "suspect", db)
             result["claim"]["status"] = "suspect"
             return result
         result["source_references"] = references
-        failed = [ref for ref in references if ref["status"] != "verified"]
+        failed = {ref["status"] for ref in references} - {"verified"}
         if failed:
-            for ref in failed:
-                result["details"].append(
-                    f"Source reference {ref['status']}: {ref['artifact']['path']}"
-                )
-            status = "mismatch" if any(ref["status"] == "mismatch" for ref in failed) else "missing"
+            if "missing" in failed:
+                result["details"].append("One or more source references are missing.")
+            if "mismatch" in failed:
+                result["details"].append("One or more source reference hashes differ.")
+            status = "mismatch" if "mismatch" in failed else "missing"
             _update_claim_status(claim.claim_id, status, db)
             result["claim"]["status"] = status
             return result

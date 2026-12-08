@@ -114,7 +114,7 @@ def add_claim(
             raise ValueError(f"{name} must be JSON-serialisable: {e}") from e
 
     if source_references is not None:
-        from .._source_reference import capture_source_references
+        from .._core._source_reference import capture_source_references
 
         root = Path(project_root) if project_root is not None else _find_project_root()
         try:

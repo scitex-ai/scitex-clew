@@ -34,7 +34,7 @@ def load_bundle(path: str | Path) -> tuple[Any, bytes]:
 
 
 def _expected_source_files(doc: dict, findings: list[dict]) -> list[dict]:
-    from .._source_reference import normalize_source_reference
+    from .._core._source_reference import normalize_source_reference
 
     files = []
     claims = doc.get("claims")

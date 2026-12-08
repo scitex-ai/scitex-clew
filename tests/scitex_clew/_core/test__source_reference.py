@@ -7,7 +7,7 @@ import json
 
 import pytest
 
-from scitex_clew._source_reference import (
+from scitex_clew._core._source_reference import (
     capture_source_references,
     normalize_source_reference,
     verify_source_references,
@@ -76,7 +76,8 @@ def test_capture_rejects_a_stale_supplied_digest(tmp_path):
     # Arrange
     (tmp_path / "sample.pdf").write_bytes(b"different bytes")
 
-    # Act / Assert
+    # Act
+    # Assert
     with pytest.raises(ValueError, match="SHA-256 mismatch"):
         capture_source_references([_reference("sample.pdf", digest="0" * 64)], tmp_path)
 
@@ -127,7 +128,8 @@ def test_verify_reports_missing_mismatched_and_verified_artifacts_in_order(tmp_p
 def test_normalize_rejects_nonportable_artifact_paths(path):
     # Arrange
     reference = _reference(path, digest="0" * 64)
-    # Act / Assert
+    # Act
+    # Assert
     with pytest.raises(ValueError, match="portable project-relative"):
         normalize_source_reference(reference)
 
@@ -136,7 +138,8 @@ def test_normalize_rejects_nonportable_artifact_paths(path):
 def test_normalize_rejects_truncated_or_malformed_digests(digest):
     # Arrange
     reference = _reference("sample.pdf", digest=digest)
-    # Act / Assert
+    # Act
+    # Assert
     with pytest.raises(ValueError, match="64-character"):
         normalize_source_reference(reference)
 
@@ -166,7 +169,8 @@ def test_normalize_rejects_truncated_or_malformed_digests(digest):
 def test_normalize_rejects_invalid_spatial_and_temporal_selectors(selector):
     # Arrange
     reference = _reference("sample.pdf", selector, "0" * 64)
-    # Act / Assert
+    # Act
+    # Assert
     with pytest.raises(ValueError):
         normalize_source_reference(reference)
 
@@ -183,7 +187,8 @@ def test_source_reference_rejects_symlinks_that_escape_the_root(tmp_path, action
     project.mkdir()
     (project / "link").symlink_to(outside, target_is_directory=True)
 
-    # Act / Assert
+    # Act
+    # Assert
     with pytest.raises(ValueError, match="outside the project root"):
         action([_reference("link/file.png", digest="0" * 64)], project)
 
@@ -191,7 +196,8 @@ def test_source_reference_rejects_symlinks_that_escape_the_root(tmp_path, action
 def test_verify_refuses_a_missing_stored_hash(tmp_path):
     # Arrange
     reference = _reference("sample.pdf")
-    # Act / Assert
+    # Act
+    # Assert
     with pytest.raises(ValueError, match="source artifact"):
         verify_source_references([reference], tmp_path)
 
@@ -200,6 +206,7 @@ def test_capture_rejects_a_directory_as_an_artifact(tmp_path):
     # Arrange
     (tmp_path / "folder").mkdir()
 
-    # Act / Assert
+    # Act
+    # Assert
     with pytest.raises(ValueError, match="regular file"):
         capture_source_references([_reference("folder")], tmp_path)

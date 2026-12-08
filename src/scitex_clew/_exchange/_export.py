@@ -194,7 +194,7 @@ def _claims(
 ) -> list[dict]:
     from .._claim import list_claims
     from .._evidence_provider import build_evidence_report
-    from .._source_reference import normalize_source_reference
+    from .._core._source_reference import normalize_source_reference
 
     report = build_evidence_report(root, None, {"with_graphs": True})
     records = {c.claim_id: c for c in list_claims(limit=10_000)}

@@ -1,5 +1,8 @@
 ---
-description: Attach media-neutral, hash-pinned locations inside project artifacts to Clew claims.
+description: |
+  [TOPIC] Located source references
+  [DETAILS] Attach hash-pinned spatial rectangles and temporal intervals inside project artifacts to Clew claims.
+tags: [scitex-clew-source-references]
 ---
 
 # Located source references
