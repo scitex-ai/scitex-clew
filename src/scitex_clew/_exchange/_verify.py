@@ -5,7 +5,7 @@ Store-free and read-only: it reads the bundle and the files under the project
 root, nothing else. Every problem is a FINDING in the result, never an
 exception — a malformed bundle, a missing file and a bad signature are all
 answers, not crashes. ``ok`` is True only when the bundle validates, a
-present signature verifies, and every recorded input/output/script hash
+present signature verifies, and every recorded input/output/script/source hash
 matches the file in the project root (a missing file fails too, unless
 ``allow_missing``). Which tree is "the project root" is decided by
 :mod:`._root` and reported — an ambiguous choice raises, it is never guessed.
@@ -14,6 +14,7 @@ matches the file in the project root (a missing file fails too, unless
 from __future__ import annotations
 
 import json
+import stat
 from pathlib import Path
 from typing import Any
 
@@ -32,10 +33,52 @@ def load_bundle(path: str | Path) -> tuple[Any, bytes]:
     return json.loads(raw.decode("utf-8")), raw
 
 
-def _expected_files(doc: dict) -> list[dict]:
+def _expected_source_files(doc: dict, findings: list[dict]) -> list[dict]:
+    from .._source_reference import normalize_source_reference
+
+    files = []
+    claims = doc.get("claims")
+    if not isinstance(claims, list):
+        return files
+    for claim in claims:
+        if not isinstance(claim, dict) or "source_references" not in claim:
+            continue
+        references = claim["source_references"]
+        context = {
+            "code": "source_reference_invalid",
+            "claim_id": claim.get("claim_id"),
+        }
+        if not isinstance(references, list):
+            findings.append({**context, "message": "Source references must be a list."})
+            continue
+        for index, item in enumerate(references):
+            try:
+                artifact = normalize_source_reference(item)["artifact"]
+            except ValueError as exc:
+                findings.append({**context, "index": index, "message": str(exc)})
+                continue
+            files.append(
+                {
+                    "path": artifact["path"],
+                    "role": "source_reference",
+                    "run_id": None,
+                    "expected": artifact["sha256"],
+                }
+            )
+    return files
+
+
+def _expected_files(doc: dict, findings: list[dict]) -> list[dict]:
     """``{path, role, run_id, expected}`` per recorded in-project file, deduped."""
     seen: set[tuple[str, str]] = set()
     out = []
+    # A reference to an already tracked file also requires the reference's
+    # resolved-path containment check, so insert references before run files.
+    for item in _expected_source_files(doc, findings):
+        key = (item["path"], item["expected"])
+        if key not in seen:
+            seen.add(key)
+            out.append(item)
     for run in doc.get("runs") or []:
         if not isinstance(run, dict):
             continue
@@ -51,16 +94,27 @@ def _expected_files(doc: dict) -> list[dict]:
     return out
 
 
-def _check_file(item: dict, root: Path) -> dict:
+def _check_file(item: dict, root: Path, hash_cache: dict[str, str]) -> dict:
     from .._hash import hash_like, hashes_match
 
     rel = item["path"]
     if not is_portable(rel):
         return {**item, "actual": None, "status": "not_portable"}
     path = root / rel
-    if not path.is_file():
+    try:
+        if item["role"] == "source_reference":
+            path = path.resolve()
+            if not path.is_relative_to(root):
+                return {**item, "actual": None, "status": "not_portable"}
+            if not stat.S_ISREG(path.stat().st_mode):
+                return {**item, "actual": None, "status": "not_file"}
+        elif not path.is_file():
+            return {**item, "actual": None, "status": "missing"}
+        actual = hash_like(path, item["expected"], hash_cache=hash_cache)
+    except (FileNotFoundError, NotADirectoryError):
         return {**item, "actual": None, "status": "missing"}
-    actual = hash_like(path, item["expected"])
+    except (OSError, RuntimeError):
+        return {**item, "actual": None, "status": "unreadable"}
     status = "match" if hashes_match(item["expected"], actual) else "mismatch"
     return {**item, "actual": actual, "status": status}
 
@@ -133,8 +187,9 @@ def verify_bundle(
                          "message": f"unsigned, but key {expected_key_id} was expected"})  # fmt: skip
 
     files = result["files"]
-    for item in _expected_files(doc):
-        checked = _check_file(item, root)
+    hash_cache: dict[str, str] = {}
+    for item in _expected_files(doc, findings):
+        checked = _check_file(item, root, hash_cache)
         files["checked"] += 1
         if checked["status"] == "match":
             files["matched"] += 1

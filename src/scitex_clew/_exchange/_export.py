@@ -189,9 +189,12 @@ def _portable_graph(graph: dict | None, root: Path) -> dict | None:
     return {**graph, "nodes": nodes}
 
 
-def _claims(root: Path, entries: list[dict]) -> list[dict]:
+def _claims(
+    root: Path, entries: list[dict], *, include_source_references: bool
+) -> list[dict]:
     from .._claim import list_claims
     from .._evidence_provider import build_evidence_report
+    from .._source_reference import normalize_source_reference
 
     report = build_evidence_report(root, None, {"with_graphs": True})
     records = {c.claim_id: c for c in list_claims(limit=10_000)}
@@ -206,7 +209,7 @@ def _claims(root: Path, entries: list[dict]) -> list[dict]:
         src_file = source.get("file")
         if src_file and Path(src_file).is_absolute():
             source["file"] = external_name(src_file, None, root)
-        claims.append({
+        entry = {
             "claim_id": c["claim_id"],
             "claim_type": c.get("claim_type"),
             "location": c["location"],
@@ -222,7 +225,13 @@ def _claims(root: Path, entries: list[dict]) -> list[dict]:
             "reason": c["reason"],
             "producing_runs": sorted(by_output.get(src_file or "", [])),
             "graph": _portable_graph(c.get("graph"), root),
-        })  # fmt: skip
+        }  # fmt: skip
+        if include_source_references and record and record.source_references:
+            entry["source_references"] = [
+                normalize_source_reference(reference)
+                for reference in record.source_references
+            ]
+        claims.append(entry)
     return claims
 
 
@@ -232,8 +241,13 @@ def _clew_version() -> str | None:
     return __version__
 
 
-def build_bundle(project_root: str | Path, *, all_runs: bool = False) -> dict:
-    """The (unsigned) evidence bundle of the clew project at ``project_root``."""
+def build_bundle(
+    project_root: str | Path,
+    *,
+    all_runs: bool = False,
+    include_source_references: bool = False,
+) -> dict:
+    """Build an unsigned bundle, optionally including recorded source references."""
     from .._db import get_db
     from .._db._paths import project_root as project_root_cm
 
@@ -247,7 +261,9 @@ def build_bundle(project_root: str | Path, *, all_runs: bool = False) -> dict:
             entries = _select_current(entries, root)
         entries.sort(key=lambda e: (e["started_at"] or "", e["run_id"]))
         edges = _edges(db, entries)
-        claims = _claims(root, entries)
+        claims = _claims(
+            root, entries, include_source_references=include_source_references
+        )
         project_id = db._runs.project
     return {
         "schema": BUNDLE_SCHEMA,

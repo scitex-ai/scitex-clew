@@ -158,6 +158,55 @@
         }
       }
     },
+    "source_reference": {
+      "description": "A selector into a project file pinned by a full SHA-256 digest. The bundle contains metadata and does not embed the artifact bytes.",
+      "type": "object",
+      "required": ["artifact", "selector"],
+      "additionalProperties": false,
+      "properties": {
+        "artifact": {
+          "type": "object",
+          "required": ["path", "sha256"],
+          "additionalProperties": false,
+          "properties": {
+            "path": { "$ref": "#/$defs/relpath" },
+            "sha256": { "type": "string", "pattern": "^[0-9a-fA-F]{64}$" }
+          }
+        },
+        "selector": {
+          "oneOf": [
+            {
+              "type": "object",
+              "required": ["kind", "bbox", "unit", "origin"],
+              "additionalProperties": false,
+              "properties": {
+                "kind": { "const": "spatial" },
+                "bbox": {
+                  "type": "array",
+                  "items": { "type": "number", "minimum": 0 },
+                  "minItems": 4,
+                  "maxItems": 4
+                },
+                "unit": { "enum": ["pixel", "point"] },
+                "origin": { "enum": ["top-left", "bottom-left"] },
+                "page": { "type": "integer", "minimum": 1 }
+              }
+            },
+            {
+              "type": "object",
+              "required": ["kind", "start", "end", "unit"],
+              "additionalProperties": false,
+              "properties": {
+                "kind": { "const": "temporal" },
+                "start": { "type": "number", "minimum": 0 },
+                "end": { "type": "number", "exclusiveMinimum": 0 },
+                "unit": { "const": "second" }
+              }
+            }
+          ]
+        }
+      }
+    },
     "claim": {
       "type": "object",
       "required": [
@@ -195,6 +244,11 @@
             "file": { "type": ["string", "null"] },
             "locator": { "type": ["object", "null"] }
           }
+        },
+        "source_references": {
+          "description": "Opt-in references. Verification covers the linked files' bytes and selector syntax.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/source_reference" }
         },
         "state": {
           "enum": [

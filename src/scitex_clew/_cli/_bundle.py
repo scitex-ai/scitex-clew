@@ -165,6 +165,11 @@ def keygen(ctx, out: str, dry_run: bool, yes: bool, as_json: bool) -> None:
 @click.option("--all-runs", "all_runs", is_flag=True,
               help="Export every recorded run, not only those that produced the files on disk.")  # fmt: skip
 @click.option(
+    "--include-source-references",
+    is_flag=True,
+    help="Include project-relative source evidence paths and selectors for explicit sharing.",
+)
+@click.option(
     "--dry-run",
     "dry_run",
     is_flag=True,
@@ -173,7 +178,9 @@ def keygen(ctx, out: str, dry_run: bool, yes: bool, as_json: bool) -> None:
 @_YES_OPTION
 @_JSON_OPTION
 @click.pass_context
-def export(ctx, project_root, out, sign_key, all_runs, dry_run, yes, as_json) -> None:
+def export(
+    ctx, project_root, out, sign_key, all_runs, include_source_references, dry_run, yes, as_json
+) -> None:
     """Export this project's runs and claims as a portable evidence bundle."""
     del yes
     from .._exchange import (
@@ -209,6 +216,8 @@ def export(ctx, project_root, out, sign_key, all_runs, dry_run, yes, as_json) ->
                    "project_root_source": where["project_root_source"],
                    "out": str(target) if target else "-", "signed": bool(sign_key),
                    "schema": BUNDLE_SCHEMA, "schema_version": BUNDLE_SCHEMA_VERSION}  # fmt: skip
+        if include_source_references:
+            payload["include_source_references"] = True
         _echo_json(payload) if json_mode else click.echo(
             f"DRY RUN — would write {BUNDLE_SCHEMA} {BUNDLE_SCHEMA_VERSION} -> "
             f"{payload['out']}\n  {_root_line(where)}"
@@ -218,7 +227,9 @@ def export(ctx, project_root, out, sign_key, all_runs, dry_run, yes, as_json) ->
         signer = load_signer(sign_key) if sign_key else None
     except SigningUnavailable as exc:
         raise click.ClickException(str(exc)) from exc
-    document = build_bundle(root, all_runs=all_runs)
+    document = build_bundle(
+        root, all_runs=all_runs, include_source_references=include_source_references
+    )
     if signer is not None:
         document = sign_document(document, signer)
     if target is None:

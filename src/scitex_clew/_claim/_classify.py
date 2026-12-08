@@ -59,6 +59,14 @@ def _classify_claim(result: dict, *, strict: bool) -> int:
     source_file = claim.get("source_file")
     verified_at = claim.get("verified_at")
 
+    if "source_reference_error" in result:
+        return VERIFY_ERROR
+    references = result.get("source_references", ())
+    if any(ref["status"] == "mismatch" for ref in references):
+        return HASH_MISMATCH
+    if any(ref["status"] == "missing" for ref in references):
+        return SOURCE_MISSING
+
     # No computable source at all — the canonical fabrication case.
     if not source_file:
         return UNVERIFIED
