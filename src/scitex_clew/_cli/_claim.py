@@ -151,6 +151,11 @@ def claim() -> None:
     help="JSON object stored verbatim with the claim.",
 )
 @click.option(
+    "--source-references",
+    default=None,
+    help="JSON array of project artifact references with spatial or temporal selectors.",
+)
+@click.option(
     "--project-root",
     "project_root",
     default=None,
@@ -171,6 +176,7 @@ def claim_add(
     source_keys,
     tolerance,
     metadata,
+    source_references,
     project_root,
     dry_run: bool,
     yes: bool,
@@ -189,6 +195,11 @@ def claim_add(
                 ("metadata", metadata),
             )
         }
+        if source_references is not None:
+            references = _json.loads(source_references)
+            if not isinstance(references, list):
+                raise click.BadParameter("--source-references must be a JSON array")
+            parsed["source_references"] = references
     except _json.JSONDecodeError as exc:
         raise click.BadParameter(f"not valid JSON: {exc}") from exc
     if parsed["source_keys"] is not None and not isinstance(

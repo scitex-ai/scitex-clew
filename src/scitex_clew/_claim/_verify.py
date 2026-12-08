@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Dict, List, Optional, Union
 
 from .._db import get_db
-from .._db._paths import with_project_root
+from .._db._paths import _find_project_root, with_project_root
 from ._classify import _classify_claim
 from ._model import (
     ClaimVerification,
@@ -82,6 +82,31 @@ def verify_claim(
         "chain_verified": False,
         "details": [],
     }
+
+    if claim.source_references:
+        from .._core._source_reference import verify_source_references
+
+        try:
+            references = verify_source_references(
+                claim.source_references, _find_project_root(), hash_cache=hash_cache
+            )
+        except (OSError, ValueError) as error:
+            result["source_reference_error"] = str(error)
+            result["details"].append("Source references could not be verified.")
+            _update_claim_status(claim.claim_id, "suspect", db)
+            result["claim"]["status"] = "suspect"
+            return result
+        result["source_references"] = references
+        failed = {ref["status"] for ref in references} - {"verified"}
+        if failed:
+            if "missing" in failed:
+                result["details"].append("One or more source references are missing.")
+            if "mismatch" in failed:
+                result["details"].append("One or more source reference hashes differ.")
+            status = "mismatch" if "mismatch" in failed else "missing"
+            _update_claim_status(claim.claim_id, status, db)
+            result["claim"]["status"] = status
+            return result
 
     # Check source file exists and hash matches
     if claim.source_file:
@@ -465,6 +490,7 @@ def verify_all_claims(
                 details=result.get("details", []),
                 environment=environment,
                 exceptions=exceptions,
+                source_references=result.get("source_references", []),
             )
         )
 

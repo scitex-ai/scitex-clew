@@ -192,6 +192,7 @@ def export_claims_json(
     file_path_filter: str | None = None,
     read_only: bool = True,
     include_superseded: bool = False,
+    include_source_references: bool = True,
 ) -> Path:
     """Export every registered claim to a canonical JSON artifact.
 
@@ -222,6 +223,9 @@ def export_claims_json(
         When False (default), superseded claims are excluded from the
         exported JSON — consumers should only see active claims.
         Pass True to include them (audit/debug use).
+    include_source_references : bool, optional
+        Include located artifact paths, hashes and selectors in local
+        exports. Public consumers can pass False to omit this metadata.
 
     Returns
     -------
@@ -278,6 +282,8 @@ def export_claims_json(
     _all_exception_pairs: dict[str, str] = {}  # session_id -> reason (deduped)
     for c in claims:
         base = c.to_dict()  # all existing fields, byte-identical
+        if not include_source_references:
+            base.pop("source_references", None)
         chain_has_exception, chain_has_frozen = _resolve_chain_flags(c)
         # Schema v1.4: registered-source gate. grounded is None when the gate
         # is inactive (no manifest) -> identical to v1.3. When active, False
