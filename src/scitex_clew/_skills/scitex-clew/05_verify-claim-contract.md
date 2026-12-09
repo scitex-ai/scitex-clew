@@ -127,7 +127,6 @@ each claim with:
 - `exception_reasons` — reasons for exception nodes in the chain.
 - (1.5) `file_path` / `source_file`: project-relative inside the root, else absolute with `<field>_external: true`.
 - (1.6) figure claims with a `source_file` (the figure itself): `figure_path` (= exported `source_file`) and `figure_id` (its stem); bundles copy it to `figz/<figure_id>.<ext>`, which live-paper reads as `extras.figure_id`. Build bundles with `clew export-live-paper` (or `export_live_paper_bundle`): it names each blob from that same `figure_id` and copies the claim's source, never the manuscript's renamed media copy (e.g. writer's `01_concept.png`). A hand-built bundle that copies the media files instead leaves every figure claim without an image; `scitex-live-paper validate` flags it.
-- To offer a working figure recipe in Live Paper on Hub, record its project-relative path as `metadata={"recipe_path": "figures/summary.recipe.yaml"}` on the figure claim. The bundle exports the path when the file is present inside the project. Hub uses its installed app registry to open the recipe.
 
 Top-level: `schema_version` (`"1.6"`), `palette` (full-7),
 `display_palette`, `display_groups` (collapse map), `paths`, `attestation`, `legend`, `exceptions`,

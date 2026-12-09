@@ -72,6 +72,11 @@ def export_live_paper_bundle(
 ) -> dict:
     """Write a Live Paper bundle for ``manuscript`` into ``out_dir``.
 
+    A figure claim can name its working recipe with
+    ``metadata={"recipe_path": "figures/summary.recipe.yaml"}`` at
+    registration. The bundle records the recipe path if the file exists
+    within the project. A hosted reader can then open it in the workspace.
+
     Parameters
     ----------
     out_dir
