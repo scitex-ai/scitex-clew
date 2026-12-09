@@ -42,7 +42,7 @@ def _register_value(root):
         )
 
 
-def _register_figure(root):
+def _register_figure(root, metadata=None):
     figure = root / "figures" / "sample_plot.png"
     figure.parent.mkdir(parents=True, exist_ok=True)
     figure.write_bytes(b"\x89PNG\r\n\x1a\n")
@@ -53,6 +53,7 @@ def _register_figure(root):
             "figure",
             claim_id="sample_plot",
             source_file="figures/sample_plot.png",
+            metadata=metadata,
             project_root=root,
         )
 
@@ -167,6 +168,33 @@ def test_bundle_places_figure_claim_source_under_figz(tmp_path):
     )
     # Assert
     assert result["figures"] == ["sample_plot.png"]
+
+
+@pytest.mark.parametrize(
+    ("location", "expected"),
+    [
+        ("figures/plot.recipe.yaml", "figures/plot.recipe.yaml"),
+        ("figures/shortcut.recipe.yaml", None),
+        ("../external.recipe.yaml", None),
+        ("figures/missing.recipe.yaml", None),
+    ],
+)
+def test_bundle_exports_only_in_project_working_figure_recipes(
+    tmp_path, location, expected
+):
+    # Arrange
+    root, pdf = _project(tmp_path)
+    _register_figure(root, metadata={"recipe_path": location})
+    (root / "figures/plot.recipe.yaml").write_text("figrecipe: '1.0'\n")
+    external = tmp_path / "external.recipe.yaml"
+    external.write_text("figrecipe: '1.0'\n")
+    (root / "figures/shortcut.recipe.yaml").symlink_to(external)
+    target = tmp_path / "bundle"
+    # Act
+    clew.export_live_paper_bundle(target, manuscript=pdf, project_root=root)
+    # Assert
+    (claim,) = json.loads((target / "claims.json").read_text())["claims"]
+    assert claim.get("recipe_path") == expected
 
 
 def _register_figure_with_media_copy(root):
