@@ -72,6 +72,11 @@ def export_live_paper_bundle(
 ) -> dict:
     """Write a Live Paper bundle for ``manuscript`` into ``out_dir``.
 
+    A figure claim can name its working recipe with
+    ``metadata={"recipe_path": "figures/summary.recipe.yaml"}`` at
+    registration. The bundle records the recipe path if the file exists
+    within the project. A hosted reader can then open it in the workspace.
+
     Parameters
     ----------
     out_dir
@@ -191,6 +196,10 @@ def _write_claims(staging: Path, root: Path) -> dict:
     exported = json.loads((staging / CLAIMS_FILE).read_text(encoding="utf-8"))
     entries = exported.get("claims") or []
     placed = _place_figures(staging, root, entries)
+    if any("recipe_path" in entry for entry in entries):
+        (staging / CLAIMS_FILE).write_text(
+            json.dumps(exported, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
     return {
         "claims": len(entries),
         "citations": len(exported.get("citations") or []),
@@ -245,7 +254,25 @@ def _place_figures(staging: Path, root: Path, entries: list) -> list[str]:
         target.parent.mkdir(exist_ok=True)
         shutil.copyfile(figure, target)
         placed.append(target.name)
+        if recipe := _project_recipe(entry.get("metadata"), root):
+            entry["recipe_path"] = recipe
     return sorted(placed)
+
+
+def _project_recipe(metadata: dict | None, root: Path) -> str | None:
+    """Read the author's project recipe reference for the working figure."""
+    from .._exchange._relpaths import is_portable
+
+    relative = metadata.get("recipe_path") if isinstance(metadata, dict) else None
+    if not isinstance(relative, str) or "\x00" in relative or not is_portable(relative):
+        return None
+    try:
+        target = (root / relative).resolve(strict=True)
+    except (OSError, RuntimeError):
+        return None
+    if target.is_relative_to(root) and target.is_file():
+        return Path(relative).as_posix()
+    return None
 
 
 def _figures_missing(entries: list, placed: list[str]) -> list[str]:

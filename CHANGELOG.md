@@ -7,6 +7,13 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.51.1] — 2026-12-09
+
+### Added
+
+- Include a figure's working recipe path in Live Paper bundles when the claim
+  declares it and the recipe exists inside the project.
+
 ## [0.51.0] — 2026-12-08
 
 ### Added
