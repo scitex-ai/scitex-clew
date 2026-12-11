@@ -9,6 +9,17 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **Re-running a script that reads back its own output no longer chains the
+  runs.** A run that saves a file and reads it back (a figure composed from
+  panels it just drew) bound that input to the newest OTHER run that had
+  written the same bytes, so a second run of the script made the first run
+  its parent; once the first run's other outputs were overwritten, the claim
+  failed as `STALE_LINEAGE`. An input whose bytes the run itself wrote no
+  later than it read them now has no upstream producer
+  (`_chain._routes.self_produced`, used by every binding path: recording,
+  verify, prune and journal recovery). A run that reads a parent's file and
+  then rewrites the same bytes keeps that parent.
+
 - **A JPEG figure reaches the Live Paper reader, and a figure it cannot show
   is reported.** The bundle carries the file a figure claim verifies, so a
   figure saved as JPEG ships as `figz/<figure_id>.jpg`; scitex-live-paper
