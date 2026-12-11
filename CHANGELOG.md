@@ -7,6 +7,22 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **A JPEG figure reaches the Live Paper reader, and a figure it cannot show
+  is reported.** The bundle carries the file a figure claim verifies, so a
+  figure saved as JPEG ships as `figz/<figure_id>.jpg`; scitex-live-paper
+  0.5.23 shows it (earlier readers showed only SVG and PNG and said "Figure
+  unavailable"). A source in a format no reader shows (TIFF, PDF, ...) is no
+  longer copied in silently: its claim is listed in `figures_missing`.
+  `FIGURE_SUFFIXES` names the formats.
+
+### Added
+
+- `clew export-live-paper --strict` exits 1 when a figure claim is left
+  without its image, so a Makefile step fails instead of shipping a bundle
+  whose figures read "Figure unavailable".
+
 ### Changed
 
 - **The project page is `github.com/scitex-ai/scitex-clew`.** The attribution

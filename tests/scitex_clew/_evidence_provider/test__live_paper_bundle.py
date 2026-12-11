@@ -310,6 +310,67 @@ def test_bundle_skips_a_symlinked_figure_source(tmp_path):
     assert result["figures"] == []
 
 
+def _register_jpeg_figure_with_media_copy(root, suffix=".jpg"):
+    """A composed figure saved as JPEG, plus the manuscript's renamed copy."""
+    figure = root / "scripts" / "plot_out" / f"fig_running_example{suffix}"
+    figure.parent.mkdir(parents=True, exist_ok=True)
+    figure.write_bytes(b"\xff\xd8\xff\xe0 source figure")
+    media = root / "paper" / "jpg_for_compilation" / f"01_running_example{suffix}"
+    media.parent.mkdir(parents=True, exist_ok=True)
+    media.write_bytes(figure.read_bytes())
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)
+        clew.add_claim(
+            "paper/results.tex",
+            "figure",
+            claim_id="01_running_example",
+            source_file=figure.relative_to(root).as_posix(),
+            project_root=root,
+        )
+    return figure
+
+
+@pytest.mark.parametrize("suffix", [".jpg", ".jpeg"])
+def test_jpeg_figure_claim_gets_its_source_bytes_as_its_blob(tmp_path, suffix):
+    # Arrange: source and manuscript copy differ in name; the figure is a JPEG
+    root, pdf = _project(tmp_path)
+    source = _register_jpeg_figure_with_media_copy(root, suffix)
+    # Act
+    clew.export_live_paper_bundle(tmp_path / "b", manuscript=pdf, project_root=root)
+    # Assert
+    claims = json.loads((tmp_path / "b" / "claims.json").read_text())["claims"]
+    (figure_id,) = [c["figure_id"] for c in claims if c.get("figure_id")]
+    blob = tmp_path / "b" / "figz" / f"{figure_id}{suffix}"
+    assert blob.read_bytes() == source.read_bytes()
+
+
+def test_jpeg_figure_claim_is_not_reported_missing(tmp_path):
+    # Arrange
+    root, pdf = _project(tmp_path)
+    _register_jpeg_figure_with_media_copy(root)
+    # Act
+    result = clew.export_live_paper_bundle(
+        tmp_path / "b", manuscript=pdf, project_root=root
+    )
+    # Assert
+    assert result["figures_missing"] == []
+
+
+def test_figure_in_a_format_no_reader_shows_is_reported_missing(tmp_path):
+    # Arrange: a TIFF source; a reader would show "Figure unavailable"
+    root, pdf = _project(tmp_path)
+    _register_jpeg_figure_with_media_copy(root, ".tif")
+    # Act
+    result = clew.export_live_paper_bundle(
+        tmp_path / "b", manuscript=pdf, project_root=root
+    )
+    # Assert
+    assert (result["figures"], result["figures_missing"]) == (
+        [],
+        ["01_running_example"],
+    )
+
+
 def test_bundle_with_no_claims_reports_zero(tmp_path):
     # Arrange
     root, pdf = _project(tmp_path)
@@ -438,6 +499,36 @@ def test_cli_writes_the_bundle_and_reports_json(tmp_path):
     result = CliRunner().invoke(cli_main, args)
     # Assert
     assert json.loads(result.output)["claims"] == 1, result.output
+
+
+def _strict_args(tmp_path, pdf, root):
+    return [
+        "export-live-paper",
+        "--manuscript", str(pdf),
+        "--out", str(tmp_path / "b"),
+        "--project-root", str(root),
+        "--strict",
+    ]  # fmt: skip
+
+
+def test_cli_strict_fails_when_a_figure_claim_has_no_blob(tmp_path):
+    # Arrange
+    root, pdf = _project(tmp_path)
+    _register_figure_with_media_copy(root).unlink()
+    # Act
+    result = CliRunner().invoke(cli_main, _strict_args(tmp_path, pdf, root))
+    # Assert
+    assert result.exit_code == 1, result.output
+
+
+def test_cli_strict_passes_when_every_figure_claim_has_its_blob(tmp_path):
+    # Arrange
+    root, pdf = _project(tmp_path)
+    _register_figure_with_media_copy(root)
+    # Act
+    result = CliRunner().invoke(cli_main, _strict_args(tmp_path, pdf, root))
+    # Assert
+    assert result.exit_code == 0, result.output
 
 
 def test_cli_dry_run_writes_nothing(tmp_path):
