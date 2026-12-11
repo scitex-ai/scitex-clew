@@ -170,3 +170,8 @@ and `figz/` for figure claims, plus scitex-writer's sidecars of that PDF
 when its `pdf_sha256` is the bundled PDF's. It swaps the directory in whole. With
 `claims=False` (`--no-claims`) it writes the manuscript and an empty claim list
 and touches no store: the Hub uses that for a project without a claim store.
+A figure source in a format no reader shows (anything but `.svg`, `.png`,
+`.jpg`, `.jpeg`; `FIGURE_SUFFIXES`) is not copied; its claim is listed in
+`figures_missing` (as is a claim whose source is missing, a link or outside
+the project). `--strict` exits 1 when that list is not empty. Use it in a
+Makefile so a bundle whose figures read "Figure unavailable" never ships.

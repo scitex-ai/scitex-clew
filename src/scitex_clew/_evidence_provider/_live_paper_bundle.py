@@ -17,7 +17,9 @@ that boundary: it writes, in one directory,
   viewer always finds the blob a claim names). The copy is the file the
   claim verifies, not the manuscript's media copy: the two can carry
   different names (scitex-writer renames the figures it embeds), and only
-  the source carries the hash the claim is checked against;
+  the source carries the hash the claim is checked against. Only formats a
+  reader shows (:data:`FIGURE_SUFFIXES`) are placed; a figure claim whose
+  source is in another format is reported in ``figures_missing``;
 * ``pdf-anchors.json`` and ``citation-verification.json`` -- scitex-writer's
   sidecars of the compiled PDF (where each claim and figure is printed; the
   per-citation verdicts), copied only when written for exactly that PDF.
@@ -39,13 +41,16 @@ import shutil
 import tempfile
 from pathlib import Path
 
-__all__ = ["MANUSCRIPT_SUFFIXES", "export_live_paper_bundle"]
+__all__ = ["FIGURE_SUFFIXES", "MANUSCRIPT_SUFFIXES", "export_live_paper_bundle"]
 
 #: Manuscript formats a Live Paper bundle carries (``manuscript.<suffix>``).
 MANUSCRIPT_SUFFIXES = (".pdf", ".tex")
 CLAIMS_FILE = "claims.json"
 EVIDENCE_FILE = "evidence-report.json"
 FIGURES_DIR = "figz"
+#: Figure formats a Live Paper reader shows from ``figz/`` (scitex-live-paper
+#: 0.5.23 and later; earlier readers show only ``.svg`` and ``.png``).
+FIGURE_SUFFIXES = (".svg", ".png", ".jpg", ".jpeg")
 #: Claim positions on the PDF pages (scitex-live-paper's bundle sidecar).
 PDF_ANCHORS_FILE = "pdf-anchors.json"
 #: Per-citation verdicts for the PDF (scitex-live-paper's bundle sidecar).
@@ -100,7 +105,8 @@ def export_live_paper_bundle(
         citation claims), ``evidence`` (whether an
         evidence report was written), ``figures`` (``figz/`` file names),
         ``figures_missing`` (ids of figure claims left without a ``figz/``
-        blob: source outside the project, a symbolic link or missing) and
+        blob: source outside the project, a symbolic link, missing, or in a
+        format a reader cannot show, see :data:`FIGURE_SUFFIXES`) and
         ``claims_store`` (``"available"`` or ``"unavailable"``).
     """
     source = Path(manuscript)
@@ -236,8 +242,9 @@ def _write_no_store_claims(staging: Path) -> dict:
 def _place_figures(staging: Path, root: Path, entries: list) -> list[str]:
     """Copy each in-project figure claim's source to ``figz/<figure_id><ext>``.
 
-    A source outside the project, a symbolic link or a missing file is
-    skipped: the claim still carries its state, only the image is absent.
+    A source outside the project, a symbolic link, a missing file or a
+    format a reader cannot show is skipped: the claim still carries its
+    state, only the image is absent (and ``figures_missing`` names it).
     """
     placed = []
     for entry in entries:
@@ -246,6 +253,8 @@ def _place_figures(staging: Path, root: Path, entries: list) -> list[str]:
         if not figure_id or not relative or entry.get("source_file_external"):
             continue
         figure = root / relative
+        if figure.suffix.lower() not in FIGURE_SUFFIXES:
+            continue
         if figure.is_symlink() or not figure.is_file():
             continue
         if not figure.resolve().is_relative_to(root):

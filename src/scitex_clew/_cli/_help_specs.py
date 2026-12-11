@@ -171,6 +171,10 @@ CLI_HELP = {
                 "{prog} export-live-paper --manuscript manuscript.pdf --out bundle --no-claims",
                 "",
             ),
+            Example(
+                "{prog} export-live-paper --manuscript manuscript.pdf --out bundle --strict",
+                "",
+            ),
         ),
     ),
     "hash_file": CliHelp(
