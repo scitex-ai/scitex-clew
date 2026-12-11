@@ -5,7 +5,9 @@ The bundle is the directory scitex-live-paper renders: the manuscript, the
 claims (``claims.json``), their evidence report and the figure files of
 figure claims (see :mod:`scitex_clew._evidence_provider._live_paper_bundle`). Like
 ``export-evidence`` this is an export, not a gate: it exits 0 when the bundle
-was written, whatever the claims' states are.
+was written, whatever the claims' states are. ``--strict`` makes one thing a
+gate: it exits 1 when a figure claim was left without its image in ``figz/``
+(the reader would show "Figure unavailable").
 """
 
 from __future__ import annotations
@@ -51,6 +53,12 @@ from ._help_specs import CLI_HELP
     help="Write the manuscript with no claims and touch no store.",
 )
 @click.option(
+    "--strict",
+    "strict",
+    is_flag=True,
+    help="Exit 1 when a figure claim is left without its image in figz/.",
+)
+@click.option(
     "--dry-run",
     "dry_run",
     is_flag=True,
@@ -73,6 +81,7 @@ def export_live_paper(
     out: str,
     project_root: str,
     no_claims: bool,
+    strict: bool,
     dry_run: bool,
     yes: bool,
     as_json: bool,
@@ -96,12 +105,14 @@ def export_live_paper(
         return
 
     from scitex_clew._evidence_provider._live_paper_bundle import (
+        FIGURE_SUFFIXES,
         export_live_paper_bundle,
     )
 
     result = export_live_paper_bundle(
         out, manuscript=manuscript, project_root=root, claims=not no_claims
     )
+    missing = result.get("figures_missing") or []
     if json_mode:
         click.echo(_json.dumps(result, indent=2))
     else:
@@ -109,14 +120,15 @@ def export_live_paper(
             f"[EXPORTED] Live Paper bundle: {result['claims']} claim(s), "
             f"{len(result['figures'])} figure(s) -> {result['path']}"
         )
-        missing = result.get("figures_missing") or []
         if missing:
             click.echo(
                 f"[WARN] {len(missing)} figure claim(s) without an image in "
-                f"figz/ (source missing, outside the project or a link): "
-                f"{', '.join(missing)}",
+                f"figz/ (source missing, outside the project, a link, or not "
+                f"{'/'.join(FIGURE_SUFFIXES)}): {', '.join(missing)}",
                 err=True,
             )
+    if strict and missing:
+        ctx.exit(1)
 
 
 # EOF
