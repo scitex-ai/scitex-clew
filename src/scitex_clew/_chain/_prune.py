@@ -33,6 +33,11 @@ Level 1 — on-path (sound from recorded data alone; the default;
     of a kept run are kept — an input that was loaded but unused still
     appears if it was loaded by a run on the path. Level 1 is therefore exact
     at file granularity *between* runs and conservative *within* a run.
+    One exception is measured, not guessed: config files a session loaded at
+    start but the program never read (scitex-session's ``config_access``
+    report; see :func:`~._prune_walk.unread_config_inputs` for the exact
+    guarantee) are left out, listed in :attr:`PrunedGraph.unread_config`.
+    ``keep_unread_config=True`` keeps them (the conservative graph).
     A demanded output is credited to its ORIGINATING producer: a run that
     read ``P`` and rewrote it with the same bytes is skipped in favour of the
     run that first produced those bytes (see :mod:`._readback`).
@@ -178,6 +183,9 @@ class PrunedGraph:
     #: ``{link path: entry}`` — in-project symlinks a kept run went through to
     #: a kept file (see :mod:`scitex_clew._links`); recreate them.
     links: dict[str, dict] = field(default_factory=dict)
+    #: ``{sid: [path, ...]}`` — config files a kept run loaded but never read
+    #: (left out of the graph; empty with ``keep_unread_config=True``).
+    unread_config: dict[str, list[str]] = field(default_factory=dict)
     #: ``{sid: recipe}`` — how to re-execute a kept NOTEBOOK run (run the
     #: notebook; see :mod:`scitex_clew._chain._notebook`). Other runs replay argv.
     reruns: dict[str, dict] = field(default_factory=dict)
@@ -292,6 +300,7 @@ class PrunedGraph:
             "dropped_outputs": self.dropped_outputs,
             "fallback_runs": self.fallback_runs,
             "unrecorded_declarations": self.unrecorded_declarations,
+            "unread_config": self.unread_config,
         }
 
 
@@ -340,6 +349,7 @@ def build_pruned_graph(
     level: int = LEVEL_ON_PATH,
     db=None,
     max_depth: int = DEFAULT_MAX_DEPTH,
+    keep_unread_config: bool = False,
 ) -> PrunedGraph:
     """Prune the provenance graph of ``targets`` at ``level`` (see module doc).
 
@@ -355,6 +365,10 @@ def build_pruned_graph(
         Defaults to the global DB.
     max_depth : int
         Maximum save->load hops walked back.
+    keep_unread_config : bool
+        Keep config files a run's session reported as never read (the
+        conservative graph). Default False: they are left out at levels 1
+        and 2 and listed in ``unread_config``. Level 0 keeps every input.
     """
     if level not in LEVELS:
         raise ValueError(f"prune level must be one of {LEVELS}, got {level!r}")
@@ -363,7 +377,7 @@ def build_pruned_graph(
 
         db = get_db()
 
-    index = RunIndex(db)
+    index = RunIndex(db, keep_unread_config=keep_unread_config)
     resolved_targets: list[str] = []
     seeds: list[tuple[str, str]] = []
     unproduced: list[str] = []
@@ -403,6 +417,7 @@ def build_pruned_graph(
     dropped_in: dict[str, list[str]] = {}
     dropped_out: dict[str, list[str]] = {}
     external: dict[str, dict] = {}
+    unread_config: dict[str, list[str]] = {}
     for sid in order:
         ins, outs = index.inputs(sid), index.outputs(sid)
         ext = index.external(sid)
@@ -418,6 +433,10 @@ def build_pruned_graph(
             d_out = sorted(set(outs) - kept_out[sid])
             if d_in:
                 dropped_in[sid] = d_in
+            if not keep_unread_config:
+                unread = sorted(index.unread_config(sid) - kept_in[sid])
+                if unread:
+                    unread_config[sid] = unread
             if d_out:
                 dropped_out[sid] = d_out
 
@@ -435,6 +454,7 @@ def build_pruned_graph(
         dropped_outputs=dropped_out,
         fallback_runs=fallback,
         unrecorded_declarations={s: sorted(v) for s, v in unrecorded.items() if v},
+        unread_config=unread_config,
         external=external,
         environment={s: env for s in order if (env := _run_environment(db, s))},
         links=collect_links(db, order, kept_in, kept_out),
@@ -444,12 +464,15 @@ def build_pruned_graph(
 
 
 def compare_levels(
-    targets: Iterable[str | Path], *, db=None
+    targets: Iterable[str | Path], *, db=None, keep_unread_config: bool = False
 ) -> dict[int, dict[str, int]]:
     """Node/edge counts of the pruned graph at every level (for E2-style reporting)."""
     targets = list(targets)
     return {
-        lvl: build_pruned_graph(targets, level=lvl, db=db).counts() for lvl in LEVELS
+        lvl: build_pruned_graph(
+            targets, level=lvl, db=db, keep_unread_config=keep_unread_config
+        ).counts()
+        for lvl in LEVELS
     }
 
 

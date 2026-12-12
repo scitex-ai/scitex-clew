@@ -96,7 +96,9 @@ class EvidenceEntry:
 class GraphRenderAdapter:
     """The ``graph-render`` port: clew's graph data, drawn by figrecipe.
 
-    ``options``: ``state`` (the claim's contract state) and ``claim_type``.
+    ``options``: ``state`` (the claim's contract state), ``claim_type`` and
+    ``stack`` (default True; False draws every file on its own -- the
+    expanded view of a stacked drawing).
     Without figrecipe, or for a graph that cannot be drawn, it returns
     ``{"error": ...}``; live-paper then shows the node list only.
     """
@@ -112,6 +114,7 @@ class GraphRenderAdapter:
                 graph,
                 state=opts.get("state"),
                 claim_type=opts.get("claim_type"),
+                stack=bool(opts.get("stack", True)),
             )
         except (KeyError, TypeError, ValueError, LookupError) as exc:
             return {"error": f"clew could not draw the graph: {exc}"}

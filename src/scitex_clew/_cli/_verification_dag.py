@@ -273,9 +273,21 @@ def chain(
     is_flag=True,
     help="Report node/edge counts at every level (0, 1, 2) instead.",
 )
+@click.option(
+    "--keep-unread-config",
+    is_flag=True,
+    help="Keep config files a run loaded but never read (conservative graph).",
+)
 @click.option("--json", "as_json", is_flag=True, help="Emit JSON output.")
 @click.pass_context
-def prune_cmd(ctx: click.Context, targets, level: int, compare: bool, as_json: bool):
+def prune_cmd(
+    ctx: click.Context,
+    targets,
+    level: int,
+    compare: bool,
+    keep_unread_config: bool,
+    as_json: bool,
+):
     """Prune the provenance graph to the runs and files on a path to TARGETS.
 
     TARGETS are files, claim ids, or ``paper.tex:L42`` claim locations.
@@ -287,7 +299,7 @@ def prune_cmd(ctx: click.Context, targets, level: int, compare: bool, as_json: b
         ctx.obj["json"] = True
 
     if compare:
-        counts = compare_levels(list(targets))
+        counts = compare_levels(list(targets), keep_unread_config=keep_unread_config)
         if _json_mode(ctx):
             click.echo(json.dumps({str(k): v for k, v in counts.items()}, indent=2))
             return
@@ -298,7 +310,9 @@ def prune_cmd(ctx: click.Context, targets, level: int, compare: bool, as_json: b
             )
         return
 
-    sl = build_pruned_graph(list(targets), level=level)
+    sl = build_pruned_graph(
+        list(targets), level=level, keep_unread_config=keep_unread_config
+    )
     if _json_mode(ctx):
         click.echo(json.dumps(sl.to_dict(), indent=2, default=str))
         return
@@ -320,6 +334,8 @@ def prune_cmd(ctx: click.Context, targets, level: int, compare: bool, as_json: b
         click.echo(f"  dropped outputs of {sid}: {len(paths)}")
     for sid, paths in sl.dropped_inputs.items():
         click.echo(f"  dropped inputs of {sid}: {len(paths)}")
+    for sid, paths in sl.unread_config.items():
+        click.echo(f"  unread config of {sid} (left out): {len(paths)}")
     for sid, reason in sl.fallback_runs.items():
         click.echo(f"  level-2 fallback for {sid}: {reason}")
     env = sl.requirements()

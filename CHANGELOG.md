@@ -7,6 +7,31 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **The pruned graph leaves out config files a run loaded but never read.**
+  A `@stx.session` loads every `./config/*.yaml` at start, so each was a run
+  input and every pruned graph listed them all, read or not (one paper's
+  running-example claim: 9 config files, 2 read). scitex-session >= 0.8.0
+  reports, per run, the config files the program never touched
+  (`metadata["config_access"]["unread_files"]`: never named through
+  `CONFIG`, `CONFIG` never exposed whole, never loaded again). Levels 1 and
+  2 now leave those inputs out and list them in `PrunedGraph.unread_config`
+  (`to_dict()["unread_config"]`). `keep_unread_config=True`
+  (`clew prune --keep-unread-config`, `prune(..., keep_unread_config=True)`,
+  `compare_levels(...)`) gives the conservative graph; level 0 keeps every
+  input; runs without the report keep every input.
+
+### Added
+
+- **Claim-graph drawings stack sibling files.** Each file node carries its
+  parent directory as a stacking hint, so figrecipe (>= 0.50.0) draws files
+  of one directory with the same edges and state as one box ("config/ (3
+  .yaml)"). The rendering maps every member id to that box and lists
+  `stacks` (stacked box -> member ids; schema 1.4.0, optional). Failing
+  files are never stacked. `render_graph(..., stack=False)` and the
+  `graph-render` port's `{"stack": false}` option draw the expanded view.
+
 ### Fixed
 
 - **The evidence bundle no longer carries graph drawings.** `clew bundle
