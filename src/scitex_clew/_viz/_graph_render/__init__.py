@@ -13,7 +13,15 @@ nothing. clew has no layout or drawing code and no Graphviz dependency.
     {"media_type": "image/svg+xml", "data": "<svg ...>",
      "width": 612.0, "height": 180.0,
      "nodes": {"f1": [x, y, w, h], ...},   # same units, top-left origin
-     "engine": "figrecipe 0.47.0"}
+     "engine": "figrecipe 0.47.0",
+     "stacks": {"stack:f1": ["f1", "f2", "f3"]}}   # only when stacked
+
+Sibling files -- the same parent directory, the same state and exactly the
+same edges, e.g. a run's ``data/raw/*.csv`` -- are drawn as ONE box listing
+them (``stack=True``, the default; figrecipe applies the rule). Every member
+id in ``nodes`` then maps to that one box, and ``stacks`` names the members
+of each stacked box. ``stack=False`` draws every file on its own (the
+expanded view). The graph data itself is never changed.
 
 Without figrecipe it raises :class:`GraphRendererMissing` ("install
 figrecipe"); the evidence report then simply carries no drawing. Another
@@ -72,7 +80,9 @@ _SHAPES = {
 }
 
 
-def _figrecipe_form(scene: Scene) -> tuple[list[dict], list[dict]]:
+def _figrecipe_form(
+    scene: Scene, stack: bool = True
+) -> tuple[list[dict], list[dict]]:
     nodes = [
         {
             "id": n.id,
@@ -81,6 +91,7 @@ def _figrecipe_form(scene: Scene) -> tuple[list[dict], list[dict]]:
             "lines": [n.failure] if n.failure else [],
             "shape": _SHAPES.get(n.shape, "rounded"),
             "state": n.style,
+            **({"stack": n.stack, "kind": n.shape} if stack and n.stack else {}),
         }
         for n in scene.nodes
     ]
@@ -96,28 +107,42 @@ def render_graph(
     state: str | None = None,
     claim_type: str | None = None,
     renderer: Callable[..., Any] | None = None,
+    stack: bool = True,
 ) -> dict:
     """Draw a contract evidence graph; returns a contract ``rendering`` object.
 
     *state* (the claim's contract state) and *claim_type* only change how the
     claim and its sources are presented. *renderer* overrides figrecipe.
+    *stack* draws sibling files as one box (module docstring).
     """
     if renderer is None:
         renderer, engine = figrecipe_renderer()
     else:
         engine = getattr(renderer, "__qualname__", type(renderer).__name__)
     nodes, edges = _figrecipe_form(
-        build_scene(graph, state=state, claim_type=claim_type)
+        build_scene(graph, state=state, claim_type=claim_type), stack=stack
     )
     drawn = renderer(nodes, edges)
-    return {
+    stacks = {
+        str(k): [str(m) for m in members]
+        for k, members in (getattr(drawn, "stacks", None) or {}).items()
+    }
+    boxes = {str(k): [float(v) for v in box] for k, box in drawn.boxes.items()}
+    for stack_id, members in stacks.items():
+        box = boxes.pop(stack_id, None)
+        if box is not None:
+            boxes.update({member: list(box) for member in members})
+    rendering = {
         "media_type": MEDIA_TYPE,
         "data": drawn.svg,
         "width": float(drawn.width),
         "height": float(drawn.height),
-        "nodes": {str(k): [float(v) for v in box] for k, box in drawn.boxes.items()},
+        "nodes": boxes,
         "engine": engine,
     }
+    if stacks:
+        rendering["stacks"] = stacks
+    return rendering
 
 
 # EOF
