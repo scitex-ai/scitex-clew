@@ -7,7 +7,40 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **Claims can rest on other claims (`supports`).** A sentence such as a
+  conclusion rests on statistics, figures, tables and values, a cited
+  reference, or (a methods sentence) the code or config it describes, rather
+  than on a file of its own. `add_claim(..., supports=[...])` (also
+  `register_intermediate`, `clew claim add --supports`, the MCP
+  `clew_add_claim`) takes claim ids, `cite:<key>` and `file:<path>` entries
+  (files are SHA-256 pinned at registration). Self-support, a text claim as
+  evidence and cycles are refused at registration. `clew verify` checks the
+  supports upstream first, each once per pass, and reports the worse of the
+  claim's own check and its supports': new codes `SUPPORT_FAILED` (26, names
+  the failing upstream and the path to it), `SUPPORT_MISSING` (27) and
+  `CLAIM_CYCLE` (28). A claim with supports and no source of its own now
+  verifies when all its supports verify (it used to be `UNVERIFIED`).
+  Opt-in `clew verify --require-support text` (config
+  `verify.require_support`) fails a text claim with no supports as
+  `UNSUPPORTED` (29); off by default. Clew checks the chain of evidence, not
+  whether the inference holds.
+- **Evidence report contract 1.6.0** (minor, additive): a claim's graph holds
+  the claims it rests on as `claim` nodes (files as `input` nodes), each with
+  an optional per-node `state`, joined by `supports` edges. scitex-live-paper's
+  master schema is the vendored 1.6.0 file, copied verbatim.
+
 ### Changed
+
+- **No schema change for supports.** They are stored in the claims' existing
+  `metadata` column under reserved keys, so existing stores keep working
+  without any `ALTER TABLE` at open (which a least-privilege role cannot run);
+  `Claim.metadata` still returns the caller's keys only. Legacy supports that
+  `register_intermediate` packed into `claim_value` still read back;
+  `clew claim migrate-supports` stores them natively.
+- `register_intermediate` uses `name` as the claim id, so other claims can
+  name it in their supports.
 
 - **The evidence report carries graph data only, with shared provenance stored
   once (contract `scitex-live-paper.evidence-report` 1.5.0).** A manuscript's

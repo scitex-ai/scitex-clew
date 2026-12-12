@@ -164,6 +164,18 @@ def list_runs(ctx: click.Context, limit: int, status_filter, as_json: bool):
         "default, also under --strict, it is reported as a warning."
     ),
 )
+@click.option(
+    "--require-support",
+    "require_support",
+    multiple=True,
+    type=click.Choice(["statistic", "figure", "table", "text", "value"]),
+    help=(
+        "Claim-set mode only: claims of this type must rest on supports "
+        "(other claims, cite:, file:); one with none fails (exit 29 "
+        "UNSUPPORTED). Repeatable. Default: config verify.require_support, "
+        "else off."
+    ),
+)
 @click.option("--json", "as_json", is_flag=True, help="Emit JSON output.")
 @click.pass_context
 def verify(
@@ -172,6 +184,7 @@ def verify(
     strict: bool,
     config,
     fail_on_exception: bool,
+    require_support: tuple,
     as_json: bool,
 ):
     """Verify registered claims (no arg) or a specific run (SESSION_ID).
@@ -199,6 +212,10 @@ def verify(
       25  EXCEPTION       the lineage passes through a hand-declared step (an
                           offline run) — warning, also under --strict; an
                           error with --fail-on-exception
+      26  SUPPORT_FAILED  a claim this one rests on fails (named, with its path)
+      27  SUPPORT_MISSING a support names nothing registered
+      28  CLAIM_CYCLE     the claim's supports lead back to itself
+      29  UNSUPPORTED     --require-support TYPE: a claim of TYPE has no supports
 
     A solver MUST run ``clew verify [--strict]`` before signalling DONE.
     DONE is legitimate ONLY on exit 0; any nonzero code means the agent
@@ -216,6 +233,7 @@ def verify(
             strict=strict,
             config=config,
             severity_overrides={"exception": "error"} if fail_on_exception else None,
+            require_support=list(require_support) or None,
         )
 
         if _json_mode(ctx):

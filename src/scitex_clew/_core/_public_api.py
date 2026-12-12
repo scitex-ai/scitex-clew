@@ -63,6 +63,7 @@ _LAZY_ATTRS: dict[str, tuple[str, str | None]] = {
     "supersede_claim": ("._claim", "supersede_claim"),
     "supersede_claims_by_prefix": ("._claim", "supersede_claims_by_prefix"),
     "relocate_claims": ("._claim", "relocate_claims"),
+    "migrate_claim_supports": ("._claim._supports", "migrate_claim_supports"),
     # _db._rebase_store (lineage that moves with the project directory)
     "rebase_store": ("._db._rebase_store", "rebase_store"),
     "recorded_roots": ("._db._rebase_store", "recorded_roots"),
@@ -144,8 +145,14 @@ _LAZY_ATTRS: dict[str, tuple[str, str | None]] = {
     "init_examples": ("._examples", "init_examples"),
     # _hash
     "hash_directory": ("._hash", "hash_directory"),
-    "capture_source_references": ("._core._source_reference", "capture_source_references"),
-    "verify_source_references": ("._core._source_reference", "verify_source_references"),
+    "capture_source_references": (
+        "._core._source_reference",
+        "capture_source_references",
+    ),
+    "verify_source_references": (
+        "._core._source_reference",
+        "verify_source_references",
+    ),
     "hash_file": ("._hash", "hash_file"),
     "hash_files": ("._hash", "hash_files"),
     "combine_hashes": ("._hash", "combine_hashes"),

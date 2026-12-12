@@ -44,6 +44,7 @@ def register_tools(mcp: FastMCP) -> None:
         source_session: Optional[str] = None,
         claim_id: Optional[str] = None,
         source_references: list[dict] | None = None,
+        supports: list[str] | None = None,
     ) -> str:
         """Register a manuscript claim linking an assertion to its source file/session.
 
@@ -69,6 +70,10 @@ def register_tools(mcp: FastMCP) -> None:
             distinct values no longer collapse.
         source_references : list of dict, optional
             Hash-pinned project artifacts with spatial or temporal selectors.
+        supports : list of str, optional
+            What the claim rests on: value/statistic/figure/table claim ids,
+            'cite:<key>' citation claims or 'file:<path>' code/config files.
+            A sentence with supports and no source verifies through them.
         """
         from scitex_clew import add_claim
 
@@ -82,6 +87,7 @@ def register_tools(mcp: FastMCP) -> None:
                 source_session=source_session,
                 claim_id=claim_id,
                 source_references=source_references,
+                supports=supports,
             )
         except ValueError as exc:
             return _json({"error": str(exc), "claim": None})
@@ -138,7 +144,8 @@ def register_tools(mcp: FastMCP) -> None:
         value : str
             The computed value (stored as its repr for the hash chain).
         supports : str, optional
-            Comma-separated upstream claim/session ids this value depends on.
+            Comma-separated entries this value rests on: claim ids (another
+            intermediate's name), cite:<key> or file:<path>.
         session_id : str, optional
             Session this value belongs to. Defaults to $SCITEX_SESSION_ID.
         claim_type : str, optional
