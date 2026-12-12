@@ -7,6 +7,21 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.53.0] — 2026-12-12
+
+### Fixed
+
+- **The evidence report draws each graph once, and never an unreadable
+  one.** One paper's `evidence-report.json` was 167 MB, because about 30
+  claims each carried a multi-MB drawing of the same 794-node graph. The
+  report now draws each distinct graph once per export (a content-hash
+  memo shared by every claim), stacks sibling files (figrecipe >= 0.51.0
+  groups one file name across run directories: that graph draws as 12
+  boxes), and leaves out a drawing that still has more than
+  `max_drawn_boxes` boxes after stacking (default 300; the reader lists
+  the graph's nodes). On that paper the report is 19 MB, every graph is
+  drawn, and the export takes 46 s instead of 404 s.
+
 ## [0.52.0] — 2026-12-12
 
 Two separate rules: (1) minimality -- unread inputs leave the pruned graph;
