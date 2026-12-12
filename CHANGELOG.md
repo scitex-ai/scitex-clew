@@ -7,6 +7,17 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.54.1] — 2026-12-12
+
+### Fixed
+
+- **Verifying every claim no longer re-reads the provenance-gap ledger per
+  claim.** `verify_claim` asked the gap ledger once per claim and each ask read
+  and parsed the whole ledger, so `verify_all_claims` (and `clew export-tex`,
+  which a manuscript compile runs) spent most of its time there: 34 s for 900
+  claims. The parsed ledger is now kept until a ledger file changes (size or
+  mtime): 4.4 s for the same 900 claims.
+
 ## [0.54.0] — 2026-12-12
 
 ### Fixed
