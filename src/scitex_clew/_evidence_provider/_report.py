@@ -40,6 +40,7 @@ from ._failures import mark_failures
 from ._graph import is_external, pruned_to_graph, relative_to_root
 from ._shared import share_graphs
 from ._states import SUPPORTED, classify_outcome
+from ._supports import add_support_nodes
 
 __all__ = [
     "PROVIDER_NAME",
@@ -51,7 +52,7 @@ __all__ = [
 
 #: Contract implemented (the vendored schema in this package pins it).
 SCHEMA_ID = "scitex-live-paper.evidence-report"
-SCHEMA_VERSION = "1.5.0"
+SCHEMA_VERSION = "1.6.0"
 PROVIDER_NAME = "clew"
 #: Prune level of the evidence graph: on-path (clew's default).
 PRUNE_LEVEL = 1
@@ -253,7 +254,15 @@ def _environment_block(row, root: Path) -> dict | None:
     return {"reproducible_from_index": False, "findings": portable, "notes": notes}
 
 
-def _entry(row, record, root: Path, with_graph: bool, renderer=_NO_RENDER) -> dict:
+def _entry(
+    row,
+    record,
+    root: Path,
+    with_graph: bool,
+    renderer=_NO_RENDER,
+    records: Mapping | None = None,
+    rows: Mapping | None = None,
+) -> dict:
     details = [str(d) for d in (row.details or [])]
     state, reason, status = classify_outcome(row.outcome, details)
     manuscript = record.file_path if record else None
@@ -289,18 +298,36 @@ def _entry(row, record, root: Path, with_graph: bool, renderer=_NO_RENDER) -> di
         entry["environment"] = environment
     if not with_graph:
         return entry  # key omitted: the consumer asks evidence_graph on demand
+    records = records if records is not None else {row.claim_id: record}
+    rows = rows if rows is not None else {row.claim_id: row}
     if not source_file:
-        entry["graph"] = None
-        entry["graph_error"] = "the claim has no source file, so it has no pruned graph"
+        # A claim resting on other claims has a graph of claim nodes (1.6.0).
+        entry["graph"] = add_support_nodes(
+            None, row.claim_id, records, rows, state=state
+        )
+        if entry["graph"] is None:
+            entry["graph_error"] = (
+                "the claim has no source file, so it has no pruned graph"
+            )
+            return entry
+        _attach_rendering(
+            entry["graph"], renderer, state=state, claim_type=entry["claim_type"]
+        )
         return entry
     try:
-        entry["graph"] = _claim_graph(
+        entry["graph"] = add_support_nodes(
+            _claim_graph(
+                row.claim_id,
+                root,
+                outcome=row.outcome,
+                reason=reason,
+                details=details,
+                source_file=source_file,
+            ),
             row.claim_id,
-            root,
-            outcome=row.outcome,
-            reason=reason,
-            details=details,
-            source_file=source_file,
+            records,
+            rows,
+            state=state,
         )
     except Exception as exc:  # noqa: BLE001 - surfaced per claim as graph_error
         entry["graph"] = None
@@ -360,8 +387,17 @@ def build_evidence_report(
     with project_root_cm(root):
         result = verify_all_claims(strict=True, severity_overrides=ENVIRONMENT_AS_NOTE)
         records = {c.claim_id: c for c in list_claims(limit=_CLAIM_LIMIT)}
+        rows = {row.claim_id: row for row in result.claims}
         claims = [
-            _entry(row, records.get(row.claim_id), root, with_graphs, renderer)
+            _entry(
+                row,
+                records.get(row.claim_id),
+                root,
+                with_graphs,
+                renderer,
+                records=records,
+                rows=rows,
+            )
             for row in result.claims
             if wanted is None or row.claim_id in wanted
         ]
@@ -382,7 +418,7 @@ def build_evidence_graph(
     claim_id: str,
     options: Mapping[str, Any] | None = None,
 ) -> dict | None:
-    """One claim's evidence graph; ``None`` when it has no source to prune.
+    """One claim's evidence graph; ``None`` when it has no source and no supports.
 
     Raises :class:`KeyError` when ``claim_id`` is not a registered claim.
     *options* takes the report's ``render_graphs`` / ``graph_renderer``; the
@@ -397,26 +433,31 @@ def build_evidence_graph(
         if claim_id not in records:
             raise KeyError(f"{claim_id!r} is not a registered clew claim")
         record = records[claim_id]
-        if not record.source_file:
+        if not (record.source_file or record.supports):
             return None
         # The same strict verdict the report uses, so the failing nodes of an
-        # on-demand graph equal the report's (scoped to this claim's file).
+        # on-demand graph equal the report's (scoped to this claim's file;
+        # every claim when it rests on others, whose states the graph shows).
         result = verify_all_claims(
-            file_path=record.file_path,
+            file_path=None if record.supports else record.file_path,
             strict=True,
             severity_overrides=ENVIRONMENT_AS_NOTE,
         )
-        row = next(r for r in result.claims if r.claim_id == claim_id)
+        rows = {r.claim_id: r for r in result.claims}
+        row = rows[claim_id]
         details = [str(d) for d in (row.details or [])]
         state, reason, _status = classify_outcome(row.outcome, details)
-        graph = _claim_graph(
-            claim_id,
-            root,
-            outcome=row.outcome,
-            reason=reason,
-            details=details,
-            source_file=record.source_file or row.source_file,
-        )
+        graph = None
+        if record.source_file:
+            graph = _claim_graph(
+                claim_id,
+                root,
+                outcome=row.outcome,
+                reason=reason,
+                details=details,
+                source_file=record.source_file or row.source_file,
+            )
+        graph = add_support_nodes(graph, claim_id, records, rows, state=state)
     return _attach_rendering(
         graph, _render_option(options), state=state, claim_type=record.claim_type
     )

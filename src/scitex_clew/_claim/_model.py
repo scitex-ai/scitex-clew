@@ -215,6 +215,11 @@ class Claim:
     #: Free-form caller metadata, stored verbatim.
     metadata: dict | None = None
     source_references: list[dict] | None = None
+    #: What the claim rests on: claim ids, ``cite:<key>`` and ``file:<path>``
+    #: entries (see :mod:`scitex_clew._claim._supports`).
+    supports: list[str] = field(default_factory=list)
+    #: ``{"file:<path>": sha256}`` pinned at registration for file supports.
+    support_files: dict = field(default_factory=dict)
 
     @property
     def checked_value(self) -> object:
@@ -246,6 +251,7 @@ class Claim:
             "tolerance": self.tolerance,
             "metadata": self.metadata,
             **({"source_references": self.source_references} if self.source_references else {}),
+            **({"supports": list(self.supports)} if self.supports else {}),
         }
 
 
@@ -271,6 +277,9 @@ class ClaimVerification:
     #: ``script_path``, ``reason``, ``declared_files``, ``weak_files`` each).
     exceptions: list[dict] = field(default_factory=list)
     source_references: list[dict] = field(default_factory=list)
+    #: One finding per support entry (``entry``, ``kind``, ``outcome``,
+    #: ``path`` to the failing upstream, ``detail``).
+    supports: list[dict] = field(default_factory=list)
 
     @property
     def is_verified(self) -> bool:
@@ -292,6 +301,7 @@ class ClaimVerification:
             "environment": self.environment,
             "exceptions": self.exceptions,
             **({"source_references": self.source_references} if self.source_references else {}),
+            **({"supports": self.supports} if self.supports else {}),
         }
 
 
@@ -401,7 +411,14 @@ def _file_path_matches_prefix(file_path: str | None, resolved_prefix: str) -> bo
 
 def _row_to_claim(row) -> Claim:
     """Adapt a :class:`scitex_dev.store.Row` from the claims store to a ``Claim``."""
+    from ._supports import has_native_supports, legacy_supports, split_metadata
+
     v = row.values
+    raw_metadata = _decode_json(v.get("metadata"))
+    metadata, supports, support_files = split_metadata(raw_metadata)
+    if not has_native_supports(raw_metadata):
+        # Read compatibility: the old register_intermediate JSON-in-value form.
+        supports = legacy_supports(v["claim_value"]) or []
     return Claim(
         claim_id=v["claim_id"],
         file_path=v["file_path"],
@@ -418,8 +435,10 @@ def _row_to_claim(row) -> Claim:
         value=_decode_json(v.get("value")),
         source_keys=_decode_json(v.get("source_keys")),
         tolerance=_decode_json(v.get("tolerance")),
-        metadata=_decode_json(v.get("metadata")),
+        metadata=metadata,
         source_references=_decode_json(v.get("source_references")),
+        supports=supports,
+        support_files=support_files,
     )
 
 

@@ -1,18 +1,18 @@
 ---
 description: |
   [TOPIC] clew as an evidence provider for scitex-live-paper
-  [DETAILS] Implements contract scitex-live-paper.evidence-report 1.5.0 (schema vendored; no host paths, project_name; shared graphs map + per-claim ref; graph data only, SVG opt-in); entry points scitex.livepaper.renderers -> clew (port "evidence") and clew-graph (port "graph-render"); clew supplies claim-graph data, figrecipe draws it (figrecipe.diagram.render_graph); `clew export-evidence --out report.json`; outcome -> state/reason table; level-1 pruned graph -> graph nodes/edges.
+  [DETAILS] Implements contract scitex-live-paper.evidence-report 1.6.0 (schema vendored; no host paths, project_name; shared graphs map + per-claim ref; graph data only, SVG opt-in); entry points scitex.livepaper.renderers -> clew (port "evidence") and clew-graph (port "graph-render"); clew supplies claim-graph data, figrecipe draws it (figrecipe.diagram.render_graph); `clew export-evidence --out report.json`; outcome -> state/reason table; level-1 pruned graph -> graph nodes/edges.
 tags: [scitex-clew-evidence-provider]
 ---
 
-# Evidence provider (scitex-live-paper contract 1.5.0)
+# Evidence provider (scitex-live-paper contract 1.6.0)
 
 clew supplies the per-claim evidence that scitex-live-paper renders. The two
 are coupled **only** through live-paper's published, provider-neutral
-contract `scitex-live-paper.evidence-report` **1.5.0**. clew does not import
+contract `scitex-live-paper.evidence-report` **1.6.0**. clew does not import
 live-paper, and live-paper does not import clew. The schema is vendored
 version-pinned at
-`src/scitex_clew/_evidence_provider/evidence-report.schema.1.5.0.json`, and
+`src/scitex_clew/_evidence_provider/evidence-report.schema.1.6.0.json`, and
 clew's own tests validate every report against it.
 
 ## Connecting
@@ -157,6 +157,8 @@ maps an id (`"g"` + 16 hex of sha256(canonical JSON)) to the graph minus its
 claim node and that node's edges; a claim's `graph` is `{"ref": id, "nodes":
 [claim node], "edges": [...], "summary"}`. `resolve_graph(graph, graphs)`
 gives the inline graph back; `shared_graphs=False` keeps them inline.
+
+Supports (1.6.0): see 27_claim-supports.md.
 
 ## A whole bundle in one call
 

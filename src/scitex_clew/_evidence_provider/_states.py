@@ -62,6 +62,13 @@ OUTCOME_STATES: Mapping[str, tuple[str, str]] = {
     "VERIFY_ERROR": (NOT_SUPPORTED, "verification could not complete"),
     "UNSOURCED": (NOT_SUPPORTED, "the lineage reaches no registered source"),
     "VALUE_UNCHECKED": (NOT_CHECKABLE, "no locator, value not checked"),
+    "SUPPORT_FAILED": (NOT_SUPPORTED, "a claim it rests on does not hold"),
+    "SUPPORT_MISSING": (NOT_SUPPORTED, "a claim it rests on is not registered"),
+    "CLAIM_CYCLE": (NOT_SUPPORTED, "the claims it rests on lead back to it"),
+    "UNSUPPORTED": (
+        NO_EVIDENCE_GRAPH,
+        "no evidence graph: it rests on no evidence claim",
+    ),
     "NO_LINEAGE": (
         NO_EVIDENCE_GRAPH,
         "no evidence graph: the source has no recorded computation behind it",

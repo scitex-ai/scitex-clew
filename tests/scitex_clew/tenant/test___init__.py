@@ -133,6 +133,42 @@ def test_the_request_worker_reads_a_provisioned_tenant(provisioned):
     assert backend == "postgresql"
 
 
+@pytest.fixture(scope="module")
+def reprovisioned_older_store():
+    """A tenant whose claims store predates ``source_references``, provisioned again.
+
+    The column is dropped as the cluster admin to recreate a store written by
+    a Clew older than 0.55; the second ``provision_tenant`` must add it back
+    as the owner, since the tenant login may not.
+    """
+    from scitex_clew.tenant import provision_tenant
+
+    with _tenant_login() as (scope, dsn):
+        provision_tenant(_admin(), dsn, scope, owner_role=TENANT_OWNER)
+        with _connect() as conn:
+            conn.execute(
+                f'ALTER TABLE "{scope.namespace}".claims_rows '
+                "DROP COLUMN source_references"
+            )
+        provision_tenant(_admin(), dsn, scope, owner_role=TENANT_OWNER)
+        with _connect() as conn:
+            found = conn.execute(
+                "SELECT 1 FROM information_schema.columns WHERE table_schema=%s "
+                "AND table_name='claims_rows' AND column_name='source_references'",
+                (scope.namespace,),
+            ).fetchone()
+        yield {"column_present": found is not None}
+
+
+def test_reprovisioning_adds_a_field_an_older_store_lacks(reprovisioned_older_store):
+    # Arrange
+    observed = reprovisioned_older_store
+    # Act
+    present = observed["column_present"]
+    # Assert
+    assert present is True
+
+
 def test_provisioning_refuses_a_missing_tenant_login():
     # Arrange
     from scitex_clew.tenant import provision_tenant
