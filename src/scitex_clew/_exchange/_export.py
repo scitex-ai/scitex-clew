@@ -193,10 +193,15 @@ def _claims(
     root: Path, entries: list[dict], *, include_source_references: bool
 ) -> list[dict]:
     from .._claim import list_claims
-    from .._evidence_provider import build_evidence_report
     from .._core._source_reference import normalize_source_reference
+    from .._evidence_provider import build_evidence_report
 
-    report = build_evidence_report(root, None, {"with_graphs": True})
+    # The bundle is a verification record: it needs each claim's graph, not
+    # the pre-rendered SVG drawing of it (a reader draws its own). Drawing
+    # every graph made one paper's bundle 161 MB and its export minutes long.
+    report = build_evidence_report(
+        root, None, {"with_graphs": True, "render_graphs": False}
+    )
     records = {c.claim_id: c for c in list_claims(limit=10_000)}
     by_output: dict[str, list[str]] = {}
     for e in entries:
