@@ -7,14 +7,13 @@ Real isolated store (no mocks); AAA, one assertion each.
 from __future__ import annotations
 
 from click.testing import CliRunner
-from scitex_dev.store import StoreProvisionError
-
 from scitex_clew._db._stores import (
     ClewStoreNotProvisioned,
     explain_unprovisioned,
     provision_stores,
     store_schemas,
 )
+from scitex_dev.store import StoreProvisionError, StoreSchemaOutdatedError
 
 
 class _Target:
@@ -74,6 +73,37 @@ class TestExplainUnprovisioned:
             message = str(exc)
         # Assert
         assert "postgres db=paper" in message
+
+
+class TestExplainOutdated:
+    def _raise(self):
+        with explain_unprovisioned("claims", _Target()):
+            raise StoreSchemaOutdatedError(
+                "Store 'claims' is older than its declaration",
+                schema_name="claims",
+                table="claims_rows",
+                missing_fields=("source_references",),
+            )
+
+    def test_names_the_tenant_migration_command(self):
+        # Arrange
+        # Act
+        try:
+            self._raise()
+        except ClewStoreNotProvisioned as exc:
+            message = str(exc)
+        # Assert
+        assert "scitex-dev store migrate" in message
+
+    def test_says_the_store_is_older_not_missing(self):
+        # Arrange
+        # Act
+        try:
+            self._raise()
+        except ClewStoreNotProvisioned as exc:
+            message = str(exc)
+        # Assert
+        assert "older than this Clew" in message
 
 
 class TestProvisionStores:
