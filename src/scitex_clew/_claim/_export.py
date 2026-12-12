@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import importlib.metadata
-import json
 import os
 from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
@@ -240,129 +239,188 @@ def export_claims_json(
     >>> clew.export_claims_json()  # idempotent — re-emit on demand
     PosixPath('.../.scitex/clew/runtime/claims.json')
     """
-    from .._db import _core as _db_core
+    from ._batch import Progress
     from ._register import list_claims
 
-    runtime_default = False
-    if path is None:
-        env_path = os.environ.get("SCITEX_CLEW_CLAIMS_JSON")
-        if env_path:
-            path = Path(env_path)
-        else:
-            path = _db_core._default_claims_json_path(_db_core._find_project_root())
-            runtime_default = True
-    path = Path(path).resolve()
+    path, runtime_default = resolve_export_path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     if runtime_default:
         _ensure_runtime_gitignore(path.parent)
 
     claims = list_claims(
         file_path=file_path_filter,
-        limit=10_000,
+        limit=EXPORT_LIMIT,
         include_superseded=include_superseded,
     )
+    context = EnrichContext.load(include_source_references)
 
-    # Registered-source gate (opt-in): load the manifest ONCE. Absent -> None
-    # -> gate inactive (grounded stays None -> zero behavior change). Malformed
-    # -> ValueError (fail loud).
-    from .._sources import is_grounded, load_sources_manifest
-
-    _manifest = load_sources_manifest()
-    _gate_active = _manifest is not None and _manifest.active
-    _gate_db = get_db()
-
-    # Build per-claim dicts with v1.1 enrichment fields appended AFTER all
-    # existing fields so the existing field order (and thus byte-positions for
-    # streaming parsers) is unchanged.  New fields are purely additive.
-    from ._portable import PATHS_NOTE, export_root, portable_fields
-
-    root = export_root()
+    progress = Progress("exporting claims.json", total=len(claims))
     enriched_claims = []
     # Accumulate all exception nodes across all claims for top-level dedup list.
-    _all_exception_pairs: dict[str, str] = {}  # session_id -> reason (deduped)
+    all_exception_pairs: dict[str, str] = {}  # session_id -> reason (deduped)
     for c in claims:
-        base = c.to_dict()  # all existing fields, byte-identical
-        if not include_source_references:
-            base.pop("source_references", None)
-        chain_has_exception, chain_has_frozen = _resolve_chain_flags(c)
-        # Schema v1.4: registered-source gate. grounded is None when the gate
-        # is inactive (no manifest) -> identical to v1.3. When active, False
-        # demotes an otherwise-green claim to "unsourced".
-        grounded = None
-        if _gate_active:
-            grounded = is_grounded(c, _manifest, _gate_db)
-        # Schema v1.3/1.4: resolved full-8 status via color precedence —
-        # mismatch/missing > unsourced > [verified claims only: exception >
-        # frozen] > suspect > verified > registered
-        resolved_status = _resolve_status(
-            c.status, chain_has_exception, chain_has_frozen, grounded
-        )
-        base["color"] = _CLAIM_PALETTE.get(resolved_status, _PALETTE_FALLBACK)
-        base["resolved_status"] = resolved_status
-        base["chain_has_exception"] = chain_has_exception
-        base["chain_has_frozen"] = chain_has_frozen
-        # Schema v1.4 additive: per-claim groundedness (None => gate inactive).
-        base["grounded"] = grounded
-        # Schema v1.3: display group + display color (color-only)
-        display_group = _resolve_display_group(
-            c.status, chain_has_exception, chain_has_frozen, grounded
-        )
-        base["display_group"] = display_group
-        base["display_color"] = _DISPLAY_PALETTE[display_group]
-        # Schema v1.3 additive: exception_reasons for this claim's chain.
-        if chain_has_exception:
-            exc_pairs = _resolve_exception_reasons(c)
-            base["exception_reasons"] = [reason for _, reason in exc_pairs]
-            # Accumulate into the dedup dict.
-            for sid, reason in exc_pairs:
-                _all_exception_pairs.setdefault(sid, reason)
-        else:
-            base["exception_reasons"] = []
-        # Schema v1.5: in-project paths relative to the project root; paths
-        # outside it stay absolute and are flagged ``<field>_external``.
-        portable_fields(base, ("file_path", "source_file"), root)
-        # Schema v1.6 additive: a figure claim's registered source file IS the
-        # figure, so name it for consumers that show the image.
-        base.update(figure_identity(c.claim_type, base["source_file"]))
+        base, exc_pairs = enrich_claim(c, context)
+        for sid, reason in exc_pairs:
+            all_exception_pairs.setdefault(sid, reason)
         enriched_claims.append(base)
-    # ---------------------------------------------------------------------------
-    # Schema v1.3: attestation + legend blocks (4-state, no subbadges).
-    # ---------------------------------------------------------------------------
-    try:
-        _pkg_version = importlib.metadata.version("scitex-clew")
-    except importlib.metadata.PackageNotFoundError:
-        _pkg_version = "0.0.0"
+        progress.step()
+    progress.finish()
 
-    claims_count = len(claims)
-    verified_count = sum(1 for c in claims if c.status == "verified")
+    payload = build_payload(
+        [c.status for c in claims],
+        enriched_claims,
+        all_exception_pairs,
+        citations(context.root),
+    )
+    write_payload(path, payload, read_only)
+    return path
+
+
+#: ``export_claims_json`` exports at most this many claims (list_claims limit).
+EXPORT_LIMIT = 10_000
+
+#: Schema of the document :func:`build_payload` writes.
+SCHEMA_VERSION = "1.7"
+
+
+def resolve_export_path(path: str | Path | None) -> tuple[Path, bool]:
+    """The artifact path (see :func:`export_claims_json`) and whether it is
+    the default runtime location."""
+    from .._db import _core as _db_core
+
+    if path is not None:
+        return Path(path).resolve(), False
+    env_path = os.environ.get("SCITEX_CLEW_CLAIMS_JSON")
+    if env_path:
+        return Path(env_path).resolve(), False
+    default = _db_core._default_claims_json_path(_db_core._find_project_root())
+    return Path(default).resolve(), True
+
+
+class EnrichContext:
+    """What every claim's enrichment reads once per export."""
+
+    def __init__(self, manifest, db, root: Path, include_source_references: bool):
+        self.manifest = manifest
+        self.gate_active = manifest is not None and manifest.active
+        self.db = db
+        self.root = root
+        self.include_source_references = include_source_references
+
+    @classmethod
+    def load(cls, include_source_references: bool = True) -> "EnrichContext":
+        # Registered-source gate (opt-in): load the manifest ONCE. Absent ->
+        # None -> gate inactive (grounded stays None -> zero behavior change).
+        # Malformed -> ValueError (fail loud).
+        from .._sources import load_sources_manifest
+        from ._portable import export_root
+
+        return cls(
+            load_sources_manifest(), get_db(), export_root(), include_source_references
+        )
+
+
+def enrich_claim(c, context: EnrichContext) -> tuple[dict, list[tuple]]:
+    """One claim's exported entry, and the exception nodes of its chain.
+
+    The v1.1+ enrichment fields are appended AFTER all existing fields so the
+    existing field order (and thus byte-positions for streaming parsers) is
+    unchanged. New fields are purely additive.
+    """
+    from .._sources import is_grounded
+    from ._portable import portable_fields
+
+    base = c.to_dict()  # all existing fields, byte-identical
+    if not context.include_source_references:
+        base.pop("source_references", None)
+    chain_has_exception, chain_has_frozen = _resolve_chain_flags(c)
+    # Schema v1.4: registered-source gate. grounded is None when the gate
+    # is inactive (no manifest) -> identical to v1.3. When active, False
+    # demotes an otherwise-green claim to "unsourced".
+    grounded = None
+    if context.gate_active:
+        grounded = is_grounded(c, context.manifest, context.db)
+    # Schema v1.3/1.4: resolved full-8 status via color precedence —
+    # mismatch/missing > unsourced > [verified claims only: exception >
+    # frozen] > suspect > verified > registered
+    resolved_status = _resolve_status(
+        c.status, chain_has_exception, chain_has_frozen, grounded
+    )
+    base["color"] = _CLAIM_PALETTE.get(resolved_status, _PALETTE_FALLBACK)
+    base["resolved_status"] = resolved_status
+    base["chain_has_exception"] = chain_has_exception
+    base["chain_has_frozen"] = chain_has_frozen
+    # Schema v1.4 additive: per-claim groundedness (None => gate inactive).
+    base["grounded"] = grounded
+    # Schema v1.3: display group + display color (color-only)
+    display_group = _resolve_display_group(
+        c.status, chain_has_exception, chain_has_frozen, grounded
+    )
+    base["display_group"] = display_group
+    base["display_color"] = _DISPLAY_PALETTE[display_group]
+    # Schema v1.3 additive: exception_reasons for this claim's chain.
+    exc_pairs = _resolve_exception_reasons(c) if chain_has_exception else []
+    base["exception_reasons"] = [reason for _, reason in exc_pairs]
+    # Schema v1.5: in-project paths relative to the project root; paths
+    # outside it stay absolute and are flagged ``<field>_external``.
+    portable_fields(base, ("file_path", "source_file"), context.root)
+    # Schema v1.6 additive: a figure claim's registered source file IS the
+    # figure, so name it for consumers that show the image.
+    base.update(figure_identity(c.claim_type, base["source_file"]))
+    return base, exc_pairs
+
+
+def citations(root: Path) -> list[dict]:
+    """Schema v1.7: the project's citation claims (the source is the cited
+    work), listed and counted apart from ``claims`` so ``claims_count`` and
+    the attestation counts stay about data claims."""
+    from .._citation._claims import citation_entries
+
+    return citation_entries(root)
+
+
+def package_version() -> str:
+    try:
+        return importlib.metadata.version("scitex-clew")
+    except importlib.metadata.PackageNotFoundError:
+        return "0.0.0"
+
+
+def build_payload(
+    statuses: list[str],
+    enriched_claims: list[dict],
+    exception_pairs: dict[str, str],
+    citation_list: list[dict],
+) -> dict:
+    """The claims.json document around the per-claim entries.
+
+    ``statuses`` are the claims' (normalised) stored statuses, in order.
+    """
+    from .._citation._claims import citation_counts as _citation_counts
+    from ._portable import PATHS_NOTE
+
+    # Schema v1.3: attestation + legend blocks (4-state, no subbadges).
+    _pkg_version = package_version()
+    claims_count = len(statuses)
+    verified_count = sum(1 for status in statuses if status == "verified")
     unverified_count = claims_count - verified_count
     # Schema v1.4 additive: how many claims the source gate demoted to amber.
     unsourced_count = sum(
         1 for e in enriched_claims if e["resolved_status"] == "unsourced"
     )
-
     # Schema v1.3: 4 display buckets — the reader's legend (color-only, no
     # icons). v1.4.1: NO separate `unsourced` row — it folds into `suspect`.
     # The wording is defined once in ._legend (also used by `clew export-tex`).
     legend_statuses = _legend_statuses(_DISPLAY_PALETTE)
 
-    # Schema v1.7 additive: citations are their own kind of claim (the source
-    # is the cited work). They are listed apart from ``claims`` and counted
-    # apart (``citations_count``, ``attestation.citation_counts``), so
-    # ``claims_count`` and every count above stay about data claims.
-    from .._citation._claims import citation_counts as _citation_counts
-    from .._citation._claims import citation_entries as _citation_entries
-
-    citations = _citation_entries(root)
-
-    payload = {
+    return {
         "_note": (
             "AUTO-GENERATED by scitex_clew.export_claims_json() from "
             "the clew store. Do NOT edit by hand — re-emit by calling "
             "scitex_clew.export_claims_json() (default-on after every "
             "clew.add_claim()) or by re-running your pipeline."
         ),
-        "schema_version": "1.7",
+        "schema_version": SCHEMA_VERSION,
         "generated_at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         # Full-8 status palette (author tooling + DAG fidelity).
         "palette": dict(_CLAIM_PALETTE),
@@ -384,7 +442,7 @@ def export_claims_json(
             # Schema v1.4: source-gate demotions (0 when the gate is inactive).
             "unsourced_count": unsourced_count,
             # Schema v1.7: citations, counted on their own (never above).
-            "citation_counts": _citation_counts(citations),
+            "citation_counts": _citation_counts(citation_list),
         },
         "legend": {
             "statuses": legend_statuses,
@@ -402,32 +460,21 @@ def export_claims_json(
         # Stable sort by session_id for determinism.
         "exceptions": [
             {"session_id": sid, "reason": reason}
-            for sid, reason in sorted(_all_exception_pairs.items())
+            for sid, reason in sorted(exception_pairs.items())
         ],
         "claims": enriched_claims,
         # Schema v1.7: citation claims (claim_type "citation"), see above.
-        "citations_count": len(citations),
-        "citations": citations,
+        "citations_count": len(citation_list),
+        "citations": citation_list,
     }
 
-    # Clear any pre-existing read-only bit before rewriting.
-    if path.exists():
-        try:
-            path.chmod(0o644)
-        except OSError:
-            pass
 
-    path.write_text(json.dumps(payload, indent=2, default=str))
+def write_payload(path: Path, payload: dict, read_only: bool) -> None:
+    """Write ``payload`` to ``path`` atomically (see :mod:`._export_text`)."""
+    from ._export_text import dump_document, remember, write_atomic
 
-    if read_only:
-        try:
-            path.chmod(0o444)
-        except OSError:
-            # Best-effort — on filesystems that don't support unix
-            # perms (e.g. some Windows mounts) this is a no-op.
-            pass
-
-    return path
+    write_atomic(path, dump_document(payload), read_only)
+    remember(path, payload)
 
 
 # EOF
