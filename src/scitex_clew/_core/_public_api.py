@@ -43,6 +43,8 @@ _LAZY_ATTRS: dict[str, tuple[str, str | None]] = {
     "PrunedGraph": ("._chain._prune", "PrunedGraph"),
     # _claim
     "add_claim": ("._claim", "add_claim"),
+    "add_claims": ("._claim", "add_claims"),
+    "claims_batch": ("._claim", "claims_batch"),
     "list_claims": ("._claim", "list_claims"),
     "verify_claim": ("._claim", "verify_claim"),
     "verify_all_claims": ("._claim", "verify_all_claims"),
