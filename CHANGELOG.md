@@ -31,10 +31,25 @@ versions follow [Semantic Versioning](https://semver.org/).
   an optional per-node `state`, joined by `supports` edges. scitex-live-paper's
   master schema is the vendored 1.6.0 file, copied verbatim.
 
+### Fixed
+
+- **Hosted tenant stores created by an older Clew open again after an upgrade.**
+  0.55 declared `claims_rows.source_references`; the tenant login (SELECT /
+  INSERT / UPDATE only) then failed every open with `must be owner of table
+  claims_rows`, because the store tried to add the column itself.
+  scitex-dev 0.72 refuses that open with `StoreSchemaOutdatedError` and no
+  DDL, and `scitex_clew.tenant.provision_tenant()` now applies the new fields
+  to existing stores as the owner (`scitex_dev.store.migrate_store`). A host
+  migrates every tenant at deploy time with `scitex-dev store migrate --dsn
+  <owner DSN> --schema scitex_clew.tenant:tenant_schemas --owner-role <owner>
+  --all-namespaces`. A refused open names both commands. Requires
+  scitex-dev >= 0.72.0.
+
 ### Changed
 
 - **No schema change for supports.** They are stored in the claims' existing
-  `metadata` column under reserved keys, so existing stores keep working
+  `metadata` column under reserved keys (no new column in `claims_rows`, so
+  no owner migration and no `StoreSchemaOutdatedError` for tenant roles), so existing stores keep working
   without any `ALTER TABLE` at open (which a least-privilege role cannot run);
   `Claim.metadata` still returns the caller's keys only. Legacy supports that
   `register_intermediate` packed into `claim_value` still read back;
