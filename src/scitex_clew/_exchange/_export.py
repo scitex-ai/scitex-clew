@@ -199,8 +199,11 @@ def _claims(
     # The bundle is a verification record: it needs each claim's graph, not
     # the pre-rendered SVG drawing of it (a reader draws its own). Drawing
     # every graph made one paper's bundle 161 MB and its export minutes long.
+    # Graphs stay inline: the bundle schema carries each claim's own graph.
     report = build_evidence_report(
-        root, None, {"with_graphs": True, "render_graphs": False}
+        root,
+        None,
+        {"with_graphs": True, "render_graphs": False, "shared_graphs": False},
     )
     records = {c.claim_id: c for c in list_claims(limit=10_000)}
     by_output: dict[str, list[str]] = {}

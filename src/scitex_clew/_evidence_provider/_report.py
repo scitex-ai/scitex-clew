@@ -11,7 +11,10 @@ Per registered claim of the project at ``project_root``:
   (:func:`build_pruned_graph`), converted by :mod:`._graph`, with the nodes where
   verification failed marked ``failure`` (contract 1.1.0) by
   :mod:`._failures`. A claim clew cannot prune (no source file) gets
-  ``graph: null`` and a ``graph_error``.
+  ``graph: null`` and a ``graph_error``. The part of the graph that is not
+  the claim node is stored once per report in ``graphs`` and referenced
+  (contract 1.5.0, :mod:`._shared`); graphs carry data only unless drawings
+  are asked for (``render_graphs``).
 
 Every clew call runs inside a :func:`project_root` block, so the project
 scope resolves from ``project_root`` and not from the working directory.
@@ -35,6 +38,7 @@ import scitex_logging as slogging
 from .._exchange._relpaths import portable_text
 from ._failures import mark_failures
 from ._graph import is_external, pruned_to_graph, relative_to_root
+from ._shared import share_graphs
 from ._states import SUPPORTED, classify_outcome
 
 __all__ = [
@@ -47,7 +51,7 @@ __all__ = [
 
 #: Contract implemented (the vendored schema in this package pins it).
 SCHEMA_ID = "scitex-live-paper.evidence-report"
-SCHEMA_VERSION = "1.4.0"
+SCHEMA_VERSION = "1.5.0"
 PROVIDER_NAME = "clew"
 #: Prune level of the evidence graph: on-path (clew's default).
 PRUNE_LEVEL = 1
@@ -80,13 +84,14 @@ class _DrawPlan:
 def _render_option(options: Mapping[str, Any] | None):
     """How to pre-render graphs: a :class:`_DrawPlan`, or no drawing.
 
-    ``render_graphs`` (bool, default True); ``graph_renderer`` (a callable in
-    ``figrecipe.diagram.render_graph`` form, default figrecipe's own);
-    ``max_drawn_boxes`` (int, default :data:`MAX_DRAWN_BOXES`; ``None`` for
-    no limit).
+    ``render_graphs`` (bool, default False: the reader draws the graph data
+    itself; True is for offline viewers that cannot draw); ``graph_renderer``
+    (a callable in ``figrecipe.diagram.render_graph`` form, default
+    figrecipe's own); ``max_drawn_boxes`` (int, default
+    :data:`MAX_DRAWN_BOXES`; ``None`` for no limit).
     """
     opts = options or {}
-    if not opts.get("render_graphs", True):
+    if not opts.get("render_graphs", False):
         return _NO_RENDER
     return _DrawPlan(
         opts.get("graph_renderer"), opts.get("max_drawn_boxes", MAX_DRAWN_BOXES)
@@ -325,13 +330,18 @@ def build_evidence_report(
     options
         ``with_graphs`` (bool, default True): False omits each ``graph`` key,
         so a consumer fetches graphs through :func:`build_evidence_graph`.
-        ``render_graphs`` (bool, default True): each graph carries a
-        pre-rendered SVG ``rendering`` (contract 1.4.0) drawn by figrecipe
-        when installed (or by ``graph_renderer``, a callable). Each
-        distinct graph is drawn once per report; sibling files are stacked;
-        a drawing with more than ``max_drawn_boxes`` boxes after stacking
-        (default :data:`MAX_DRAWN_BOXES`, ``None`` for no limit) is left
-        out and the reader lists the graph's nodes.
+        ``shared_graphs`` (bool, default True): the provenance common to
+        several claims is stored once in the top-level ``graphs`` map and
+        each claim's ``graph`` refers to it (contract 1.5.0, see
+        :mod:`._shared`); False keeps every graph inline (the 1.4.0 form).
+        ``render_graphs`` (bool, default False): each claim's graph also
+        carries a pre-rendered SVG ``rendering`` (contract 1.4.0), for
+        offline viewers that cannot draw, drawn by figrecipe when installed
+        (or by ``graph_renderer``, a callable). Each distinct graph is drawn
+        once per report; sibling files are stacked; a drawing with more
+        than ``max_drawn_boxes`` boxes after stacking (default
+        :data:`MAX_DRAWN_BOXES`, ``None`` for no limit) is left out and the
+        reader lists the graph's nodes.
         Other keys are a consumer's own and are ignored.
 
     Verification is always strict: ``supported`` requires the source to have
@@ -355,13 +365,16 @@ def build_evidence_report(
             for row in result.claims
             if wanted is None or row.claim_id in wanted
         ]
-    return {
+    report: dict[str, Any] = {
         "schema": SCHEMA_ID,
         "schema_version": SCHEMA_VERSION,
         "provider": {"name": PROVIDER_NAME, "version": _version()},
         "project_name": root.name,
-        "claims": claims,
     }
+    if with_graphs and (options or {}).get("shared_graphs", True):
+        report["graphs"] = share_graphs(claims)
+    report["claims"] = claims
+    return report
 
 
 def build_evidence_graph(
