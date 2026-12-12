@@ -1,0 +1,8 @@
+# Package icon metadata, read by scitex_dev.icons (scitex-dev ecosystem icons).
+[icon]
+file = "icon.svg"
+licence = "LicenseRef-SciTeX"
+attribution = "SciTeX Clew ball-of-yarn icon, original artwork by SciTeX Inc. (https://scitex.ai)"
+source = "scitex"
+name = "ball-of-yarn"
+style = "solid"
