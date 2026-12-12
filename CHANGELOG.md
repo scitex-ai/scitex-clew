@@ -7,7 +7,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [0.54.0] — 2026-12-12
+## [0.54.1] — 2026-12-12
 
 ### Fixed
 
@@ -17,6 +17,10 @@ versions follow [Semantic Versioning](https://semver.org/).
   which a manuscript compile runs) spent most of its time there: 34 s for 900
   claims. The parsed ledger is now kept until a ledger file changes (size or
   mtime): 4.4 s for the same 900 claims.
+
+## [0.54.0] — 2026-12-12
+
+### Fixed
 
 - **Registering claims no longer slows down as the store grows.** Every
   `add_claim` rebuilt `claims.json` by re-walking the lineage of EVERY stored
