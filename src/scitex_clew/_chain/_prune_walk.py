@@ -10,6 +10,7 @@ the same bytes never pulls in a second producer of those bytes.
 
 from __future__ import annotations
 
+import os
 from collections import defaultdict, deque
 
 from ._readback import originating_producer
@@ -17,14 +18,43 @@ from ._routes import _session_bindings
 
 LEVEL_ON_PATH = 1  # re-exported by ._prune (single definition)
 
-__all__ = ["RunIndex", "walk_demanded"]
+__all__ = ["RunIndex", "unread_config_inputs", "walk_demanded"]
+
+
+def unread_config_inputs(run: dict, inputs) -> set[str]:
+    """Inputs of ``run`` that its session reported as config it never read.
+
+    The report is ``metadata["config_access"]`` (scitex-session >= 0.8.0):
+    ``unread_files`` lists the config files the session's loader read at
+    start and nothing else in the run touched -- not the program through
+    ``CONFIG`` (by name, or the whole mapping at once) and not a second load
+    of the same file. Only files that are recorded inputs of the run are
+    returned; a report without that list (older sessions, or none at all)
+    returns the empty set, so such runs keep every input.
+    """
+    from ._prune_records import run_metadata_of
+
+    report = run_metadata_of(run).get("config_access")
+    if not isinstance(report, dict):
+        return set()
+    listed = report.get("unread_files")
+    if not isinstance(listed, list):
+        return set()
+    unread = {str(p) for p in listed}
+    return {p for p in inputs if p in unread or os.path.realpath(p) in unread}
 
 
 class RunIndex:
-    """Lazily loaded file records + input bindings per run."""
+    """Lazily loaded file records + input bindings per run.
 
-    def __init__(self, db):
+    ``keep_unread_config=False`` makes :meth:`inputs_on_path` leave out the
+    run's unread config files (see :func:`unread_config_inputs`).
+    """
+
+    def __init__(self, db, *, keep_unread_config: bool = True):
         self.db = db
+        self.keep_unread_config = keep_unread_config
+        self._unread_config: dict[str, set[str]] = {}
         self._records: dict[str, list[dict]] = {}
         self._bindings: dict[str, dict[str, str]] = {}
         # Built once per run: the walk asks for a run's inputs once per
@@ -53,6 +83,22 @@ class RunIndex:
                 r["file_path"]: r for r in self.records(sid, "output")
             }
         return self._outputs[sid]
+
+    def unread_config(self, sid: str) -> set[str]:
+        """Recorded inputs of ``sid`` its session reported as unread config."""
+        if sid not in self._unread_config:
+            self._unread_config[sid] = unread_config_inputs(
+                (self.db.get_run(sid) or {}), self.inputs(sid)
+            )
+        return self._unread_config[sid]
+
+    def inputs_on_path(self, sid: str) -> list[str]:
+        """The inputs a demanded output of ``sid`` rests on at level 1."""
+        inputs = self.inputs(sid)
+        if self.keep_unread_config:
+            return list(inputs)
+        unread = self.unread_config(sid)
+        return [p for p in inputs if p not in unread]
 
     def external(self, sid: str) -> dict[str, dict]:
         """``{path: external payload}`` of the run's outside-the-project inputs."""
@@ -116,7 +162,7 @@ def _inputs_needed(index, sid, out_path, level, kept_out, fallback, unrecorded):
     """Inputs of ``sid`` that the demanded output ``out_path`` rests on."""
     inputs = index.inputs(sid)
     if level == LEVEL_ON_PATH:
-        return list(inputs)
+        return index.inputs_on_path(sid)
     outputs = index.outputs(sid)
     needed: list[str] = []
     stack, visited = [out_path], set()
@@ -130,7 +176,7 @@ def _inputs_needed(index, sid, out_path, level, kept_out, fallback, unrecorded):
             fallback.setdefault(
                 sid, f"output {current} has no derived_from declaration"
             )
-            return list(inputs)
+            return index.inputs_on_path(sid)
         for dep in declared:
             if dep in inputs:
                 needed.append(dep)
