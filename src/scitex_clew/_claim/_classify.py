@@ -5,7 +5,25 @@ from __future__ import annotations
 
 
 def _classify_claim(result: dict, *, strict: bool) -> int:
-    """Classify a single ``verify_claim`` result into an exit code.
+    """Classify a ``verify_claim`` result, supports included, into an exit code.
+
+    The outcome is the worse of the claim's own check
+    (:func:`_classify_own`) and its supports' findings (``SUPPORT_FAILED`` /
+    ``SUPPORT_MISSING`` / ``CLAIM_CYCLE``, see :mod:`._support_pass`). A claim
+    with supports and no source of its own passes its own check: it verifies
+    when all its supports verify.
+    """
+    from .._cli._exit_codes import CODE_BY_KEY, worst_code
+
+    own = _classify_own(result, strict=strict)
+    findings = result.get("supports") or []
+    return worst_code(
+        [own, *(CODE_BY_KEY[f["outcome"].lower()] for f in findings if f["outcome"] != "OK")]
+    )
+
+
+def _classify_own(result: dict, *, strict: bool) -> int:
+    """Classify a single ``verify_claim`` result (its own sources) into an exit code.
 
     Maps the per-claim verification outcome onto the documented fail-loud
     exit-code contract in :mod:`scitex_clew._cli._exit_codes`. Returns the
@@ -69,7 +87,8 @@ def _classify_claim(result: dict, *, strict: bool) -> int:
 
     # No computable source at all — the canonical fabrication case.
     if not source_file:
-        return UNVERIFIED
+        # Resting on supports alone: the supports decide (see _classify_claim).
+        return OK if result.get("supports") else UNVERIFIED
 
     # Saved while the store was unavailable: no record backs this content.
     if result.get("provenance_gap"):

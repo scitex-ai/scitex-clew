@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://scitex.ai/schemas/scitex-live-paper/evidence-report/1.5.0",
+  "$id": "https://scitex.ai/schemas/scitex-live-paper/evidence-report/1.6.0",
   "title": "scitex-live-paper evidence report",
-  "description": "What an evidence provider supplies to scitex-live-paper: one entry per REGISTERED claim with its evidence state, a one-line reason, its source and locator, and its minimal evidence graph. Text that is not a registered claim never appears. Versioned by schema_version (semver): a MINOR bump only adds optional fields; a MAJOR bump changes or removes fields. Paths (location.file, source.file, graph node labels, and any path inside a details string) name an in-project file relative to the project root and a file outside the root by its absolute path (marked external: true where the field has one). The report never needs to name the project root itself. See docs/evidence-provider-contract.md. 1.5.0 adds the optional top-level graphs map (graph id -> graph) and lets a claim's graph refer to one of its entries ({\"ref\": id, ...}) instead of carrying the whole graph inline; see $defs.graph_ref for how a reader resolves a reference.",
+  "description": "What an evidence provider supplies to scitex-live-paper: one entry per REGISTERED claim with its evidence state, a one-line reason, its source and locator, and its minimal evidence graph. Text that is not a registered claim never appears. Versioned by schema_version (semver): a MINOR bump only adds optional fields; a MAJOR bump changes or removes fields. Paths (location.file, source.file, graph node labels, and any path inside a details string) name an in-project file relative to the project root and a file outside the root by its absolute path (marked external: true where the field has one). The report never needs to name the project root itself. See docs/evidence-provider-contract.md. 1.5.0 adds the optional top-level graphs map (graph id -> graph) and lets a claim's graph refer to one of its entries ({\"ref\": id, ...}) instead of carrying the whole graph inline; see $defs.graph_ref for how a reader resolves a reference. 1.6.0 lets a claim rest on other claims: a graph may hold several claim nodes (the claim itself and the claims it rests on, upstream ones too), joined by edges of kind supports from the supporting node to the supported one, and any node may carry its own state.",
   "type": "object",
   "required": [
     "schema",
@@ -279,6 +279,10 @@
               "author_registered": {
                 "type": "boolean"
               },
+              "state": {
+                "$ref": "#/$defs/state",
+                "description": "Added in 1.6.0. This node's own evidence state, e.g. for a claim node the state of that claim (a claim this one rests on). Absent: not stated."
+              },
               "failure": {
                 "oneOf": [
                   {
@@ -437,6 +441,10 @@
               },
               "author_registered": {
                 "type": "boolean"
+              },
+              "state": {
+                "$ref": "#/$defs/state",
+                "description": "Added in 1.6.0. This node's own evidence state, e.g. for a claim node the state of that claim (a claim this one rests on). Absent: not stated."
               },
               "failure": {
                 "oneOf": [

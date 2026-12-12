@@ -35,16 +35,18 @@ def register_intermediate(
     Parameters
     ----------
     name
-        Descriptive identifier (e.g. `"acute_n_sig_pathways"`). Avoid generic
-        names like `"result_3"` — the id is the only handle a future inspector
-        has on the value.
+        Descriptive identifier (e.g. `"acute_n_sig_pathways"`), used as the
+        claim id so other claims can name it in their `supports`. Avoid
+        generic names like `"result_3"` — the id is the only handle a future
+        inspector has on the value.
     value
         The computed result. Coerced to string for storage; the hash chain
         sees `repr(value)` so types matter.
     supports
-        List of upstream claim ids or session ids that this value depends on.
-        Stored as JSON in the claim's value field for retrieval. None means
-        no explicit upstream (use sparingly).
+        What this value rests on: upstream claim ids (another intermediate's
+        `name`), `"cite:<key>"` or `"file:<path>"` entries. Stored as the
+        claim's `supports` and checked by `clew verify`; self-support and
+        cycles are refused. None means no explicit upstream (use sparingly).
     session_id
         The session this value belongs to. If None, read from the
         `SCITEX_SESSION_ID` env var that `@stx.session` sets at start.
@@ -97,4 +99,6 @@ def register_intermediate(
         claim_value=json.dumps(payload, sort_keys=True),
         source_file=None,
         source_session=session_id,
+        claim_id=name,
+        supports=list(supports) if supports else None,
     )

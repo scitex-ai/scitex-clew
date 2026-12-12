@@ -10,7 +10,7 @@ that boundary: it writes, in one directory,
   data claims, plus the citation claims in their own ``citations`` list;
   located source references are omitted);
 * ``evidence-report.json`` -- :func:`build_evidence_report`
-  (``scitex-live-paper.evidence-report`` 1.5.0): per claim, its verdict and
+  (``scitex-live-paper.evidence-report`` 1.6.0): per claim, its verdict and
   minimal evidence graph (claim <- source file <- run <- inputs), the
   provenance common to several claims stored once in ``graphs``; graph
   data only, unless ``with_drawings``;

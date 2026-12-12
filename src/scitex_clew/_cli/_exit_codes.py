@@ -112,6 +112,13 @@ CITATION_UNLINKED 16  At least one ``\\cite{}`` key present in the
                      manuscript has no clew citation node at all — never
                      registered by scholar and nothing to judge it against
                      (per-key status ``unknown``).
+SUPPORT_FAILED 26    A claim it rests on (its ``supports``) fails; the detail
+                     names the failing upstream id and the path to it.
+SUPPORT_MISSING 27   A support names no registered claim, citation or file.
+CLAIM_CYCLE   28     The claim's supports lead back to itself.
+UNSUPPORTED   29     Opt-in (``--require-support TYPE`` / config
+                     ``verify.require_support``): a claim of that type rests
+                     on nothing (no supports). An error when enabled.
 ============  =====  ====================================================
 
 When more than one failure class is present across the claim set, the
@@ -124,10 +131,7 @@ which outranks the empty set.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping
-from enum import Enum
-from pathlib import Path
-from typing import Dict, List, Optional, Tuple, Union
+from collections.abc import Iterable
 
 # --- The documented contract ------------------------------------------------
 OK: int = 0
@@ -176,6 +180,12 @@ VALUE_UNCHECKED: int = 24
 # modes — the exception is allowed but always reported; set the ``exception``
 # severity to ``error`` (``clew verify --fail-on-exception``) to refuse it.
 EXCEPTION: int = 25
+# Claim-to-claim supports (scitex_clew._claim._supports): an upstream fails,
+# is not registered, or the supports form a cycle; UNSUPPORTED is opt-in.
+SUPPORT_FAILED: int = 26
+SUPPORT_MISSING: int = 27
+CLAIM_CYCLE: int = 28
+UNSUPPORTED: int = 29
 
 # Human-readable name per code (for summaries / JSON payloads).
 NAMES: dict[int, str] = {
@@ -196,6 +206,10 @@ NAMES: dict[int, str] = {
     ENV_NOT_REPRODUCIBLE: "ENV_NOT_REPRODUCIBLE",
     VALUE_UNCHECKED: "VALUE_UNCHECKED",
     EXCEPTION: "EXCEPTION",
+    SUPPORT_FAILED: "SUPPORT_FAILED",
+    SUPPORT_MISSING: "SUPPORT_MISSING",
+    CLAIM_CYCLE: "CLAIM_CYCLE",
+    UNSUPPORTED: "UNSUPPORTED",
 }
 
 # One-line reason per code (printed in the human summary; embedded in JSON).
@@ -260,6 +274,10 @@ REASONS: dict[int, str] = {
         "node, e.g. an offline run) that was not re-run or checked "
         "automatically — its declared reason is reported"
     ),
+    SUPPORT_FAILED: "a claim this claim rests on does not verify",
+    SUPPORT_MISSING: "a claim's support names nothing registered",
+    CLAIM_CYCLE: "a claim's supports lead back to itself (a cycle)",
+    UNSUPPORTED: "a claim of a type that must rest on evidence has no supports",
 }
 
 # Severity ranking: higher wins when several failure classes co-occur.
@@ -284,16 +302,21 @@ SEVERITY: dict[int, int] = {
     # holds; only a replay elsewhere is at risk.
     ENV_NOT_REPRODUCIBLE: 5,
     UNSOURCED: 6,
-    UNVERIFIED: 7,
-    EXTERNAL_MISSING: 8,
-    STALE_LINEAGE: 9,
-    VERIFY_ERROR: 10,
-    VALUE_MISMATCH: 11,
-    SOURCE_MISSING: 12,
-    HASH_MISMATCH: 13,
-    CITATION_UNLINKED: 14,
-    CITATION_UNRESOLVED: 15,
-    CITATION_STUB: 16,
+    UNSUPPORTED: 7,
+    UNVERIFIED: 8,
+    SUPPORT_MISSING: 9,
+    EXTERNAL_MISSING: 10,
+    # Below the claim's own failures: fix this claim first, then upstream.
+    SUPPORT_FAILED: 11,
+    STALE_LINEAGE: 12,
+    CLAIM_CYCLE: 13,
+    VERIFY_ERROR: 14,
+    VALUE_MISMATCH: 15,
+    SOURCE_MISSING: 16,
+    HASH_MISMATCH: 17,
+    CITATION_UNLINKED: 18,
+    CITATION_UNRESOLVED: 19,
+    CITATION_STUB: 20,
 }
 
 
@@ -316,196 +339,39 @@ def reason_of(code: int) -> str:
     return REASONS.get(code, "")
 
 
-# --- Per-pattern severity (configurable — the "linter for provenance" model) -
-# The exit codes above say WHAT failed. Severity says how much each failure
-# COUNTS: ERROR fails the run (blocks DONE), WARNING is reported but tolerated,
-# IGNORE is dropped. The map is tunable per pattern via .scitex/clew/config.yaml
-# (see :mod:`scitex_clew._core._config`), so a project can downgrade a pattern without
-# touching code — exactly like a linter's per-rule severities.
-class Severity(Enum):
-    """How a fired verification pattern affects the overall result."""
-
-    ERROR = "error"  # contributes to a nonzero exit; blocks DONE
-    WARNING = "warning"  # surfaced but does NOT fail the run
-    IGNORE = "ignore"  # suppressed entirely
-
-
-# Stable lowercase config keys <-> exit codes (the verify.severity schema).
-KEY_BY_CODE: dict[int, str] = {
-    UNVERIFIED: "unverified",
-    SOURCE_MISSING: "source_missing",
-    HASH_MISMATCH: "hash_mismatch",
-    NO_LINEAGE: "no_lineage",
-    CITATION_STUB: "citation_stub",
-    CITATION_UNRESOLVED: "citation_unresolved",
-    CITATION_UNLINKED: "citation_unlinked",
-    UNSOURCED: "unsourced",
-    STALE_LINEAGE: "stale_lineage",
-    VERIFY_ERROR: "verify_error",
-    VALUE_MISMATCH: "value_mismatch",
-    NO_CLAIMS: "no_claims",
-    EXTERNAL_MISSING: "external_missing",
-    ENV_NOT_REPRODUCIBLE: "env_not_reproducible",
-    VALUE_UNCHECKED: "value_unchecked",
-    EXCEPTION: "exception",
-}
-CODE_BY_KEY: dict[str, int] = {key: code for code, key in KEY_BY_CODE.items()}
-
-# Default posture: fail-loud on every integrity/fabrication pattern. NO_LINEAGE
-# defaults to WARNING because it only fires under --strict, which itself
-# promotes it to ERROR (the flag means "require real computation, fatally").
-# All citation patterns default ERROR: a hallucinated / unresolved / unlinked
-# citation must block a research-project compile ("一発アウト").
-DEFAULT_SEVERITY: dict[int, Severity] = {
-    UNVERIFIED: Severity.ERROR,
-    SOURCE_MISSING: Severity.ERROR,
-    HASH_MISMATCH: Severity.ERROR,
-    NO_LINEAGE: Severity.WARNING,
-    CITATION_STUB: Severity.ERROR,
-    CITATION_UNRESOLVED: Severity.ERROR,
-    CITATION_UNLINKED: Severity.ERROR,
-    # The source gate fails the run by default (colour amber, exit non-zero).
-    UNSOURCED: Severity.ERROR,
-    # A stale lineage is an integrity failure: fail by default, both modes.
-    STALE_LINEAGE: Severity.ERROR,
-    # An unverifiable claim and a value that contradicts its source both fail.
-    VERIFY_ERROR: Severity.ERROR,
-    VALUE_MISMATCH: Severity.ERROR,
-    NO_CLAIMS: Severity.ERROR,
-    # A missing external dependency is never a silent pass.
-    EXTERNAL_MISSING: Severity.ERROR,
-    # Replay risk, not a false record: reported, fails only under --strict.
-    ENV_NOT_REPRODUCIBLE: Severity.WARNING,
-    # A stated value nothing checked is never silent: a warning by default,
-    # promoted to ERROR by --strict (like NO_LINEAGE).
-    VALUE_UNCHECKED: Severity.WARNING,
-    # A hand-declared step is allowed but always reported, also under
-    # --strict; a project (or --fail-on-exception) can make it an error.
-    EXCEPTION: Severity.WARNING,
-}
+# The per-pattern severity layer lives in ._severity (512-line limit), which
+# imports the codes above. Its names resolve here lazily (PEP 562), so
+# ``from ._exit_codes import Severity`` keeps working without an import cycle.
+_SEVERITY_NAMES = frozenset(
+    {
+        "CODE_BY_KEY",
+        "DEFAULT_SEVERITY",
+        "KEY_BY_CODE",
+        "Severity",
+        "classify_exit",
+        "resolve_severity",
+    }
+)
 
 
-def _coerce_severity(value: object, *, key: str, source: str) -> Severity:
-    """Parse a config value into a :class:`Severity` (fail-loud)."""
-    if isinstance(value, Severity):
-        return value
-    try:
-        return Severity(str(value).strip().lower())
-    except ValueError as e:
-        raise ValueError(
-            f"Invalid severity {value!r} for pattern {key!r} ({source}); "
-            f"valid: {[s.value for s in Severity]}"
-        ) from e
+def __getattr__(name: str):
+    if name in _SEVERITY_NAMES:
+        from . import _severity
 
-
-def _apply_overrides(
-    sev: dict[int, Severity],
-    raw: Mapping[str, object],
-    *,
-    source: str,
-) -> dict[int, Severity]:
-    """Overlay a ``{pattern_key: severity}`` mapping (fail-loud on bad keys)."""
-    for key, value in dict(raw).items():
-        code = CODE_BY_KEY.get(str(key).strip().lower())
-        if code is None:
-            raise ValueError(
-                f"Unknown verify-severity pattern {key!r} ({source}); "
-                f"valid keys: {sorted(CODE_BY_KEY)}"
-            )
-        sev[code] = _coerce_severity(value, key=str(key), source=source)
-    return sev
-
-
-def resolve_severity(
-    *,
-    overrides: Mapping[str, object] | None = None,
-    start: Path | None = None,
-    explicit: str | Path | None = None,
-    strict: bool = False,
-) -> dict[int, Severity]:
-    """Resolve per-pattern severity: defaults < ``.scitex/clew`` config < overrides.
-
-    ``--strict`` promotes :data:`NO_LINEAGE` and :data:`VALUE_UNCHECKED`
-    to ERROR regardless of config, and :data:`ENV_NOT_REPRODUCIBLE` to
-    ERROR unless the config or ``overrides`` set its severity explicitly
-    (a project may accept, say, an editable sibling checkout as policy).
-    Raises on an unknown pattern key or an invalid severity value.
-    """
-    sev: dict[int, Severity] = dict(DEFAULT_SEVERITY)
-
-    from .._core import load_config  # lazy: avoid an import cycle at load time
-
-    cfg = load_config(start=start, explicit=explicit)
-    raw = ((cfg.get("verify") or {}).get("severity")) or {}
-    if raw:
-        sev = _apply_overrides(sev, raw, source="config")
-    if overrides:
-        sev = _apply_overrides(sev, overrides, source="argument")
-    if strict:
-        sev[NO_LINEAGE] = Severity.ERROR
-        sev[VALUE_UNCHECKED] = Severity.ERROR
-        explicit_keys = {str(k).strip().lower() for k in [*raw, *(overrides or {})]}
-        if KEY_BY_CODE[ENV_NOT_REPRODUCIBLE] not in explicit_keys:
-            sev[ENV_NOT_REPRODUCIBLE] = Severity.ERROR
-    return sev
-
-
-def classify_exit(
-    fired_codes: Iterable[int],
-    severities: Mapping[int, Severity],
-) -> tuple[int, list[str], list[str]]:
-    """Reduce fired pattern codes to ``(exit_code, error_names, warning_names)``.
-
-    A pattern contributes to the exit code only if its resolved severity is
-    ERROR; the returned code is the highest-severity ERROR pattern (see
-    :func:`worst_code`). WARNING patterns are surfaced but never fail the run;
-    IGNORE patterns are dropped. Returns ``OK`` when no ERROR pattern fired.
-    """
-    errors: list[int] = []
-    warnings: list[int] = []
-    for code in fired_codes:
-        if code == OK:
-            continue
-        level = severities.get(code, Severity.ERROR)
-        if level == Severity.ERROR:
-            errors.append(code)
-        elif level == Severity.WARNING:
-            warnings.append(code)
-        # Severity.IGNORE -> dropped
-    exit_code = worst_code(errors) if errors else OK
-    return exit_code, [name_of(c) for c in errors], [name_of(c) for c in warnings]
-
+        return getattr(_severity, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 __all__ = [
-    "CITATION_STUB",
-    "CITATION_UNLINKED",
-    "CITATION_UNRESOLVED",
-    "CODE_BY_KEY",
-    "DEFAULT_SEVERITY",
-    "ENV_NOT_REPRODUCIBLE",
-    "EXCEPTION",
-    "EXTERNAL_MISSING",
-    "HASH_MISMATCH",
-    "KEY_BY_CODE",
+    *NAMES.values(),  # every code constant, by its own name
     "NAMES",
-    "NO_CLAIMS",
-    "NO_LINEAGE",
-    "OK",
     "REASONS",
     "SEVERITY",
-    "SOURCE_MISSING",
-    "STALE_LINEAGE",
-    "UNSOURCED",
-    "UNVERIFIED",
-    "VALUE_MISMATCH",
-    "VALUE_UNCHECKED",
-    "VERIFY_ERROR",
-    "Severity",
-    "classify_exit",
     "name_of",
     "reason_of",
-    "resolve_severity",
     "worst_code",
+    # Also importable from here (lazily, see __getattr__): the ._severity
+    # names CODE_BY_KEY, DEFAULT_SEVERITY, KEY_BY_CODE, Severity,
+    # classify_exit, resolve_severity.
 ]
 
 # EOF

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Claim registration + listing — add_claim, list_claims, format_claims."""
+"""Claim registration — add_claim (listing re-exported from ``_list``)."""
 
 from __future__ import annotations
 
@@ -12,14 +12,8 @@ from typing import List, Optional
 from scitex_dev.store import ANY_REVISION
 
 from .._db import get_db
-from .._db._paths import _find_project_root, with_project_root
-from ._model import (
-    CLAIM_TYPES,
-    Claim,
-    _file_path_matches_prefix,
-    _generate_claim_id,
-    _row_to_claim,
-)
+from .._db._paths import _find_project_root
+from ._model import CLAIM_TYPES, Claim, _generate_claim_id
 from ._store import _open_store
 
 
@@ -37,6 +31,7 @@ def add_claim(
     tolerance: dict | None = None,
     metadata: dict | None = None,
     source_references: list[dict] | None = None,
+    supports: list[str] | None = None,
     project_root: str | Path | None = None,
 ) -> Claim:
     """Register a claim linking a manuscript assertion to the verification chain.
@@ -87,6 +82,13 @@ def add_claim(
         and a spatial or temporal selector. Clew records the whole artifact's
         SHA-256 and checks it on verification. These references are independent
         of the structured value locators in source_keys.
+    supports : list of str, optional
+        What this claim rests on: ids of value, statistic, figure or table
+        claims, ``"cite:<bib key>"`` citation claims, or ``"file:<path>"``
+        code/config files (hash-pinned now). A claim with supports and no
+        source of its own verifies when every support verifies. Self-support,
+        a text claim as support and a cycle are refused (``ValueError``). See
+        :mod:`scitex_clew._claim._supports`.
     project_root : str or Path, optional
         Register into this project's scope (and resolve relative paths
         against it) without ``chdir``. Default: resolved from the cwd.
@@ -112,6 +114,14 @@ def add_claim(
             json.dumps(obj)
         except (TypeError, ValueError) as e:
             raise ValueError(f"{name} must be JSON-serialisable: {e}") from e
+
+    from ._supports import normalize_supports, pin_file_supports, store_metadata
+
+    supports = normalize_supports(supports)
+    if supports:
+        root = Path(project_root) if project_root is not None else _find_project_root()
+        supports, support_files = pin_file_supports(supports, root)
+        metadata = store_metadata(metadata, supports, support_files)
 
     if source_references is not None:
         from .._core._source_reference import capture_source_references
@@ -264,6 +274,9 @@ def _register(
         )
     if source_file and source_session:
         _warn_external_dependencies(resolved_id, source_file)
+    from ._supports import check_new_supports, split_metadata
+
+    check_new_supports(resolved_id, metadata)
 
     claim = Claim(
         claim_id=resolved_id,
@@ -277,9 +290,9 @@ def _register(
         value=value,
         source_keys=source_keys,
         tolerance=tolerance,
-        metadata=metadata,
         source_references=source_references,
     )
+    claim.metadata, claim.supports, claim.support_files = split_metadata(metadata)
 
     # Store in database. ANY_REVISION preserves the old ``INSERT OR REPLACE``
     # idempotent-overwrite semantics — re-registering the same claim_id (same
@@ -366,142 +379,8 @@ def _register(
     return claim
 
 
-@with_project_root
-def list_claims(
-    file_path: str | None = None,
-    claim_type: str | None = None,
-    status: str | None = None,
-    limit: int = 100,
-    *,
-    include_superseded: bool = False,
-    file_path_prefix: str | None = None,
-) -> list[Claim]:
-    """List registered claims with optional filters.
-
-    Parameters
-    ----------
-    file_path : str, optional
-        Filter by manuscript file path (exact match).
-    claim_type : str, optional
-        Filter by claim type.
-    status : str, optional
-        Filter by verification status.
-    limit : int
-        Maximum number of claims to return.
-    include_superseded : bool, optional
-        When False (default), excludes claims with status ``"superseded"``
-        so they do not pollute the active-claim view or fail-loud gate.
-        Pass True to see the full audit trail including superseded rows.
-    file_path_prefix : str, optional
-        Prefix-match on file_path (resolved).  Only claims whose
-        ``file_path`` starts with this prefix are returned.  If both
-        ``file_path`` and ``file_path_prefix`` are given, both filters
-        apply (intersection).
-
-    Returns
-    -------
-    list of Claim
-    """
-    matched = matching_rows(
-        file_path,
-        claim_type,
-        status,
-        include_superseded=include_superseded,
-        file_path_prefix=file_path_prefix,
-    )
-    return [_row_to_claim(r) for r in matched[:limit]]
-
-
-def matching_rows(
-    file_path: str | None = None,
-    claim_type: str | None = None,
-    status: str | None = None,
-    *,
-    include_superseded: bool = False,
-    file_path_prefix: str | None = None,
-) -> list:
-    """The raw store rows :func:`list_claims` returns, in its order.
-
-    Same filters and order as ``list_claims``, without decoding every row
-    into a :class:`Claim` (callers that only need ids and statuses).
-    Runs in the caller's project scope.
-    """
-    resolved_file_path = str(Path(file_path).resolve()) if file_path else None
-    resolved_prefix = None
-    if file_path_prefix:
-        resolved_prefix = str(Path(file_path_prefix).resolve())
-        # Ensure the prefix ends with separator so /foo/bar doesn't match /foo/barbaz
-        if not resolved_prefix.endswith("/"):
-            resolved_prefix = resolved_prefix + "/"
-
-    store = _open_store()
-    try:
-        rows = store.rows()
-    finally:
-        store.close()
-
-    # Filter comparisons run against the RAW stored status (never the
-    # legacy-normalized one — the old ``WHERE status = ?`` compared against
-    # the raw column too, so a caller filtering status="suspect" never
-    # matched a legacy "partial" row; normalization only happens when
-    # building the returned Claim, via ``_row_to_claim``).
-    matched = []
-    for row in rows:
-        v = row.values
-        if resolved_file_path is not None and v["file_path"] != resolved_file_path:
-            continue
-        if resolved_prefix is not None and not _file_path_matches_prefix(
-            v["file_path"], resolved_prefix
-        ):
-            continue
-        if claim_type and v["claim_type"] != claim_type:
-            continue
-        row_status = v["status"]
-        if status and row_status != status:
-            continue
-        if not include_superseded and not status and row_status == "superseded":
-            continue
-        matched.append(row)
-
-    # ORDER BY file_path, line_number — NULL line_number sorts first
-    # in ascending order, mirrored here as a (is_not_none, value) key.
-    matched.sort(
-        key=lambda r: (
-            r.values["file_path"] or "",
-            (0, 0) if r.values["line_number"] is None else (1, r.values["line_number"]),
-        )
-    )
-    return matched
-
-
-def format_claims(claims: list[Claim], verbose: bool = False) -> str:
-    """Format claims list for terminal display."""
-    if not claims:
-        return "No claims registered."
-
-    lines = []
-    # Schema v1.3: ASCII-ish markers only — no ⊘/🔒 status glyphs.
-    status_icons = {
-        "registered": "○",  # ○
-        "verified": "✓",  # ✓
-        "mismatch": "✗",  # ✗
-        "missing": "?",
-        "suspect": "~",
-        "superseded": "-",
-    }
-
-    for c in claims:
-        icon = status_icons.get(c.status, "?")
-        loc = c.location
-        val = f" = {c.claim_value}" if c.claim_value else ""
-        lines.append(f"  {icon} [{c.claim_type}] {loc}{val}")
-        if verbose and c.source_file:
-            src = Path(c.source_file).name
-            lines.append(
-                f"      source: {src} (session: {c.source_session or 'unknown'})"
-            )
-
-    return "\n".join(lines)
+# Re-exported: the listing half moved to ``_list.py`` (512-line limit).
+from ._list import format_claims, list_claims, matching_rows  # noqa: E402,F401
 
 
 # EOF

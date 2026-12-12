@@ -56,9 +56,10 @@ scitex_clew.status(...)
 * [20_env-vars.md](20_env-vars.md), [14_grouping.md](14_grouping.md) — env vars + DAG-node grouping
 * [21_agentic-reasoning.md](21_agentic-reasoning.md) — when-to-call discipline for AI agents using Clew as a reasoning substrate
 * [23_offline-runs.md](23_offline-runs.md) — computation on other machines: same store over a Postgres DSN, or `clew records import --rebase`; `clew declare-exception SESSION --reason`; `clew declare-withheld PATH --reason` (redacted copy); manifest fallback `clew offline-run write` / `validate` / `ingest`; the run becomes an `exception` node with its reason; `clew verify` reports exit `25 EXCEPTION` as a warning (`--fail-on-exception` to refuse)
-* [22_agentic-reasoning-examples.md](22_agentic-reasoning-examples.md) — rationale (cache/tamper/provenance), anti-patterns, and a worked five-step example for 21_agentic-reasoning
-* [25_source-references.md](25_source-references.md) — hash-pinned rectangles and time ranges within project artifacts
-* [26](26_many-claims.md) — `add_claims` / `claims_batch`: bulk registration, one export
+* [22_agentic-reasoning-examples.md](22_agentic-reasoning-examples.md) — rationale (cache/tamper/provenance), anti-patterns, a worked example
+* [25](25_source-references.md) — hash-pinned rectangles and time ranges within project artifacts
+* [26](26_many-claims.md) — `add_claims` / `claims_batch`: bulk, one export
+* [27](27_claim-supports.md) — `supports=`: claims on claims
 
 ## Commands and tools
 
