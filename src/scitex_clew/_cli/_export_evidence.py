@@ -45,6 +45,13 @@ from ._help_specs import CLI_HELP
     help="Report only this registered claim id (repeatable; default: all).",
 )
 @click.option(
+    "--with-drawings",
+    "with_drawings",
+    is_flag=True,
+    help="Also pre-render each claim's graph as SVG (for offline viewers that "
+    "cannot draw; makes the report much larger).",
+)
+@click.option(
     "--dry-run",
     "dry_run",
     is_flag=True,
@@ -66,11 +73,12 @@ def export_evidence(
     out: str,
     project_root: str,
     claim_ids: tuple[str, ...],
+    with_drawings: bool,
     dry_run: bool,
     yes: bool,
     as_json: bool,
 ) -> None:
-    """Write the evidence report (scitex-live-paper.evidence-report 1.4.0)."""
+    """Write the evidence report (scitex-live-paper.evidence-report 1.5.0)."""
     del yes  # accepted for §2 compliance
     from scitex_clew._evidence_provider import SCHEMA_ID, SCHEMA_VERSION
 
@@ -82,6 +90,7 @@ def export_evidence(
             "out": out,
             "project_root": root,
             "claims": list(claim_ids) or None,
+            "with_drawings": with_drawings,
             "schema": SCHEMA_ID,
             "schema_version": SCHEMA_VERSION,
         }
@@ -93,7 +102,9 @@ def export_evidence(
 
     from scitex_clew._evidence_provider import build_evidence_report
 
-    report = build_evidence_report(root, list(claim_ids) or None, {})
+    report = build_evidence_report(
+        root, list(claim_ids) or None, {"render_graphs": with_drawings}
+    )
     text = _json.dumps(report, indent=2, ensure_ascii=False) + "\n"
     if out == "-":
         click.echo(text, nl=False)

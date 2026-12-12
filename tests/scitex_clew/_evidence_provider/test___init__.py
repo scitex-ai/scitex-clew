@@ -29,6 +29,10 @@ MASTER_SCHEMA_SHA256 = {
     # 1.4.0: scitex-live-paper #161 (adds graph.rendering, and releases the
     # evidence_relation / author_registered fields #146 had added under 1.3.0).
     "1.4.0": "efeea80766bea56551982dee8c14761ee229735af253769d9cf01bed3c9d0a8d",
+    # 1.5.0: the top-level graphs map and the claim graph's ref form. Written
+    # on clew's side first (the adapter lives here); live-paper's master is
+    # this file, copied verbatim.
+    "1.5.0": "5cc29860b8ca083d8bbf82385dbe5c186eee13a47027cbe7502bf6b5a9a4641f",
 }
 
 

@@ -7,6 +7,30 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.55.0] — 2026-12-12
+
+### Changed
+
+- **The evidence report carries graph data only, with shared provenance stored
+  once (contract `scitex-live-paper.evidence-report` 1.5.0).** A manuscript's
+  claims mostly rest on a few provenance graphs that differ only in the claim
+  node, yet every claim carried its whole graph plus a pre-drawn SVG: one
+  900-claim paper's `evidence-report.json` was 55 MB, most of it drawings;
+  it is now 1.7 MB (17 shared graphs). The report has a top-level `graphs`
+  map (graph id -> the graph without its claim node and the edges touching
+  it; id = `"g"` + the first 16 hex digits of the SHA-256 of its canonical
+  JSON), and each
+  claim's `graph` is `{"ref": id, "nodes": [claim node], "edges": [its
+  edges], "summary": ...}`. `scitex_clew._evidence_provider.resolve_graph`
+  implements the reader's rule and gives back exactly the old inline graph.
+  `render_graphs` now defaults to False (the reader draws); opt in with
+  `render_graphs=True` or `--with-drawings` on `clew export-evidence` and
+  `clew export-live-paper` (`export_live_paper_bundle(with_drawings=True)`),
+  which puts the drawing on the claim's own object. `shared_graphs=False`
+  keeps graphs inline (the 1.4.0 form); clew's own signed evidence bundle
+  keeps them inline. The vendored schema is now 1.5.0. A pruned graph also
+  no longer repeats an identical edge, and lists its claim node last.
+
 ## [0.54.1] — 2026-12-12
 
 ### Fixed
