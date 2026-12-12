@@ -11,6 +11,13 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **The evidence bundle no longer carries graph drawings.** `clew bundle
+  export` built its claims from the evidence report with each graph's
+  pre-rendered SVG drawing (contract 1.4.0 `rendering`), which the bundle,
+  a verification record, never uses. One paper's bundle grew from 9 MB to
+  161 MB (over GitHub's 100 MB file limit) and took minutes to export. The
+  bundle keeps each claim's graph; a reader draws it.
+
 - **Re-running a script that reads back its own output no longer chains the
   runs.** A run that saves a file and reads it back (a figure composed from
   panels it just drew) bound that input to the newest OTHER run that had
