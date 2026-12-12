@@ -150,13 +150,84 @@ ICON_SVG = Path(__file__).resolve().parent / "_assets" / "clew.svg"
 ICON_PDF = Path(__file__).resolve().parent / "_assets" / "clew.pdf"
 
 
-def icon_data_uri() -> str | None:
-    """:data:`ICON_SVG` as ``data:image/svg+xml;base64,...``, or None if absent."""
+def _svg_data_uri(path: Path) -> str | None:
     try:
-        raw = ICON_SVG.read_bytes()
+        raw = path.read_bytes()
     except OSError:
         return None
     return "data:image/svg+xml;base64," + base64.b64encode(raw).decode("ascii")
+
+
+def icon_data_uri() -> str | None:
+    """:data:`ICON_SVG` as ``data:image/svg+xml;base64,...``, or None if absent."""
+    return _svg_data_uri(ICON_SVG)
+
+
+#: Claim kinds a reader must tell apart from a checked value. A sentence is
+#: linked to its evidence by its author (or an assistant the author directs),
+#: not by a deterministic check, so it may show green yet carries the author's
+#: mark: the author is responsible for that link.
+KIND_SENTENCE = "sentence"
+KIND_LABELS: dict[str, str] = {
+    KIND_SENTENCE: "Sentence · author's responsibility",
+}
+KIND_MEANINGS: dict[str, str] = {
+    KIND_SENTENCE: "linked to its evidence by the author; the author is responsible.",
+}
+
+#: The author mark: Font Awesome Free 6.7.2 "user-pen" (CC BY 4.0), vendored
+#: unchanged with its credit comment. The one source for every surface.
+AUTHOR_ICON_SVG = Path(__file__).resolve().parent / "_assets" / "author.svg"
+
+#: The same mark as a vector PDF for LaTeX, in SciTeX navy, converted once from
+#: :data:`AUTHOR_ICON_SVG` like :data:`ICON_PDF` (sidecar
+#: ``author.pdf.source.json``). Nothing is converted at compile time.
+AUTHOR_ICON_PDF = Path(__file__).resolve().parent / "_assets" / "author.pdf"
+
+#: The licence line a host shows wherever it draws the author mark.
+AUTHOR_ICON_CREDIT = "Author icon: Font Awesome Free 6.7.2 (user-pen), CC BY 4.0"
+
+
+def claim_kind(claim_type, metadata=None) -> str | None:
+    """``"sentence"`` for a claim the author links to its evidence, else None.
+
+    A scitex-writer sentence claim says so in ``metadata.type``; a plain
+    ``text`` claim without a writer type is prose too. A writer citation is
+    also stored as ``text`` but is its own kind (``metadata.type``
+    ``"citation"``), so it is not a sentence.
+    """
+    declared = metadata.get("type") if isinstance(metadata, dict) else None
+    if declared == KIND_SENTENCE or (claim_type == "text" and declared is None):
+        return KIND_SENTENCE
+    return None
+
+
+def kind_line(kind: str) -> str:
+    """``"sentence — <meaning>"``: the one-line form a host shows as-is."""
+    return f"{kind} — {KIND_MEANINGS[kind]}"
+
+
+def legend_kinds() -> dict:
+    """The ``legend.kinds`` block of ``claims.json``.
+
+    Returns
+    -------
+    dict
+        ``{"sentence": {kind, label, meaning, line, icon, icon_credit}}``: what
+        a host shows beside a sentence claim. ``icon`` is the author mark as an
+        inline SVG data URI, ``icon_credit`` its licence line.
+    """
+    return {
+        kind: {
+            "kind": kind,
+            "label": KIND_LABELS[kind],
+            "meaning": KIND_MEANINGS[kind],
+            "line": kind_line(kind),
+            "icon": _svg_data_uri(AUTHOR_ICON_SVG),
+            "icon_credit": AUTHOR_ICON_CREDIT,
+        }
+        for kind in KIND_LABELS
+    }
 
 
 def legend_attribution(version=None) -> dict:
@@ -215,20 +286,29 @@ def legend_statuses(palette: dict[str, str]) -> list[dict]:
 
 __all__ = [
     "ATTRIBUTION_BASE",
+    "AUTHOR_ICON_CREDIT",
+    "AUTHOR_ICON_PDF",
+    "AUTHOR_ICON_SVG",
     "CITATION_MEANINGS",
     "CITATION_OUTCOME_REASONS",
     "CITATION_STATUS_ORDER",
     "ICON_PDF",
     "ICON_SVG",
+    "KIND_LABELS",
+    "KIND_MEANINGS",
+    "KIND_SENTENCE",
     "PROJECT_ADDRESS",
     "PROJECT_URL",
     "STATUS_MEANINGS",
     "STATUS_ORDER",
     "attribution_text",
     "citation_summary_text",
+    "claim_kind",
     "icon_data_uri",
+    "kind_line",
     "legend_attribution",
     "legend_citations",
+    "legend_kinds",
     "legend_line",
     "legend_statuses",
 ]

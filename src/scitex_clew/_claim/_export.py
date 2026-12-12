@@ -11,8 +11,9 @@ from pathlib import Path, PurePosixPath
 
 from .._db import get_db
 from ._legend import legend_attribution as _legend_attribution
-from ._legend import legend_statuses as _legend_statuses
 from ._legend import legend_citations as _legend_citations
+from ._legend import legend_kinds as _legend_kinds
+from ._legend import legend_statuses as _legend_statuses
 from ._model import (
     _CLAIM_PALETTE,
     _DISPLAY_GROUPS,
@@ -397,6 +398,9 @@ def export_claims_json(
             "attribution": _legend_attribution(_pkg_version),
             # Schema v1.7: what each citation state means (._legend).
             "citations": _legend_citations(_DISPLAY_PALETTE),
+            # Additive: kinds a reader must tell apart -- a sentence is linked
+            # to its evidence by the author, who is responsible (._legend).
+            "kinds": _legend_kinds(),
         },
         # Schema v1.3 additive: deduped exception nodes across all claims.
         # Stable sort by session_id for determinism.
