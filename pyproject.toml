@@ -57,7 +57,10 @@ dependencies = [
     # setup DDL statement in scitex-python CI (2026-12-02). 0.70.1: the
     # deadline also frees the caller when the backend is stuck in an fsync
     # and cannot act on the cancel (scitex-python CI, 2026-12-03).
-    "scitex-dev>=0.70.1",
+    # 0.72.0: a non-owner open of an outdated store raises
+    # StoreSchemaOutdatedError instead of attempting ALTER TABLE, and
+    # migrate_store() is the owner-side migration provision_tenant() runs.
+    "scitex-dev>=0.72.0",
     "click>=8.1",
     "scitex-logging>=0.2.2",
     # Offline-run manifests (`clew offline-run`) and .scitex/clew config are YAML.

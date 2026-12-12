@@ -7,6 +7,20 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Hosted tenant stores created by an older Clew open again after an upgrade.**
+  0.55 declared `claims_rows.source_references`; the tenant login (SELECT /
+  INSERT / UPDATE only) then failed every open with `must be owner of table
+  claims_rows`, because the store tried to add the column itself.
+  scitex-dev 0.72 refuses that open with `StoreSchemaOutdatedError` and no
+  DDL, and `scitex_clew.tenant.provision_tenant()` now applies the new fields
+  to existing stores as the owner (`scitex_dev.store.migrate_store`). A host
+  migrates every tenant at deploy time with `scitex-dev store migrate --dsn
+  <owner DSN> --schema scitex_clew.tenant:tenant_schemas --owner-role <owner>
+  --all-namespaces`. A refused open names both commands. Requires
+  scitex-dev >= 0.72.0.
+
 ### Changed
 
 - **The evidence report carries graph data only, with shared provenance stored

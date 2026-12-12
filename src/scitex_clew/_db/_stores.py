@@ -30,7 +30,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from typing import Any
 
-from scitex_dev.store import StoreProvisionError
+from scitex_dev.store import StoreProvisionError, StoreSchemaOutdatedError
 
 __all__ = [
     "ClewStoreNotProvisioned",
@@ -95,6 +95,20 @@ def unprovisioned_message(name: str, target: Any, cause: BaseException) -> str:
     )
 
 
+def outdated_message(name: str, target: Any, cause: BaseException) -> str:
+    """The actionable message for an open of a store older than this Clew."""
+    return (
+        f"Clew store {name!r} in {_describe(target)} is older than this Clew "
+        f"and the current login may not alter it ({cause}). Apply the new "
+        "fields once, as the database's migration identity:\n"
+        f"    {PROVISION_COMMAND}\n"
+        "or, for hosted tenant stores (one namespace per tenant):\n"
+        "    scitex-dev store migrate --dsn <owner DSN> --schema "
+        "scitex_clew.tenant:tenant_schemas --owner-role <owner role> "
+        "--all-namespaces\nthen re-run."
+    )
+
+
 @contextmanager
 def explain_unprovisioned(name: str, target: Any) -> Iterator[None]:
     """Turn a store-open refusal into :class:`ClewStoreNotProvisioned`.
@@ -106,6 +120,8 @@ def explain_unprovisioned(name: str, target: Any) -> Iterator[None]:
         yield
     except ClewStoreNotProvisioned:
         raise
+    except StoreSchemaOutdatedError as exc:
+        raise ClewStoreNotProvisioned(outdated_message(name, target, exc)) from exc
     except StoreProvisionError as exc:
         raise ClewStoreNotProvisioned(unprovisioned_message(name, target, exc)) from exc
 
