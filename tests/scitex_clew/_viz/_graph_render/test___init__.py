@@ -9,6 +9,7 @@ import pytest
 from scitex_clew._evidence_provider import GraphRenderEntry
 from scitex_clew._viz._graph_render import (
     GraphRendererMissing,
+    GraphTooLarge,
     build_scene,
     render_graph,
 )
@@ -220,3 +221,61 @@ def test_graph_render_port_draws_the_expanded_view_on_request():
     rendering = adapter.render_graph(SIBLING_GRAPH, {"stack": False})
     # Assert
     assert "stacks" not in rendering
+
+
+# --- drawing once per export, and a limit on drawn boxes -----------------
+
+
+def test_a_shared_memo_draws_an_identical_graph_once():
+    # Arrange
+    renderer, memo = RecordingRenderer(), {}
+    # Act
+    first = render_graph(GRAPH, renderer=renderer, memo=memo)
+    second = render_graph(GRAPH, renderer=renderer, memo=memo)
+    # Assert
+    assert (len(renderer.calls), first == second) == (1, True)
+
+
+def test_a_different_state_is_drawn_again():
+    # Arrange
+    renderer, memo = RecordingRenderer(), {}
+    # Act
+    render_graph(GRAPH, renderer=renderer, memo=memo, state="supported")
+    render_graph(GRAPH, renderer=renderer, memo=memo, state="not_supported")
+    # Assert
+    assert len(renderer.calls) == 2
+
+
+def test_a_drawing_over_the_box_limit_is_refused():
+    # Arrange
+    renderer = RecordingRenderer()
+
+    # Act
+    def draw():
+        render_graph(GRAPH, renderer=renderer, max_boxes=2)
+
+    # Assert
+    with pytest.raises(GraphTooLarge):
+        draw()
+
+
+def test_stacked_members_count_as_one_box_against_the_limit():
+    # Arrange: 5 drawn nodes, two of them stacked into one box -> 4 boxes.
+    renderer = StackingRenderer()
+    # Act
+    rendering = render_graph(SIBLING_GRAPH, renderer=renderer, max_boxes=4)
+    # Assert
+    assert rendering["stacks"] == {"stack:f1": ["f1", "f2"]}
+
+
+def test_one_box_over_the_limit_after_stacking_is_refused():
+    # Arrange
+    renderer = StackingRenderer()
+
+    # Act
+    def draw():
+        render_graph(SIBLING_GRAPH, renderer=renderer, max_boxes=3)
+
+    # Assert
+    with pytest.raises(GraphTooLarge):
+        draw()

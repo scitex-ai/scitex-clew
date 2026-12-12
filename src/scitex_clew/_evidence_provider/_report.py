@@ -59,37 +59,64 @@ logger = slogging.getLogger(__name__)
 _NO_RENDER = object()
 
 
+#: Default ``max_drawn_boxes``: a drawing that still has more boxes than this
+#: after stacking is left out (the reader lists the graph's nodes instead).
+MAX_DRAWN_BOXES = 300
+
+
+class _DrawPlan:
+    """How one report (or one graph request) draws its graphs.
+
+    ``memo`` is shared by every graph of the report, so each distinct graph
+    is drawn once (see :func:`scitex_clew._viz._graph_render.render_graph`).
+    """
+
+    def __init__(self, renderer, max_boxes):
+        self.renderer = renderer
+        self.max_boxes = max_boxes
+        self.memo: dict = {}
+
+
 def _render_option(options: Mapping[str, Any] | None):
-    """How to pre-render graphs: ``None`` = figrecipe, a callable, or no drawing.
+    """How to pre-render graphs: a :class:`_DrawPlan`, or no drawing.
 
     ``render_graphs`` (bool, default True); ``graph_renderer`` (a callable in
-    ``figrecipe.diagram.render_graph`` form, default figrecipe's own).
+    ``figrecipe.diagram.render_graph`` form, default figrecipe's own);
+    ``max_drawn_boxes`` (int, default :data:`MAX_DRAWN_BOXES`; ``None`` for
+    no limit).
     """
     opts = options or {}
     if not opts.get("render_graphs", True):
         return _NO_RENDER
-    return opts.get("graph_renderer")
+    return _DrawPlan(
+        opts.get("graph_renderer"), opts.get("max_drawn_boxes", MAX_DRAWN_BOXES)
+    )
 
 
-def _attach_rendering(
-    graph: dict | None, renderer, *, state, claim_type
-) -> dict | None:
+def _attach_rendering(graph: dict | None, plan, *, state, claim_type) -> dict | None:
     """Add the contract 1.4.0 ``rendering`` to *graph* (in place).
 
     figrecipe draws (clew only supplies the data). Without figrecipe, or when
     a drawing fails, the graph has no ``rendering``: the graph data is the
     evidence, the drawing a view of it that a consumer can still request.
     """
-    if graph is None or renderer is _NO_RENDER:
+    if graph is None or plan is _NO_RENDER:
         return graph
-    from .._viz._graph_render import GraphRendererMissing, render_graph
+    from .._viz._graph_render import GraphRendererMissing, GraphTooLarge, render_graph
 
     try:
         graph["rendering"] = render_graph(
-            graph, state=state, claim_type=claim_type, renderer=renderer
+            graph,
+            state=state,
+            claim_type=claim_type,
+            renderer=plan.renderer,
+            memo=plan.memo,
+            max_boxes=plan.max_boxes,
         )
     except GraphRendererMissing as exc:
         logger.debug("evidence graph left undrawn: %s", exc)
+    except GraphTooLarge as exc:
+        logger.info("evidence graph left undrawn: %s", exc)
     except Exception as exc:  # noqa: BLE001 - the report must not fail on a drawing
         logger.warning("could not render the evidence graph: %s", exc)
     return graph
@@ -300,7 +327,11 @@ def build_evidence_report(
         so a consumer fetches graphs through :func:`build_evidence_graph`.
         ``render_graphs`` (bool, default True): each graph carries a
         pre-rendered SVG ``rendering`` (contract 1.4.0) drawn by figrecipe
-        when installed (or by ``graph_renderer``, a callable).
+        when installed (or by ``graph_renderer``, a callable). Each
+        distinct graph is drawn once per report; sibling files are stacked;
+        a drawing with more than ``max_drawn_boxes`` boxes after stacking
+        (default :data:`MAX_DRAWN_BOXES`, ``None`` for no limit) is left
+        out and the reader lists the graph's nodes.
         Other keys are a consumer's own and are ignored.
 
     Verification is always strict: ``supported`` requires the source to have
