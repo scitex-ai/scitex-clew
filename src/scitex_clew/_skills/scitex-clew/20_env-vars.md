@@ -15,6 +15,7 @@ tags: [scitex-clew-env-vars]
 | `SCITEX_CLEW_JOURNAL` | Kill-durable recording journal. Every queued row is also appended to a per-session journal so a run killed before close (SIGKILL, OOM, harness timeout) is recovered at the next clew start; also gates the SIGTERM/SIGHUP handlers. `0`/`false`/`no`/`off` turns it off (a kill then loses the queued rows). See 17_killed-runs-journal.md. | `1` (on) | bool |
 | `SCITEX_CLEW_JOURNAL_DIR` | Where journals live (one sub-directory per machine). Must be a local, persistent path the user owns — never `/tmp`. | `$SCITEX_DIR/clew/journal` (`~/.scitex/clew/journal`) | path |
 | `SCITEX_CLEW_FLUSH_SECONDS` | The oldest queued row waits at most this long before a recording flushes the queue to the store (visibility for long runs; durability comes from the journal). `0` = flush every row. | `30` | float (s) |
+| `SCITEX_CLEW_AUTO_EXPORT_CLAIMS` | How `claims.json` follows claim changes. `0` = no automatic export; `full` = rebuild every claim after each add; default = update only the changed claim (full rebuild when the file is out of step). See 26_many-claims.md. | `1` (incremental) | `0` / `1` / `full` |
 | `SCITEX_CLEW_DEBUG_MODE` | Enable verbose tracing for claim execution and DAG re-run. | `false` | bool |
 | `SCITEX_API_TOKEN` | Ecosystem-wide API token (shared with scitex-cloud); used when clew tools call remote endpoints. | `—` | string (required when remote) |
 | `SCITEX_REGISTRY_URL` | URL of the optional SciTeX registry for cross-machine claim lookup. | unset | string (URL) |

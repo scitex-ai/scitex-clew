@@ -118,6 +118,8 @@ __all__ = [
     "estimate",
     # Claims
     "add_claim",
+    "add_claims",
+    "claims_batch",
     "list_claims",
     "verify_claim",
     "verify_all_claims",
@@ -226,6 +228,8 @@ if TYPE_CHECKING:
         ClaimVerification,
         VerificationResult,
         add_claim,
+        add_claims,
+        claims_batch,
         export_claims_json,
         export_manuscript_claims,
         export_manuscript_tex,
