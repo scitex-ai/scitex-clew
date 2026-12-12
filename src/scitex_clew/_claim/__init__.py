@@ -22,6 +22,7 @@ resolving unchanged.
 
 from __future__ import annotations
 
+from ._batch import add_claims, claims_batch
 from ._export import export_claims_json
 from ._hints import export_manuscript_hints
 from ._manuscript import build_manuscript_feed, export_manuscript_claims
@@ -49,6 +50,8 @@ __all__ = [
     "ClaimVerification",
     "VerificationResult",
     "add_claim",
+    "add_claims",
+    "claims_batch",
     "export_claims_json",
     "build_manuscript_feed",
     "export_manuscript_claims",

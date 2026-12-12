@@ -118,7 +118,9 @@ def add_claim(
 
         root = Path(project_root) if project_root is not None else _find_project_root()
         try:
-            source_references = capture_source_references(source_references, root) or None
+            source_references = (
+                capture_source_references(source_references, root) or None
+            )
         except OSError as error:
             raise ValueError(f"Could not capture source references: {error}") from error
 
@@ -325,18 +327,27 @@ def _register(
     finally:
         store.close()
 
-    # Auto-export the canonical claims.json so consumers (verifier,
-    # scitex-writer, human eyes) can read a stable artifact without
-    # talking to the store. Default ON; opt out with
-    # SCITEX_CLEW_AUTO_EXPORT_CLAIMS=0 if you're streaming thousands of
-    # claims and the per-call rewrite cost matters. The cost is O(N×K)
-    # where N is total claims in the DB and K is rewrite size — for
-    # typical research papers (N < 100, K < 50 KB) it's negligible.
-    if os.environ.get("SCITEX_CLEW_AUTO_EXPORT_CLAIMS", "1") != "0":
-        try:
-            from ._export import export_claims_json
+    # Keep the canonical claims.json current so consumers (verifier,
+    # scitex-writer, human eyes) can read a stable artifact without talking
+    # to the store. Inside ``claims_batch()`` the refresh is deferred to one
+    # rebuild when the block exits. Otherwise only THIS claim's entry is
+    # re-enriched (refresh_claims_json), so a registration costs the same
+    # however many claims the project holds. SCITEX_CLEW_AUTO_EXPORT_CLAIMS:
+    # 0 = off, full = rebuild every claim each time.
+    from ._batch import defer_export
+    from ._export_refresh import auto_export_mode
 
-            export_claims_json()
+    mode = auto_export_mode()
+    if mode != "off" and not defer_export():
+        try:
+            if mode == "full":
+                from ._export import export_claims_json
+
+                export_claims_json()
+            else:
+                from ._export_refresh import refresh_claims_json
+
+                refresh_claims_json([claim.claim_id])
         except Exception as exc:  # noqa: BLE001
             # Auto-export is a convenience layer — must not break the
             # add_claim primary path if e.g. the runtime/ dir is
@@ -391,6 +402,30 @@ def list_claims(
     -------
     list of Claim
     """
+    matched = matching_rows(
+        file_path,
+        claim_type,
+        status,
+        include_superseded=include_superseded,
+        file_path_prefix=file_path_prefix,
+    )
+    return [_row_to_claim(r) for r in matched[:limit]]
+
+
+def matching_rows(
+    file_path: str | None = None,
+    claim_type: str | None = None,
+    status: str | None = None,
+    *,
+    include_superseded: bool = False,
+    file_path_prefix: str | None = None,
+) -> list:
+    """The raw store rows :func:`list_claims` returns, in its order.
+
+    Same filters and order as ``list_claims``, without decoding every row
+    into a :class:`Claim` (callers that only need ids and statuses).
+    Runs in the caller's project scope.
+    """
     resolved_file_path = str(Path(file_path).resolve()) if file_path else None
     resolved_prefix = None
     if file_path_prefix:
@@ -436,7 +471,7 @@ def list_claims(
             (0, 0) if r.values["line_number"] is None else (1, r.values["line_number"]),
         )
     )
-    return [_row_to_claim(r) for r in matched[:limit]]
+    return matched
 
 
 def format_claims(claims: list[Claim], verbose: bool = False) -> str:

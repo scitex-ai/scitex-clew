@@ -7,6 +7,23 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.54.0] — 2026-12-12
+
+### Fixed
+
+- **Registering claims no longer slows down as the store grows.** Every
+  `add_claim` rebuilt `claims.json` by re-walking the lineage of EVERY stored
+  claim, so registering a manuscript's claims was quadratic: about 37 s per
+  claim with 885 claims stored, more than 7 h for 900. Now only the added
+  claim's entry is re-enriched and the other entries are kept from the
+  current file (the whole file is still rebuilt whenever it cannot be trusted
+  to match the store, e.g. after claims were added with the export off), and
+  the file is written without re-encoding unchanged entries.
+  `SCITEX_CLEW_AUTO_EXPORT_CLAIMS=full` keeps the old rebuild-every-time
+  behaviour. New `clew.add_claims([...])` and `with clew.claims_batch():`
+  defer the export to one rebuild at the end and log progress (count, rate,
+  ETA) at INFO; a full export of many claims logs its progress too.
+
 ## [0.53.0] — 2026-12-12
 
 ### Fixed
