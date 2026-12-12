@@ -32,6 +32,8 @@ object with ``svg``, ``width``, ``height`` and ``boxes``.
 
 from __future__ import annotations
 
+import hashlib
+import json
 from collections.abc import Callable, Mapping
 from typing import Any
 
@@ -40,10 +42,12 @@ from ._scene import Scene, SceneEdge, SceneNode, build_scene
 __all__ = [
     "MEDIA_TYPE",
     "GraphRendererMissing",
+    "GraphTooLarge",
     "Scene",
     "SceneEdge",
     "SceneNode",
     "build_scene",
+    "drawn_boxes",
     "figrecipe_renderer",
     "render_graph",
 ]
@@ -57,6 +61,10 @@ _INSTALL = (
 
 class GraphRendererMissing(LookupError):
     """No graph renderer: figrecipe (with ``diagram.render_graph``) is not installed."""
+
+
+class GraphTooLarge(ValueError):
+    """The drawing has more boxes than the caller's limit, even after stacking."""
 
 
 def figrecipe_renderer() -> tuple[Callable[..., Any], str]:
@@ -80,9 +88,7 @@ _SHAPES = {
 }
 
 
-def _figrecipe_form(
-    scene: Scene, stack: bool = True
-) -> tuple[list[dict], list[dict]]:
+def _figrecipe_form(scene: Scene, stack: bool = True) -> tuple[list[dict], list[dict]]:
     nodes = [
         {
             "id": n.id,
@@ -108,12 +114,20 @@ def render_graph(
     claim_type: str | None = None,
     renderer: Callable[..., Any] | None = None,
     stack: bool = True,
+    memo: dict | None = None,
+    max_boxes: int | None = None,
 ) -> dict:
     """Draw a contract evidence graph; returns a contract ``rendering`` object.
 
     *state* (the claim's contract state) and *claim_type* only change how the
     claim and its sources are presented. *renderer* overrides figrecipe.
     *stack* draws sibling files as one box (module docstring).
+    *memo* (a dict the caller keeps for one export) draws each distinct
+    graph once: a graph whose drawing input -- nodes, edges, wording, states
+    -- hashes the same reuses the earlier drawing. *max_boxes* raises
+    :class:`GraphTooLarge` when the drawing, after stacking, still has more
+    boxes than that (no one reads such a drawing; the reader lists the
+    graph's nodes instead).
     """
     if renderer is None:
         renderer, engine = figrecipe_renderer()
@@ -122,6 +136,13 @@ def render_graph(
     nodes, edges = _figrecipe_form(
         build_scene(graph, state=state, claim_type=claim_type), stack=stack
     )
+    key = None
+    if memo is not None:
+        key = hashlib.sha256(
+            json.dumps([engine, nodes, edges], sort_keys=True, default=str).encode()
+        ).hexdigest()
+        if key in memo:
+            return _checked(memo[key], max_boxes)
     drawn = renderer(nodes, edges)
     stacks = {
         str(k): [str(m) for m in members]
@@ -142,7 +163,25 @@ def render_graph(
     }
     if stacks:
         rendering["stacks"] = stacks
-    return rendering
+    if memo is not None:
+        memo[key] = rendering
+    return _checked(rendering, max_boxes)
+
+
+def drawn_boxes(rendering: Mapping[str, Any]) -> int:
+    """Boxes a rendering draws: its nodes, with each stack counted once."""
+    stacks = rendering.get("stacks") or {}
+    stacked = sum(len(members) for members in stacks.values())
+    return len(rendering["nodes"]) - stacked + len(stacks)
+
+
+def _checked(rendering: dict, max_boxes: int | None) -> dict:
+    if max_boxes is not None and drawn_boxes(rendering) > max_boxes:
+        raise GraphTooLarge(
+            f"the drawing still has {drawn_boxes(rendering)} boxes after "
+            f"stacking (limit {max_boxes}); the graph's nodes are listed instead"
+        )
+    return dict(rendering)
 
 
 # EOF
