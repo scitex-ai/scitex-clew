@@ -7,7 +7,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [0.53.0] — 2026-12-12
+## [0.54.0] — 2026-12-12
 
 ### Fixed
 
@@ -23,6 +23,10 @@ versions follow [Semantic Versioning](https://semver.org/).
   behaviour. New `clew.add_claims([...])` and `with clew.claims_batch():`
   defer the export to one rebuild at the end and log progress (count, rate,
   ETA) at INFO; a full export of many claims logs its progress too.
+
+## [0.53.0] — 2026-12-12
+
+### Fixed
 
 - **The evidence report draws each graph once, and never an unreadable
   one.** One paper's `evidence-report.json` was 167 MB, because about 30
