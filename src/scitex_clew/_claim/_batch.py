@@ -132,10 +132,25 @@ def claims_batch(*, export: bool = True) -> Iterator[None]:
     token = _ACTIVE.set(batch)
     try:
         yield
-    finally:
+    except BaseException:
         _ACTIVE.reset(token)
         if export:
-            _export_roots(batch.roots)
+            # The block's own error is the one to report; an export failure
+            # on the way out is a warning, never a replacement for it.
+            try:
+                _export_roots(batch.roots)
+            except Exception as exc:  # noqa: BLE001
+                import warnings
+
+                warnings.warn(
+                    f"clew.claims_batch: claims.json export failed: {exc!r}",
+                    RuntimeWarning,
+                    stacklevel=3,
+                )
+        raise
+    _ACTIVE.reset(token)
+    if export:
+        _export_roots(batch.roots)
 
 
 def _export_roots(roots: Iterable[str]) -> None:

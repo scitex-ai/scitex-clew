@@ -9,7 +9,7 @@ import scitex_clew as clew
 class TestPublicAPI:
     """Verify __all__ contains the expected public names."""
 
-    def test_all_count_len_clew_all_is_62(self):
+    def test_all_count_len_clew_all_is_64(self):
         # 26 public names + canonical __version__ string (per PA201).
         # +1 over the previous 26 for ``estimate`` (the Phase 1 pre-flight
         # compute estimate, 2026-06-27). ``EstimateResult`` is intentionally
@@ -49,10 +49,12 @@ class TestPublicAPI:
         # private, a redacted stand-in published, 2026-12-07).
         # +2 for ``register_citations`` / ``check_citations`` (citations as
         # their own kind of claim, checked against the cited work, 2026-12-07).
+        # +2 for ``add_claims`` / ``claims_batch`` (many claims registered
+        # with one claims.json rebuild, 2026-12-12).
         # Arrange
         # Act
         # Assert
-        assert len(clew.__all__) == 62
+        assert len(clew.__all__) == 64
 
     def test_all_names_set_clew_all_expected(self):
         # Arrange
@@ -71,6 +73,8 @@ class TestPublicAPI:
             "stats",
             "estimate",
             "add_claim",
+            "add_claims",
+            "claims_batch",
             "list_claims",
             "verify_claim",
             "verify_all_claims",
