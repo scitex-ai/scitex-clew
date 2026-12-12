@@ -17,7 +17,7 @@ nothing. clew has no layout or drawing code and no Graphviz dependency.
      "stacks": {"stack:f1": ["f1", "f2", "f3"]}}   # only when stacked
 
 Sibling files -- the same parent directory, the same state and exactly the
-same edges, e.g. a run's ``config/*.yaml`` -- are drawn as ONE box listing
+same edges, e.g. a run's ``data/raw/*.csv`` -- are drawn as ONE box listing
 them (``stack=True``, the default; figrecipe applies the rule). Every member
 id in ``nodes`` then maps to that one box, and ``stacks`` names the members
 of each stacked box. ``stack=False`` draws every file on its own (the
@@ -91,7 +91,7 @@ def _figrecipe_form(
             "lines": [n.failure] if n.failure else [],
             "shape": _SHAPES.get(n.shape, "rounded"),
             "state": n.style,
-            **({"stack": n.stack} if stack and n.stack else {}),
+            **({"stack": n.stack, "kind": n.shape} if stack and n.stack else {}),
         }
         for n in scene.nodes
     ]

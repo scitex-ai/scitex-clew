@@ -24,13 +24,16 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
-- **Claim-graph drawings stack sibling files.** Each file node carries its
-  parent directory as a stacking hint, so figrecipe (>= 0.50.0) draws files
-  of one directory with the same edges and state as one box ("config/ (3
-  .yaml)"). The rendering maps every member id to that box and lists
-  `stacks` (stacked box -> member ids; schema 1.4.0, optional). Failing
-  files are never stacked. `render_graph(..., stack=False)` and the
-  `graph-render` port's `{"stack": false}` option draw the expanded view.
+- **Claim-graph drawings stack sibling files (readability; a general rule,
+  separate from the pruning change above).** Each file node carries its
+  parent directory as a stacking hint and its role as `kind`, so figrecipe
+  (>= 0.50.0) draws sibling files -- same directory, same role, same state,
+  identical producers and consumers -- as one box such as
+  `data/raw/*.csv (12)` or `figures/*.png (5)`. No directory or file type
+  is special. The rendering maps every member id to that box and lists
+  `stacks` (stacked box -> member ids). Failing files are never stacked.
+  `render_graph(..., stack=False)` and the `graph-render` port's
+  `{"stack": false}` option draw the expanded view.
 
 ### Fixed
 

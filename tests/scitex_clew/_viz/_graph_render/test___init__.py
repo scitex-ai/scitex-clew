@@ -114,10 +114,10 @@ def test_graph_render_port_reports_a_missing_renderer_as_an_error_or_draws():
 
 # --- sibling files drawn as one box -------------------------------------
 
-CONFIG_GRAPH = {
+SIBLING_GRAPH = {
     "nodes": [
-        {"id": "f1", "kind": "input", "label": "config/A.yaml", "hash": "a" * 64},
-        {"id": "f2", "kind": "input", "label": "config/B.yaml", "hash": "b" * 64},
+        {"id": "f1", "kind": "input", "label": "data/raw/a.csv", "hash": "a" * 64},
+        {"id": "f2", "kind": "input", "label": "data/raw/b.csv", "hash": "b" * 64},
         {"id": "f3", "kind": "input", "label": "data.csv", "hash": "c" * 64},
         {"id": "p1", "kind": "process", "label": "run"},
         {"id": "f4", "kind": "output", "label": "out/result.csv", "hash": "d" * 64},
@@ -154,13 +154,13 @@ class StackingRenderer:
 
 def test_file_nodes_carry_their_parent_directory_as_stack_label():
     # Arrange
-    graph = CONFIG_GRAPH
+    graph = SIBLING_GRAPH
     # Act
     stacks = {n.id: n.stack for n in build_scene(graph).nodes}
     # Assert
     assert stacks == {
-        "f1": "config/",
-        "f2": "config/",
+        "f1": "data/raw/",
+        "f2": "data/raw/",
         "f3": "./",
         "p1": None,
         "f4": "out/",
@@ -170,10 +170,10 @@ def test_file_nodes_carry_their_parent_directory_as_stack_label():
 def test_a_failing_file_is_never_stacked():
     # Arrange
     graph = {
-        **CONFIG_GRAPH,
+        **SIBLING_GRAPH,
         "nodes": [
             {**n, "failure": {"kind": "changed"}} if n["id"] == "f2" else n
-            for n in CONFIG_GRAPH["nodes"]
+            for n in SIBLING_GRAPH["nodes"]
         ],
     }
     # Act
@@ -186,7 +186,7 @@ def test_every_member_of_a_stack_maps_to_the_stacked_box():
     # Arrange
     renderer = StackingRenderer()
     # Act
-    rendering = render_graph(CONFIG_GRAPH, renderer=renderer)
+    rendering = render_graph(SIBLING_GRAPH, renderer=renderer)
     # Assert
     assert (
         rendering["stacks"],
@@ -205,7 +205,7 @@ def test_stack_false_sends_no_stack_labels():
     # Arrange
     renderer = StackingRenderer()
     # Act
-    rendering = render_graph(CONFIG_GRAPH, renderer=renderer, stack=False)
+    rendering = render_graph(SIBLING_GRAPH, renderer=renderer, stack=False)
     # Assert
     assert ("stacks" in rendering, any("stack" in n for n in renderer.calls[0])) == (
         False,
@@ -217,6 +217,6 @@ def test_graph_render_port_draws_the_expanded_view_on_request():
     # Arrange
     adapter = GraphRenderEntry.adapter
     # Act
-    rendering = adapter.render_graph(CONFIG_GRAPH, {"stack": False})
+    rendering = adapter.render_graph(SIBLING_GRAPH, {"stack": False})
     # Assert
     assert "stacks" not in rendering
