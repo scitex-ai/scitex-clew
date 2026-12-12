@@ -53,7 +53,7 @@
     },
     "graphs": {
       "type": "object",
-      "description": "Added in 1.5.0. Graphs shared by several claims, stored once: graph id -> graph. A claim's graph refers to an entry by {\"ref\": id}. A provider derives an id from the graph's content (clew: \"g\" + the first 16 hex digits of the SHA-256 of the graph's canonical JSON, sorted keys and no whitespace); a consumer treats ids as opaque.",
+      "description": "Added in 1.5.0. Graphs shared by several claims, stored once: graph id -> graph. A claim's graph refers to an entry by {\"ref\": id}. A provider derives an id from the graph's content (e.g. \"g\" + the first 16 hex digits of the SHA-256 of the graph's canonical JSON, sorted keys and no whitespace); a consumer treats ids as opaque.",
       "propertyNames": {
         "pattern": "^[A-Za-z0-9_.:-]{1,128}$"
       },
