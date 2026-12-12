@@ -10,8 +10,10 @@ that boundary: it writes, in one directory,
   data claims, plus the citation claims in their own ``citations`` list;
   located source references are omitted);
 * ``evidence-report.json`` -- :func:`build_evidence_report`
-  (``scitex-live-paper.evidence-report`` 1.4.0): per claim, its verdict and
-  minimal evidence graph (claim <- source file <- run <- inputs);
+  (``scitex-live-paper.evidence-report`` 1.5.0): per claim, its verdict and
+  minimal evidence graph (claim <- source file <- run <- inputs), the
+  provenance common to several claims stored once in ``graphs``; graph
+  data only, unless ``with_drawings``;
 * ``figz/<figure_id>.<ext>`` -- the source file of every figure claim,
   named by the ``figure_id`` written into ``claims.json`` (one record, so a
   viewer always finds the blob a claim names). The copy is the file the
@@ -74,6 +76,7 @@ def export_live_paper_bundle(
     manuscript: str | Path,
     project_root: str | Path | None = None,
     claims: bool = True,
+    with_drawings: bool = False,
 ) -> dict:
     """Write a Live Paper bundle for ``manuscript`` into ``out_dir``.
 
@@ -96,6 +99,10 @@ def export_live_paper_bundle(
     claims
         False writes a claim-less bundle and touches no store (see module
         docstring).
+    with_drawings
+        True also puts a pre-rendered SVG of each claim's graph into the
+        evidence report (``render_graphs``), for offline viewers that cannot
+        draw. Default False: the report carries graph data only.
 
     Returns
     -------
@@ -128,7 +135,7 @@ def export_live_paper_bundle(
         anchors = _place_sidecar(staging, source, "-anchors.json")
         citations = _place_sidecar(staging, source, "-citation-verification.json")
         if claims:
-            summary = _write_claims(staging, _root(project_root))
+            summary = _write_claims(staging, _root(project_root), with_drawings)
         else:
             summary = _write_no_store_claims(staging)
         _swap(staging, out)
@@ -183,13 +190,13 @@ def _root(project_root: str | Path | None) -> Path:
     return export_root()
 
 
-def _write_claims(staging: Path, root: Path) -> dict:
+def _write_claims(staging: Path, root: Path, with_drawings: bool = False) -> dict:
     """Evidence first (it verifies, so the exported statuses are current)."""
     from .._claim import export_claims_json
     from .._db._paths import project_root as project_root_cm
     from ._report import build_evidence_report
 
-    report = build_evidence_report(root, None, {})
+    report = build_evidence_report(root, None, {"render_graphs": with_drawings})
     (staging / EVIDENCE_FILE).write_text(
         json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )

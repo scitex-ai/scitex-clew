@@ -1,18 +1,18 @@
 ---
 description: |
   [TOPIC] clew as an evidence provider for scitex-live-paper
-  [DETAILS] Implements contract scitex-live-paper.evidence-report 1.4.0 (schema vendored; no host paths, project_name; pre-rendered graph SVG); entry points scitex.livepaper.renderers -> clew (port "evidence") and clew-graph (port "graph-render"); clew supplies claim-graph data, figrecipe draws it (figrecipe.diagram.render_graph); `clew export-evidence --out report.json`; outcome -> state/reason table; level-1 pruned graph -> graph nodes/edges.
+  [DETAILS] Implements contract scitex-live-paper.evidence-report 1.5.0 (schema vendored; no host paths, project_name; shared graphs map + per-claim ref; graph data only, SVG opt-in); entry points scitex.livepaper.renderers -> clew (port "evidence") and clew-graph (port "graph-render"); clew supplies claim-graph data, figrecipe draws it (figrecipe.diagram.render_graph); `clew export-evidence --out report.json`; outcome -> state/reason table; level-1 pruned graph -> graph nodes/edges.
 tags: [scitex-clew-evidence-provider]
 ---
 
-# Evidence provider (scitex-live-paper contract 1.4.0)
+# Evidence provider (scitex-live-paper contract 1.5.0)
 
 clew supplies the per-claim evidence that scitex-live-paper renders. The two
 are coupled **only** through live-paper's published, provider-neutral
-contract `scitex-live-paper.evidence-report` **1.4.0**. clew does not import
+contract `scitex-live-paper.evidence-report` **1.5.0**. clew does not import
 live-paper, and live-paper does not import clew. The schema is vendored
 version-pinned at
-`src/scitex_clew/_evidence_provider/evidence-report.schema.1.4.0.json`, and
+`src/scitex_clew/_evidence_provider/evidence-report.schema.1.5.0.json`, and
 clew's own tests validate every report against it.
 
 ## Connecting
@@ -150,14 +150,13 @@ node id -> `[x, y, w, h]`, `engine`). Install the drawing with
 `rendering`, and live-paper lists the nodes. `renderer=` (or the report option
 `graph_renderer`) injects another callable in figrecipe's `render_graph` form.
 
-Every report graph carries `rendering` when figrecipe is installed, so
-`clew export-evidence` puts the drawing into the bundle. `render_graphs=False`
-omits it. A drawing that fails is logged and omitted, never failing the report.
-
-clew also fills live-paper's `graph-render` port (entry point
-`clew-graph = "scitex_clew._evidence_provider:GraphRenderEntry"`), so a graph
-that arrives undrawn is drawn on demand by the same path.
-
+Graphs are data only by default (the reader draws). `render_graphs=True`
+(`--with-drawings`) adds `rendering` to each claim's own graph; a failed
+drawing is omitted, never failing the report. Shared graphs (1.5.0): `graphs`
+maps an id (`"g"` + 16 hex of sha256(canonical JSON)) to the graph minus its
+claim node and that node's edges; a claim's `graph` is `{"ref": id, "nodes":
+[claim node], "edges": [...], "summary"}`. `resolve_graph(graph, graphs)`
+gives the inline graph back; `shared_graphs=False` keeps them inline.
 
 ## A whole bundle in one call
 

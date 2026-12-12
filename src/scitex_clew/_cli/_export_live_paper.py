@@ -59,6 +59,13 @@ from ._help_specs import CLI_HELP
     help="Exit 1 when a figure claim is left without its image in figz/.",
 )
 @click.option(
+    "--with-drawings",
+    "with_drawings",
+    is_flag=True,
+    help="Also pre-render each claim's graph as SVG in the evidence report "
+    "(for offline viewers that cannot draw; makes it much larger).",
+)
+@click.option(
     "--dry-run",
     "dry_run",
     is_flag=True,
@@ -82,6 +89,7 @@ def export_live_paper(
     project_root: str,
     no_claims: bool,
     strict: bool,
+    with_drawings: bool,
     dry_run: bool,
     yes: bool,
     as_json: bool,
@@ -97,6 +105,7 @@ def export_live_paper(
             "out": out,
             "project_root": root,
             "claims": not no_claims,
+            "with_drawings": with_drawings,
         }
         if json_mode:
             click.echo(_json.dumps(preview, indent=2))
@@ -110,7 +119,11 @@ def export_live_paper(
     )
 
     result = export_live_paper_bundle(
-        out, manuscript=manuscript, project_root=root, claims=not no_claims
+        out,
+        manuscript=manuscript,
+        project_root=root,
+        claims=not no_claims,
+        with_drawings=with_drawings,
     )
     missing = result.get("figures_missing") or []
     if json_mode:

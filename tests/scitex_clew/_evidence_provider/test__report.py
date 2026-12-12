@@ -1,7 +1,7 @@
 """The evidence report on a REAL clew project, validated against the contract.
 
 The report is validated against the vendored, version-pinned contract schema
-(``scitex-live-paper.evidence-report`` 1.4.0) with jsonschema; scitex-live-paper
+(``scitex-live-paper.evidence-report`` 1.5.0) with jsonschema; scitex-live-paper
 itself is never imported. No mocks: real sessions, a real PostgreSQL store
 (one schema and one built project per module, see ``conftest.py``).
 """
@@ -15,6 +15,7 @@ from scitex_clew._evidence_provider import (
     SCHEMA_VERSION,
     EvidenceEntry,
     load_schema,
+    resolve_graph,
 )
 from scitex_clew._evidence_provider._report import ENVIRONMENT_NOTE
 
@@ -179,12 +180,19 @@ def _boxes_only(nodes, edges):
     )
 
 
-def test_every_report_graph_carries_a_drawing_with_a_box_per_node(clew_project):
+def _resolved_graphs(report):
+    graphs = report.get("graphs") or {}
+    return [
+        resolve_graph(c["graph"], graphs) for c in report["claims"] if c.get("graph")
+    ]
+
+
+def test_opted_in_drawings_have_a_box_per_node_of_the_resolved_graph(clew_project):
     # Arrange (contract 1.4.0: clew supplies the data, the renderer draws)
-    options = {"graph_renderer": _boxes_only}
+    options = {"render_graphs": True, "graph_renderer": _boxes_only}
     # Act
     report = EvidenceEntry.adapter.evidence_report(str(clew_project), None, options)
-    graphs = [c["graph"] for c in report["claims"] if c.get("graph")]
+    graphs = _resolved_graphs(report)
     covered = [
         set(g["rendering"]["nodes"]) == {n["id"] for n in g["nodes"]} for g in graphs
     ]
@@ -192,13 +200,68 @@ def test_every_report_graph_carries_a_drawing_with_a_box_per_node(clew_project):
     assert graphs and all(covered)
 
 
-def test_render_graphs_false_omits_the_drawing(clew_project):
+def test_opted_in_drawings_sit_on_the_claims_own_object(clew_project):
     # Arrange
-    options = {"render_graphs": False}
+    options = {"render_graphs": True, "graph_renderer": _boxes_only}
+    # Act
+    report = EvidenceEntry.adapter.evidence_report(str(clew_project), None, options)
+    placed = ["rendering" in c["graph"] for c in report["claims"] if c.get("graph")] + [
+        "rendering" in g for g in report["graphs"].values()
+    ]
+    # Assert: on every claim object, on no shared graph
+    assert placed == [True] * (len(placed) - len(report["graphs"])) + [False] * len(
+        report["graphs"]
+    )
+
+
+def test_default_report_carries_no_drawing(report):
+    # Arrange
+    graphs = [c["graph"] for c in report["claims"] if c.get("graph")]
+    graphs += list(report["graphs"].values())
+    # Act
+    drawn = [g for g in graphs if "rendering" in g]
+    # Assert
+    assert graphs and drawn == []
+
+
+def test_report_stores_shared_provenance_once(report):
+    # Arrange: auc and budget, among others, are read from one source file
+    refs = [c["graph"]["ref"] for c in report["claims"] if c.get("graph")]
+    # Act
+    distinct = len(set(refs))
+    # Assert
+    assert distinct == len(report["graphs"]) < len(refs)
+
+
+def test_every_claim_ref_resolves_to_its_inline_graph(clew_project, report):
+    # Arrange
+    inline = EvidenceEntry.adapter.evidence_report(
+        str(clew_project), None, {"shared_graphs": False}
+    )
+    # Act
+    resolved = _resolved_graphs(report)
+    # Assert
+    assert resolved == [c["graph"] for c in inline["claims"] if c.get("graph")]
+
+
+def test_shared_graphs_false_keeps_graphs_inline(clew_project):
+    # Arrange
+    options = {"shared_graphs": False}
     # Act
     report = EvidenceEntry.adapter.evidence_report(str(clew_project), None, options)
     # Assert
-    assert all("rendering" not in (c.get("graph") or {}) for c in report["claims"])
+    assert "graphs" not in report and not any(
+        "ref" in (c.get("graph") or {}) for c in report["claims"]
+    )
+
+
+def test_report_schema_version_is_1_5_0(report):
+    # Arrange
+    header = report["schema_version"]
+    # Act
+    pinned = SCHEMA_VERSION
+    # Assert
+    assert (header, pinned) == ("1.5.0", "1.5.0")
 
 
 def test_evidence_graph_on_demand_matches_the_report_graph(clew_project, by_id):

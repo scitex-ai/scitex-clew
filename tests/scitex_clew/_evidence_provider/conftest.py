@@ -71,4 +71,14 @@ def report(clew_project):
 
 @pytest.fixture(scope="module")
 def by_id(report):
-    return {c["claim_id"]: c for c in report["claims"]}
+    """Claims by id, each ``graph`` resolved to its inline form (contract
+    1.5.0 reader rule), so tests read a claim's whole graph."""
+    from scitex_clew._evidence_provider import resolve_graph
+
+    graphs = report.get("graphs") or {}
+    return {
+        c["claim_id"]: (
+            {**c, "graph": resolve_graph(c["graph"], graphs)} if "graph" in c else c
+        )
+        for c in report["claims"]
+    }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""clew as an evidence provider (contract ``scitex-live-paper.evidence-report`` 1.4.0).
+"""clew as an evidence provider (contract ``scitex-live-paper.evidence-report`` 1.5.0).
 
 Coupling is only through the published, provider-neutral contract: clew does
 not import scitex-live-paper, and scitex-live-paper does not import clew. It
@@ -10,8 +10,12 @@ entry-point group (``port = "evidence"``, ``name = "clew"``)::
     clew = "scitex_clew._evidence_provider:EvidenceEntry"
 
 Out of process, ``clew export-evidence --out report.json`` writes the same
-report as a file. Each graph carries a pre-rendered SVG ``rendering``
-(contract 1.4.0, drawn by :func:`scitex_clew.render_graph`).
+report as a file. Graphs are data only: the provenance common to several
+claims is stored once in the report's ``graphs`` map and each claim's graph
+refers to it (contract 1.5.0, :mod:`._shared`), and the reader draws.
+``render_graphs=True`` (``--with-drawings``) also adds a pre-rendered SVG
+``rendering`` per claim (contract 1.4.0, drawn by
+:func:`scitex_clew.render_graph`) for offline viewers that cannot draw.
 
 clew also fills live-paper's ``graph-render`` port (:class:`GraphRenderEntry`,
 ``name = "clew"``): live-paper hands it a contract graph that arrived without
@@ -20,9 +24,9 @@ a rendering, clew draws it, and live-paper only displays the result::
     clew-graph = "scitex_clew._evidence_provider:GraphRenderEntry"
 
 The schema this package implements is vendored, version-pinned, as
-``evidence-report.schema.1.4.0.json`` (copied verbatim from scitex-live-paper's
+``evidence-report.schema.1.5.0.json`` (the same file as scitex-live-paper's
 ``src/scitex_live_paper/evidence/evidence-report.schema.json``, schema
-``$id`` ``.../evidence-report/1.4.0``). Bump it only together with
+``$id`` ``.../evidence-report/1.5.0``). Bump it only together with
 :data:`SCHEMA_VERSION`.
 """
 
@@ -40,6 +44,7 @@ from ._report import (
     build_evidence_graph,
     build_evidence_report,
 )
+from ._shared import resolve_graph
 from ._states import OUTCOME_STATES, STATES, classify_outcome
 
 __all__ = [
@@ -57,6 +62,7 @@ __all__ = [
     "build_evidence_report",
     "classify_outcome",
     "load_schema",
+    "resolve_graph",
 ]
 
 #: The vendored, version-pinned contract schema.
