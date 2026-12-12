@@ -11,6 +11,13 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **Verifying every claim no longer re-reads the provenance-gap ledger per
+  claim.** `verify_claim` asked the gap ledger once per claim and each ask read
+  and parsed the whole ledger, so `verify_all_claims` (and `clew export-tex`,
+  which a manuscript compile runs) spent most of its time there: 34 s for 900
+  claims. The parsed ledger is now kept until a ledger file changes (size or
+  mtime): 4.4 s for the same 900 claims.
+
 - **Registering claims no longer slows down as the store grows.** Every
   `add_claim` rebuilt `claims.json` by re-walking the lineage of EVERY stored
   claim, so registering a manuscript's claims was quadratic: about 37 s per

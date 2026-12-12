@@ -24,7 +24,7 @@ from scitex_clew._cli._exit_codes import UNVERIFIED
 from scitex_clew._db import reset_db
 from scitex_clew._db._paths import project_root
 from scitex_clew._observers import on_io_save
-from scitex_clew._observers._gaps import GAPS_DIR_ENV, gap_for
+from scitex_clew._observers._gaps import GAPS_DIR_ENV, gap_for, record_gap, resolve_gap
 
 
 @pytest.fixture
@@ -153,3 +153,30 @@ def test_a_gap_for_other_content_does_not_apply(saved_during_outage):
     gap = gap_for(out, hash_file(out))
     # Assert
     assert gap is None
+
+
+def test_cached_ledger_sees_a_gap_recorded_after_the_last_lookup(gaps_dir, tmp_path):
+    # Arrange: the parsed ledger is cached between lookups
+    out = tmp_path / "x.json"
+    out.write_text("{}")
+    gap_for(out)
+    # Act
+    record_gap(out, "store unavailable", None)
+    # Assert
+    assert gap_for(out) is not None
+
+
+def test_cached_ledger_sees_a_resolution_appended_after_the_last_lookup(
+    gaps_dir, tmp_path
+):
+    # Arrange
+    out = tmp_path / "x.json"
+    out.write_text("{}")
+    record_gap(out, "store unavailable", None)
+    gap_for(out)
+    # Act
+    resolve_gap(out)
+    # Assert
+    assert gap_for(out) is None
+
+
