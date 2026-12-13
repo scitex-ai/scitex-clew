@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.56.1] — 2026-12-13
+
 ### Fixed
 
 - **A sentence resting on grounded claims is no longer UNSOURCED.** With a
