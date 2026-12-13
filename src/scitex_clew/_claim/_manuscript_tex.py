@@ -44,11 +44,11 @@ from pathlib import Path, PurePosixPath
 from ._legend import (
     ICON_PDF,
     PROJECT_ADDRESS,
-    citation_summary_text,
     PROJECT_URL,
     STATUS_MEANINGS,
     STATUS_ORDER,
     attribution_text,
+    citation_summary_text,
 )
 
 #: Default output, relative to the writer workspace / project root.
@@ -119,6 +119,21 @@ def _display_value(value) -> str:
         if isinstance(payload, dict) and payload.get("schema") == _WRITER_ENVELOPE:
             return str(payload.get("display") or "")
     return str(value)
+
+
+#: ``metadata[PLAIN_VALUE_KEY] == "plain"``: the claim's ``claim_value`` is
+#: reader text (a sentence as a reader sees it), not a LaTeX-ready display
+#: string, so it is escaped before it is written into TeX.
+PLAIN_VALUE_KEY = "claim_value_format"
+
+
+def _tex_value(entry: dict) -> str:
+    """The claim's display value as TeX: verbatim, or escaped plain text."""
+    value = _display_value(entry.get("claim_value"))
+    metadata = entry.get("metadata") or {}
+    if isinstance(metadata, dict) and metadata.get(PLAIN_VALUE_KEY) == "plain":
+        return latex_escape(value)
+    return value
 
 
 def _hex(value) -> str | None:
@@ -239,9 +254,7 @@ def render_manuscript_tex(feed: dict, icon_file: str | None = None) -> str:
         status = str(entry.get("status") or "suspect")
         color = _hex(entry.get("display_color")) or palette.get(status)
         lines.append(f"%% {entry.get('claim_id')} [{status}]")
-        lines.append(
-            f"\\@namedef{{clew@val@{key}}}{{{_display_value(entry.get('claim_value'))}}}"
-        )
+        lines.append(f"\\@namedef{{clew@val@{key}}}{{{_tex_value(entry)}}}")
         if color:
             lines.append(f"\\@namedef{{clew@hex@{key}}}{{{color}}}")
         lines.append(f"\\@namedef{{clew@status@{key}}}{{{status}}}")

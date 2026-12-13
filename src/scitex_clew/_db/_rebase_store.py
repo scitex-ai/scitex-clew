@@ -47,7 +47,7 @@ from datetime import datetime
 from pathlib import Path
 
 from .._core._logging import getLogger
-from ._relocate import relocated
+from ._relocate import relocated, relocated_json, relocated_tree
 
 logger = getLogger(__name__)
 
@@ -332,6 +332,30 @@ def _rebase_claims(scope: str, old: str, new: str, dry_run: bool) -> int:
         store.close()
 
 
+def relocated_citation_row(values, old: str, new: str) -> dict | None:
+    """The changed fields of a ``citations`` row moved, or None if unchanged.
+
+    Two paths of a citation lie in the project: ``manuscript_file`` (where the
+    key is cited) and the bib file inside ``check_json`` (the entry Clew
+    checked, re-read by its hash on every verify). Both move; a path outside
+    ``old`` is kept as recorded.
+    """
+    payload = {"cite_key": values["cite_key"]}
+    moved = relocated(values.get("manuscript_file"), old, new)
+    if moved is not None:
+        payload["manuscript_file"] = moved
+    check = values.get("check_json")
+    if isinstance(check, str):
+        relocated_check = relocated_json(check, old, new)
+    elif isinstance(check, dict):
+        relocated_check = relocated_tree(check, old, new)
+    else:
+        relocated_check = check
+    if relocated_check != check:
+        payload["check_json"] = relocated_check
+    return payload if len(payload) > 1 else None
+
+
 def _rebase_citations(scope: str, old: str, new: str, dry_run: bool) -> int:
     from scitex_dev.store import ANY_REVISION
 
@@ -342,15 +366,12 @@ def _rebase_citations(scope: str, old: str, new: str, dry_run: bool) -> int:
     try:
         with store.batch():
             for row in store.rows():
-                moved = relocated(row.values.get("manuscript_file"), old, new)
-                if moved is None:
+                payload = relocated_citation_row(row.values, old, new)
+                if payload is None:
                     continue
                 changed += 1
                 if not dry_run:
-                    store.put(
-                        {"cite_key": row.values["cite_key"], "manuscript_file": moved},
-                        expected_revision=ANY_REVISION,
-                    )
+                    store.put(payload, expected_revision=ANY_REVISION)
     finally:
         store.close()
     return changed

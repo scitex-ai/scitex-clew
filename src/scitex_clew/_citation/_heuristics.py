@@ -137,6 +137,7 @@ def classify_entry(record: Citation | None, entry: dict) -> Verdict:
                 source_id=record.source_id,
                 link=rec_link,
                 reason=state["reason"],
+                outcome=state["outcome"],
             )
         if record.status == "verified":
             return Verdict(

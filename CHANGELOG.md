@@ -7,6 +7,38 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.56.2] — 2026-12-13
+
+### Added
+
+- **A real reference with no DOI can be verified by hand.** A bib entry with
+  no DOI (a conference paper missing from Crossref, a book, a report) may
+  carry `manually_verified = {<reason>}`. The citation check then reports
+  outcome `manual`, shown as "manually verified" with the reason, and the
+  citation passes `clew verify-citations` instead of failing with exit 15.
+  The reason is required; nothing is resolved and no metadata is invented;
+  a DOI, when present, is always looked up instead.
+- **`claim_value_format: plain`.** A claim whose `metadata` says so has
+  reader text as its `claim_value` (a sentence as the PDF shows it);
+  `clew export-tex` escapes it before writing it into `clew_rendered.tex`.
+
+### Fixed
+
+- **arXiv and other DataCite DOIs resolve.** `10.48550/arXiv.<id>` and other
+  DOIs registered with DataCite (Zenodo, Figshare, Dryad, ...) were reported
+  as "the DOI does not resolve to any record", because the offline corpora
+  are Crossref-derived. The new `datacite` resolver asks the DataCite
+  registry; `auto` asks it after the offline corpora, only for DOIs they do
+  not hold. `SCITEX_CLEW_CITATION_RESOLVER=offline` keeps the check offline.
+- **`clew store rebase` moves a citation's checked bib file.** A citation
+  claim records the bib entry it was checked against (`check_json.bib_file`
+  plus the entry's hash), but the rebase moved only `manuscript_file`. After
+  re-keying a worktree onto its parent, every citation still named the
+  worktree's bib file, and the Live Paper bundle listed it as
+  `.worktrees/<name>/...bib`; once the worktree was deleted the entry could
+  not be re-read. The bib file inside the check now moves with the project
+  (a bib file outside the old root is kept as recorded).
+
 ## [0.56.1] — 2026-12-13
 
 ### Fixed

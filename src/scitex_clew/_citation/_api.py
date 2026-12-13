@@ -189,6 +189,7 @@ def verify_citations(entries) -> Dict[str, Dict]:
             "source_id": verdict.source_id,
             "link": verdict.link,
             "reason": verdict.reason,
+            "outcome": verdict.outcome,
         }
     return out
 
@@ -324,7 +325,10 @@ def format_verify_map(result: Dict[str, Dict]) -> str:
     for key in sorted(result):
         v = result[key]
         icon = icons.get(v["status"], "?")
-        lines.append(f"  {icon} {key}: {v['status']} — {v['reason']}")
+        label = (
+            "manually verified" if v.get("outcome") == "manual" else v["status"]
+        )
+        lines.append(f"  {icon} {key}: {label} — {v['reason']}")
     return "\n".join(lines)
 
 
