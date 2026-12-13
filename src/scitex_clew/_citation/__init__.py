@@ -79,6 +79,7 @@ from ._model import (
 )
 from ._resolve import (
     ChainResolver,
+    DataCiteResolver,
     PackageResolver,
     ResolverUnavailable,
     SnapshotResolver,
@@ -90,6 +91,7 @@ __all__ = [
     "OUTCOME_GROUP",
     "CitationCheck",
     "ChainResolver",
+    "DataCiteResolver",
     "PackageResolver",
     "ResolverUnavailable",
     "SnapshotResolver",

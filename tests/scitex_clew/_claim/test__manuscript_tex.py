@@ -226,6 +226,25 @@ class TestRenderManuscriptTex:
         # Assert
         assert "results/my\\_file\\%1.csv" in tex
 
+    def test_plain_text_value_is_latex_escaped(self):
+        # Arrange: a sentence claim whose claim_value is reader text.
+        feed = {"claims": [{"claim_id": "s", "status": "verified",
+                            "claim_value": "25% of runs_a failed (Fig. 2B)",
+                            "metadata": {"claim_value_format": "plain"}}]}  # fmt: skip
+        # Act
+        tex = render_manuscript_tex(feed)
+        # Assert
+        assert "\\@namedef{clew@val@s}{25\\% of runs\\_a failed (Fig. 2B)}" in tex
+
+    def test_latex_ready_value_is_written_verbatim(self):
+        # Arrange
+        feed = {"claims": [{"claim_id": "v", "status": "verified",
+                            "claim_value": "$0.96$"}]}  # fmt: skip
+        # Act
+        tex = render_manuscript_tex(feed)
+        # Assert
+        assert "\\@namedef{clew@val@v}{$0.96$}" in tex
+
     def test_writer_envelope_shows_display_value(self):
         # Arrange
         value = '{"schema": "scitex-writer-claim/1", "display": "$p<0.05$"}'

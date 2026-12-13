@@ -13,6 +13,7 @@ pieces of evidence for it:
 Outcomes (:data:`OUTCOME_GROUP` maps each to a reader state)::
 
     matched     verified  the DOI resolves and title, author and year match
+    manual      verified  no DOI; an author verified it by hand (reason shown)
     no_doi      suspect   the entry has no DOI, so nothing can be looked up
     unchecked   suspect   no offline resolver could answer for this DOI
     incomplete  suspect   the DOI resolves but the title cannot be compared
@@ -20,6 +21,17 @@ Outcomes (:data:`OUTCOME_GROUP` maps each to a reader state)::
     mismatch    failed    the record's title, author or year differs
     missing     failed    the key is cited but the bibliography has no entry
     changed     failed    the entry changed after it was checked
+
+A real reference may have no DOI (a conference paper missing from Crossref,
+a book, a report). The author can then vouch for it in the bib entry::
+
+    manually_verified = {Checked against the proceedings page https://...}
+
+The reason is required and shown wherever the citation's state is shown; the
+check never invents metadata for it and never calls it resolved (outcome
+``manual``, not ``matched``). The field is part of the entry hash, so editing
+it, or anything else in the entry, re-opens the check. A DOI, when present,
+is always looked up instead: the manual flag never overrides a lookup.
 
 Everything here is pure (no store); :mod:`._claims` stores the results.
 """
@@ -42,6 +54,7 @@ from ._resolve import Resolver, ResolverUnavailable, normalize_doi
 #: Check outcome -> the reader state (display bucket) it is shown in.
 OUTCOME_GROUP: dict[str, str] = {
     "matched": "verified",
+    "manual": "verified",
     "no_doi": "suspect",
     "unchecked": "suspect",
     "incomplete": "suspect",
@@ -53,6 +66,10 @@ OUTCOME_GROUP: dict[str, str] = {
 
 #: Outcomes for which the DOI was actually looked up and compared.
 CHECKED_OUTCOMES = frozenset({"matched", "mismatch", "unresolved", "incomplete"})
+
+#: Bib field in which an author vouches for a reference with no DOI; its
+#: value is the (required) reason.
+MANUAL_FIELD = "manually_verified"
 
 #: Fields compared against the resolved record, in display order.
 COMPARED_FIELDS = ("title", "authors", "year")
@@ -426,6 +443,15 @@ def check_entry(
     )
     doi = normalize_doi(entry.fields.get("doi")) or None
     if not doi:
+        if MANUAL_FIELD in entry.fields:
+            why = plain_text(entry.fields.get(MANUAL_FIELD))
+            if why:
+                return CitationCheck(
+                    outcome="manual", reason=f"{reasons['manual']}: {why}", **base
+                )
+            return CitationCheck(
+                outcome="no_doi", reason=reasons["manual_no_reason"], **base
+            )
         return CitationCheck(outcome="no_doi", reason=reasons["no_doi"], **base)
     base["doi"] = doi
     if resolver is None:
@@ -499,6 +525,7 @@ __all__ = [
     "CHECKED_OUTCOMES",
     "CHECK_SCHEMA",
     "COMPARED_FIELDS",
+    "MANUAL_FIELD",
     "OUTCOME_GROUP",
     "BibEntry",
     "CitationCheck",

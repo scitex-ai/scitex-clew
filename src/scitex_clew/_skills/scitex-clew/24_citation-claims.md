@@ -43,7 +43,7 @@ document cites; a key no longer cited is withdrawn (hidden, never deleted).
 
 | State | Outcomes | Meaning |
 |---|---|---|
-| verified | `matched` | the DOI resolves and title, first author and year match (years may differ by one) |
+| verified | `matched`, `manual` | the DOI resolves and title, first author and year match (years may differ by one); or, with no DOI, an author verified it by hand (shown as "manually verified", with the reason) |
 | suspect | `no_doi`, `unchecked`, `incomplete` | no DOI; no offline resolver could answer; the title could not be compared |
 | failed | `unresolved`, `mismatch`, `missing`, `changed` | the DOI does not resolve; a field differs; the key has no entry, or the entry was removed or edited after the check |
 
@@ -53,12 +53,36 @@ The reader wording lives in `scitex_clew._claim._legend` (`CITATION_MEANINGS`,
 ## Resolvers
 
 `SCITEX_CLEW_CITATION_RESOLVER` picks the resolver: `auto` (default: the
-installed offline corpora `crossref-local`, then `openalex-local`), `off`, a
-comma list of those package names, or the path of a JSON snapshot
-(`{"<doi>": {"title", "authors", "year"}}`, a frozen record of what each DOI
-resolved to; also what tests use). Clew never queries the open web itself. A
-resolver that cannot answer leaves the citation `suspect` (`unchecked`), never
-`failed`.
+installed offline corpora `crossref-local`, then `openalex-local`, then
+`datacite`), `offline` (the corpora only), `off`, a comma list of resolver
+names, or the path of a JSON snapshot (`{"<doi>": {"title", "authors",
+"year"}}`, a frozen record of what each DOI resolved to; also what tests use).
+A resolver that cannot answer leaves the citation `suspect` (`unchecked`),
+never `failed`.
+
+`datacite` asks the DataCite registry (`$SCITEX_CLEW_DATACITE_API`, default
+`https://api.datacite.org`) for DOIs registered with DataCite rather than
+Crossref: arXiv preprints (`10.48550/arXiv.<id>`), Zenodo, Figshare, Dryad.
+The Crossref-derived corpora do not hold them. It is the only resolver that
+uses the network, and `auto` asks it only for DOIs no corpus holds.
+
+## A real reference with no DOI
+
+A conference paper missing from Crossref, a book or a report has no DOI to
+look up. Vouch for it in its bib entry, with the reason:
+
+```bibtex
+@inproceedings{Doe2019,
+  author = {Doe, Jane}, title = {...}, booktitle = {...}, year = {2019},
+  manually_verified = {Checked against the proceedings table of contents},
+}
+```
+
+The check reports outcome `manual` ("manually verified", group `verified`,
+the reason shown), never `matched`: nothing was resolved and no metadata is
+invented. The reason is required (an empty one stays `no_doi`); the field is
+part of the entry hash, so any edit re-opens the check. A DOI, when present,
+is always looked up instead.
 
 ## Where citations appear
 

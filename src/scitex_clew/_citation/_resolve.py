@@ -7,20 +7,29 @@ Clew looks its DOI up and compares the record with the entry
 ``name`` and a ``lookup(doi)`` method that returns the record's metadata
 (``{"title", "authors", "year", ...}``), ``None`` when the DOI does not
 resolve, or raises :class:`ResolverUnavailable` when it cannot answer at all
-(no database, no server). Clew never asks the open web itself.
+(no database, no server).
 
 Resolvers shipped here:
 
 * :class:`PackageResolver` -- the offline corpora ``crossref-local`` and
   ``openalex-local`` (``get(doi)``), used when installed.
+* :class:`DataCiteResolver` -- the DataCite registry (``api.datacite.org``),
+  for DOIs registered with DataCite rather than Crossref: arXiv preprints
+  (``10.48550/arXiv.<id>``), Zenodo, Figshare, Dryad and other data and
+  software DOIs. The Crossref-derived corpora do not hold them, so without it
+  a real arXiv DOI reads as "does not resolve". It is the only resolver that
+  asks a web service, and ``auto`` asks it last, only for DOIs no offline
+  corpus holds.
 * :class:`SnapshotResolver` -- a JSON file mapping DOI -> metadata. A frozen,
   reviewable record of what each DOI resolved to; also what tests use.
 * :class:`ChainResolver` -- tries several in order; the first record wins.
 
 Which one runs is set by ``SCITEX_CLEW_CITATION_RESOLVER``
 (:func:`default_resolver`): ``auto`` (default: crossref-local, then
-openalex-local, whichever is installed), ``off``, a comma list of
-``crossref-local`` / ``openalex-local``, or the path of a ``.json`` snapshot.
+openalex-local, whichever is installed, then datacite), ``offline`` (the
+installed corpora only, no web service), ``off``, a comma list of
+``crossref-local`` / ``openalex-local`` / ``datacite``, or the path of a
+``.json`` snapshot.
 """
 
 from __future__ import annotations
@@ -28,6 +37,9 @@ from __future__ import annotations
 import importlib
 import json
 import os
+import urllib.error
+import urllib.parse
+import urllib.request
 from collections.abc import Iterable
 from pathlib import Path
 from typing import Any, Protocol
@@ -37,6 +49,13 @@ RESOLVER_ENV = "SCITEX_CLEW_CITATION_RESOLVER"
 
 #: Offline corpus packages, in the order ``auto`` tries them.
 PACKAGE_RESOLVERS = ("crossref-local", "openalex-local")
+
+#: The DataCite registry resolver's name in a resolver setting.
+DATACITE = "datacite"
+
+#: DataCite REST API (``GET <base>/dois/<doi>``); overridable for a mirror.
+DATACITE_API_ENV = "SCITEX_CLEW_DATACITE_API"
+DATACITE_API = "https://api.datacite.org"
 
 
 class ResolverUnavailable(RuntimeError):
@@ -148,6 +167,79 @@ class PackageResolver:
         return _record(work)
 
 
+def _datacite_record(payload: Any) -> dict[str, Any] | None:
+    """A DataCite ``/dois/<doi>`` JSON:API document as a resolver record."""
+    data = payload.get("data") if isinstance(payload, dict) else None
+    attrs = data.get("attributes") if isinstance(data, dict) else None
+    if not isinstance(attrs, dict):
+        return None
+    titles = [t for t in attrs.get("titles") or [] if isinstance(t, dict)]
+    main = [t for t in titles if not t.get("titleType")] or titles
+    authors = []
+    for creator in attrs.get("creators") or []:
+        if not isinstance(creator, dict):
+            continue
+        given, family = creator.get("givenName"), creator.get("familyName")
+        name = " ".join(p for p in (given, family) if p) or creator.get("name")
+        if name:
+            authors.append(name)
+    container = attrs.get("container") or {}
+    return _record(
+        {
+            "doi": attrs.get("doi") or data.get("id"),
+            "title": main[0].get("title") if main else None,
+            "authors": authors,
+            "year": attrs.get("publicationYear"),
+            "journal": container.get("title") or attrs.get("publisher"),
+        }
+    )
+
+
+class DataCiteResolver:
+    """DOI -> metadata from the DataCite registry (``GET /dois/<doi>``).
+
+    DataCite registers DOIs Crossref does not: arXiv preprints, and data and
+    software archives. A 404 means DataCite has no such DOI (does not
+    resolve); a network failure or any other error means it cannot answer
+    (:class:`ResolverUnavailable`), so the check says "not checked" rather
+    than "failed". ``base_url`` (default ``$SCITEX_CLEW_DATACITE_API``, else
+    the public API) points it at a mirror or a local server.
+    """
+
+    name = DATACITE
+
+    def __init__(self, base_url: str | None = None, timeout: float = 10.0):
+        self.base_url = (
+            base_url or os.environ.get(DATACITE_API_ENV) or DATACITE_API
+        ).rstrip("/")
+        self.timeout = timeout
+
+    def lookup(self, doi: str) -> dict[str, Any] | None:
+        doi = normalize_doi(doi)
+        url = f"{self.base_url}/dois/{urllib.parse.quote(doi, safe='/')}"
+        request = urllib.request.Request(
+            url, headers={"Accept": "application/vnd.api+json"}
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=self.timeout) as resp:
+                body = resp.read().decode("utf-8", errors="replace")
+        except urllib.error.HTTPError as exc:
+            if exc.code == 404:
+                return None
+            raise ResolverUnavailable(f"datacite: HTTP {exc.code}") from exc
+        except (urllib.error.URLError, OSError, TimeoutError) as exc:
+            raise ResolverUnavailable(f"datacite unreachable: {exc}") from exc
+        try:
+            # DataCite descriptions may carry raw control characters.
+            payload = json.loads(body, strict=False)
+        except ValueError as exc:
+            raise ResolverUnavailable(f"datacite: unreadable answer ({exc})") from exc
+        record = _datacite_record(payload)
+        if record is None:
+            raise ResolverUnavailable("datacite: answer has no DOI record")
+        return record
+
+
 class ChainResolver:
     """Ask each resolver in turn; the first record wins.
 
@@ -182,35 +274,45 @@ def default_resolver(setting: str | None = None) -> Resolver | None:
     """The resolver ``SCITEX_CLEW_CITATION_RESOLVER`` (or ``setting``) names.
 
     ``off`` / ``none`` -> None (every DOI is reported as not checked);
-    ``auto`` (default) -> the installed offline corpora; a comma list of
-    package names; or a path to a ``.json`` snapshot. None also when ``auto``
-    finds nothing installed.
+    ``auto`` (default) -> the installed offline corpora, then DataCite for
+    the DOIs they do not hold; ``offline`` -> the installed corpora only; a
+    comma list of resolver names (``crossref-local``, ``openalex-local``,
+    ``datacite``); or a path to a ``.json`` snapshot. None also when
+    ``offline`` finds nothing installed.
     """
     value = setting if setting is not None else os.environ.get(RESOLVER_ENV, "auto")
     value = value.strip()
-    if value.lower() in ("off", "none", "0", "false"):
+    mode = value.lower()
+    if mode in ("off", "none", "0", "false"):
         return None
-    if value.lower().endswith(".json"):
+    if mode.endswith(".json"):
         return SnapshotResolver(value)
-    names = (
-        PACKAGE_RESOLVERS
-        if value.lower() in ("", "auto")
-        else [part.strip() for part in value.split(",") if part.strip()]
-    )
+    preset = mode in ("", "auto", "offline")
+    if preset:
+        names = list(PACKAGE_RESOLVERS) + ([] if mode == "offline" else [DATACITE])
+    else:
+        names = [part.strip() for part in value.split(",") if part.strip()]
     resolvers: list[Resolver] = []
     for name in names:
+        if name.lower() == DATACITE:
+            resolvers.append(DataCiteResolver())
+            continue
         try:
             resolvers.append(PackageResolver(name))
         except ResolverUnavailable:
-            if value.lower() not in ("", "auto"):
+            if not preset:
                 raise
     return ChainResolver(resolvers) if resolvers else None
 
 
 __all__ = [
+    "DATACITE",
+    "DATACITE_API",
+    "DATACITE_API_ENV",
     "PACKAGE_RESOLVERS",
     "RESOLVER_ENV",
     "ChainResolver",
+    "DataCiteResolver",
     "PackageResolver",
     "Resolver",
     "ResolverUnavailable",
