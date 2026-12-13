@@ -114,12 +114,46 @@ def is_grounded(claim, manifest: SourcesManifest, db) -> bool:
     if not anchor_paths:
         return True
 
+    if not claim.source_file and getattr(claim, "supports", None):
+        return _grounded_through_supports(claim, manifest, db, {claim.claim_id})
+
     for abspath, fhash in collect_chain_files(claim, db):
         if abspath in anchor_paths:
             pinned = manifest.pinned_for(abspath)
             if pinned is not None and _hash_consistent(fhash, pinned):
                 return True
     return False
+
+
+def _grounded_through_supports(claim, manifest: SourcesManifest, db, seen) -> bool:
+    """Groundedness of a claim with no source of its own (a sentence).
+
+    Such a claim rests on its supports, so it is grounded iff every claim it
+    rests on is grounded, recursively. A ``cite:`` entry (checked against the
+    cited work) and a ``file:`` entry (a pinned code or config file) have no
+    data lineage to ground; the support pass checks them. An unknown entry or
+    a cycle is not grounded (the support pass reports SUPPORT_MISSING /
+    CLAIM_CYCLE for it).
+    """
+    from .._claim._model import _resolve_claim
+    from .._claim._supports import CITE_PREFIX, FILE_PREFIX
+
+    for entry in claim.supports:
+        if entry.startswith((CITE_PREFIX, FILE_PREFIX)):
+            continue
+        if entry in seen:
+            return False
+        upstream = _resolve_claim(entry, db)
+        if upstream is None:
+            return False
+        if upstream.source_file or not upstream.supports:
+            if not is_grounded(upstream, manifest, db):
+                return False
+        elif not _grounded_through_supports(
+            upstream, manifest, db, seen | {upstream.claim_id}
+        ):
+            return False
+    return True
 
 
 # EOF
