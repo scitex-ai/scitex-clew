@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.56.2] — 2026-12-13
+
 ### Added
 
 - **A real reference with no DOI can be verified by hand.** A bib entry with
@@ -28,6 +30,10 @@ versions follow [Semantic Versioning](https://semver.org/).
   are Crossref-derived. The new `datacite` resolver asks the DataCite
   registry; `auto` asks it after the offline corpora, only for DOIs they do
   not hold. `SCITEX_CLEW_CITATION_RESOLVER=offline` keeps the check offline.
+
+## [0.56.1] — 2026-12-13
+
+### Fixed
 
 - **A sentence resting on grounded claims is no longer UNSOURCED.** With a
   registered-source manifest active (`clew register-source`), `clew verify
