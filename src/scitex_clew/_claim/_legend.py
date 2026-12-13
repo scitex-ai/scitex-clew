@@ -54,7 +54,8 @@ CITATION_STATUS_ORDER: tuple[str, ...] = ("verified", "suspect", "failed")
 
 #: Citation state -> one plain line saying what it means to a reader.
 CITATION_MEANINGS: dict[str, str] = {
-    "verified": "its DOI resolves and the title, author and year match the record.",
+    "verified": "its DOI resolves and the title, author and year match the record, "
+    "or, with no DOI, an author verified it by hand (the reason is shown).",
     "suspect": "not checked against its source: no DOI, or no lookup was available.",
     "failed": "its DOI does not resolve, the record differs, or the entry is gone.",
 }
@@ -63,6 +64,11 @@ CITATION_MEANINGS: dict[str, str] = {
 #: reader sees for that one citation.
 CITATION_OUTCOME_REASONS: dict[str, str] = {
     "matched": "The DOI resolves and the record's title, first author and year match the entry.",
+    "manual": "Manually verified (no DOI; not resolved by any lookup)",
+    "manual_no_reason": (
+        "The entry has no DOI and its manually_verified field gives no reason; "
+        "write why the reference is real, or add its DOI."
+    ),
     "no_doi": "The entry has no DOI, so it could not be looked up.",
     "unchecked": "Not checked: no offline lookup could answer for this DOI.",
     "incomplete": "The DOI resolves, but the title could not be compared.",

@@ -7,7 +7,27 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **A real reference with no DOI can be verified by hand.** A bib entry with
+  no DOI (a conference paper missing from Crossref, a book, a report) may
+  carry `manually_verified = {<reason>}`. The citation check then reports
+  outcome `manual`, shown as "manually verified" with the reason, and the
+  citation passes `clew verify-citations` instead of failing with exit 15.
+  The reason is required; nothing is resolved and no metadata is invented;
+  a DOI, when present, is always looked up instead.
+- **`claim_value_format: plain`.** A claim whose `metadata` says so has
+  reader text as its `claim_value` (a sentence as the PDF shows it);
+  `clew export-tex` escapes it before writing it into `clew_rendered.tex`.
+
 ### Fixed
+
+- **arXiv and other DataCite DOIs resolve.** `10.48550/arXiv.<id>` and other
+  DOIs registered with DataCite (Zenodo, Figshare, Dryad, ...) were reported
+  as "the DOI does not resolve to any record", because the offline corpora
+  are Crossref-derived. The new `datacite` resolver asks the DataCite
+  registry; `auto` asks it after the offline corpora, only for DOIs they do
+  not hold. `SCITEX_CLEW_CITATION_RESOLVER=offline` keeps the check offline.
 
 - **A sentence resting on grounded claims is no longer UNSOURCED.** With a
   registered-source manifest active (`clew register-source`), `clew verify
