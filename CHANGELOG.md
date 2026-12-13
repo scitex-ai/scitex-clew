@@ -30,6 +30,14 @@ versions follow [Semantic Versioning](https://semver.org/).
   are Crossref-derived. The new `datacite` resolver asks the DataCite
   registry; `auto` asks it after the offline corpora, only for DOIs they do
   not hold. `SCITEX_CLEW_CITATION_RESOLVER=offline` keeps the check offline.
+- **`clew store rebase` moves a citation's checked bib file.** A citation
+  claim records the bib entry it was checked against (`check_json.bib_file`
+  plus the entry's hash), but the rebase moved only `manuscript_file`. After
+  re-keying a worktree onto its parent, every citation still named the
+  worktree's bib file, and the Live Paper bundle listed it as
+  `.worktrees/<name>/...bib`; once the worktree was deleted the entry could
+  not be re-read. The bib file inside the check now moves with the project
+  (a bib file outside the old root is kept as recorded).
 
 ## [0.56.1] — 2026-12-13
 
@@ -44,14 +52,6 @@ versions follow [Semantic Versioning](https://semver.org/).
   through them: iff every claim it rests on is grounded, recursively.
   `cite:` and `file:` entries carry no data lineage and are checked by the
   support pass as before; an unknown entry or a cycle is not grounded.
-- **`clew store rebase` moves a citation's checked bib file.** A citation
-  claim records the bib entry it was checked against (`check_json.bib_file`
-  plus the entry's hash), but the rebase moved only `manuscript_file`. After
-  re-keying a worktree onto its parent, every citation still named the
-  worktree's bib file, and the Live Paper bundle listed it as
-  `.worktrees/<name>/...bib`; once the worktree was deleted the entry could
-  not be re-read. The bib file inside the check now moves with the project
-  (a bib file outside the old root is kept as recorded).
 
 ## [0.56.0] — 2026-12-13
 
