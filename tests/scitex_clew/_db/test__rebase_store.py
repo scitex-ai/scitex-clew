@@ -28,6 +28,7 @@ from scitex_clew._db._rebase_store import (
     read_marker,
     rebase_store,
     recorded_roots,
+    relocated_citation_row,
 )
 from scitex_clew._tracker import set_tracker, start_tracking, stop_tracking
 
@@ -460,6 +461,55 @@ class TestNestedWorktreeAdoptedByItsParent:
             after = _state()
         # Assert
         assert (report["total"], after) == (0, before)
+
+
+class TestCitationRowRelocation:
+    """A citation's checked bib file moves with the project (``check_json``)."""
+
+    OLD, NEW = "/w/wt", "/w/repo"
+
+    def _row(self, check):
+        return {
+            "cite_key": "Doe2020",
+            "manuscript_file": "/w/wt/paper/contents/intro.tex",
+            "check_json": check,
+        }
+
+    def test_the_checked_bib_file_moves_with_the_manuscript_file(self):
+        # Arrange
+        row = self._row({"bib_file": "/w/wt/paper/refs.bib", "bib_entry_sha256": "ab"})
+        # Act
+        payload = relocated_citation_row(row, self.OLD, self.NEW)
+        # Assert
+        assert payload == {
+            "cite_key": "Doe2020",
+            "manuscript_file": "/w/repo/paper/contents/intro.tex",
+            "check_json": {"bib_file": "/w/repo/paper/refs.bib", "bib_entry_sha256": "ab"},
+        }
+
+    def test_a_check_stored_as_json_text_moves_too(self):
+        # Arrange
+        row = self._row(json.dumps({"bib_file": "/w/wt/refs.bib"}))
+        # Act
+        payload = relocated_citation_row(row, self.OLD, self.NEW)
+        # Assert
+        assert json.loads(payload["check_json"]) == {"bib_file": "/w/repo/refs.bib"}
+
+    def test_a_bib_file_outside_the_project_is_kept(self):
+        # Arrange
+        row = self._row({"bib_file": "/shared/refs.bib"})
+        # Act
+        payload = relocated_citation_row(row, self.OLD, self.NEW)
+        # Assert
+        assert "check_json" not in payload
+
+    def test_a_row_outside_the_project_is_unchanged(self):
+        # Arrange
+        row = {"cite_key": "Doe2020", "manuscript_file": "/x/p.tex", "check_json": None}
+        # Act
+        payload = relocated_citation_row(row, self.OLD, self.NEW)
+        # Assert
+        assert payload is None
 
 
 # EOF

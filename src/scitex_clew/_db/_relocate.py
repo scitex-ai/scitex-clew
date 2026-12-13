@@ -24,6 +24,7 @@ __all__ = [
     "relocated_hash_row",
     "relocated_json",
     "relocated_run_row",
+    "relocated_tree",
 ]
 
 #: Every non-scope field of a ``file_hashes`` row (see ``_schema.py``).
@@ -54,14 +55,14 @@ def relocated(path: str | None, old: str, new: str) -> str | None:
     return None
 
 
-def _relocated_tree(obj, old: str, new: str):
+def relocated_tree(obj, old: str, new: str):
     """``obj`` (a decoded JSON value) with every path string under ``old`` moved."""
     if isinstance(obj, str):
         return relocated(obj, old, new) or obj
     if isinstance(obj, list):
-        return [_relocated_tree(item, old, new) for item in obj]
+        return [relocated_tree(item, old, new) for item in obj]
     if isinstance(obj, dict):
-        return {key: _relocated_tree(value, old, new) for key, value in obj.items()}
+        return {key: relocated_tree(value, old, new) for key, value in obj.items()}
     return obj
 
 
@@ -76,7 +77,7 @@ def relocated_json(text: str | None, old: str, new: str) -> str | None:
         decoded = json.loads(text)
     except (TypeError, ValueError):
         return text
-    moved = _relocated_tree(decoded, old, new)
+    moved = relocated_tree(decoded, old, new)
     return text if moved == decoded else json.dumps(moved)
 
 
