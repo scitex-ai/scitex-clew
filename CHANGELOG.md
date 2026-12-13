@@ -7,6 +7,20 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.56.1] — 2026-12-13
+
+### Fixed
+
+- **A sentence resting on grounded claims is no longer UNSOURCED.** With a
+  registered-source manifest active (`clew register-source`), `clew verify
+  --strict` failed every sentence claim (`\sclaim`, a text claim with
+  `supports` and no source of its own) as UNSOURCED (exit 17), because the
+  gate walked the provenance chain of a source file the sentence does not
+  have. A claim with supports and no source of its own is now grounded
+  through them: iff every claim it rests on is grounded, recursively.
+  `cite:` and `file:` entries carry no data lineage and are checked by the
+  support pass as before; an unknown entry or a cycle is not grounded.
+
 ## [0.56.0] — 2026-12-13
 
 ### Added

@@ -35,8 +35,10 @@ MASTER_SCHEMA_SHA256 = {
     "1.5.0": "5cc29860b8ca083d8bbf82385dbe5c186eee13a47027cbe7502bf6b5a9a4641f",
     # 1.6.0: claim-to-claim supports (several claim nodes, supports edges
     # between them, an optional per-node state). Written on clew's side first,
-    # like 1.5.0; live-paper's master is this file, copied verbatim.
-    "1.6.0": "03fd99121b28a741cd2b059c9a049fc229d26c93b4971f845678abfa81c89d3d",
+    # like 1.5.0; live-paper's master is this file, copied verbatim. Re-pinned
+    # before live-paper published it: the graphs description gave a provider's
+    # own example ("clew: ...") in a provider-neutral contract; now "e.g.".
+    "1.6.0": "6061fcf05129d2f697b69fb80be9447af99a91df629628c907431a63c00fdda4",
 }
 
 
