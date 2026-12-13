@@ -111,7 +111,8 @@ def closed_port_url():
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
-    return f"http://127.0.0.1:{port}"
+    # The socket is closed: nothing listens on the port while the test runs.
+    yield f"http://127.0.0.1:{port}"
 
 
 @pytest.fixture
