@@ -1,28 +1,32 @@
 #!/usr/bin/env python3
-"""A linked git worktree shares its main checkout's scope; a clone does not.
+"""Every checkout has its own scope — a linked git worktree included.
 
-WHY THIS FILE EXISTS. The project id is gitignored, so ``git worktree add``
-produced a checkout without one, and clew minted a fresh id there. Building a
-paper from that worktree then saw an EMPTY claim store for the same
-repository and re-registered every claim. These tests build real
-repositories with ``git init`` / ``git worktree add`` / ``git clone`` in a
-temp dir, and use the real (per-test, throwaway) store from the autouse
-``isolated_store`` fixture. No mocks.
+WHY THIS FILE EXISTS. clew 0.41-0.56 resolved a linked worktree (``git
+worktree add``) to its main checkout's project id. Two worktrees then ran the
+same pipeline concurrently and one worktree's session records were picked up
+when the other registered its claims: provenance silently mixed across
+working trees. A worktree now mints its own id; sharing is explicit
+(``$SCITEX_CLEW_PROJECT`` or a copied id file) and always reported. These
+tests build real repositories with ``git init`` / ``git worktree add`` /
+``git clone`` in a temp dir, and use the real (per-test, throwaway) store
+from the autouse ``isolated_store`` fixture. No mocks.
 """
 
+import logging
 import os
 import shutil
 import subprocess
 
 import pytest
 from scitex_clew._claim._store import _open_store
-from scitex_clew._db import reset_db
+from scitex_clew._db import get_db, reset_db
 from scitex_clew._db._paths import project_root
 from scitex_clew._db._scope import (
     PROJECT_SCOPE_ENV,
     project_id_path,
     resolve_project_scope,
 )
+from scitex_clew._tracker import set_tracker, start_tracking, stop_tracking
 from scitex_dev.store import ANY_REVISION
 
 pytestmark = pytest.mark.skipif(shutil.which("git") is None, reason="needs git")
@@ -57,16 +61,20 @@ def repos(tmp_path):
     _git(main, "add", "pyproject.toml")
     _git(main, "commit", "-q", "-m", "init")
     reset_db()
+    set_tracker(None)
     try:
         yield main
     finally:
+        os.environ.pop(PROJECT_SCOPE_ENV, None)
         if previous is not None:
             os.environ[PROJECT_SCOPE_ENV] = previous
+        set_tracker(None)
         reset_db()
 
 
 def _worktree(main, name="wt"):
-    path = main.parent / name
+    """A linked worktree INSIDE the main checkout (the ``.worktrees/`` layout)."""
+    path = main / ".worktrees" / name
     _git(main, "worktree", "add", "-q", "-b", name, str(path))
     return path
 
@@ -99,63 +107,139 @@ def _put_verified_claim(root, claim_id, file_path):
             store.close()
 
 
-class TestLinkedWorktreeSharesTheMainScope:
-    def test_worktree_resolves_to_the_main_checkouts_id(self, repos):
-        # Arrange
-        main_scope = _scope(repos)
-        worktree = _worktree(repos)
-        # Act
-        scope = _scope(worktree)
-        # Assert
-        assert scope == main_scope
+def _record_run(root, sid):
+    """One tracked session run (input -> output) at ``root``."""
+    (root / "in.csv").write_text("a\n1\n")
+    with project_root(root):
+        tracker = start_tracking(sid, script_path=str(root / "make.py"))
+        tracker.record_input(root / "in.csv")
+        (root / "out.json").write_text("{}")
+        tracker.record_output(root / "out.json")
+        stop_tracking()
+    reset_db()
 
-    def test_worktree_writes_no_id_of_its_own(self, repos):
+
+def _run_seen_from(root, sid):
+    reset_db()
+    with project_root(root):
+        return get_db().get_run(sid) is not None
+
+
+def _claims_seen_from(root):
+    import scitex_clew
+
+    return sorted(c.claim_id for c in scitex_clew.list_claims(project_root=root))
+
+
+@pytest.fixture
+def three(repos):
+    """``(main, wt1, wt2)`` — the main checkout already holds its id."""
+    _scope(repos)
+    return repos, _worktree(repos, "wt1"), _worktree(repos, "wt2")
+
+
+class TestEachLinkedWorktreeHasItsOwnScope:
+    def test_main_and_two_worktrees_resolve_to_three_scopes(self, three):
+        # Arrange — main checkout plus two linked worktrees (fixture)
+        roots = three
+        # Act
+        scopes = {_scope(root) for root in roots}
+        # Assert
+        assert len(scopes) == 3
+
+    def test_main_checkouts_id_is_unchanged(self, three):
         # Arrange
-        _scope(repos)
+        main, wt1, wt2 = three
+        before = project_id_path(main).read_text()
+        # Act
+        _scope(wt1), _scope(wt2)
+        # Assert
+        assert (project_id_path(main).read_text(), _scope(main)) == (
+            before,
+            before.strip(),
+        )
+
+    def test_worktree_persists_its_own_id(self, three):
+        # Arrange
+        _, wt1, _ = three
+        # Act
+        scope = _scope(wt1)
+        # Assert
+        assert project_id_path(wt1).read_text().strip() == scope
+
+    def test_worktree_first_does_not_mint_in_the_main_checkout(self, repos):
+        # Arrange
         worktree = _worktree(repos)
         # Act
         _scope(worktree)
         # Assert
-        assert not project_id_path(worktree).exists()
+        assert not project_id_path(repos).exists()
 
-    def test_worktree_first_mints_the_id_in_the_main_checkout(self, repos):
+    def test_claim_registered_in_one_worktree_is_invisible_elsewhere(self, three):
         # Arrange
-        worktree = _worktree(repos)
+        main, wt1, wt2 = three
+        _put_verified_claim(wt1, "n_subjects", wt1 / "paper.tex")
         # Act
-        scope = _scope(worktree)
+        seen = [_claims_seen_from(root) for root in (main, wt1, wt2)]
         # Assert
-        assert project_id_path(repos).read_text().strip() == scope
+        assert seen == [[], ["n_subjects"], []]
 
-    def test_main_later_resolves_to_the_id_the_worktree_minted(self, repos):
+    def test_session_run_recorded_in_one_worktree_is_invisible_elsewhere(self, three):
         # Arrange
-        worktree = _worktree(repos)
-        from_worktree = _scope(worktree)
+        main, wt1, wt2 = three
+        sid = "2026Y-12M-15D-00h00m00s_wt1-run"
+        _record_run(wt1, sid)
         # Act
-        from_main = _scope(repos)
+        seen = [_run_seen_from(root, sid) for root in (main, wt1, wt2)]
         # Assert
-        assert from_main == from_worktree
+        assert seen == [False, True, False]
 
-    def test_a_subdirectory_project_maps_to_the_same_subdirectory(self, repos):
+    def test_minting_beside_a_main_id_is_reported(self, three, caplog):
         # Arrange
-        (repos / "paper").mkdir()
-        main_scope = _scope(repos / "paper")
-        worktree = _worktree(repos)
-        (worktree / "paper").mkdir(exist_ok=True)
+        main, wt1, _ = three
+        main_id = project_id_path(main).read_text().strip()
         # Act
-        scope = _scope(worktree / "paper")
+        with caplog.at_level(logging.WARNING):
+            _scope(wt1)
         # Assert
-        assert scope == main_scope
+        assert f"{PROJECT_SCOPE_ENV}={main_id}" in caplog.text
 
-    def test_a_claim_verified_in_main_is_visible_from_the_worktree(self, repos):
+
+class TestSharingIsExplicitAndReported:
+    def test_env_override_shares_and_warns(self, three, caplog):
         # Arrange
-        import scitex_clew
-
-        _put_verified_claim(repos, "n_subjects", repos / "paper.tex")
-        worktree = _worktree(repos)
+        main, wt1, _ = three
+        main_id = _scope(main)
+        os.environ[PROJECT_SCOPE_ENV] = main_id
         # Act
-        claims = scitex_clew.list_claims(project_root=worktree)
+        with caplog.at_level(logging.WARNING):
+            scope = _scope(wt1)
         # Assert
-        assert [(c.claim_id, c.status) for c in claims] == [("n_subjects", "verified")]
+        assert (scope, "SHARES the provenance scope" in caplog.text) == (main_id, True)
+
+    def test_copied_id_file_shares_and_warns(self, three, caplog):
+        # Arrange
+        main, wt1, _ = three
+        own = project_id_path(wt1)
+        own.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(project_id_path(main), own)
+        # Act
+        with caplog.at_level(logging.WARNING):
+            scope = _scope(wt1)
+        # Assert
+        assert (scope, "SHARES the provenance scope" in caplog.text) == (
+            _scope(main),
+            True,
+        )
+
+    def test_main_checkout_itself_is_never_reported_as_sharing(self, three, caplog):
+        # Arrange
+        main, _, _ = three
+        # Act
+        with caplog.at_level(logging.WARNING):
+            _scope(main)
+        # Assert
+        assert "SHARES" not in caplog.text
 
 
 class TestSeparateRepositoriesDoNotInherit:
@@ -179,18 +263,16 @@ class TestSeparateRepositoriesDoNotInherit:
         assert scope != main_scope
 
     def test_a_worktree_with_its_own_id_keeps_it(self, repos):
-        """An id minted by older clew is not silently replaced (records under
-        it would vanish); a warning names both ids instead."""
         # Arrange
         _scope(repos)
         worktree = _worktree(repos)
         own = project_id_path(worktree)
         own.parent.mkdir(parents=True)
-        own.write_text("clew-minted-by-older-clew\n")
+        own.write_text("clew-minted-earlier\n")
         # Act
         scope = _scope(worktree)
         # Assert
-        assert scope == "clew-minted-by-older-clew"
+        assert scope == "clew-minted-earlier"
 
 
 class TestRelocateClaimsKeepsStatus:
