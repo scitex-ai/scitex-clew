@@ -39,9 +39,13 @@ without it, two manuscripts citing `smith2020` would be one row.
 
 `SCITEX_CLEW_PROJECT` overrides the project scope. Unset, the scope is
 the id persisted at `<root>/.scitex/clew/project-id` (minted on first
-use, gitignored), so it travels with the directory on a move. A linked
-`git worktree` has no id file of its own and uses its main worktree's
-id; a separate clone, fork or template copy mints its own.
+use, gitignored), so it travels with the directory on a move. Every
+checkout mints its own id — a linked `git worktree` included, so two
+worktrees running the same pipeline never see each other's records (clew
+0.41-0.56 shared the main checkout's id instead). Sharing is only ever
+explicit — `SCITEX_CLEW_PROJECT=<main id>`, or the main checkout's id file
+copied into the worktree — and a worktree sharing its main checkout's scope
+logs a warning on every run.
 
 ## Feature flags
 

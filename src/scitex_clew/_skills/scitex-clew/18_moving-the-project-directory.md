@@ -62,10 +62,12 @@ Use it when:
   project already moved (`clew store list-roots` shows the old root as MISSING).
 
 * a **nested checkout is deleted**: a git worktree kept inside the main
-  checkout (`<repo>/.worktrees/<name>`, the Claude Code layout) shares the
-  main checkout's scope, so its records are keyed under
-  `<repo>/.worktrees/<name>/...` and turn `SOURCE_MISSING` once the worktree
-  is removed. Adopt them into the checkout that contains it:
+  checkout (`<repo>/.worktrees/<name>`, the Claude Code layout) wrote into
+  the main checkout's scope under clew 0.41-0.56 (or when the scope was
+  shared on purpose with `SCITEX_CLEW_PROJECT`), so those records are keyed
+  under `<repo>/.worktrees/<name>/...` and turn `SOURCE_MISSING` once the
+  worktree is removed. Adopt them into the checkout that contains it (a
+  worktree now has its own scope, so new records never land there):
 
   ```bash
   clew store rebase --from <repo>/.worktrees/<name> --to <repo>
