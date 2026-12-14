@@ -311,15 +311,20 @@ class ExternalPolicy:
             )
         ]
         home = _real(str(Path.home()))
-        builtin = set(_interpreter_prefixes())
-        builtin.add(
-            _real(os.environ.get("SCITEX_DIR") or os.path.join(home, ".scitex"))
-        )
-        builtin.add(os.path.join(home, "Library"))
-        builtin.update(_real(p) for p in _SYSTEM_ROOTS)
-        builtin.update(p for p in _SYSTEM_ROOTS)
+        # Trees that are never data WHEREVER they live: the running
+        # interpreter (a venv may sit under $TMPDIR -- `uv run --with`,
+        # tox/nox, pipx, CI scratch dirs, a TMPDIR under $HOME), SciTeX state
+        # and macOS ~/Library. Checked even under a temp root.
+        own = set(_interpreter_prefixes())
+        own.add(_real(os.environ.get("SCITEX_DIR") or os.path.join(home, ".scitex")))
+        own.add(os.path.join(home, "Library"))
+        # Coarse system roots: a temp root may lie BELOW one (/var/tmp under
+        # /var, macOS $TMPDIR under /private/var), so under a temp root the
+        # temp rule decides instead of these.
+        system = {_real(p) for p in _SYSTEM_ROOTS} | set(_SYSTEM_ROOTS)
         # Never let a degenerate prefix ("/" or $HOME itself) swallow everything.
-        self._builtin = sorted(p for p in builtin if p not in (os.sep, home))
+        self._own = sorted(p for p in own if p not in (os.sep, home))
+        self._system = sorted(p for p in system if p not in (os.sep, home))
         self._home = home
         self._package_dirs: list[str] = []
         self._modules_seen = -1
@@ -384,13 +389,18 @@ class ExternalPolicy:
         system-tree prefixes (``/var/tmp`` is under ``/var``; macOS keeps
         ``$TMPDIR`` under ``/private/var``), and only names hidden BELOW the
         temp root count as hidden (``$TMPDIR`` may itself sit under a dot-dir).
+        The interpreter's own trees, SciTeX state and ``~/Library`` are
+        excluded everywhere, a temp root included: a venv under ``$TMPDIR``
+        is still the interpreter, not data.
         """
         if real.endswith((".pyc", ".pyo")) or (not code and real.endswith(".py")):
             return True
         if any(part in _LIBRARY_DIRS for part in real.split(os.sep)):
             return True
+        if any(is_under(real, p) for p in self._own):
+            return True
         temp = self.temp_root_of(real)
-        if temp is None and any(is_under(real, p) for p in self._builtin):
+        if temp is None and any(is_under(real, p) for p in self._system):
             return True
         if self._hidden(real, temp):
             return True

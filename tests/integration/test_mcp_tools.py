@@ -21,9 +21,7 @@ import asyncio
 import json
 
 import pytest
-
 from scitex_clew._db import get_db
-
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -267,6 +265,9 @@ class TestRegisterAllTools:
             "clew_list_citations",
             "clew_verify_citations",
             "clew_verify_all_citations",
+            "clew_check_citations",
+            "clew_title_similarity",
+            "clew_normalize_title",
             "clew_hash_file",
             "clew_hash_directory",
             "clew_stamp",

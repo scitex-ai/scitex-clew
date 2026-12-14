@@ -60,7 +60,7 @@ def test_ids_are_the_published_urls():
     # Assert
     assert got == (
         "https://scitex.ai/schemas/scitex-clew/evidence-bundle/1.1.0",
-        "https://scitex.ai/schemas/scitex-clew/rerun-report/1.2.0",
+        "https://scitex.ai/schemas/scitex-clew/rerun-report/1.3.0",
     )
 
 

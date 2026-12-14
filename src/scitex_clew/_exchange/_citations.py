@@ -13,10 +13,15 @@ once?". States:
 =============  ================================================================
 present        the DOI still resolves, to the same DOI, and the record's title,
                first author and year still match the exported record
+present_online the same, but the record came from an online registry or
+               index (Crossref, PubMed, DataCite) because no offline corpus
+               holds the DOI (typically a recent one); the report names the
+               source and never says the offline corpus had it
 absent         the resolver answered, but the DOI no longer resolves, resolves
                to another DOI, or its record changed since the export
 unavailable    the resolver could not answer (none configured, not installed,
-               unreachable, or it failed); never counted as absent
+               unreachable, or it failed), or only an offline corpus answered
+               and it lacks the DOI; never counted as absent
 exception      declared by hand (no DOI): kept as declared, with its reason,
                and not looked up
 no_doi         no DOI and no declared exception: nothing to look up
@@ -35,7 +40,14 @@ from typing import Any
 __all__ = ["RECHECK_STATES", "bundle_citations", "citation_line", "recheck_citations"]
 
 #: Re-check states, in summary order.
-RECHECK_STATES = ("present", "absent", "unavailable", "exception", "no_doi")
+RECHECK_STATES = (
+    "present",
+    "present_online",
+    "absent",
+    "unavailable",
+    "exception",
+    "no_doi",
+)
 
 #: Exported record fields kept for the "record changed" comparison.
 _SOURCE_FIELDS = ("doi", "title", "authors", "year", "journal")
@@ -117,7 +129,8 @@ def _recheck_one(citation: dict, resolver) -> dict:
     doi = normalize_doi(citation.get("doi")) or None
     out = {"cite_key": citation.get("cite_key"), "doi": doi,
            "exported_outcome": citation.get("outcome"), "state": "",
-           "reason": None, "resolver": None, "checked_at": None}  # fmt: skip
+           "reason": None, "resolver": None, "resolver_kind": None,
+           "checked_at": None}  # fmt: skip
     if citation.get("outcome") == "manual" or citation.get("group") == "exception":
         return {**out, "state": "exception", "reason": citation.get("reason")}
     if not doi:
@@ -127,7 +140,12 @@ def _recheck_one(citation: dict, resolver) -> dict:
     state, reason, record = _lookup(resolver, doi)
     if record is None:
         return {**out, "state": state, "reason": reason}
+    from .._citation._resolve import KIND_ONLINE
+
     out["resolver"] = record.get("resolver") or out["resolver"]
+    out["resolver_kind"] = record.get("resolver_kind") or getattr(
+        resolver, "kind", None
+    )
     answered = normalize_doi(record.get("doi"))
     if answered and answered != doi:
         return {**out, "state": "absent",
@@ -136,6 +154,10 @@ def _recheck_one(citation: dict, resolver) -> dict:
     if changed:
         return {**out, "state": "absent",
                 "reason": f"the record changed since export ({', '.join(changed)})"}  # fmt: skip
+    if out["resolver_kind"] == KIND_ONLINE:
+        return {**out, "state": "present_online",
+                "reason": f"verified online by {out['resolver']}; "
+                          "no offline corpus holds this DOI"}  # fmt: skip
     return {**out, "state": "present", "reason": None}
 
 
@@ -193,8 +215,10 @@ def citation_line(report: dict) -> str:
         return "citations: not re-checked (--no-recheck-citations)"
     if not report.get("citations"):
         return "citations: none in the bundle"
-    labels = {"no_doi": "no DOI"}
-    counts = ", ".join(f"{summary[s]} {labels.get(s, s)}" for s in RECHECK_STATES)
+    labels = {"no_doi": "no DOI", "present_online": "present (online)"}
+    shown = [s for s in RECHECK_STATES
+             if s != "present_online" or summary.get(s)]  # fmt: skip
+    counts = ", ".join(f"{summary.get(s, 0)} {labels.get(s, s)}" for s in shown)
     absent = [c["cite_key"] for c in report["citations"] if c["state"] == "absent"]
     if absent:
         counts += f" [absent: {', '.join(absent)}]"

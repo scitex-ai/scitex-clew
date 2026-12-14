@@ -346,7 +346,7 @@ def verify(ctx, path, project_root, expect_key_id, allow_missing, as_json) -> No
               help="Look every cited DOI up again: is the cited work still there?")  # fmt: skip
 @click.option("--resolver", "resolver", default=None,
               help="DOI resolver for the re-check: auto | offline | crossref-local,"
-                   "openalex-local,datacite | <snapshot>.json (default: "
+                   "openalex-local,crossref,pubmed,datacite | <snapshot>.json (default: "
                    "$SCITEX_CLEW_CITATION_RESOLVER, else auto).")  # fmt: skip
 @click.option("--strict", "strict", is_flag=True,
               help="Fail (exit 30, CITATION_ABSENT) when a cited reference is absent: the "
