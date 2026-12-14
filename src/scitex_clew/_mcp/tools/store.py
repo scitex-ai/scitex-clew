@@ -26,7 +26,7 @@ def _json(data) -> str:
 
 
 def register_tools(mcp: FastMCP) -> None:
-    """Register clew_recorded_roots / clew_rebase_store."""
+    """Register clew_recorded_roots / clew_rebase_store / clew_adopt_worktree."""
 
     @mcp.tool()
     async def clew_recorded_roots() -> str:
@@ -91,6 +91,39 @@ def register_tools(mcp: FastMCP) -> None:
             )  # fmt: skip
         except ProjectRebaseError as exc:
             return _json({"error": str(exc)})
+
+    @mcp.tool()
+    async def clew_adopt_worktree(
+        worktree: str,
+        into: str | None = None,
+        dry_run: bool = False,
+        resolve_by_disk: bool = False,
+    ) -> str:
+        """Copy a linked git worktree's records into the main checkout's scope.
+
+        Mirrors ``scitex_clew.adopt_worktree`` / ``clew store adopt``: runs,
+        file hashes, claims and citations are copied with paths re-keyed from
+        the worktree root to the main root. A conflict (one claim id or output
+        file with two producers, one session with two scripts, one cite key
+        with two DOIs) refuses it; ``resolve_by_disk`` decides claim and file
+        conflicts by the bytes on disk. ``dry_run`` writes nothing.
+        """
+        from scitex_clew import adopt_worktree
+        from scitex_clew._db._adopt_worktree import AdoptError
+
+        try:
+            return _json(
+                adopt_worktree(
+                    worktree,
+                    into,
+                    dry_run=dry_run,
+                    resolve_by_disk_bytes=resolve_by_disk,
+                )
+            )
+        except AdoptError as exc:
+            return _json(
+                {"refused": True, "error": str(exc), "conflicts": exc.conflicts}
+            )
 
 
 # EOF
