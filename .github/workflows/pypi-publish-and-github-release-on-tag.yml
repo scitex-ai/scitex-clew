@@ -119,7 +119,10 @@ jobs:
       # build-in-sif.sh installs the `build` frontend into a writable --target
       # inside the SIF, then `python -m build` → dist/. fail-loud on empty dist.
       - name: Build wheel + sdist in the CI SIF (apptainer exec)
-        run: bash .github/ci/exec-in-sif.sh build-in-sif.sh 3.12
+        uses: scitex-ai/.github/.github/actions/sif-exec@main
+        with:
+          inner: build-in-sif.sh
+          args: "3.12"
       # upload-artifact is a JS action — runs fine on the self-hosted runner.
       - uses: actions/upload-artifact@v4
         with:
@@ -154,7 +157,10 @@ jobs:
       # twine upload the checked wheel/sdist. The clean SIF wrapper forwards
       # only the publish job's short-lived OIDC request variables.
       - name: Publish to PyPI via manual OIDC trusted publishing in the SIF
-        run: bash .github/ci/exec-in-sif.sh publish-in-sif.sh 3.12
+        uses: scitex-ai/.github/.github/actions/sif-exec@main
+        with:
+          inner: publish-in-sif.sh
+          args: "3.12"
 
   release:
     needs: [build, publish]
