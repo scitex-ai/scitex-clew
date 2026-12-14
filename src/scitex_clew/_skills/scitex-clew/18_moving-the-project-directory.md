@@ -107,6 +107,33 @@ on disk is refused. Only output rows conflict: two runs reading one input at
 different times is history. Claims and citations are keyed by id, so a
 rebase never makes two rows of one.
 
+## Adopting a merged worktree's records
+
+Since 0.58 a linked git worktree has its own scope, so `store rebase` (one
+scope) cannot hand its records to the main checkout. After the branch is
+merged and the main checkout fast-forwarded, copy them across:
+
+```bash
+clew store adopt --from-worktree <repo>/.worktrees/<name> --dry-run   # what would be copied; conflicts
+clew store adopt --from-worktree <repo>/.worktrees/<name>             # --into defaults to the main worktree
+clew store adopt --from-worktree <repo>/.worktrees/<name> --into <repo> --resolve-by-disk --json
+```
+
+```python
+clew.adopt_worktree("<repo>/.worktrees/<name>", dry_run=True)  # -> {"runs", "file_hashes", "claims", "citations", "moved", "conflicts", "dropped", ...}
+```
+
+Runs, file hashes, session parents, environments, claims and citations of
+the worktree's scope are copied into the main checkout's scope, paths under
+the worktree root re-keyed onto the main root; the worktree's scope is left
+as it is, and rows already present unchanged are skipped. It refuses, writing
+nothing, on any row that cannot coexist: one claim id or one output file with
+two producers, one session id with two scripts, one cite key with two DOIs;
+each conflict lists both sides' sessions, timestamps and hashes.
+`--resolve-by-disk` keeps, for claim and file conflicts, the side that
+recorded the bytes now on disk under the main root and reports every dropped
+row; a conflict the disk does not decide is refused.
+
 ## Not covered here
 
 * **Another machine / another store.** The marker moves paths within one

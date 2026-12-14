@@ -67,6 +67,8 @@ _LAZY_ATTRS: dict[str, tuple[str, str | None]] = {
     # _db._rebase_store (lineage that moves with the project directory)
     "rebase_store": ("._db._rebase_store", "rebase_store"),
     "recorded_roots": ("._db._rebase_store", "recorded_roots"),
+    # _db._adopt_worktree (a worktree's scope adopted by its main checkout)
+    "adopt_worktree": ("._db._adopt_worktree", "adopt_worktree"),
     # _offline (steps computed where no store was reachable)
     "declare_exception": ("._offline", "declare_exception"),
     "declare_withheld": ("._offline", "declare_withheld"),

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""`clew store {list-roots,rebase,provision}` — where Clew's records live.
+"""`clew store {list-roots,rebase,adopt,provision}` — where Clew's records live.
 
 See :mod:`scitex_clew._db._rebase_store`. clew re-keys a moved project's
 records by itself when the move is unambiguous; these commands cover the rest:
@@ -196,6 +196,91 @@ def _echo_conflicts(report: dict) -> None:
             f"  rebound claim {claim['claim_id']}: {claim['source_session']} "
             f"-> {claim['rebind_to']}"
         )
+
+
+@store.command(
+    "adopt",
+    cls=SpecCommand,
+    help_spec=CliHelp(
+        summary="Copy a linked worktree's records into the main checkout's scope.",
+        description=(
+            (
+                "A linked git worktree has its own provenance scope. After its branch "
+                "is merged, adopt copies the worktree's runs, file hashes, claims and "
+                "citations into the main checkout's scope, re-keying paths from the "
+                "worktree root to the main root. The worktree's scope is left as it "
+                "is. A row that cannot coexist with the main scope's (one claim id or "
+                "output file with two producers, one session id with two scripts, one "
+                "cite key with two DOIs) refuses the whole adoption and lists each "
+                "conflict; --resolve-by-disk keeps, for claim and file conflicts, the "
+                "side that recorded the bytes now on disk and reports what it drops."
+            ),
+        ),
+        examples=(
+            Example("{prog} store adopt --from-worktree .worktrees/feature --dry-run"),
+            Example("{prog} store adopt --from-worktree /repo/.worktrees/feature"),
+            Example(
+                "{prog} store adopt --from-worktree /repo/.worktrees/feature "
+                "--into /repo --resolve-by-disk"
+            ),
+        ),
+    ),
+)
+@click.option("--from-worktree", "worktree", required=True, metavar="WORKTREE",
+              help="The linked worktree's root (need not exist with --into).")  # fmt: skip
+@click.option("--into", "into", default=None, metavar="MAIN",
+              type=click.Path(file_okay=False),
+              help="The main checkout (default: the worktree's main worktree).")  # fmt: skip
+@click.option("--dry-run", "dry_run", is_flag=True,
+              help="Show what would be copied and every conflict; write nothing.")  # fmt: skip
+@click.option("--resolve-by-disk", "resolve_by_disk", is_flag=True,
+              help="Decide claim/file conflicts by the bytes on disk under MAIN.")  # fmt: skip
+@_YES_OPTION
+@_JSON_OPTION
+@click.pass_context
+def adopt(
+    ctx,
+    worktree: str,
+    into,
+    dry_run: bool,
+    resolve_by_disk: bool,
+    yes: bool,
+    as_json: bool,
+) -> None:
+    """Adopt WORKTREE's records into the main checkout's scope."""
+    del yes
+    from .._db._adopt_worktree import (
+        AdoptError,
+        adopt_worktree,
+        format_adopt_conflicts,
+    )
+
+    try:
+        report = adopt_worktree(
+            worktree, into, dry_run=dry_run, resolve_by_disk_bytes=resolve_by_disk
+        )
+    except AdoptError as exc:
+        if _json_mode(ctx, as_json):
+            _echo_json({"refused": True, "error": str(exc), "conflicts": exc.conflicts})
+            ctx.exit(1)
+        lines = [str(exc), *format_adopt_conflicts(exc.conflicts)]
+        raise click.ClickException("\n".join(lines)) from exc
+    if _json_mode(ctx, as_json):
+        _echo_json(report)
+        return
+    verb = "DRY RUN — would adopt" if dry_run else "[ADOPTED]"
+    click.echo(f"{verb} {report['from']} ({report['from_project']}) -> "
+               f"{report['to']} ({report['to_project']})")  # fmt: skip
+    for name in ("runs", "file_hashes", "claims", "citations"):
+        click.echo(f"  {name}: {report[name]}")
+    for name, ids in report["moved"].items():
+        for item in ids:
+            click.echo(f"    {name[:-1]}: {item}")
+    for line in format_adopt_conflicts(report["conflicts"]):
+        click.echo(f"  {line}")
+    for row in report["dropped"]:
+        click.echo(f"  dropped: [{row['side']}] {row['kind']} {row['key']} "
+                   f"session {row['session_id']} hash {row['hash']}")  # fmt: skip
 
 
 @store.command(

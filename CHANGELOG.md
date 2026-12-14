@@ -7,6 +7,23 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- **`clew store adopt --from-worktree <path> [--into <main>]`** (Python
+  `adopt_worktree`, MCP `clew_adopt_worktree`). Since 0.58 a linked git
+  worktree has its own scope, and `store rebase` works within one scope, so
+  a main checkout could not take over the records a merged worktree
+  re-recorded and kept resolving its claims to its own older runs. Adopt
+  copies the worktree scope's runs, file hashes, session parents,
+  environments, claims and citations into the main checkout's scope, paths
+  re-keyed from the worktree root to the main root; the worktree's scope is
+  left untouched. It refuses, writing nothing, on any row that cannot
+  coexist (one claim id or output file with two producers, one session id
+  with two scripts, one cite key with two DOIs), listing both sides'
+  sessions, timestamps and hashes. `--dry-run` shows the moves and the
+  conflicts; `--resolve-by-disk` keeps, for claim and file conflicts, the
+  side that recorded the bytes on disk and reports every dropped row.
+
 ### Fixed
 
 - **`clew store rebase` refuses to merge two producers of one file.** When

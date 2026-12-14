@@ -176,6 +176,8 @@ __all__ = [
     # Lineage that moves with the project directory (rebase after a move)
     "rebase_store",
     "recorded_roots",
+    # A linked worktree's records adopted into the main checkout's scope
+    "adopt_worktree",
     # Offline runs: steps computed where no store was reachable (exception nodes)
     "declare_exception",
     "declare_withheld",
@@ -258,6 +260,7 @@ if TYPE_CHECKING:
     from ._db import VerificationDB, get_db, reset_db  # noqa: F401
     from ._db._explicit import project_store, store_target
     from ._db._paths import project_root, project_root_info
+    from ._db._adopt_worktree import adopt_worktree
     from ._db._rebase_store import rebase_store, recorded_roots
     from ._estimate import (  # noqa: F401
         HEAVY_THRESHOLD_SECONDS,
