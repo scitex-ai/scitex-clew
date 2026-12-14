@@ -25,7 +25,8 @@ sanitized to ``[a-zA-Z0-9]``, the transform the writer applies to
     \\def\\clewAttributionAddress{...}     (its short address, readable on paper)
     \\def\\clewAttributionIcon{clew.pdf} (Clew's mark, a vector PDF beside it)
     \\@namedef{clew@meaning@<status>}{...} (one line per status, ._legend)
-    \\@namedef{clew@val@<id>}{<value>}      (display-ready, verbatim)
+    \\@namedef{clew@val@<id>}{<value>}      (display-ready, verbatim;
+                                          escaped when claim_value_format=plain)
     \\@namedef{clew@hex@<id>}{<6hex>}
     \\@namedef{clew@status@<id>}{verified|suspect|failed|exception}
     \\@namedef{clew@link@<id>}{<source>}    (LaTeX-escaped; only when known)
@@ -128,10 +129,18 @@ PLAIN_VALUE_KEY = "claim_value_format"
 
 
 def _tex_value(entry: dict) -> str:
-    """The claim's display value as TeX: verbatim, or escaped plain text."""
+    """The claim's display value as TeX: verbatim, or escaped plain text.
+
+    The format is the feed entry's ``claim_value_format`` (what
+    :func:`build_manuscript_feed` carries); a host-built feed may instead
+    pass the claim's ``metadata``.
+    """
     value = _display_value(entry.get("claim_value"))
-    metadata = entry.get("metadata") or {}
-    if isinstance(metadata, dict) and metadata.get(PLAIN_VALUE_KEY) == "plain":
+    value_format = entry.get(PLAIN_VALUE_KEY)
+    metadata = entry.get("metadata")
+    if value_format is None and isinstance(metadata, dict):
+        value_format = metadata.get(PLAIN_VALUE_KEY)
+    if value_format == "plain":
         return latex_escape(value)
     return value
 
