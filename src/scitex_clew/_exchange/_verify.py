@@ -21,7 +21,7 @@ from typing import Any
 from ._canonical import sha256_bytes
 from ._relpaths import is_portable
 from ._root import resolve_bundle_root
-from ._schema import SchemaValidatorMissing, schema_errors
+from ._schema import SchemaValidatorMissing, bundle_schema_name, schema_errors
 from ._signing import SigningUnavailable, verify_document
 
 __all__ = ["load_bundle", "verify_bundle"]
@@ -166,7 +166,7 @@ def verify_bundle(
         return result
 
     try:
-        result["schema_errors"] = schema_errors(doc, "evidence-bundle")
+        result["schema_errors"] = schema_errors(doc, bundle_schema_name(doc))
         result["schema_valid"] = not result["schema_errors"]
         if result["schema_errors"]:
             findings.append({"code": "schema_invalid",

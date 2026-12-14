@@ -7,7 +7,7 @@ carries them WITH the repository snapshot, so anyone can verify and re-run
 the evidence from a checkout alone:
 
 * ``<project_root>/.scitex/clew/evidence-bundle.json`` — committed with the
-  repo (schema ``scitex-clew.evidence-bundle`` 1.0.0, JSON Schema shipped in
+  repo (schema ``scitex-clew.evidence-bundle`` 1.1.0, JSON Schema shipped in
   this package: :data:`BUNDLE_SCHEMA_PATH`);
 * :func:`export_bundle` — build it from the store (``clew bundle export``),
   optionally Ed25519-signed (:mod:`._signing`, pluggable Signer/Verifier);

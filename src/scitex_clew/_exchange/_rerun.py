@@ -27,6 +27,10 @@ What it does, for the bundle at ``bundle_path`` and the checkout at
    new run directory).
 4. Recompute every claim's value from its source + locator in the copy, with
    the tolerance clew's claim check uses (:mod:`._precision`).
+5. Re-check every cited reference (bundle ``citations``, 1.1.0): ask the DOI
+   resolver again whether the work is still there (:mod:`._citations`;
+   present / absent / unavailable / exception / no_doi). This never changes
+   ``executable``; ``recheck_citations=False`` skips it.
 
 Run statuses: ``reproduced`` (exit 0, every output matches), ``differs``
 (exit 0, an output differs or is absent), ``failed`` (non-zero exit or
@@ -43,8 +47,10 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path, PurePosixPath
+from typing import Any
 
 from ._canonical import sha256_bytes, sha256_file
+from ._citations import recheck_citations as _recheck_citations
 from ._precision import recompute_claim
 from ._relpaths import is_portable
 from ._verify import load_bundle
@@ -58,7 +64,7 @@ __all__ = [
 ]
 
 RERUN_SCHEMA = "scitex-clew.rerun-report"
-RERUN_SCHEMA_VERSION = "1.1.0"
+RERUN_SCHEMA_VERSION = "1.2.0"
 #: A DSN no server answers: a stray store access fails loudly instead of
 #: reaching the host's store.
 NO_STORE_DSN = (
@@ -229,6 +235,8 @@ def rerun_bundle(
     timeout: float = 600.0,
     python: str | None = None,
     work_dir: str | Path | None = None,
+    recheck_citations: bool = True,
+    resolver: Any = None,
 ) -> dict:
     """Re-execute the bundle's runs and recompute its claims (see module doc).
 
@@ -236,6 +244,12 @@ def rerun_bundle(
     :class:`FileExistsError`) and KEEP it, so a verifier can hash the
     replayed files the report names (``work_dir`` + ``resolved_path``).
     Without it, a fresh temporary directory is used and removed.
+
+    ``recheck_citations`` (default on): look every cited DOI up again with
+    ``resolver`` -- a resolver object, a ``SCITEX_CLEW_CITATION_RESOLVER``
+    setting string, or None for the one clew is configured with. Off:
+    ``citations`` is ``[]`` and ``citation_summary`` / ``citation_resolver``
+    are None.
     """
     root = Path(project_root).expanduser().resolve()
     doc, raw = load_bundle(bundle_path)
@@ -290,6 +304,11 @@ def rerun_bundle(
     finally:
         if not keep:
             shutil.rmtree(work, ignore_errors=True)
+    recheck = (
+        _recheck_citations(doc.get("citations") or [], resolver)
+        if recheck_citations
+        else {"citations": [], "summary": None, "resolver": None}
+    )
     return {
         "schema": RERUN_SCHEMA,
         "schema_version": RERUN_SCHEMA_VERSION,
@@ -299,6 +318,9 @@ def rerun_bundle(
         "interpreter": interpreter,
         "runs": reports,
         "claims": claims,
+        "citations": recheck["citations"],
+        "citation_summary": recheck["summary"],
+        "citation_resolver": recheck["resolver"],
     }
 
 

@@ -310,7 +310,9 @@ def verify(ctx, path, project_root, expect_key_id, allow_missing, as_json) -> No
         description=(
             (
                 "EXECUTES THE PROJECT'S CODE: run it only inside an isolated container. "
-                "The project root is copied, never written; no store is reachable from the runs."
+                "The project root is copied, never written; no store is reachable from the runs. "
+                "Every cited DOI in the bundle is looked up again (present / absent / "
+                "unavailable / exception / no_doi); that result never changes the exit code."
             ),
         ),
         examples=(
@@ -319,6 +321,8 @@ def verify(ctx, path, project_root, expect_key_id, allow_missing, as_json) -> No
                 "{prog} bundle rerun bundle.json --project-root repo --timeout 1800 --out report.json"
             ),
             Example("{prog} bundle rerun bundle.json --dry-run"),
+            Example("{prog} bundle rerun bundle.json --resolver crossref-local"),
+            Example("{prog} bundle rerun bundle.json --no-recheck-citations"),
         ),
     ),
 )
@@ -333,6 +337,13 @@ def verify(ctx, path, project_root, expect_key_id, allow_missing, as_json) -> No
 @click.option("--work-dir", "work_dir", default=None, type=click.Path(file_okay=False),
               help="Replay into this directory (absent or empty) and KEEP it, so the "
                    "replayed files can be hashed afterwards (default: a temp dir, removed).")  # fmt: skip
+@click.option("--recheck-citations/--no-recheck-citations", "recheck", default=True,
+              show_default=True,
+              help="Look every cited DOI up again: is the cited work still there?")  # fmt: skip
+@click.option("--resolver", "resolver", default=None,
+              help="DOI resolver for the re-check: auto | offline | crossref-local,"
+                   "openalex-local,datacite | <snapshot>.json (default: "
+                   "$SCITEX_CLEW_CITATION_RESOLVER, else auto).")  # fmt: skip
 @click.option(
     "--dry-run",
     "dry_run",
@@ -343,11 +354,13 @@ def verify(ctx, path, project_root, expect_key_id, allow_missing, as_json) -> No
 @_JSON_OPTION
 @click.pass_context
 def rerun(
-    ctx, path, project_root, timeout, python, out, work_dir, dry_run, yes, as_json
-) -> None:
+    ctx, path, project_root, timeout, python, out, work_dir, recheck, resolver,
+    dry_run, yes, as_json,
+) -> None:  # fmt: skip
     """Re-run an evidence bundle's runs and recompute its claims; exit 0 iff all reproduce."""
     del yes
     from .._exchange import load_bundle, rerun_bundle
+    from .._exchange._citations import citation_line
     from .._exchange._rerun import topological_runs
 
     json_mode = _json_mode(ctx, as_json)
@@ -363,6 +376,8 @@ def rerun(
             "project_root_source": where["project_root_source"],
             "runs": plan,
             "claims": len(doc.get("claims") or []),
+            "citations": len(doc.get("citations") or []),
+            "recheck_citations": recheck,
         }
         if json_mode:
             _echo_json(payload)
@@ -380,6 +395,8 @@ def rerun(
             timeout=timeout,
             python=python,
             work_dir=work_dir,
+            recheck_citations=recheck,
+            resolver=resolver,
         )
     except FileExistsError as exc:
         raise click.UsageError(str(exc)) from exc
@@ -405,6 +422,7 @@ def rerun(
                        + (f" ({run['reason']})" if run.get("reason") else ""))  # fmt: skip
         for claim in report["claims"]:
             click.echo(f"  claim {claim['claim_id']}: {claim['status']}")
+        click.echo(f"  {citation_line(report)}")
     sys.exit(0 if ok else 1)
 
 

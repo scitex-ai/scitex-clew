@@ -30,11 +30,19 @@ openalex-local, whichever is installed, then datacite), ``offline`` (the
 installed corpora only, no web service), ``off``, a comma list of
 ``crossref-local`` / ``openalex-local`` / ``datacite``, or the path of a
 ``.json`` snapshot.
+
+A resolver may also say which edition of its source answered: optional
+``version`` and ``date`` attributes (the corpus package's version; a
+snapshot's content hash and file date). :func:`describe_resolver` reports
+them, so a re-check can name the source it asked.
 """
 
 from __future__ import annotations
 
+import datetime as _dt
+import hashlib
 import importlib
+import importlib.metadata
 import json
 import os
 import urllib.error
@@ -140,6 +148,9 @@ class SnapshotResolver:
             raise ResolverUnavailable(f"cannot read DOI snapshot {self.path}: {exc}")
         if not isinstance(raw, dict):
             raise ResolverUnavailable(f"DOI snapshot {self.path} is not a JSON object")
+        self.version = "sha256:" + hashlib.sha256(self.path.read_bytes()).hexdigest()
+        mtime = self.path.stat().st_mtime
+        self.date = _dt.datetime.fromtimestamp(mtime, _dt.UTC).date().isoformat()
         self._records = {normalize_doi(k): v for k, v in raw.items()}
 
     def lookup(self, doi: str) -> dict[str, Any] | None:
@@ -158,6 +169,11 @@ class PackageResolver:
             raise ResolverUnavailable(f"{package} is not installed") from exc
         if not callable(getattr(self._module, "get", None)):
             raise ResolverUnavailable(f"{package} has no get(doi)")
+        try:
+            self.version: str | None = importlib.metadata.version(package)
+        except importlib.metadata.PackageNotFoundError:
+            self.version = getattr(self._module, "__version__", None)
+        self.date: str | None = None
 
     def lookup(self, doi: str) -> dict[str, Any] | None:
         try:
@@ -207,6 +223,9 @@ class DataCiteResolver:
     """
 
     name = DATACITE
+    #: A live registry: no edition to name.
+    version: str | None = None
+    date: str | None = None
 
     def __init__(self, base_url: str | None = None, timeout: float = 10.0):
         self.base_url = (
@@ -270,6 +289,27 @@ class ChainResolver:
         raise ResolverUnavailable("; ".join(failures) or "no resolver configured")
 
 
+def describe_resolver(resolver: Resolver | None) -> list[dict[str, Any]]:
+    """``[{name, version, date, endpoint}]`` for each source ``resolver`` asks.
+
+    A :class:`ChainResolver` lists its members in order; any other resolver
+    is one source. ``version`` / ``date`` / ``endpoint`` are None when the
+    resolver cannot tell. ``[]`` for None (no resolver).
+    """
+    if resolver is None:
+        return []
+    members = resolver.resolvers if isinstance(resolver, ChainResolver) else [resolver]
+    return [
+        {
+            "name": getattr(member, "name", None) or type(member).__name__,
+            "version": getattr(member, "version", None),
+            "date": getattr(member, "date", None),
+            "endpoint": getattr(member, "base_url", None),
+        }
+        for member in members
+    ]
+
+
 def default_resolver(setting: str | None = None) -> Resolver | None:
     """The resolver ``SCITEX_CLEW_CITATION_RESOLVER`` (or ``setting``) names.
 
@@ -318,6 +358,7 @@ __all__ = [
     "ResolverUnavailable",
     "SnapshotResolver",
     "default_resolver",
+    "describe_resolver",
     "normalize_doi",
 ]
 
