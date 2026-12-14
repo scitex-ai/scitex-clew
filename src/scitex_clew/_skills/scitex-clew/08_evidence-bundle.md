@@ -1,7 +1,7 @@
 ---
 description: |
   [TOPIC] Evidence bundle — clew's portable, signed exchange format
-  [DETAILS] `.scitex/clew/evidence-bundle.json` (scitex-clew.evidence-bundle 1.1.0) travels with the repo so a third party verifies and re-runs the evidence WITHOUT the host store; `clew bundle keygen|export|verify|rerun`; Ed25519 signature over canonical JSON; shipped JSON Schemas; store-free rerun report (scitex-clew.rerun-report 1.2.0; `--work-dir` keeps the replay; every cited DOI looked up again: present/absent/unavailable/exception/no_doi).
+  [DETAILS] `.scitex/clew/evidence-bundle.json` (scitex-clew.evidence-bundle 1.1.0) travels with the repo so a third party verifies and re-runs the evidence WITHOUT the host store; `clew bundle keygen|export|verify|rerun`; Ed25519 signature over canonical JSON; shipped JSON Schemas; store-free rerun report (scitex-clew.rerun-report 1.2.0; `--work-dir` keeps the replay; every cited DOI looked up again: present/absent/unavailable/exception/no_doi; `--strict` fails on absent, exit 30 CITATION_ABSENT).
 tags: [scitex-clew-evidence-bundle]
 ---
 
@@ -114,7 +114,18 @@ The resolver is the one clew's citation check uses
 `crossref-local` / `openalex-local` / `datacite`, or a `.json` snapshot);
 `--resolver SETTING` overrides it for one rerun, `--no-recheck-citations`
 skips the re-check (`citations: []`, summary and resolver `null`). The
-re-check never changes `executable` or the exit code. The text output adds one line:
+re-check never changes `executable`. Without `--strict` it never changes the
+exit code either: it is reported only.
+
+**`--strict`** (Python `rerun_bundle(..., strict=True)`): an `absent` citation
+fails the rerun with exit **30 `CITATION_ABSENT`** (when the runs and claims
+reproduced; a failed reproduction is exit 1 `NOT_REPRODUCED` first).
+`unavailable` never fails — an unreachable resolver is not evidence of
+absence — and neither do `exception` and `no_doi`. A project can lower it in
+`.scitex/clew/config.yaml` (`verify: {severity: {citation_absent: warning}}`).
+The report records `strict`, `exit_code` and `exit_name`.
+
+The text output adds one line:
 
 ```
   citations: 1 present, 1 absent, 0 unavailable, 1 exception, 1 no DOI [absent: gone2001] (resolver: crossref-local 0.5.1)

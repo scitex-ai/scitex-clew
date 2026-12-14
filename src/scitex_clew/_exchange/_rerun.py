@@ -31,6 +31,13 @@ What it does, for the bundle at ``bundle_path`` and the checkout at
    resolver again whether the work is still there (:mod:`._citations`;
    present / absent / unavailable / exception / no_doi). This never changes
    ``executable``; ``recheck_citations=False`` skips it.
+6. Decide the exit (``exit_code`` / ``exit_name``): ``1`` NOT_REPRODUCED
+   when a run did not reproduce or a claim differs; else, with
+   ``strict=True``, ``30`` CITATION_ABSENT when a citation is ``absent``
+   (severity ``citation_absent`` in ``verify.severity`` of the project's
+   ``.scitex/clew`` config can lower it); else ``0`` OK. ``unavailable``,
+   ``exception`` and ``no_doi`` never fail: an unreachable resolver is not
+   evidence of absence.
 
 Run statuses: ``reproduced`` (exit 0, every output matches), ``differs``
 (exit 0, an output differs or is absent), ``failed`` (non-zero exit or
@@ -60,6 +67,7 @@ __all__ = [
     "RERUN_SCHEMA_VERSION",
     "rerun_bundle",
     "rerun_env",
+    "rerun_exit",
     "topological_runs",
 ]
 
@@ -237,6 +245,7 @@ def rerun_bundle(
     work_dir: str | Path | None = None,
     recheck_citations: bool = True,
     resolver: Any = None,
+    strict: bool = False,
 ) -> dict:
     """Re-execute the bundle's runs and recompute its claims (see module doc).
 
@@ -250,6 +259,10 @@ def rerun_bundle(
     setting string, or None for the one clew is configured with. Off:
     ``citations`` is ``[]`` and ``citation_summary`` / ``citation_resolver``
     are None.
+
+    ``strict``: an ``absent`` citation fails the rerun (``exit_code`` 30,
+    CITATION_ABSENT) unless the project config lowers ``citation_absent``;
+    without it, citations are only reported.
     """
     root = Path(project_root).expanduser().resolve()
     doc, raw = load_bundle(bundle_path)
@@ -309,7 +322,7 @@ def rerun_bundle(
         if recheck_citations
         else {"citations": [], "summary": None, "resolver": None}
     )
-    return {
+    report = {
         "schema": RERUN_SCHEMA,
         "schema_version": RERUN_SCHEMA_VERSION,
         "bundle_sha256": sha256_bytes(raw),
@@ -321,7 +334,31 @@ def rerun_bundle(
         "citations": recheck["citations"],
         "citation_summary": recheck["summary"],
         "citation_resolver": recheck["resolver"],
+        "strict": strict,
     }
+    report["exit_code"], report["exit_name"] = rerun_exit(report, root, strict=strict)
+    return report
+
+
+def rerun_exit(report: dict, root: Path, *, strict: bool) -> tuple[int, str]:
+    """``(exit code, name)`` of a rerun report (see module doc, step 6)."""
+    from .._cli._exit_codes import CITATION_ABSENT, name_of
+    from .._cli._severity import classify_exit, resolve_severity
+
+    reproduced = (
+        report["executable"]
+        and all(r["status"] == "reproduced" for r in report["runs"])
+        and not any(c["status"] == "differs" for c in report["claims"])
+    )
+    if not reproduced:
+        return 1, "NOT_REPRODUCED"
+    absent = any(c["state"] == "absent" for c in report["citations"])
+    if not (strict and absent):
+        return 0, name_of(0)
+    code, _errors, _warnings = classify_exit(
+        [CITATION_ABSENT], resolve_severity(start=root, strict=True)
+    )
+    return code, name_of(code)
 
 
 # EOF

@@ -13,6 +13,16 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **`clew bundle rerun --strict` fails on an absent citation.** With
+  `--strict` (Python: `rerun_bundle(..., strict=True)`), a cited reference
+  the resolver answered for but no longer holds (removed, moved to another
+  DOI, or changed) exits **30 `CITATION_ABSENT`**, a new code in the exit-code
+  registry. `unavailable` never fails — an unreachable resolver is not
+  evidence of absence — and neither do `exception` and `no_doi`. Without
+  `--strict` the re-check stays report-only. A project can lower it with
+  `verify.severity.citation_absent` in `.scitex/clew/config.yaml`. A run that
+  did not reproduce still exits 1 first. The rerun report (1.2.0) records
+  `strict`, `exit_code` and `exit_name`; `executable` is unchanged.
 - **`clew bundle rerun` re-checks every cited reference.** The re-run mode now
   asks the DOI resolver again whether each cited work is STILL in the
   database, not only whether it was found once: `present` (still resolves,
@@ -23,7 +33,7 @@ versions follow [Semantic Versioning](https://semver.org/).
   citation check is configured with and names the source that answered, with
   its version or date when the resolver can tell. `--resolver` chooses
   another; `--no-recheck-citations` turns it off. The result never changes
-  `executable` or the exit code; the text output adds a one-line summary.
+  `executable`, nor the exit code without `--strict`; the text output adds a one-line summary.
   Plain `clew verify` still makes no lookups. Formats (additive):
   evidence-bundle **1.1.0** carries the project's `citations` (1.0.0 bundles
   still load, verify and rerun); rerun-report **1.2.0** adds `citations`,
