@@ -32,6 +32,9 @@ _CITATION_STATES = {
     "verified": SUPPORTED,
     "suspect": NOT_CHECKABLE,
     "failed": NOT_SUPPORTED,
+    # A reference an author declared real by hand (no lookup found it): the
+    # author's word, shown with its reason, never "supported".
+    "exception": NOT_CHECKABLE,
 }
 
 

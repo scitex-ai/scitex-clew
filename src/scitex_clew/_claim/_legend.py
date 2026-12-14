@@ -48,23 +48,24 @@ STATUS_ORDER: tuple[str, ...] = ("verified", "suspect", "failed", "exception")
 
 
 #: Citations are their own kind of claim: the source is the cited work. They
-#: are shown in three of the four states (no hand-declared step exists for a
-#: citation), each with its own meaning.
-CITATION_STATUS_ORDER: tuple[str, ...] = ("verified", "suspect", "failed")
+#: are shown in the same four states, each with its own meaning; a citation is
+#: an exception when an author vouches for a reference no lookup can find.
+CITATION_STATUS_ORDER: tuple[str, ...] = ("verified", "suspect", "failed", "exception")
 
 #: Citation state -> one plain line saying what it means to a reader.
 CITATION_MEANINGS: dict[str, str] = {
-    "verified": "its DOI resolves and the title, author and year match the record, "
-    "or, with no DOI, an author verified it by hand (the reason is shown).",
+    "verified": "its DOI resolves and the title, author and year match the record.",
     "suspect": "not checked against its source: no DOI, or no lookup was available.",
     "failed": "its DOI does not resolve, the record differs, or the entry is gone.",
+    "exception": "no DOI and no lookup finds it; an author declared it real by hand "
+    "(the reason is shown). The author's word, not a check.",
 }
 
 #: Citation check outcome (``scitex_clew._citation._check``) -> the reason a
 #: reader sees for that one citation.
 CITATION_OUTCOME_REASONS: dict[str, str] = {
     "matched": "The DOI resolves and the record's title, first author and year match the entry.",
-    "manual": "Manually verified (no DOI; not resolved by any lookup)",
+    "manual": "Declared exception: verified by hand (no DOI; not resolved by any lookup)",
     "manual_no_reason": (
         "The entry has no DOI and its manually_verified field gives no reason; "
         "write why the reference is real, or add its DOI."
