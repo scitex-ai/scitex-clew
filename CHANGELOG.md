@@ -9,6 +9,23 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **`clew store rebase` refuses to merge two producers of one file.** When
+  `--to` already recorded an output that the rows moved from `--from`
+  record with different bytes (a copy or worktree re-run after the
+  original), the rebase silently left both, and claims resolved to whichever
+  run was recorded last — on a real project 179 of 254 claims then failed
+  verify. It now refuses and writes nothing, listing each conflict: the
+  file, the claims resting on it, and every row's session, timestamp and
+  recorded hash (`--dry-run` lists them too; `--json` exits 1 with
+  `conflicts`). `--resolve-by-disk` (`rebase_store(...,
+  resolve_by_disk_bytes=True)`, MCP `resolve_by_disk`) keeps the side whose
+  recorded hash is the bytes on disk at `--to`, hides the other side's rows,
+  re-binds claims that rested on them, and reports every `dropped` row and
+  `rebound` claim; a conflict the disk does not decide (neither or both
+  sides recorded those bytes) is refused. Only output rows conflict; a
+  rebase without conflicts is unchanged. The report gains `conflicts`,
+  `dropped` and `rebound`.
+
 - **Recent DOIs are verified online instead of reported unresolved.** The
   offline corpora (crossref-local, openalex-local) are snapshots, so a DOI
   published after the snapshot was "does not resolve" and authors marked
