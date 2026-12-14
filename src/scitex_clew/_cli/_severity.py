@@ -12,6 +12,7 @@ from enum import Enum
 from pathlib import Path
 
 from ._exit_codes import (
+    CITATION_ABSENT,
     CITATION_STUB,
     CITATION_UNLINKED,
     CITATION_UNRESOLVED,
@@ -83,6 +84,7 @@ KEY_BY_CODE: dict[int, str] = {
     SUPPORT_MISSING: "support_missing",
     CLAIM_CYCLE: "claim_cycle",
     UNSUPPORTED: "unsupported",
+    CITATION_ABSENT: "citation_absent",
 }
 CODE_BY_KEY: dict[str, int] = {key: code for code, key in KEY_BY_CODE.items()}
 
@@ -122,6 +124,10 @@ DEFAULT_SEVERITY: dict[int, Severity] = {
     CLAIM_CYCLE: Severity.ERROR,
     # Fires only when --require-support / verify.require_support enables it.
     UNSUPPORTED: Severity.ERROR,
+    # `clew bundle rerun` only: reported without --strict; --strict promotes
+    # it to ERROR unless the config sets it explicitly (like
+    # ENV_NOT_REPRODUCIBLE).
+    CITATION_ABSENT: Severity.WARNING,
 }
 
 
@@ -166,9 +172,10 @@ def resolve_severity(
     """Resolve per-pattern severity: defaults < ``.scitex/clew`` config < overrides.
 
     ``--strict`` promotes :data:`NO_LINEAGE` and :data:`VALUE_UNCHECKED`
-    to ERROR regardless of config, and :data:`ENV_NOT_REPRODUCIBLE` to
-    ERROR unless the config or ``overrides`` set its severity explicitly
-    (a project may accept, say, an editable sibling checkout as policy).
+    to ERROR regardless of config, and :data:`ENV_NOT_REPRODUCIBLE` and
+    :data:`CITATION_ABSENT` to ERROR unless the config or ``overrides`` set
+    their severity explicitly (a project may accept, say, an editable
+    sibling checkout as policy).
     Raises on an unknown pattern key or an invalid severity value.
     """
     sev: dict[int, Severity] = dict(DEFAULT_SEVERITY)
@@ -185,8 +192,9 @@ def resolve_severity(
         sev[NO_LINEAGE] = Severity.ERROR
         sev[VALUE_UNCHECKED] = Severity.ERROR
         explicit_keys = {str(k).strip().lower() for k in [*raw, *(overrides or {})]}
-        if KEY_BY_CODE[ENV_NOT_REPRODUCIBLE] not in explicit_keys:
-            sev[ENV_NOT_REPRODUCIBLE] = Severity.ERROR
+        for code in (ENV_NOT_REPRODUCIBLE, CITATION_ABSENT):
+            if KEY_BY_CODE[code] not in explicit_keys:
+                sev[code] = Severity.ERROR
     return sev
 
 

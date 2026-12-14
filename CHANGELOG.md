@@ -7,6 +7,22 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.57.1] — 2026-12-15
+
+### Added
+
+- **`clew bundle rerun --strict` fails on an absent citation.** With
+  `--strict` (Python: `rerun_bundle(..., strict=True)`), a cited reference
+  the resolver answered for but no longer holds (removed, moved to another
+  DOI, or changed) exits **30 `CITATION_ABSENT`**, a new code in the exit-code
+  registry. `unavailable` never fails — an unreachable resolver is not
+  evidence of absence — and neither do `exception` and `no_doi`. Without
+  `--strict` the re-check stays report-only. A project can lower it with
+  `verify.severity.citation_absent` in `.scitex/clew/config.yaml`. A run that
+  did not reproduce still exits 1 first. The rerun report (1.2.0) records
+  `strict`, `exit_code` and `exit_name`; `executable` is unchanged.
+
+
 ## [0.57.0] — 2026-12-15
 
 ### Added

@@ -9,7 +9,8 @@ choice is a usage error (exit 2), never a guess. ``rerun`` EXECUTES the
 project's code — run it inside an isolated container.
 
 Exit codes: ``0`` = ok; ``1`` = the bundle did not verify / reproduce (the
-JSON output says why); ``2`` = usage error.
+JSON output says why); ``2`` = usage error; ``30`` (CITATION_ABSENT) =
+``rerun --strict`` only: it reproduced, but a cited reference is absent.
 """
 
 from __future__ import annotations
@@ -312,7 +313,9 @@ def verify(ctx, path, project_root, expect_key_id, allow_missing, as_json) -> No
                 "EXECUTES THE PROJECT'S CODE: run it only inside an isolated container. "
                 "The project root is copied, never written; no store is reachable from the runs. "
                 "Every cited DOI in the bundle is looked up again (present / absent / "
-                "unavailable / exception / no_doi); that result never changes the exit code."
+                "unavailable / exception / no_doi). Without --strict that is only "
+                "reported; with --strict an absent citation exits 30 "
+                "(CITATION_ABSENT; tune with verify.severity.citation_absent)."
             ),
         ),
         examples=(
@@ -323,6 +326,7 @@ def verify(ctx, path, project_root, expect_key_id, allow_missing, as_json) -> No
             Example("{prog} bundle rerun bundle.json --dry-run"),
             Example("{prog} bundle rerun bundle.json --resolver crossref-local"),
             Example("{prog} bundle rerun bundle.json --no-recheck-citations"),
+            Example("{prog} bundle rerun bundle.json --strict --json"),
         ),
     ),
 )
@@ -344,6 +348,12 @@ def verify(ctx, path, project_root, expect_key_id, allow_missing, as_json) -> No
               help="DOI resolver for the re-check: auto | offline | crossref-local,"
                    "openalex-local,datacite | <snapshot>.json (default: "
                    "$SCITEX_CLEW_CITATION_RESOLVER, else auto).")  # fmt: skip
+@click.option("--strict", "strict", is_flag=True,
+              help="Fail (exit 30, CITATION_ABSENT) when a cited reference is absent: the "
+                   "resolver answered but the record is gone, moved to another DOI or "
+                   "changed. 'unavailable' (resolver unreachable) never fails: it is not "
+                   "evidence of absence; 'exception' and 'no_doi' never fail either. "
+                   "Lower it per project with verify.severity.citation_absent.")  # fmt: skip
 @click.option(
     "--dry-run",
     "dry_run",
@@ -355,9 +365,10 @@ def verify(ctx, path, project_root, expect_key_id, allow_missing, as_json) -> No
 @click.pass_context
 def rerun(
     ctx, path, project_root, timeout, python, out, work_dir, recheck, resolver,
-    dry_run, yes, as_json,
+    strict, dry_run, yes, as_json,
 ) -> None:  # fmt: skip
-    """Re-run an evidence bundle's runs and recompute its claims; exit 0 iff all reproduce."""
+    """Re-run an evidence bundle's runs and recompute its claims; exit 0 iff all reproduce
+    (and, with --strict, no cited reference is absent)."""
     del yes
     from .._exchange import load_bundle, rerun_bundle
     from .._exchange._citations import citation_line
@@ -378,6 +389,7 @@ def rerun(
             "claims": len(doc.get("claims") or []),
             "citations": len(doc.get("citations") or []),
             "recheck_citations": recheck,
+            "strict": strict,
         }
         if json_mode:
             _echo_json(payload)
@@ -397,6 +409,7 @@ def rerun(
             work_dir=work_dir,
             recheck_citations=recheck,
             resolver=resolver,
+            strict=strict,
         )
     except FileExistsError as exc:
         raise click.UsageError(str(exc)) from exc
@@ -404,18 +417,17 @@ def rerun(
         Path(out).write_text(
             _json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
         )
-    ok = (
-        report["executable"]
-        and all(r["status"] == "reproduced" for r in report["runs"])
-        and not any(c["status"] == "differs" for c in report["claims"])
-    )
     if json_mode:
         # The report's schema (rerun-report 1.x) has no root field: name the
         # replayed tree on stderr so it is never left implicit.
         click.echo(f"clew bundle rerun: {_root_line(where)}", err=True)
         _echo_json(report)
     else:
-        click.echo(f"[{'REPRODUCED' if ok else 'NOT REPRODUCED'}] {path}")
+        name = report["exit_name"]
+        status = {"OK": "REPRODUCED", "NOT_REPRODUCED": "NOT REPRODUCED"}.get(
+            name, f"REPRODUCED, {name} under --strict"
+        )
+        click.echo(f"[{status}] {path}")
         click.echo(f"  {_root_line(where)}")
         for run in report["runs"]:
             click.echo(f"  run {run['run_id']}: {run['status']}"
@@ -423,7 +435,7 @@ def rerun(
         for claim in report["claims"]:
             click.echo(f"  claim {claim['claim_id']}: {claim['status']}")
         click.echo(f"  {citation_line(report)}")
-    sys.exit(0 if ok else 1)
+    sys.exit(report["exit_code"])
 
 
 # EOF
