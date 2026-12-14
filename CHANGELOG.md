@@ -7,6 +7,28 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.57.0] — 2026-12-15
+
+### Added
+
+- **`clew bundle rerun` re-checks every cited reference.** The re-run mode now
+  asks the DOI resolver again whether each cited work is STILL in the
+  database, not only whether it was found once: `present` (still resolves,
+  same DOI, same record), `absent` (the resolver answered but the record is
+  gone, moved to another DOI, or changed), `unavailable` (the resolver could
+  not answer — never counted as absent), `exception` (declared by hand, kept
+  with its reason, not looked up) and `no_doi`. It uses the resolver clew's
+  citation check is configured with and names the source that answered, with
+  its version or date when the resolver can tell. `--resolver` chooses
+  another; `--no-recheck-citations` turns it off. The result never changes
+  `executable` or the exit code; the text output adds a one-line summary.
+  Plain `clew verify` still makes no lookups. Formats (additive):
+  evidence-bundle **1.1.0** carries the project's `citations` (1.0.0 bundles
+  still load, verify and rerun); rerun-report **1.2.0** adds `citations`,
+  `citation_summary` and `citation_resolver`. Python:
+  `rerun_bundle(..., recheck_citations=True, resolver=None)`.
+
+
 ## [0.56.3] — 2026-12-15
 
 ### Changed
