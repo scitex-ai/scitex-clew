@@ -15,65 +15,23 @@
     "claims"
   ],
   "properties": {
-    "schema": {
-      "const": "scitex-clew.evidence-bundle"
-    },
-    "schema_version": {
-      "const": "1.1.0"
-    },
-    "exported_at": {
-      "type": "string",
-      "minLength": 1
-    },
-    "clew_version": {
-      "type": [
-        "string",
-        "null"
-      ]
-    },
+    "schema": {"const": "scitex-clew.evidence-bundle"},
+    "schema_version": {"const": "1.1.0"},
+    "exported_at": {"type": "string", "minLength": 1},
+    "clew_version": {"type": ["string", "null"]},
     "project": {
       "type": "object",
-      "required": [
-        "project_id",
-        "root_name"
-      ],
-      "properties": {
-        "project_id": {
-          "type": "string",
-          "minLength": 1
-        },
-        "root_name": {
-          "type": "string"
-        }
-      }
+      "required": ["project_id", "root_name"],
+      "properties": {"project_id": {"type": "string", "minLength": 1}, "root_name": {"type": "string"}}
     },
-    "runs": {
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/run"
-      }
-    },
-    "edges": {
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/edge"
-      }
-    },
-    "claims": {
-      "type": "array",
-      "items": {
-        "$ref": "#/$defs/claim"
-      }
-    },
-    "signature": {
-      "$ref": "#/$defs/signature"
-    },
+    "runs": {"type": "array", "items": {"$ref": "#/$defs/run"}},
+    "edges": {"type": "array", "items": {"$ref": "#/$defs/edge"}},
+    "claims": {"type": "array", "items": {"$ref": "#/$defs/claim"}},
+    "signature": {"$ref": "#/$defs/signature"},
     "citations": {
       "description": "The project's cited references (optional; absent in 1.0.0 bundles).",
       "type": "array",
-      "items": {
-        "$ref": "#/$defs/citation"
-      }
+      "items": {"$ref": "#/$defs/citation"}
     }
   },
   "$defs": {
@@ -83,18 +41,10 @@
       "minLength": 1,
       "not": {
         "anyOf": [
-          {
-            "pattern": "^/"
-          },
-          {
-            "pattern": "^[A-Za-z]:"
-          },
-          {
-            "pattern": "\\\\"
-          },
-          {
-            "pattern": "(^|/)\\.\\.(/|$)"
-          }
+          {"pattern": "^/"},
+          {"pattern": "^[A-Za-z]:"},
+          {"pattern": "\\\\"},
+          {"pattern": "(^|/)\\.\\.(/|$)"}
         ]
       }
     },
@@ -105,12 +55,8 @@
     },
     "hashes": {
       "type": "object",
-      "propertyNames": {
-        "$ref": "#/$defs/relpath"
-      },
-      "additionalProperties": {
-        "$ref": "#/$defs/sha256"
-      }
+      "propertyNames": {"$ref": "#/$defs/relpath"},
+      "additionalProperties": {"$ref": "#/$defs/sha256"}
     },
     "run": {
       "type": "object",
@@ -128,305 +74,124 @@
         "finished_at"
       ],
       "properties": {
-        "run_id": {
-          "type": "string",
-          "minLength": 1
-        },
+        "run_id": {"type": "string", "minLength": 1},
         "script": {
           "description": "The run's script; null for a 'python -c' run (see 'command').",
-          "oneOf": [
-            {
-              "$ref": "#/$defs/relpath"
-            },
-            {
-              "type": "null"
-            }
-          ]
+          "oneOf": [{"$ref": "#/$defs/relpath"}, {"type": "null"}]
         },
         "script_sha256": {
           "description": "Recorded identity hash of the script (a notebook's is 'ipynb-code-v1:<sha256>' of its code cells).",
-          "type": [
-            "string",
-            "null"
-          ]
+          "type": ["string", "null"]
         },
-        "command": {
-          "description": "The 'python -c' text of a command run.",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
+        "command": {"description": "The 'python -c' text of a command run.", "type": ["string", "null"]},
         "argv": {
           "description": "Arguments after the interpreter, replayed from 'cwd': in-project absolute paths are rewritten relative to 'cwd'.",
           "type": "array",
-          "items": {
-            "type": "string"
-          }
+          "items": {"type": "string"}
         },
         "interpreter": {
           "type": "object",
-          "required": [
-            "name",
-            "version"
-          ],
-          "properties": {
-            "name": {
-              "type": "string"
-            },
-            "version": {
-              "type": [
-                "string",
-                "null"
-              ]
-            }
-          }
+          "required": ["name", "version"],
+          "properties": {"name": {"type": "string"}, "version": {"type": ["string", "null"]}}
         },
-        "cwd": {
-          "$ref": "#/$defs/relpath"
-        },
-        "inputs": {
-          "$ref": "#/$defs/hashes"
-        },
-        "outputs": {
-          "$ref": "#/$defs/hashes"
-        },
-        "external_inputs": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/external_input"
-          }
-        },
+        "cwd": {"$ref": "#/$defs/relpath"},
+        "inputs": {"$ref": "#/$defs/hashes"},
+        "outputs": {"$ref": "#/$defs/hashes"},
+        "external_inputs": {"type": "array", "items": {"$ref": "#/$defs/external_input"}},
         "run_dir": {
           "description": "The session's own run directory (its name differs per run); outputs under it are matched to the replay's run directory.",
-          "oneOf": [
-            {
-              "$ref": "#/$defs/relpath"
-            },
-            {
-              "type": "null"
-            }
-          ]
+          "oneOf": [{"$ref": "#/$defs/relpath"}, {"type": "null"}]
         },
-        "status": {
-          "type": "string"
-        },
-        "started_at": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "finished_at": {
-          "type": [
-            "string",
-            "null"
-          ]
-        }
+        "status": {"type": "string"},
+        "started_at": {"type": ["string", "null"]},
+        "finished_at": {"type": ["string", "null"]}
       }
     },
     "external_input": {
       "description": "An input read from outside the project root. 'path' is the in-project path it was read through, else '<external>/<file name>'; never a host path.",
       "type": "object",
-      "required": [
-        "sha256"
-      ],
+      "required": ["sha256"],
       "properties": {
-        "uri": {
-          "type": "string",
-          "minLength": 1
-        },
-        "path": {
-          "type": "string",
-          "minLength": 1
-        },
-        "sha256": {
-          "oneOf": [
-            {
-              "$ref": "#/$defs/sha256"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "size": {
-          "type": [
-            "integer",
-            "null"
-          ]
-        }
+        "uri": {"type": "string", "minLength": 1},
+        "path": {"type": "string", "minLength": 1},
+        "sha256": {"oneOf": [{"$ref": "#/$defs/sha256"}, {"type": "null"}]},
+        "size": {"type": ["integer", "null"]}
       },
-      "anyOf": [
-        {
-          "required": [
-            "uri"
-          ]
-        },
-        {
-          "required": [
-            "path"
-          ]
-        }
-      ]
+      "anyOf": [{"required": ["uri"]}, {"required": ["path"]}]
     },
     "edge": {
       "type": "object",
-      "required": [
-        "parent",
-        "child"
-      ],
+      "required": ["parent", "child"],
       "properties": {
-        "parent": {
-          "type": "string",
-          "minLength": 1
-        },
-        "child": {
-          "type": "string",
-          "minLength": 1
-        }
+        "parent": {"type": "string", "minLength": 1},
+        "child": {"type": "string", "minLength": 1}
       }
     },
     "tolerance_rule": {
       "type": "object",
-      "required": [
-        "basis",
-        "abs_tol",
-        "rel_tol"
-      ],
+      "required": ["basis", "abs_tol", "rel_tol"],
       "properties": {
         "basis": {
           "description": "declared: abs_tol/rel_tol given at registration (claim or locator); implied: half a unit in the last written place of the stated value; exact: non-numeric, compared verbatim.",
-          "enum": [
-            "declared",
-            "implied",
-            "exact"
-          ]
+          "enum": ["declared", "implied", "exact"]
         },
-        "abs_tol": {
-          "type": [
-            "number",
-            "null"
-          ],
-          "minimum": 0
-        },
-        "rel_tol": {
-          "type": [
-            "number",
-            "null"
-          ],
-          "minimum": 0
-        }
+        "abs_tol": {"type": ["number", "null"], "minimum": 0},
+        "rel_tol": {"type": ["number", "null"], "minimum": 0}
       }
     },
     "precision": {
-      "allOf": [
-        {
-          "$ref": "#/$defs/tolerance_rule"
-        }
-      ],
+      "allOf": [{"$ref": "#/$defs/tolerance_rule"}],
       "properties": {
         "fields": {
           "description": "The rule per located value field (a locator may declare its own tolerance).",
           "type": "object",
-          "additionalProperties": {
-            "$ref": "#/$defs/tolerance_rule"
-          }
+          "additionalProperties": {"$ref": "#/$defs/tolerance_rule"}
         }
       }
     },
     "source_reference": {
       "description": "A selector into a project file pinned by a full SHA-256 digest. The bundle contains metadata and does not embed the artifact bytes.",
       "type": "object",
-      "required": [
-        "artifact",
-        "selector"
-      ],
+      "required": ["artifact", "selector"],
       "additionalProperties": false,
       "properties": {
         "artifact": {
           "type": "object",
-          "required": [
-            "path",
-            "sha256"
-          ],
+          "required": ["path", "sha256"],
           "additionalProperties": false,
           "properties": {
-            "path": {
-              "$ref": "#/$defs/relpath"
-            },
-            "sha256": {
-              "type": "string",
-              "pattern": "^[0-9a-fA-F]{64}$"
-            }
+            "path": {"$ref": "#/$defs/relpath"},
+            "sha256": {"type": "string", "pattern": "^[0-9a-fA-F]{64}$"}
           }
         },
         "selector": {
           "oneOf": [
             {
               "type": "object",
-              "required": [
-                "kind",
-                "bbox",
-                "unit",
-                "origin"
-              ],
+              "required": ["kind", "bbox", "unit", "origin"],
               "additionalProperties": false,
               "properties": {
-                "kind": {
-                  "const": "spatial"
-                },
+                "kind": {"const": "spatial"},
                 "bbox": {
                   "type": "array",
-                  "items": {
-                    "type": "number",
-                    "minimum": 0
-                  },
+                  "items": {"type": "number", "minimum": 0},
                   "minItems": 4,
                   "maxItems": 4
                 },
-                "unit": {
-                  "enum": [
-                    "pixel",
-                    "point"
-                  ]
-                },
-                "origin": {
-                  "enum": [
-                    "top-left",
-                    "bottom-left"
-                  ]
-                },
-                "page": {
-                  "type": "integer",
-                  "minimum": 1
-                }
+                "unit": {"enum": ["pixel", "point"]},
+                "origin": {"enum": ["top-left", "bottom-left"]},
+                "page": {"type": "integer", "minimum": 1}
               }
             },
             {
               "type": "object",
-              "required": [
-                "kind",
-                "start",
-                "end",
-                "unit"
-              ],
+              "required": ["kind", "start", "end", "unit"],
               "additionalProperties": false,
               "properties": {
-                "kind": {
-                  "const": "temporal"
-                },
-                "start": {
-                  "type": "number",
-                  "minimum": 0
-                },
-                "end": {
-                  "type": "number",
-                  "exclusiveMinimum": 0
-                },
-                "unit": {
-                  "const": "second"
-                }
+                "kind": {"const": "temporal"},
+                "start": {"type": "number", "minimum": 0},
+                "end": {"type": "number", "exclusiveMinimum": 0},
+                "unit": {"const": "second"}
               }
             }
           ]
@@ -449,182 +214,69 @@
         "graph"
       ],
       "properties": {
-        "claim_id": {
-          "type": "string",
-          "minLength": 1
-        },
-        "claim_type": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
+        "claim_id": {"type": "string", "minLength": 1},
+        "claim_type": {"type": ["string", "null"]},
         "location": {
           "type": "object",
-          "required": [
-            "file",
-            "line",
-            "label"
-          ],
+          "required": ["file", "line", "label"],
           "properties": {
-            "file": {
-              "type": [
-                "string",
-                "null"
-              ]
-            },
-            "line": {
-              "type": [
-                "integer",
-                "null"
-              ]
-            },
-            "label": {
-              "type": [
-                "string",
-                "null"
-              ]
-            }
+            "file": {"type": ["string", "null"]},
+            "line": {"type": ["integer", "null"]},
+            "label": {"type": ["string", "null"]}
           }
         },
-        "stated_text": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
+        "stated_text": {"type": ["string", "null"]},
         "stated_value": true,
-        "precision": {
-          "$ref": "#/$defs/precision"
-        },
+        "precision": {"$ref": "#/$defs/precision"},
         "source": {
           "type": "object",
-          "required": [
-            "file",
-            "locator"
-          ],
-          "properties": {
-            "file": {
-              "type": [
-                "string",
-                "null"
-              ]
-            },
-            "locator": {
-              "type": [
-                "object",
-                "null"
-              ]
-            }
-          }
+          "required": ["file", "locator"],
+          "properties": {"file": {"type": ["string", "null"]}, "locator": {"type": ["object", "null"]}}
         },
         "source_references": {
           "description": "Opt-in references. Verification covers the linked files' bytes and selector syntax.",
           "type": "array",
-          "items": {
-            "$ref": "#/$defs/source_reference"
-          }
+          "items": {"$ref": "#/$defs/source_reference"}
         },
-        "state": {
-          "enum": [
-            "supported",
-            "not_supported",
-            "not_checkable",
-            "no_evidence_graph"
-          ]
-        },
-        "reason": {
-          "type": "string"
-        },
-        "producing_runs": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "minLength": 1
-          }
-        },
-        "graph": {
-          "oneOf": [
-            {
-              "$ref": "#/$defs/graph"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        }
+        "state": {"enum": ["supported", "not_supported", "not_checkable", "no_evidence_graph"]},
+        "reason": {"type": "string"},
+        "producing_runs": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "graph": {"oneOf": [{"$ref": "#/$defs/graph"}, {"type": "null"}]}
       }
     },
     "graph": {
       "description": "The claim's minimal evidence graph, the shape of scitex-live-paper.evidence-report graphs.",
       "type": "object",
-      "required": [
-        "nodes",
-        "edges"
-      ],
+      "required": ["nodes", "edges"],
       "properties": {
         "nodes": {
           "type": "array",
           "items": {
             "type": "object",
-            "required": [
-              "id",
-              "kind",
-              "label"
-            ],
-            "properties": {
-              "id": {
-                "type": "string"
-              },
-              "kind": {
-                "type": "string"
-              },
-              "label": {
-                "type": "string"
-              }
-            }
+            "required": ["id", "kind", "label"],
+            "properties": {"id": {"type": "string"}, "kind": {"type": "string"}, "label": {"type": "string"}}
           }
         },
         "edges": {
           "type": "array",
           "items": {
             "type": "object",
-            "required": [
-              "source",
-              "target",
-              "kind"
-            ],
+            "required": ["source", "target", "kind"],
             "properties": {
-              "source": {
-                "type": "string"
-              },
-              "target": {
-                "type": "string"
-              },
-              "kind": {
-                "type": "string"
-              }
+              "source": {"type": "string"},
+              "target": {"type": "string"},
+              "kind": {"type": "string"}
             }
           }
         },
-        "summary": {
-          "type": "string"
-        }
+        "summary": {"type": "string"}
       }
     },
     "signature": {
       "type": "object",
-      "required": [
-        "alg",
-        "key_id",
-        "public_key",
-        "value"
-      ],
+      "required": ["alg", "key_id", "public_key", "value"],
       "properties": {
-        "alg": {
-          "type": "string",
-          "minLength": 1
-        },
+        "alg": {"type": "string", "minLength": 1},
         "key_id": {
           "description": "First 16 hex chars of sha256(raw public key).",
           "type": "string",
@@ -635,107 +287,41 @@
           "type": "string",
           "minLength": 1
         },
-        "value": {
-          "description": "Base64 signature.",
-          "type": "string",
-          "minLength": 1
-        }
+        "value": {"description": "Base64 signature.", "type": "string", "minLength": 1}
       }
     },
     "citation": {
       "type": "object",
-      "required": [
-        "cite_key",
-        "doi",
-        "outcome",
-        "group"
-      ],
+      "required": ["cite_key", "doi", "outcome", "group"],
       "properties": {
-        "cite_key": {
-          "type": "string",
-          "minLength": 1
-        },
+        "cite_key": {"type": "string", "minLength": 1},
         "doi": {
           "description": "Normalised DOI (lowercase, no resolver prefix); null when the entry has none.",
-          "type": [
-            "string",
-            "null"
-          ]
+          "type": ["string", "null"]
         },
         "outcome": {
           "description": "The citation check's outcome (matched, manual, no_doi, unchecked, incomplete, unresolved, mismatch, missing, changed, or scholar:<status> for a scholar push).",
-          "type": [
-            "string",
-            "null"
-          ]
+          "type": ["string", "null"]
         },
         "group": {
           "description": "Reader state: verified, exception, suspect or failed.",
-          "type": [
-            "string",
-            "null"
-          ]
+          "type": ["string", "null"]
         },
-        "reason": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
+        "reason": {"type": ["string", "null"]},
         "checked_at": {
           "description": "When the DOI was checked (ISO 8601); null when it never was.",
-          "type": [
-            "string",
-            "null"
-          ]
+          "type": ["string", "null"]
         },
-        "resolver": {
-          "description": "The resolver that answered the check.",
-          "type": [
-            "string",
-            "null"
-          ]
-        },
+        "resolver": {"description": "The resolver that answered the check.", "type": ["string", "null"]},
         "source": {
           "description": "The record the DOI resolved to at the check.",
-          "type": [
-            "object",
-            "null"
-          ],
+          "type": ["object", "null"],
           "properties": {
-            "doi": {
-              "type": [
-                "string",
-                "null"
-              ]
-            },
-            "title": {
-              "type": [
-                "string",
-                "null"
-              ]
-            },
-            "authors": {
-              "type": [
-                "array",
-                "null"
-              ],
-              "items": {
-                "type": "string"
-              }
-            },
-            "year": {
-              "type": [
-                "integer",
-                "null"
-              ]
-            },
-            "journal": {
-              "type": [
-                "string",
-                "null"
-              ]
-            }
+            "doi": {"type": ["string", "null"]},
+            "title": {"type": ["string", "null"]},
+            "authors": {"type": ["array", "null"], "items": {"type": "string"}},
+            "year": {"type": ["integer", "null"]},
+            "journal": {"type": ["string", "null"]}
           }
         }
       }
