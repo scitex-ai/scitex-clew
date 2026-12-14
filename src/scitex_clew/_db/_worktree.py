@@ -8,7 +8,7 @@ Every checkout, a linked worktree included, has its OWN provenance scope
 pooling its records with the main checkout's let one checkout's runs satisfy
 another's claims. This module only lets :mod:`._scope` REPORT the relation —
 a worktree minting its own id while the main checkout has one (the change
-from clew 0.41-0.56, which shared it), or a worktree that was explicitly
+from clew 0.41-0.57, which shared it), or a worktree that was explicitly
 pointed at the main checkout's id. It never makes a worktree adopt that id.
 
 A linked worktree is told apart from a main checkout, clone or copy by asking

@@ -38,7 +38,7 @@ one checkout's session records be picked up when another registered its
 claims (two worktrees running the same pipeline concurrently). Provenance
 that silently mixes two working trees is wrong in exactly the way this
 package exists to prevent. So the gitignored id, absent in a fresh worktree,
-is minted there like anywhere else. clew 0.41-0.56 shared the main
+is minted there like anywhere else. clew 0.41-0.57 shared the main
 checkout's id instead; when a worktree mints its own id while the main
 checkout has one, a warning says so once, names both ids and how to share
 deliberately. SHARING IS ONLY EVER EXPLICIT (``$SCITEX_CLEW_PROJECT``, or the
@@ -298,7 +298,7 @@ def _warn_shared_with_main(root: Path, scope: str, how: str) -> None:
 
 def _warn_worktree_minted(root: Path, minted: str) -> None:
     """A linked worktree just minted its own id although the main checkout
-    has one. clew 0.41-0.56 shared the main id instead; say what changed."""
+    has one. clew 0.41-0.57 shared the main id instead; say what changed."""
     main = _main_worktree_id(root)
     if main is None:
         return
@@ -307,7 +307,7 @@ def _warn_worktree_minted(root: Path, minted: str) -> None:
         f"clew: this linked git worktree ({root}) now has its OWN provenance "
         f"scope {minted!r}, separate from its main checkout's {main[1]!r} "
         f"({main[0]}). Each checkout's records stay apart. Records an older "
-        "clew (0.41-0.56) wrote from this worktree are under the main "
+        "clew (0.41-0.57) wrote from this worktree are under the main "
         "checkout's scope. To share that scope deliberately, run with "
         f"{PROJECT_SCOPE_ENV}={main[1]}.",
     )

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Every checkout has its own scope — a linked git worktree included.
 
-WHY THIS FILE EXISTS. clew 0.41-0.56 resolved a linked worktree (``git
+WHY THIS FILE EXISTS. clew 0.41-0.57 resolved a linked worktree (``git
 worktree add``) to its main checkout's project id. Two worktrees then ran the
 same pipeline concurrently and one worktree's session records were picked up
 when the other registered its claims: provenance silently mixed across

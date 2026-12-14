@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """``clew store rebase`` adopts a nested checkout into its parent.
 
-Records an older clew (0.41-0.56) wrote from linked worktrees kept inside the
+Records an older clew (0.41-0.57) wrote from linked worktrees kept inside the
 main checkout (``<repo>/.worktrees/<name>``) landed in the main checkout's
 scope, keyed under the worktree's paths. ``clew store rebase --from
 <repo>/.worktrees/<name> --to <repo>`` repairs them. Real git repositories,
@@ -78,7 +78,7 @@ def nested(base):
     """A git repo recorded at its root, plus two linked worktrees INSIDE it
     (``<repo>/.worktrees/wt`` and the sibling ``<repo>/.worktrees/wt2``, the
     Claude Code layout), each with its own run, claim and citation, all in
-    the main checkout's scope — the state clew 0.41-0.56 left (it shared
+    the main checkout's scope — the state clew 0.41-0.57 left (it shared
     that scope with linked worktrees). A worktree now has its own scope, so
     the sharing is pinned explicitly with ``$SCITEX_CLEW_PROJECT``."""
     if shutil.which("git") is None:
