@@ -28,16 +28,15 @@ import warnings
 from pathlib import Path
 
 import pytest
-from scitex_clew._db._paths import project_root
-from click.testing import CliRunner
-
 import scitex_clew as clew
+from click.testing import CliRunner
 from scitex_clew import _capture
 from scitex_clew._capture import _external as _capture_external
 from scitex_clew._capture._external import ExternalPolicy
 from scitex_clew._claim._verify import verify_all_claims, verify_claim
 from scitex_clew._cli._exit_codes import EXTERNAL_MISSING, STALE_LINEAGE
 from scitex_clew._db import get_db
+from scitex_clew._db._paths import project_root
 from scitex_clew._hash import hash_file
 from scitex_clew._observers._session import on_session_close, on_session_start
 from scitex_clew._tracker import set_tracker
@@ -339,6 +338,32 @@ class TestPrecision:
         excluded = policy.builtin_excluded(os.path.realpath(sys.prefix) + "/x.dat")
         # Assert
         assert excluded is True
+
+    def test_interpreter_under_a_temp_root_is_excluded(self, project):
+        # Arrange: the venv lives under a temp root ($TMPDIR under $HOME, a
+        # `uv run --with` / tox / CI scratch env). The temp rule must not
+        # override the interpreter exclusion.
+        prefix = os.path.realpath(sys.prefix)
+        policy = ExternalPolicy(
+            str(project), include=[], exclude=[], temp=[os.path.dirname(prefix)]
+        )
+        # Act
+        excluded = policy.builtin_excluded(prefix + "/x.dat")
+        # Assert
+        assert excluded is True
+
+    def test_fresh_temp_file_is_still_judged_by_the_temp_rule(self, project, tmp_path):
+        # Arrange: the interpreter exclusion is specific; the rest of a temp
+        # root is still judged by the temp rule (not excluded as a library).
+        scratch = tmp_path / "scratch"
+        scratch.mkdir()
+        policy = ExternalPolicy(
+            str(project), include=[], exclude=[], temp=[str(scratch)]
+        )
+        # Act
+        excluded = policy.builtin_excluded(str(scratch / "input.csv"))
+        # Assert
+        assert excluded is False
 
     def test_external_opt_out_keeps_in_project_capture(self, project, shared):
         # Arrange
