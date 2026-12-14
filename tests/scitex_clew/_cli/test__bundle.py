@@ -205,4 +205,27 @@ def test_rerun_dry_run_lists_the_replay_command(project):
     assert plan == [{"run_id": "R1", "cwd": ".", "argv": ["run.py"]}]
 
 
+def test_rerun_of_a_1_0_0_bundle_prints_its_citation_line(project):
+    # Arrange
+    args = ("bundle", "rerun", _bundle(project), "--project-root", str(project))
+    # Act
+    result = _invoke(*args, "--resolver", "off")
+    # Assert
+    assert (result.exit_code, "citations: none in the bundle" in result.output) == (
+        0,
+        True,
+    ), result.output
+
+
+def test_rerun_no_recheck_citations_reports_no_summary(project, tmp_path):
+    # Arrange
+    out = tmp_path / "report.json"
+    args = ("bundle", "rerun", _bundle(project), "--project-root", str(project))
+    # Act
+    _invoke(*args, "--no-recheck-citations", "--out", str(out))
+    report = json.loads(out.read_text(encoding="utf-8"))
+    # Assert
+    assert (report["citations"], report["citation_summary"]) == ([], None)
+
+
 # EOF
