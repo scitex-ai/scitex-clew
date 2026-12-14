@@ -9,6 +9,20 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **A linked git worktree has its own provenance scope.** clew 0.41-0.56
+  resolved a `git worktree add` checkout to its main checkout's project id,
+  so every worktree and the main checkout wrote one pool of records: two
+  worktrees running the same pipeline concurrently picked up each other's
+  session runs when registering claims. A worktree now mints its own
+  `.scitex/clew/project-id` like any other checkout; the main checkout's id
+  is unchanged and never minted from a worktree. Sharing is explicit only
+  (`SCITEX_CLEW_PROJECT=<main id>`, or the main id file copied into the
+  worktree) and a worktree that resolves to its main checkout's scope warns
+  on every run. A worktree minting its own id beside a main id warns once,
+  naming both ids. Records older clew wrote from a worktree stay in the main
+  checkout's scope (`clew store rebase --from <repo>/.worktrees/<name> --to
+  <repo>` still adopts them there).
+
 - **A citation verified by hand is a declared exception, not verified.** A bib entry without a DOI that an author vouches for (`manually_verified = {reason}`) was shown as verified; only a lookup verifies. It is now in the exception state (the same state as a hand-declared analysis step), with the reason shown, and the evidence report gives it `not_checkable`. Citations are now shown in all four states. A DOI, when present, is still always looked up.
 
 ### Added
