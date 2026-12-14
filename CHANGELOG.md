@@ -7,6 +7,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **A citation verified by hand is a declared exception, not verified.** A bib entry without a DOI that an author vouches for (`manually_verified = {reason}`) was shown as verified; only a lookup verifies. It is now in the exception state (the same state as a hand-declared analysis step), with the reason shown, and the evidence report gives it `not_checkable`. Citations are now shown in all four states. A DOI, when present, is still always looked up.
+
 ### Added
 
 - **A real reference with no DOI can be verified by hand.** A bib entry with

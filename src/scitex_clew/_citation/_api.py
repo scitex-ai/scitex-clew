@@ -326,7 +326,7 @@ def format_verify_map(result: Dict[str, Dict]) -> str:
         v = result[key]
         icon = icons.get(v["status"], "?")
         label = (
-            "manually verified" if v.get("outcome") == "manual" else v["status"]
+            "exception: verified by hand" if v.get("outcome") == "manual" else v["status"]
         )
         lines.append(f"  {icon} {key}: {label} — {v['reason']}")
     return "\n".join(lines)

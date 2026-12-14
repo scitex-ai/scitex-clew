@@ -253,7 +253,7 @@ def citation_register(
         return
     icons = {"verified": "✓", "suspect": "~", "failed": "✗"}
     for check in checks:
-        label = "manually verified" if check.outcome == "manual" else check.group
+        label = "exception: verified by hand" if check.outcome == "manual" else check.group
         click.echo(f"  {icons[check.group]} {check.cite_key}: {label} — {check.reason}")
 
 

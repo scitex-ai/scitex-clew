@@ -3,8 +3,9 @@
 
 A conference paper missing from Crossref, a book or a report has no DOI to
 look up. The author vouches for it in the bib entry with a required reason;
-the check shows it as "manually verified" (outcome ``manual``), never as
-resolved, and invents no metadata. A DOI, when present, is always looked up.
+the check shows it as a declared EXCEPTION (outcome ``manual``, the reader's
+exception state), never as verified or resolved, and invents no metadata. A
+DOI, when present, is always looked up.
 
 Per PA-306 §3 (no mocks): real snapshot resolver, real store (tests/conftest.py
 gives each test its own PostgreSQL schema). Per PA-307 §3: AAA + one assertion.
@@ -80,12 +81,14 @@ class TestManualCheck:
         # Assert
         assert check.outcome == "manual"
 
-    def test_manual_entry_is_in_the_verified_group(self, bib, resolver):
+    def test_manual_entry_is_a_declared_exception_not_verified(self, bib, resolver):
+        """Only a lookup verifies; an author's hand-written note is the same
+        kind of thing as a hand-declared analysis step: an exception."""
         # Arrange
         # Act
         check = check_citations(["workshop2019"], [bib], resolver)[0]
         # Assert
-        assert check.group == "verified"
+        assert check.group == "exception"
 
     def test_manual_reason_is_shown(self, bib, resolver):
         # Arrange
