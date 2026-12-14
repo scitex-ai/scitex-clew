@@ -85,6 +85,28 @@ inside the OLD one (`--from <repo> --to <repo>/.worktrees/<name>` would move
 its own; when the marker names a directory inside the current root it warns
 with the explicit command.
 
+### When --to already has records of the same files
+
+A worktree or copy re-run after the original recorded the same outputs gives
+two producers of one file: the moved row and the row already at `--to`, with
+different bytes. The rebase refuses and writes nothing; it lists each
+conflict (the file, the claims resting on it, and every row's session,
+timestamp and recorded hash). `--dry-run` lists them too.
+
+```bash
+clew store rebase --from <repo>/.worktrees/<name> --to <repo> --dry-run
+clew store rebase --from <repo>/.worktrees/<name> --to <repo> --resolve-by-disk
+```
+
+`--resolve-by-disk` (`rebase_store(..., resolve_by_disk_bytes=True)`) keeps,
+per conflict, the side whose recorded hash is the bytes now on disk at
+`--to`, hides the other side's rows and re-binds a claim that rested on a
+hidden run to the kept one; the report lists every `dropped` row and
+`rebound` claim. A conflict where neither side, or both, recorded the bytes
+on disk is refused. Only output rows conflict: two runs reading one input at
+different times is history. Claims and citations are keyed by id, so a
+rebase never makes two rows of one.
+
 ## Not covered here
 
 * **Another machine / another store.** The marker moves paths within one

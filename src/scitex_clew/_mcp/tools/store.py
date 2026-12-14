@@ -45,6 +45,7 @@ def register_tools(mcp: FastMCP) -> None:
         old_root: str,
         new_root: str | None = None,
         dry_run: bool = False,
+        resolve_by_disk: bool = False,
     ) -> str:
         """Point this project's records under ``old_root`` at ``new_root``.
 
@@ -52,7 +53,10 @@ def register_tools(mcp: FastMCP) -> None:
         citation path under ``old_root`` is rewritten to the same relative
         path under ``new_root`` (default: the current project root). Hashes
         and statuses are kept; paths outside ``old_root`` stay absolute and
-        are counted as ``external``. Idempotent.
+        are counted as ``external``. Idempotent. When ``new_root`` already
+        records the same output files with different bytes the rebase is
+        refused and ``conflicts`` lists them; ``resolve_by_disk`` keeps the
+        rows whose hash is the bytes on disk and reports the rows it hides.
 
         Parameters
         ----------
@@ -61,13 +65,30 @@ def register_tools(mcp: FastMCP) -> None:
         new_root : str, optional
             The root to point them at (default: the current project root).
         dry_run : bool
-            Count what would move; write nothing.
+            Count what would move and list conflicts; write nothing.
+        resolve_by_disk : bool
+            Decide each conflict by the bytes on disk at ``new_root``.
         """
         from scitex_clew import rebase_store
-        from scitex_clew._db._rebase_store import ProjectRebaseError
+        from scitex_clew._db._rebase_store import (
+            ProjectRebaseError,
+            RebaseConflictError,
+        )
 
         try:
-            return _json(rebase_store(old_root, new_root, dry_run=dry_run))
+            return _json(
+                rebase_store(
+                    old_root,
+                    new_root,
+                    dry_run=dry_run,
+                    resolve_by_disk_bytes=resolve_by_disk,
+                )
+            )
+        except RebaseConflictError as exc:
+            return _json(
+                {"refused": True, "error": str(exc).split("\n")[0],
+                 "conflicts": exc.conflicts}
+            )  # fmt: skip
         except ProjectRebaseError as exc:
             return _json({"error": str(exc)})
 

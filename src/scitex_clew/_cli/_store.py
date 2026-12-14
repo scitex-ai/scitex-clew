@@ -101,13 +101,18 @@ def list_roots(ctx, yes: bool, as_json: bool) -> None:
                 "--from is rewritten to the same relative path under --to. Hashes and "
                 "statuses are kept: verify re-hashes the files at their new place. "
                 "Paths outside --from (system files, shared datasets) are left absolute "
-                "and reported as external. Idempotent."
+                "and reported as external. Idempotent. When --to already records "
+                "the same output files with different bytes, the rebase is refused "
+                "and the conflicts are listed (claims, sessions, timestamps, "
+                "hashes); --resolve-by-disk keeps the rows that recorded the bytes "
+                "now on disk and reports every row it hides."
             ),
         ),
         examples=(
             Example("{prog} store rebase --from /old/path/paper --dry-run"),
             Example("{prog} store rebase --from /old/path/paper --to /new/path/paper"),
             Example("{prog} store rebase --from /work/run-1234 --json"),
+            Example("{prog} store rebase --from /old/path/paper --resolve-by-disk"),
         ),
     ),
 )
@@ -117,19 +122,45 @@ def list_roots(ctx, yes: bool, as_json: bool) -> None:
               type=click.Path(file_okay=False),
               help="The root to point them at (default: the current project root).")  # fmt: skip
 @click.option("--dry-run", "dry_run", is_flag=True,
-              help="Count the records that would move; write nothing.")  # fmt: skip
+              help="Count the records that would move and list conflicts; write nothing.")  # fmt: skip
+@click.option("--resolve-by-disk", "resolve_by_disk", is_flag=True,
+              help="On a conflict keep the rows whose recorded hash is the bytes "
+                   "now on disk at --to; hide (and report) the others.")  # fmt: skip
 @_YES_OPTION
 @_JSON_OPTION
 @click.pass_context
 def rebase(
-    ctx, old_root: str, new_root, dry_run: bool, yes: bool, as_json: bool
+    ctx,
+    old_root: str,
+    new_root,
+    dry_run: bool,
+    resolve_by_disk: bool,
+    yes: bool,
+    as_json: bool,
 ) -> None:
     """Rebase recorded paths from OLD_ROOT onto NEW_ROOT."""
     del yes
-    from .._db._rebase_store import ProjectRebaseError, rebase_store
+    from .._db._rebase_store import (
+        ProjectRebaseError,
+        RebaseConflictError,
+        rebase_store,
+    )
 
     try:
-        report = rebase_store(old_root, new_root, dry_run=dry_run)
+        report = rebase_store(
+            old_root,
+            new_root,
+            dry_run=dry_run,
+            resolve_by_disk_bytes=resolve_by_disk,
+        )
+    except RebaseConflictError as exc:
+        if _json_mode(ctx, as_json):
+            _echo_json(
+                {"refused": True, "error": str(exc).split("\n")[0],
+                 "conflicts": exc.conflicts}
+            )  # fmt: skip
+            ctx.exit(1)
+        raise click.ClickException(str(exc)) from exc
     except ProjectRebaseError as exc:
         raise click.ClickException(str(exc)) from exc
     if _json_mode(ctx, as_json):
@@ -144,6 +175,27 @@ def rebase(
     click.echo(f"  external (left absolute): {report['external']}")
     for example in report["external_examples"]:
         click.echo(f"    external: {example}")
+    _echo_conflicts(report)
+
+
+def _echo_conflicts(report: dict) -> None:
+    from .._db._rebase_conflicts import format_conflicts
+
+    if not report["conflicts"]:
+        return
+    click.echo(f"  conflicts: {len(report['conflicts'])}")
+    for line in format_conflicts(report["conflicts"]):
+        click.echo(f"  {line}")
+    for row in report["dropped"]:
+        click.echo(
+            f"  dropped (hidden): session {row['session_id']} {row['file_path']} "
+            f"hash {row['hash']}"
+        )
+    for claim in report["rebound"]:
+        click.echo(
+            f"  rebound claim {claim['claim_id']}: {claim['source_session']} "
+            f"-> {claim['rebind_to']}"
+        )
 
 
 @store.command(
