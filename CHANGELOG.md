@@ -7,6 +7,24 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.58.0] — 2026-12-15
+
+### Changed
+
+- **A linked git worktree has its own provenance scope.** clew 0.41-0.56
+  resolved a `git worktree add` checkout to its main checkout's project id,
+  so every worktree and the main checkout wrote one pool of records: two
+  worktrees running the same pipeline concurrently picked up each other's
+  session runs when registering claims. A worktree now mints its own
+  `.scitex/clew/project-id` like any other checkout; the main checkout's id
+  is unchanged and never minted from a worktree. Sharing is explicit only
+  (`SCITEX_CLEW_PROJECT=<main id>`, or the main id file copied into the
+  worktree) and a worktree that resolves to its main checkout's scope warns
+  on every run. A worktree minting its own id beside a main id warns once,
+  naming both ids. Records older clew wrote from a worktree stay in the main
+  checkout's scope (`clew store rebase --from <repo>/.worktrees/<name> --to
+  <repo>` still adopts them there).
+
 ## [0.57.2] — 2026-12-15
 
 ### Fixed

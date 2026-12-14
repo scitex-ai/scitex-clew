@@ -3,15 +3,16 @@
 
 WHY THIS EXISTS
 ---------------
-The project id (:mod:`._scope`) is gitignored, so a linked worktree made with
-``git worktree add`` starts without one. It is not a new project: it shares
-the main worktree's object store, branches and history (``.git`` is a file
-pointing into the main repository). Minting a fresh id there split one
-project's provenance into two scopes — a paper built from a worktree saw an
-empty claim store and re-registered every claim.
+Every checkout, a linked worktree included, has its OWN provenance scope
+(:mod:`._scope`): a worktree's scripts write a different working tree, so
+pooling its records with the main checkout's let one checkout's runs satisfy
+another's claims. This module only lets :mod:`._scope` REPORT the relation —
+a worktree minting its own id while the main checkout has one (the change
+from clew 0.41-0.56, which shared it), or a worktree that was explicitly
+pointed at the main checkout's id. It never makes a worktree adopt that id.
 
-A linked worktree is told apart from the cases that must NOT inherit the id
-by asking git, not by guessing from the layout:
+A linked worktree is told apart from a main checkout, clone or copy by asking
+git, not by guessing from the layout:
 
 * linked worktree   -> ``--git-dir`` (``<main>/.git/worktrees/<name>``)
   differs from ``--git-common-dir`` (``<main>/.git``): SAME repository;
