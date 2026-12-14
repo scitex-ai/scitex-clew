@@ -276,6 +276,7 @@ class TestRegisterAllTools:
             # where the records point after a project move
             "clew_recorded_roots",
             "clew_rebase_store",
+            "clew_adopt_worktree",
             # offline runs (steps computed where no store was reachable)
             "clew_read_offline_manifest",
             "clew_ingest_offline_run",

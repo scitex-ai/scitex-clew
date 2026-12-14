@@ -85,6 +85,55 @@ inside the OLD one (`--from <repo> --to <repo>/.worktrees/<name>` would move
 its own; when the marker names a directory inside the current root it warns
 with the explicit command.
 
+### When --to already has records of the same files
+
+A worktree or copy re-run after the original recorded the same outputs gives
+two producers of one file: the moved row and the row already at `--to`, with
+different bytes. The rebase refuses and writes nothing; it lists each
+conflict (the file, the claims resting on it, and every row's session,
+timestamp and recorded hash). `--dry-run` lists them too.
+
+```bash
+clew store rebase --from <repo>/.worktrees/<name> --to <repo> --dry-run
+clew store rebase --from <repo>/.worktrees/<name> --to <repo> --resolve-by-disk
+```
+
+`--resolve-by-disk` (`rebase_store(..., resolve_by_disk_bytes=True)`) keeps,
+per conflict, the side whose recorded hash is the bytes now on disk at
+`--to`, hides the other side's rows and re-binds a claim that rested on a
+hidden run to the kept one; the report lists every `dropped` row and
+`rebound` claim. A conflict where neither side, or both, recorded the bytes
+on disk is refused. Only output rows conflict: two runs reading one input at
+different times is history. Claims and citations are keyed by id, so a
+rebase never makes two rows of one.
+
+## Adopting a merged worktree's records
+
+Since 0.58 a linked git worktree has its own scope, so `store rebase` (one
+scope) cannot hand its records to the main checkout. After the branch is
+merged and the main checkout fast-forwarded, copy them across:
+
+```bash
+clew store adopt --from-worktree <repo>/.worktrees/<name> --dry-run   # what would be copied; conflicts
+clew store adopt --from-worktree <repo>/.worktrees/<name>             # --into defaults to the main worktree
+clew store adopt --from-worktree <repo>/.worktrees/<name> --into <repo> --resolve-by-disk --json
+```
+
+```python
+clew.adopt_worktree("<repo>/.worktrees/<name>", dry_run=True)  # -> {"runs", "file_hashes", "claims", "citations", "moved", "conflicts", "dropped", ...}
+```
+
+Runs, file hashes, session parents, environments, claims and citations of
+the worktree's scope are copied into the main checkout's scope, paths under
+the worktree root re-keyed onto the main root; the worktree's scope is left
+as it is, and rows already present unchanged are skipped. It refuses, writing
+nothing, on any row that cannot coexist: one claim id or one output file with
+two producers, one session id with two scripts, one cite key with two DOIs;
+each conflict lists both sides' sessions, timestamps and hashes.
+`--resolve-by-disk` keeps, for claim and file conflicts, the side that
+recorded the bytes now on disk under the main root and reports every dropped
+row; a conflict the disk does not decide is refused.
+
 ## Not covered here
 
 * **Another machine / another store.** The marker moves paths within one

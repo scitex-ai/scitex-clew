@@ -7,6 +7,44 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.60.0] — 2026-12-15
+
+### Added
+
+- **`clew store adopt --from-worktree <path> [--into <main>]`** (Python
+  `adopt_worktree`, MCP `clew_adopt_worktree`). Since 0.58 a linked git
+  worktree has its own scope, and `store rebase` works within one scope, so
+  a main checkout could not take over the records a merged worktree
+  re-recorded and kept resolving its claims to its own older runs. Adopt
+  copies the worktree scope's runs, file hashes, session parents,
+  environments, claims and citations into the main checkout's scope, paths
+  re-keyed from the worktree root to the main root; the worktree's scope is
+  left untouched. It refuses, writing nothing, on any row that cannot
+  coexist (one claim id or output file with two producers, one session id
+  with two scripts, one cite key with two DOIs), listing both sides'
+  sessions, timestamps and hashes. `--dry-run` shows the moves and the
+  conflicts; `--resolve-by-disk` keeps, for claim and file conflicts, the
+  side that recorded the bytes on disk and reports every dropped row.
+
+### Fixed
+
+- **`clew store rebase` refuses to merge two producers of one file.** When
+  `--to` already recorded an output that the rows moved from `--from`
+  record with different bytes (a copy or worktree re-run after the
+  original), the rebase silently left both, and claims resolved to whichever
+  run was recorded last — on a real project 179 of 254 claims then failed
+  verify. It now refuses and writes nothing, listing each conflict: the
+  file, the claims resting on it, and every row's session, timestamp and
+  recorded hash (`--dry-run` lists them too; `--json` exits 1 with
+  `conflicts`). `--resolve-by-disk` (`rebase_store(...,
+  resolve_by_disk_bytes=True)`, MCP `resolve_by_disk`) keeps the side whose
+  recorded hash is the bytes on disk at `--to`, hides the other side's rows,
+  re-binds claims that rested on them, and reports every `dropped` row and
+  `rebound` claim; a conflict the disk does not decide (neither or both
+  sides recorded those bytes) is refused. Only output rows conflict; a
+  rebase without conflicts is unchanged. The report gains `conflicts`,
+  `dropped` and `rebound`.
+
 ## [0.59.0] — 2026-12-15
 
 ### Fixed

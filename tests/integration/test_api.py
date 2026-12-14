@@ -53,10 +53,12 @@ class TestPublicAPI:
         # with one claims.json rebuild, 2026-12-12).
         # +2 for ``title_similarity`` / ``normalize_title`` (the one
         # citation-title normaliser, shared with scitex-writer, 2026-12-15).
+        # +1 for ``adopt_worktree`` (a merged worktree's records adopted
+        # into the main checkout's scope, 2026-12-15).
         # Arrange
         # Act
         # Assert
-        assert len(clew.__all__) == 66
+        assert len(clew.__all__) == 67
 
     def test_all_names_set_clew_all_expected(self):
         # Arrange
@@ -117,6 +119,7 @@ class TestPublicAPI:
             "project_root_info",
             "rebase_store",
             "recorded_roots",
+            "adopt_worktree",
             "register_citations",
             "check_citations",
             "title_similarity",
