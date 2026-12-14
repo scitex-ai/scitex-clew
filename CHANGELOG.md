@@ -9,7 +9,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
-- **A linked git worktree has its own provenance scope.** clew 0.41-0.56
+- **A linked git worktree has its own provenance scope.** clew 0.41-0.57
   resolved a `git worktree add` checkout to its main checkout's project id,
   so every worktree and the main checkout wrote one pool of records: two
   worktrees running the same pipeline concurrently picked up each other's
