@@ -69,6 +69,15 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **`clew export-tex` escapes a `claim_value_format: plain` claim.** The
+  flag lives in the claim's `metadata`, but the manuscript feed never carried
+  it, so the TeX renderer wrote reader text verbatim: a `%` in a sentence
+  commented out the closing brace of `\@namedef{clew@val@<id>}` and the
+  manuscript failed to compile. Each value/figure entry of the feed (and of
+  `clew export-claims --unified`, schema still `1.7-unified`) now has
+  `claim_value_format`: `"plain"` or `null` (a display-ready LaTeX string,
+  written verbatim as before). Only this key travels; the rest of the
+  metadata stays out of the feed.
 - **arXiv and other DataCite DOIs resolve.** `10.48550/arXiv.<id>` and other
   DOIs registered with DataCite (Zenodo, Figshare, Dryad, ...) were reported
   as "the DOI does not resolve to any record", because the offline corpora
