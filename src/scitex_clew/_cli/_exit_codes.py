@@ -119,6 +119,15 @@ CLAIM_CYCLE   28     The claim's supports lead back to itself.
 UNSUPPORTED   29     Opt-in (``--require-support TYPE`` / config
                      ``verify.require_support``): a claim of that type rests
                      on nothing (no supports). An error when enabled.
+CITATION_ABSENT 30   ``clew bundle rerun --strict`` only: a cited DOI was
+                     looked up again and the resolver answered, but the
+                     record is gone, now resolves to another DOI, or
+                     changed since export (re-check state ``absent``). A
+                     resolver that could not answer (``unavailable``) is not
+                     evidence of absence and never fires it. Without
+                     ``--strict`` it is only reported; under ``--strict`` it
+                     is an ERROR unless the project config sets
+                     ``citation_absent`` explicitly.
 ============  =====  ====================================================
 
 When more than one failure class is present across the claim set, the
@@ -186,6 +195,9 @@ SUPPORT_FAILED: int = 26
 SUPPORT_MISSING: int = 27
 CLAIM_CYCLE: int = 28
 UNSUPPORTED: int = 29
+# `clew bundle rerun --strict`: a cited record the resolver no longer holds
+# (gone / moved to another DOI / changed). Reported only without --strict.
+CITATION_ABSENT: int = 30
 
 # Human-readable name per code (for summaries / JSON payloads).
 NAMES: dict[int, str] = {
@@ -210,6 +222,7 @@ NAMES: dict[int, str] = {
     SUPPORT_MISSING: "SUPPORT_MISSING",
     CLAIM_CYCLE: "CLAIM_CYCLE",
     UNSUPPORTED: "UNSUPPORTED",
+    CITATION_ABSENT: "CITATION_ABSENT",
 }
 
 # One-line reason per code (printed in the human summary; embedded in JSON).
@@ -278,6 +291,10 @@ REASONS: dict[int, str] = {
     SUPPORT_MISSING: "a claim's support names nothing registered",
     CLAIM_CYCLE: "a claim's supports lead back to itself (a cycle)",
     UNSUPPORTED: "a claim of a type that must rest on evidence has no supports",
+    CITATION_ABSENT: (
+        "a cited reference is no longer in the DOI database (removed, moved "
+        "to another DOI, or changed since export)"
+    ),
 }
 
 # Severity ranking: higher wins when several failure classes co-occur.
@@ -314,9 +331,12 @@ SEVERITY: dict[int, int] = {
     VALUE_MISMATCH: 15,
     SOURCE_MISSING: 16,
     HASH_MISMATCH: 17,
-    CITATION_UNLINKED: 18,
-    CITATION_UNRESOLVED: 19,
-    CITATION_STUB: 20,
+    # A cited record that has since disappeared ranks below the citation
+    # failures of the manuscript itself.
+    CITATION_ABSENT: 18,
+    CITATION_UNLINKED: 19,
+    CITATION_UNRESOLVED: 20,
+    CITATION_STUB: 21,
 }
 
 
