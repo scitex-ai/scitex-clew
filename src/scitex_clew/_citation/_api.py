@@ -168,7 +168,8 @@ def verify_citations(entries) -> Dict[str, Dict]:
     -------
     dict[str, dict]
         ``{cite_key: {"status", "doi", "source_id", "link", "reason"}}`` where
-        ``status`` is one of ``{verified, stub, unverified, unknown}`` and
+        ``status`` is one of ``{verified, stub, unverified, unknown,
+        exception}`` (``exception``: vouched for by hand, with its reason) and
         ``link`` is the resolved source URL for an href (scholar-supplied url,
         else ``https://doi.org/<doi>``, else None). The compiler treats
         anything other than ``"verified"`` as a gate hit and renders the
@@ -307,7 +308,7 @@ def format_citations(citations: List[Citation]) -> str:
     """Format citation nodes for terminal display."""
     if not citations:
         return "No citations registered."
-    icons = {"verified": "✓", "stub": "✗", "unverified": "~", "unknown": "?"}
+    icons = {"verified": "✓", "stub": "✗", "unverified": "~", "unknown": "?", "exception": "!"}
     lines = []
     for c in citations:
         icon = icons.get(c.status, "?")

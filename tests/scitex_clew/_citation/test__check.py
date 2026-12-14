@@ -150,13 +150,13 @@ class TestManualGate:
         # Assert
         assert not result.ok
 
-    def test_verify_output_says_manually_verified(self, bib, resolver):
+    def test_verify_output_says_it_is_an_exception(self, bib, resolver):
         # Arrange
         clew.register_citations(["workshop2019"], [bib], resolver=resolver)
         # Act
         text = format_verify_map(verify_citations(["workshop2019"]))
         # Assert
-        assert "workshop2019: manually verified" in text
+        assert "workshop2019: exception: verified by hand" in text
 
     def test_verify_citations_cli_exits_zero(self, bib, resolver):
         # Arrange
