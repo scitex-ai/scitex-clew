@@ -13,7 +13,7 @@ pieces of evidence for it:
 Outcomes (:data:`OUTCOME_GROUP` maps each to a reader state)::
 
     matched     verified  the DOI resolves and title, author and year match
-    manual      verified  no DOI; an author verified it by hand (reason shown)
+    manual      exception no DOI; an author declared it real by hand (reason shown)
     no_doi      suspect   the entry has no DOI, so nothing can be looked up
     unchecked   suspect   no offline resolver could answer for this DOI
     incomplete  suspect   the DOI resolves but the title cannot be compared
@@ -29,7 +29,9 @@ a book, a report). The author can then vouch for it in the bib entry::
 
 The reason is required and shown wherever the citation's state is shown; the
 check never invents metadata for it and never calls it resolved (outcome
-``manual``, not ``matched``). The field is part of the entry hash, so editing
+``manual``, not ``matched``). Such a citation is a declared EXCEPTION (the
+same reader state as a hand-declared analysis step), never "verified": only a
+lookup verifies, and a hand-written note is visibly the author's word. The field is part of the entry hash, so editing
 it, or anything else in the entry, re-opens the check. A DOI, when present,
 is always looked up instead: the manual flag never overrides a lookup.
 
@@ -54,7 +56,7 @@ from ._resolve import Resolver, ResolverUnavailable, normalize_doi
 #: Check outcome -> the reader state (display bucket) it is shown in.
 OUTCOME_GROUP: dict[str, str] = {
     "matched": "verified",
-    "manual": "verified",
+    "manual": "exception",
     "no_doi": "suspect",
     "unchecked": "suspect",
     "incomplete": "suspect",
