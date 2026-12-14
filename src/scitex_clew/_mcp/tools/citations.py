@@ -31,12 +31,12 @@ def register_tools(mcp: FastMCP) -> None:
     @mcp.tool()
     async def clew_add_citation(
         cite_key: str,
-        manuscript_file: Optional[str] = None,
-        line_number: Optional[int] = None,
-        doi: Optional[str] = None,
-        source_id: Optional[str] = None,
-        metadata: Optional[dict] = None,
-        url: Optional[str] = None,
+        manuscript_file: str | None = None,
+        line_number: int | None = None,
+        doi: str | None = None,
+        source_id: str | None = None,
+        metadata: dict | None = None,
+        url: str | None = None,
         is_stub: bool = False,
         resolved: bool = True,
     ) -> str:
@@ -88,8 +88,8 @@ def register_tools(mcp: FastMCP) -> None:
 
     @mcp.tool()
     async def clew_list_citations(
-        manuscript_file: Optional[str] = None,
-        status: Optional[str] = None,
+        manuscript_file: str | None = None,
+        status: str | None = None,
         limit: int = 1000,
     ) -> str:
         """List registered citation nodes with optional filters.
@@ -113,7 +113,7 @@ def register_tools(mcp: FastMCP) -> None:
         return _json({"count": len(cits), "citations": [c.to_dict() for c in cits]})
 
     @mcp.tool()
-    async def clew_verify_citations(entries: List[dict]) -> str:
+    async def clew_verify_citations(entries: list[dict]) -> str:
         """Return the per-key verdict map the compiler gates on.
 
         Mirrors ``scitex_clew.verify_citations`` exactly.
@@ -132,7 +132,7 @@ def register_tools(mcp: FastMCP) -> None:
 
     @mcp.tool()
     async def clew_verify_all_citations(
-        entries: List[dict], strict: bool = False
+        entries: list[dict], strict: bool = False
     ) -> str:
         """Reduce cited keys to a fail-loud VerificationResult (same-run gate).
 
@@ -149,6 +149,73 @@ def register_tools(mcp: FastMCP) -> None:
 
         result = verify_all_citations(entries, strict=strict)
         return _json(result.to_dict())
+
+    @mcp.tool()
+    async def clew_check_citations(
+        cite_keys: list[str],
+        bib_files: list[str],
+        resolver: str | None = None,
+    ) -> str:
+        """Check cited keys against their bib entries and the works their DOIs name.
+
+        Mirrors ``scitex_clew.check_citations`` (nothing is stored). Each
+        result carries the outcome (matched / unresolved / mismatch /
+        unchecked / ...), the resolver that answered and ``resolver_kind``
+        (offline corpus / online registry / snapshot).
+
+        Parameters
+        ----------
+        cite_keys : list of str
+            The cited keys, in order.
+        bib_files : list of str
+            Bibliography files to read the entries from.
+        resolver : str, optional
+            A resolver setting as ``SCITEX_CLEW_CITATION_RESOLVER`` takes
+            (``auto``, ``offline``, ``off``, a comma list such as
+            ``crossref-local,crossref``, or a ``.json`` snapshot). Default:
+            the configured setting, else ``auto``.
+        """
+        from scitex_clew import check_citations
+        from scitex_clew._citation import default_resolver
+
+        checks = check_citations(cite_keys, bib_files, default_resolver(resolver))
+        return _json({"count": len(checks), "checks": [c.to_dict() for c in checks]})
+
+    @mcp.tool()
+    async def clew_title_similarity(a: str, b: str) -> str:
+        """Score two citation titles with the one SciTeX title normaliser.
+
+        Mirrors ``scitex_clew.title_similarity``: 1.0 for the same title
+        however it is spelled (LaTeX braces / commands / accents / math,
+        HTML entities and tags, NFKC, case, diacritics, dashes, an omitted
+        subtitle), else the sequence-match ratio.
+
+        Parameters
+        ----------
+        a, b : str
+            The two titles (LaTeX, HTML or plain text).
+        """
+        from scitex_clew import normalize_title, title_similarity
+
+        return _json(
+            {
+                "similarity": title_similarity(a, b),
+                "normalized": [normalize_title(a), normalize_title(b)],
+            }
+        )
+
+    @mcp.tool()
+    async def clew_normalize_title(text: str) -> str:
+        """A title in comparison form (mirrors ``scitex_clew.normalize_title``).
+
+        Parameters
+        ----------
+        text : str
+            A title (LaTeX, HTML or plain text).
+        """
+        from scitex_clew import normalize_title
+
+        return _json({"normalized": normalize_title(text)})
 
 
 # EOF
