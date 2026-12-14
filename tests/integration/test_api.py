@@ -51,10 +51,12 @@ class TestPublicAPI:
         # their own kind of claim, checked against the cited work, 2026-12-07).
         # +2 for ``add_claims`` / ``claims_batch`` (many claims registered
         # with one claims.json rebuild, 2026-12-12).
+        # +2 for ``title_similarity`` / ``normalize_title`` (the one
+        # citation-title normaliser, shared with scitex-writer, 2026-12-15).
         # Arrange
         # Act
         # Assert
-        assert len(clew.__all__) == 64
+        assert len(clew.__all__) == 66
 
     def test_all_names_set_clew_all_expected(self):
         # Arrange
@@ -117,6 +119,8 @@ class TestPublicAPI:
             "recorded_roots",
             "register_citations",
             "check_citations",
+            "title_similarity",
+            "normalize_title",
             "project_store",
             "store_target",
             "declare_exception",

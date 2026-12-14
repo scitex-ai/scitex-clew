@@ -7,6 +7,34 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Recent DOIs are verified online instead of reported unresolved.** The
+  offline corpora (crossref-local, openalex-local) are snapshots, so a DOI
+  published after the snapshot was "does not resolve" and authors marked
+  real papers `manually_verified` to get past it. `auto` now asks the
+  Crossref REST API (no key), then PubMed (NCBI E-utilities), then DataCite
+  for DOIs no offline corpus holds. Such a citation is `matched` with
+  `resolver_kind: online` and a reason saying the offline corpus lacked it;
+  the bundle re-check reports it as the new state `present_online` (rerun
+  report schema 1.3.0), never as `present`. A miss is `unresolved` /
+  `absent` only when a registry (Crossref, DataCite, a snapshot) answered
+  it and no registry failed: an offline-corpus or PubMed miss alone, or the
+  network down, is `unchecked` / `unavailable`. Requests send a generic
+  client name and no e-mail, are rate-limited per host, retried once after
+  `Retry-After` on 429/503, and answers are cached for 7 days
+  (`$SCITEX_CLEW_DOI_CACHE`, `off` disables).
+
+- **One title normaliser.** `scitex_clew.title_similarity` /
+  `normalize_title` (new public API) replace clew's private title folding
+  and are what scitex-writer's citation-trust check now scores with, so the
+  two checks can no longer disagree on a title. Fixed on the way: `\textbf`,
+  `\url`, `\ldots`, `\omega` were read as accent / special-letter commands
+  (`\t`, `\u`, `\l`, `\o`); an accent swallowed the space after its letter
+  (`caf\'e d\'ej\`a` became `cafedeja`); math-mode Greek letters were
+  dropped; HTML entities and tags in registry titles were compared as text;
+  non-Latin letters were removed; `ß` did not fold to `ss`.
+
 ### Changed
 
 - **A linked git worktree has its own provenance scope.** clew 0.41-0.57

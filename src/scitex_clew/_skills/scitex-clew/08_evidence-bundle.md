@@ -54,7 +54,7 @@ clew bundle rerun  .scitex/clew/evidence-bundle.json --json --timeout 1800
 Schemas ship in the wheel: `scitex_clew/_exchange/evidence-bundle.schema.1.1.0.json`
 (`$id` `https://scitex.ai/schemas/scitex-clew/evidence-bundle/1.1.0`; 1.0.0 still
 shipped, and `bundle verify` validates a bundle against the version it declares) and
-`rerun-report.schema.1.2.0.json` (`…/rerun-report/1.2.0`; 1.1.0 and 1.0.0 still shipped). Consumers ignore
+`rerun-report.schema.1.3.0.json` (`…/rerun-report/1.3.0`; 1.2.0, 1.1.0 and 1.0.0 still shipped). Consumers ignore
 unknown keys; additive changes keep the major version.
 
 ## verify (store-free, read-only)
@@ -96,22 +96,25 @@ and no claim differs. Notebook runs are `skipped`.
 Rerun also asks the DOI resolver again for every cited reference in the
 bundle (`citations[]`) — not only "was it found once" but "is it still
 there". Report `citations[] {cite_key, doi, exported_outcome, state, reason,
-resolver, checked_at}`, `citation_summary {present, absent, unavailable,
-exception, no_doi}` and `citation_resolver [{name, version, date, endpoint}]`
+resolver, resolver_kind, checked_at}`, `citation_summary {present,
+present_online, absent, unavailable, exception, no_doi}` and
+`citation_resolver [{name, version, date, endpoint, kind}]`
 (the sources asked, with the corpus package version or a snapshot's content
 hash and date when the resolver can tell).
 
 | state | meaning |
 |---|---|
 | `present` | the DOI still resolves, to the same DOI, and title / first author / year still match the exported record |
+| `present_online` | as `present`, but the record came from an online source (Crossref, PubMed, DataCite) because no offline corpus holds the DOI; `resolver` names it |
 | `absent` | the resolver answered, but the DOI no longer resolves, now resolves to another DOI, or its record changed |
-| `unavailable` | the resolver could not answer (none configured, not installed, unreachable, failed) — never counted as absent |
+| `unavailable` | the resolver could not answer (none configured, not installed, unreachable, failed), or only an offline corpus / index answered and lacks the DOI — never counted as absent |
 | `exception` | declared by hand (`manually_verified`, no DOI): kept as declared with its reason, not looked up |
 | `no_doi` | no DOI and no declared exception: nothing to look up |
 
 The resolver is the one clew's citation check uses
 (`SCITEX_CLEW_CITATION_RESOLVER`: `auto`, `offline`, a comma list of
-`crossref-local` / `openalex-local` / `datacite`, or a `.json` snapshot);
+`crossref-local` / `openalex-local` / `crossref` / `pubmed` / `datacite`,
+or a `.json` snapshot);
 `--resolver SETTING` overrides it for one rerun, `--no-recheck-citations`
 skips the re-check (`citations: []`, summary and resolver `null`). The
 re-check never changes `executable`. Without `--strict` it never changes the

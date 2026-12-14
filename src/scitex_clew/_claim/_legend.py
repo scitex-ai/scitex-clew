@@ -71,7 +71,7 @@ CITATION_OUTCOME_REASONS: dict[str, str] = {
         "write why the reference is real, or add its DOI."
     ),
     "no_doi": "The entry has no DOI, so it could not be looked up.",
-    "unchecked": "Not checked: no offline lookup could answer for this DOI.",
+    "unchecked": "Not checked: no lookup could answer for this DOI.",
     "incomplete": "The DOI resolves, but the title could not be compared.",
     "unresolved": "The DOI does not resolve to any record.",
     "mismatch": "The DOI resolves, but the record differs from the entry",
