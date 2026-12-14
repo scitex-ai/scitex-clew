@@ -7,7 +7,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [0.59.0] — 2026-12-15
+## [0.59.1] — 2026-12-15
 
 ### Fixed
 
@@ -27,6 +27,10 @@ versions follow [Semantic Versioning](https://semver.org/).
   sides recorded those bytes) is refused. Only output rows conflict; a
   rebase without conflicts is unchanged. The report gains `conflicts`,
   `dropped` and `rebound`.
+
+## [0.59.0] — 2026-12-15
+
+### Fixed
 
 - **Recent DOIs are verified online instead of reported unresolved.** The
   offline corpora (crossref-local, openalex-local) are snapshots, so a DOI
