@@ -56,8 +56,8 @@ def test_summary_counts_every_state(after):
     # Act
     summary = recheck_citations(citations, after)["summary"]
     # Assert
-    assert summary == {"present": 1, "absent": 3, "unavailable": 0,
-                       "exception": 1, "no_doi": 1}  # fmt: skip
+    assert summary == {"present": 1, "present_online": 0, "absent": 3,
+                       "unavailable": 0, "exception": 1, "no_doi": 1}  # fmt: skip
 
 
 def test_absent_reasons_say_removed_changed_or_moved(after):
@@ -216,7 +216,8 @@ def test_old_1_0_0_bundle_still_reruns(tmp_path):
     report = rerun_bundle(bundle, root, resolver=Unreachable())
     # Assert
     assert (report["executable"], report["citations"], report["citation_summary"]) == (
-        True, [], {"present": 0, "absent": 0, "unavailable": 0, "exception": 0, "no_doi": 0},
+        True, [], {"present": 0, "present_online": 0, "absent": 0, "unavailable": 0,
+                         "exception": 0, "no_doi": 0},
     )  # fmt: skip
 
 

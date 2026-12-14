@@ -171,3 +171,20 @@ def isolated_gap_ledger(tmp_path):
             os.environ.pop(GAPS_DIR_ENV, None)
         else:
             os.environ[GAPS_DIR_ENV] = previous
+
+
+@pytest.fixture(autouse=True)
+def isolated_doi_cache(tmp_path):
+    """Give this test its own online-DOI answer cache (never ~/.scitex)."""
+    from scitex_clew._citation._online import CACHE_ENV
+
+    previous = os.environ.get(CACHE_ENV)
+    os.environ[CACHE_ENV] = str(tmp_path / "clew-doi-cache")
+    try:
+        yield Path(os.environ[CACHE_ENV])
+    finally:
+        if previous is None:
+            os.environ.pop(CACHE_ENV, None)
+        else:
+            os.environ[CACHE_ENV] = previous
+

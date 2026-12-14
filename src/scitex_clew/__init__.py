@@ -36,6 +36,7 @@ Public API::
     clew.verify_all_citations(entries) # fail-loud VerificationResult (same-run)
     clew.register_citations(keys, bibs) # citation claims: entry hash + DOI check
     clew.check_citations(keys, bibs)   # the same check, nothing stored
+    clew.title_similarity(a, b)        # the one citation-title normaliser + score
 
     # Stamping
     clew.stamp(...)                    # create temporal proof
@@ -138,6 +139,8 @@ __all__ = [
     "verify_all_citations",
     "register_citations",
     "check_citations",
+    "title_similarity",
+    "normalize_title",
     # Registered-source gate (chain-walk grounding -> unsourced verdict)
     "register_source",
     "unregister_source",
@@ -219,7 +222,9 @@ if TYPE_CHECKING:
         check_citations,
         format_citations,
         list_citations,
+        normalize_title,
         register_citations,
+        title_similarity,
         verify_all_citations,
         verify_citations,
     )

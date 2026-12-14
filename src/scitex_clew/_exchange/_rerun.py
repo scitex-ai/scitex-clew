@@ -72,7 +72,7 @@ __all__ = [
 ]
 
 RERUN_SCHEMA = "scitex-clew.rerun-report"
-RERUN_SCHEMA_VERSION = "1.2.0"
+RERUN_SCHEMA_VERSION = "1.3.0"
 #: A DSN no server answers: a stray store access fails loudly instead of
 #: reaching the host's store.
 NO_STORE_DSN = (

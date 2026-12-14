@@ -53,18 +53,44 @@ The reader wording lives in `scitex_clew._claim._legend` (`CITATION_MEANINGS`,
 ## Resolvers
 
 `SCITEX_CLEW_CITATION_RESOLVER` picks the resolver: `auto` (default: the
-installed offline corpora `crossref-local`, then `openalex-local`, then
-`datacite`), `offline` (the corpora only), `off`, a comma list of resolver
-names, or the path of a JSON snapshot (`{"<doi>": {"title", "authors",
-"year"}}`, a frozen record of what each DOI resolved to; also what tests use).
-A resolver that cannot answer leaves the citation `suspect` (`unchecked`),
-never `failed`.
+installed offline corpora `crossref-local`, then `openalex-local`, then the
+online sources `crossref`, `pubmed`, `datacite`), `offline` (the corpora
+only), `off`, a comma list of resolver names, or the path of a JSON snapshot
+(`{"<doi>": {"title", "authors", "year"}}`, a frozen record of what each DOI
+resolved to; also what tests use). A resolver that cannot answer leaves the
+citation `suspect` (`unchecked`), never `failed`.
 
-`datacite` asks the DataCite registry (`$SCITEX_CLEW_DATACITE_API`, default
-`https://api.datacite.org`) for DOIs registered with DataCite rather than
-Crossref: arXiv preprints (`10.48550/arXiv.<id>`), Zenodo, Figshare, Dryad.
-The Crossref-derived corpora do not hold them. It is the only resolver that
-uses the network, and `auto` asks it only for DOIs no corpus holds.
+**Offline first, online for what the corpora lack.** The offline corpora are
+snapshots, so a DOI minted after the snapshot is missing there. `auto` then
+asks, in order:
+
+| name | source | authoritative miss |
+|---|---|---|
+| `crossref` | Crossref REST API (`$SCITEX_CLEW_CROSSREF_API`, default `https://api.crossref.org`, no key) | yes (registration agency) |
+| `pubmed` | NCBI E-utilities (`$SCITEX_CLEW_PUBMED_API`), second source for biomedical DOIs | no (an index) |
+| `datacite` | DataCite (`$SCITEX_CLEW_DATACITE_API`): arXiv, Zenodo, Figshare, Dryad | yes (registration agency) |
+
+A DOI verified this way is `matched` with `resolver` naming the source and
+`resolver_kind: online`; its reason says it is not in the offline corpus.
+A miss is "does not resolve" (`unresolved`) only when a registry answered it
+and no registry failed: an offline-corpus or PubMed miss alone, or the
+network down, is `unchecked`, never `unresolved`. So `offline` mode can no
+longer fail a real, recent DOI.
+
+Polite use: a generic client name (`scitex-clew/<version>` and the project
+URL) in `User-Agent`, never an e-mail; at most ~4 requests/s per host (3/s for
+NCBI); one retry after `Retry-After` on 429/503; answers (records and 404s)
+cached for 7 days under `$SCITEX_CLEW_DOI_CACHE` (default
+`~/.scitex/clew/cache/doi`; `off` disables), failures never cached.
+
+## Title comparison: one normaliser
+
+`scitex_clew.title_similarity(a, b)` / `normalize_title(text)` are the single
+title normaliser of the ecosystem: clew's check uses it (match at >= 0.9) and
+scitex-writer's citation-trust check passes it to scitex-scholar (>= 0.8). It
+reads LaTeX braces, text commands, accents, math mode (Greek letters kept),
+`--`/`---`, HTML entities and tags (Crossref's `<i>`, MathML), NFKC, case,
+diacritics and an omitted subtitle as the same title.
 
 ## A real reference with no DOI
 

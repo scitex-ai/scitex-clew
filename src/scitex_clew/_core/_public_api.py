@@ -85,6 +85,8 @@ _LAZY_ATTRS: dict[str, tuple[str, str | None]] = {
     "format_citations": ("._citation", "format_citations"),
     "register_citations": ("._citation", "register_citations"),
     "check_citations": ("._citation", "check_citations"),
+    "title_similarity": ("._citation", "title_similarity"),
+    "normalize_title": ("._citation", "normalize_title"),
     "Citation": ("._citation", "Citation"),
     # _sources (registered-source gate)
     "register_source": ("._sources", "register_source"),

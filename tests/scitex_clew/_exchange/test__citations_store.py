@@ -198,9 +198,9 @@ def test_recheck_with_the_configured_resolver_does_look_up(bundle, registry_serv
     citations = bundle["citations"]
     # Act
     states = [c["state"] for c in recheck_citations(citations)["citations"]]
-    # Assert
+    # Assert: the registry is a web service, so the DOI is present ONLINE
     assert (states, registry_server) == (
-        ["present", "exception", "no_doi"], [f"/dois/{GOOD['doi']}"])  # fmt: skip
+        ["present_online", "exception", "no_doi"], [f"/dois/{GOOD['doi']}"])  # fmt: skip
 
 
 # EOF
