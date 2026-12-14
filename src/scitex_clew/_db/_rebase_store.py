@@ -47,6 +47,12 @@ from datetime import datetime
 from pathlib import Path
 
 from .._core._logging import getLogger
+from ._rebase_conflicts import (
+    RebaseConflictError,
+    hide_dropped,
+    plan_conflicts,
+    rebind_claims,
+)
 from ._relocate import relocated, relocated_json, relocated_tree
 
 logger = getLogger(__name__)
@@ -54,6 +60,7 @@ logger = getLogger(__name__)
 __all__ = [
     "MARKER_SCHEMA",
     "ProjectRebaseError",
+    "RebaseConflictError",
     "adopt_moved_root",
     "marker_path",
     "read_marker",
@@ -226,6 +233,7 @@ def rebase_store(
     project: str | None = None,
     db=None,
     dry_run: bool = False,
+    resolve_by_disk_bytes: bool = False,
 ) -> dict:
     """Point a project's records under ``old_root`` at ``new_root``.
 
@@ -241,11 +249,22 @@ def rebase_store(
     it usually no longer exists). ``project`` pins the scope (default: this
     project's); ``db`` is an open ``VerificationDB`` of that scope to reuse.
 
+    When ``new_root`` already holds output rows for the same files with
+    different bytes, the rebase is refused (see :mod:`._rebase_conflicts`);
+    ``dry_run`` lists the conflicts without raising. With
+    ``resolve_by_disk_bytes`` each conflict keeps the side whose recorded
+    hash is the bytes now on disk, hides the other side's rows and re-binds
+    the claims that rested on them (listed as ``dropped`` / ``rebound``).
+
     Returns ``{"from", "to", "project", "dry_run", "runs", "file_hashes",
-    "claims", "citations", "total", "external", "external_examples"}``.
+    "claims", "citations", "total", "external", "external_examples",
+    "conflicts", "dropped", "rebound"}``.
 
     Raises
     ------
+    RebaseConflictError
+        Rows would collide (and are not resolved by the disk); nothing is
+        written. Its ``conflicts`` lists them.
     ProjectRebaseError
         A root is the filesystem root, or ``new_root`` lies inside
         ``old_root``. ``old_root`` inside ``new_root`` is allowed: a nested
@@ -281,6 +300,9 @@ def rebase_store(
         "file_hashes": 0,
         "claims": 0,
         "citations": 0,
+        "conflicts": [],
+        "dropped": [],
+        "rebound": [],
     }
     owned = db is None
     if owned:
@@ -290,8 +312,15 @@ def rebase_store(
     try:
         external = _external_paths(db, old, new)
         if old != new:
+            conflicts = plan_conflicts(
+                db, scope, old, new, dry_run, resolve_by_disk_bytes
+            )
+            report["conflicts"] = conflicts
+            if not dry_run and conflicts:
+                report["dropped"] = hide_dropped(db, conflicts, old, new)
             report.update(db.relocate_project_paths(old, new, dry_run=dry_run))
             report["claims"] = _rebase_claims(scope, old, new, dry_run)
+            report["rebound"] = rebind_claims(scope, conflicts, dry_run)
             report["citations"] = _rebase_citations(scope, old, new, dry_run)
     finally:
         if owned:
