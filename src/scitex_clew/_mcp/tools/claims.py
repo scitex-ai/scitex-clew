@@ -298,6 +298,8 @@ def register_tools(mcp: FastMCP) -> None:
         manuscript: str,
         project_root: Optional[str] = None,
         claims: bool = True,
+        supplementary: Optional[str] = None,
+        no_supplementary: bool = False,
     ) -> str:
         """Write a Live Paper bundle for a compiled manuscript.
 
@@ -318,12 +320,21 @@ def register_tools(mcp: FastMCP) -> None:
             The clew project whose claims the bundle carries.
         claims : bool, optional
             False writes a claim-less bundle (default True).
+        supplementary : str, optional
+            The compiled supplementary PDF (default: a scitex-writer
+            project's ``02_supplementary/supplementary.pdf``, when it exists).
+        no_supplementary : bool, optional
+            True bundles no supplementary PDF.
         """
         from scitex_clew import export_live_paper_bundle
 
         return _json(
             export_live_paper_bundle(
-                out_dir, manuscript=manuscript, project_root=project_root, claims=claims
+                out_dir,
+                manuscript=manuscript,
+                project_root=project_root,
+                claims=claims,
+                supplementary=False if no_supplementary else supplementary,
             )
         )
 

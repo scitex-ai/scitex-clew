@@ -17,6 +17,14 @@ versions follow [Semantic Versioning](https://semver.org/).
   exit code plus the provider-neutral state Live Paper shows. Every path is
   project-relative: a path, link or `file:` support that resolves outside the
   project is refused (422), and answers never show host paths.
+- `export-live-paper` bundles the paper's supplementary PDF: a scitex-writer
+  project's `02_supplementary/supplementary.pdf` (found beside
+  `01_manuscript/`), or `--supplementary PATH` / `supplementary=PATH`, with
+  its `supplementary.pdf-anchors.json` and
+  `supplementary.pdf-citation-verification.json` when bound to those bytes.
+  The supplement's citation verdicts follow the citation claims, as the
+  manuscript's do. `--no-supplementary` leaves it out. scitex-live-paper
+  0.5.48+ shows it behind a Main / Supplementary switch.
 
 ## [0.61.1] — 2026-12-15
 

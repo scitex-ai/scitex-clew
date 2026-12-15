@@ -27,7 +27,13 @@ that boundary: it writes, in one directory,
   per-citation verdicts), copied only when written for exactly that PDF.
   When the bundle carries citation claims, ``citation-verification.json`` is
   instead written from them (:mod:`._live_paper_citations`), so the reader's
-  Citations tab and its PDF marks show one verdict per citation.
+  Citations tab and its PDF marks show one verdict per citation;
+* ``supplementary.pdf`` with its ``supplementary.pdf-anchors.json`` and
+  ``supplementary.pdf-citation-verification.json`` -- the paper's
+  supplementary material, when it has one (a scitex-writer project's
+  ``02_supplementary/supplementary.pdf``, or one given explicitly; see
+  :mod:`._live_paper_supplement`). The claims printed in it are the
+  project's registered claims already in ``claims.json``.
 
 The bundle is built in a sibling temporary directory and swapped in at the
 end, so a viewer reading the directory never sees half a bundle.
@@ -80,6 +86,7 @@ def export_live_paper_bundle(
     project_root: str | Path | None = None,
     claims: bool = True,
     with_drawings: bool = False,
+    supplementary: str | Path | bool | None = None,
 ) -> dict:
     """Write a Live Paper bundle for ``manuscript`` into ``out_dir``.
 
@@ -106,6 +113,12 @@ def export_live_paper_bundle(
         True also puts a pre-rendered SVG of each claim's graph into the
         evidence report (``render_graphs``), for offline viewers that cannot
         draw. Default False: the report carries graph data only.
+    supplementary
+        The compiled supplementary PDF. ``None`` (default) bundles a
+        scitex-writer project's ``02_supplementary/supplementary.pdf`` when
+        the manuscript is its ``01_manuscript/*.pdf`` and the file exists;
+        a path bundles that PDF; ``False`` bundles none. A ``.tex``
+        manuscript gets no supplement.
 
     Returns
     -------
@@ -117,7 +130,11 @@ def export_live_paper_bundle(
         ``figures_missing`` (ids of figure claims left without a ``figz/``
         blob: source outside the project, a symbolic link, missing, or in a
         format a reader cannot show, see :data:`FIGURE_SUFFIXES`) and
-        ``claims_store`` (``"available"`` or ``"unavailable"``).
+        ``claims_store`` (``"available"`` or ``"unavailable"``),
+        ``supplementary`` (``"supplementary.pdf"`` or ``None``) and, with a
+        supplement, ``supplementary_anchors`` and
+        ``supplementary_citation_verification`` (whether its sidecars were
+        carried).
     """
     source = Path(manuscript)
     if source.suffix.lower() not in MANUSCRIPT_SUFFIXES:
@@ -126,6 +143,13 @@ def export_live_paper_bundle(
         )
     if not source.is_file():
         raise FileNotFoundError(f"manuscript not found: {source}")
+    from ._live_paper_supplement import (
+        place_supplementary,
+        resolve_supplementary,
+        write_supplementary_citations,
+    )
+
+    supplement = resolve_supplementary(supplementary, source)
     out = Path(out_dir).absolute()
     if out.is_symlink():
         raise ValueError(f"bundle directory must not be a symbolic link: {out}")
@@ -137,6 +161,9 @@ def export_live_paper_bundle(
         shutil.copyfile(source, staging / name)
         anchors = _place_sidecar(staging, source, "-anchors.json")
         citations = _place_sidecar(staging, source, "-citation-verification.json")
+        placed = {"supplementary": None}
+        if supplement is not None:
+            placed = place_supplementary(staging, supplement)
         if claims:
             summary = _write_claims(staging, _root(project_root), with_drawings)
             # One verdict per citation: the PDF marks follow the citation
@@ -144,6 +171,11 @@ def export_live_paper_bundle(
             from ._live_paper_citations import write_citation_verification
 
             citations = write_citation_verification(staging, name) or citations
+            if supplement is not None:
+                exported = json.loads(
+                    (staging / CLAIMS_FILE).read_text(encoding="utf-8")
+                )
+                write_supplementary_citations(staging, exported.get("citations") or [])
         else:
             summary = _write_no_store_claims(staging)
         _swap(staging, out)
@@ -155,6 +187,7 @@ def export_live_paper_bundle(
         "manuscript": name,
         "pdf_anchors": anchors,
         "citation_verification": citations,
+        **placed,
         **summary,
     }
 
