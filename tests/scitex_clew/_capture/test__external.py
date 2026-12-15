@@ -382,6 +382,74 @@ class TestPrecision:
         ) == ([str(local.resolve())], False)
 
 
+def _write_metadata(base: Path) -> list[Path]:
+    """An editable install's ``.egg-info`` and a ``.dist-info``, as pip leaves them."""
+    egg = base / "src" / "mylib.egg-info"
+    dist = base / "mylib-1.0.dist-info"
+    egg.mkdir(parents=True)
+    dist.mkdir(parents=True)
+    pkg_info = egg / "PKG-INFO"
+    pkg_info.write_text("Metadata-Version: 2.1\nName: mylib\nVersion: 1.0\n")
+    top_level = egg / "top_level.txt"
+    top_level.write_text("mylib\n")
+    metadata = dist / "METADATA"
+    metadata.write_text("Metadata-Version: 2.1\nName: mylib\nVersion: 1.0\n")
+    return [pkg_info, top_level, metadata]
+
+
+class TestPackageMetadataIsEnvironment:
+    """Installed-package metadata is the software environment, never run data.
+
+    ``importlib.metadata`` reads ``PKG-INFO`` / ``METADATA`` / ``top_level.txt``
+    of every distribution a run asks about. For an editable install
+    (``pip install -e``) those files sit in the package's SOURCE tree, outside
+    ``site-packages``; recorded as inputs, they made every run on such a host
+    depend on files no project owns, and a Hub refused the whole store.
+    """
+
+    def test_metadata_outside_the_project_is_not_an_external_input(self, project):
+        # Arrange: an editable source tree outside the project; no temp rule
+        files = _write_metadata(project.parent / "editable")
+        data = project.parent / "shared" / "raw.csv"
+        policy = ExternalPolicy(str(project), include=[], exclude=[], temp=[])
+        # Act
+        accepted = [policy.accepts(str(p.resolve())) for p in [*files, data]]
+        # Assert
+        assert accepted == [False, False, False, True]
+
+    def test_metadata_read_inside_the_project_is_not_an_input(self, project):
+        # Arrange: the project's own package, installed editable from src/
+        import importlib.metadata as md
+
+        _write_metadata(project)
+        local = project / "data" / "local.txt"
+        local.write_text("local\n")
+        sid = _start(project)
+        # Act
+        for dist in md.distributions(path=[str(project / "src"), str(project)]):
+            dist.metadata["Name"]
+            dist.read_text("top_level.txt")
+        local.read_text()
+        on_session_close()
+        # Assert
+        assert sorted(_inputs(sid)) == [str(local.resolve())]
+
+    def test_metadata_predicate_matches_only_metadata_directories(self):
+        # Arrange
+        from scitex_clew._capture._external import is_package_metadata
+
+        paths = (
+            "/srv/lib/src/mylib.egg-info/PKG-INFO",
+            "/srv/venv/mylib-1.0.dist-info/METADATA",
+            "/data/egg-info-notes/raw.csv",
+            "/data/results.dist-info.csv",
+        )
+        # Act
+        decisions = [is_package_metadata(p) for p in paths]
+        # Assert
+        assert decisions == [True, True, False, False]
+
+
 class TestPrunedGraphRequiresButDoesNotBundle:
     @pytest.mark.parametrize("level", [0, 1, 2])
     def test_pruned_graph_lists_external_input_as_required_not_bundled(
