@@ -7,6 +7,27 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **`store adopt` and `store rebase` keep history instead of dropping it.**
+  0.60.0 treated several byte versions of one path, recorded by different
+  runs, as a conflict, and `--resolve-by-disk` HID every row whose bytes
+  were not on disk; a real dry run would have dropped about 408 rows of
+  ordinary re-recording history. Now:
+  - Rows from other runs at the same path are history and are kept side by
+    side. Verify and registration pick the producer by content.
+  - Only identity clashes refuse, writing nothing: the same session and
+    path with other bytes; for adopt also the same session with another
+    script, and one cite key with two DOIs.
+  - No operation hides or deletes a provenance row.
+  - `--resolve-by-disk` is now `--rebind-by-disk` (the old name still
+    works). It only re-binds claims on touched paths to the run that
+    recorded the bytes on disk, and lists every change and every claim it
+    left alone.
+  - `adopt` no longer overwrites a claim the main checkout already has; it
+    reports it in `claims_kept`. The report's `moved` is now `copied`, and
+    `dropped` is always empty.
+
 ## [0.60.0] — 2026-12-15
 
 ### Added

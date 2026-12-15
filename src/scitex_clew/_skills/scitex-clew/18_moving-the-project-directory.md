@@ -87,25 +87,25 @@ with the explicit command.
 
 ### When --to already has records of the same files
 
-A worktree or copy re-run after the original recorded the same outputs gives
-two producers of one file: the moved row and the row already at `--to`, with
-different bytes. The rebase refuses and writes nothing; it lists each
-conflict (the file, the claims resting on it, and every row's session,
-timestamp and recorded hash). `--dry-run` lists them too.
+Rows moved beside rows already at `--to` for the same path (other runs,
+other bytes: a copy or worktree re-run after the original) are history and
+are kept side by side. Verify and registration pick a producer by content
+(the run whose recorded hash is the bytes in question), never "whoever wrote
+last". Only an identity clash refuses the rebase, writing nothing: the same
+`(session, path, role)` already at `--to` with other bytes, which a move
+would overwrite. `--dry-run` lists clashes too. Nothing is ever hidden or
+dropped.
 
 ```bash
 clew store rebase --from <repo>/.worktrees/<name> --to <repo> --dry-run
-clew store rebase --from <repo>/.worktrees/<name> --to <repo> --resolve-by-disk
+clew store rebase --from <repo>/.worktrees/<name> --to <repo> --rebind-by-disk
 ```
 
-`--resolve-by-disk` (`rebase_store(..., resolve_by_disk_bytes=True)`) keeps,
-per conflict, the side whose recorded hash is the bytes now on disk at
-`--to`, hides the other side's rows and re-binds a claim that rested on a
-hidden run to the kept one; the report lists every `dropped` row and
-`rebound` claim. A conflict where neither side, or both, recorded the bytes
-on disk is refused. Only output rows conflict: two runs reading one input at
-different times is history. Claims and citations are keyed by id, so a
-rebase never makes two rows of one.
+Which run a claim rests on stays the registrar's call. `--rebind-by-disk`
+(`rebase_store(..., rebind_by_disk=True)`; `--resolve-by-disk` is its
+0.60.0 name) binds each claim on a moved path to the newest run whose
+recorded hash is the bytes on disk, listing every change (`rebound`) and
+every claim whose bytes no run recorded (`not_rebound`, left as it is).
 
 ## Adopting a merged worktree's records
 
@@ -114,25 +114,26 @@ scope) cannot hand its records to the main checkout. After the branch is
 merged and the main checkout fast-forwarded, copy them across:
 
 ```bash
-clew store adopt --from-worktree <repo>/.worktrees/<name> --dry-run   # what would be copied; conflicts
+clew store adopt --from-worktree <repo>/.worktrees/<name> --dry-run   # copies, kept claims, clashes
 clew store adopt --from-worktree <repo>/.worktrees/<name>             # --into defaults to the main worktree
-clew store adopt --from-worktree <repo>/.worktrees/<name> --into <repo> --resolve-by-disk --json
+clew store adopt --from-worktree <repo>/.worktrees/<name> --into <repo> --rebind-by-disk --json
 ```
 
 ```python
-clew.adopt_worktree("<repo>/.worktrees/<name>", dry_run=True)  # -> {"runs", "file_hashes", "claims", "citations", "moved", "conflicts", "dropped", ...}
+clew.adopt_worktree("<repo>/.worktrees/<name>", dry_run=True)  # -> {"copied", "claims_kept", "conflicts", "rebound", ...}
 ```
 
 Runs, file hashes, session parents, environments, claims and citations of
 the worktree's scope are copied into the main checkout's scope, paths under
-the worktree root re-keyed onto the main root; the worktree's scope is left
-as it is, and rows already present unchanged are skipped. It refuses, writing
-nothing, on any row that cannot coexist: one claim id or one output file with
-two producers, one session id with two scripts, one cite key with two DOIs;
-each conflict lists both sides' sessions, timestamps and hashes.
-`--resolve-by-disk` keeps, for claim and file conflicts, the side that
-recorded the bytes now on disk under the main root and reports every dropped
-row; a conflict the disk does not decide is refused.
+the worktree root re-keyed onto the main root. Copied runs and file hashes
+are added as history beside the main scope's own rows for the same paths;
+nothing is hidden or dropped, and the worktree's scope is left as it is.
+Only rows that cannot coexist refuse the adoption, writing nothing: one
+session id with two scripts, one `(session, path, role)` with two hashes,
+one cite key with two DOIs. A claim id the main scope already has is kept,
+not overwritten, and reported in `claims_kept`; `--rebind-by-disk` binds
+claims on touched paths to the run that recorded the bytes on disk and lists
+every change.
 
 ## Not covered here
 
