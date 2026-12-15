@@ -7,6 +7,19 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.63.1] — 2026-12-16
+
+### Fixed
+- A hosted tenant store now holds every Clew store. `scitex_clew.tenant.tenant_schemas()`
+  returned only the five lineage/claims stores, so a host never provisioned
+  `citations`, `stamps` or `environments` for a tenant, and the tenant login
+  (which may not create tables) failed the first write with "permission denied
+  for schema scitex_u_...". A Writer compile on the Hub therefore stored no
+  citation verdicts for a new user. `tenant_schemas()` is now Clew's full store
+  list, and `provision_tenant` run again for an existing tenant creates the
+  stores it lacks (the host's backfill; for the Hub,
+  `manage.py provision_project_stores`).
+
 ## [0.63.0] — 2026-12-15
 
 ### Added

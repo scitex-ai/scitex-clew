@@ -7,13 +7,16 @@ namespace and opens Clew's records there through an unprivileged tenant login
 scope a project's records carry, are Clew's decisions, so they are published
 here instead of being re-typed by the host:
 
-* :func:`tenant_schemas` — the stores the hosted Clew app reads. The request
-  worker checks exactly these before answering, so a host that provisions
-  this tuple provisions what the worker needs.
+* :func:`tenant_schemas` — every store Clew opens (runs, lineage and the
+  manuscript ledgers). The request worker checks exactly these before
+  answering, so a host that provisions this tuple provisions what the worker
+  and every tenant-side writer (a hosted Writer compile) need.
 * :func:`provision_tenant` — create those stores in a tenant namespace through
   a separate migration connection. Idempotent: a store that is already
   provisioned and passes the worker's catalogue check is only migrated to the
-  fields this Clew declares (``scitex_dev.store.migrate_store``, as the owner).
+  fields this Clew declares (``scitex_dev.store.migrate_store``, as the owner),
+  and a store an older Clew did not provision is created. Re-running it for an
+  existing tenant is how a host backfills a store added in a later Clew.
 * :func:`project_scope_for` — the scope a project's records carry: the id
   persisted at ``<root>/.scitex/clew/project-id``, the same file a Clew run
   inside that project reads, minted once if absent.
@@ -43,22 +46,17 @@ class TenantProvisionError(RuntimeError):
 
 
 def tenant_schemas() -> tuple[Schema, ...]:
-    """The stores the hosted Clew app reads, in the order it checks them."""
-    from .._claim._store import _CLAIMS_SCHEMA
-    from .._db._schema import (
-        FILE_HASHES_SCHEMA,
-        RUNS_SCHEMA,
-        SESSION_PARENTS_SCHEMA,
-        VERIFICATION_RESULTS_SCHEMA,
-    )
+    """Every store Clew opens, in the order the worker checks them.
 
-    return (
-        RUNS_SCHEMA,
-        FILE_HASHES_SCHEMA,
-        VERIFICATION_RESULTS_SCHEMA,
-        SESSION_PARENTS_SCHEMA,
-        _CLAIMS_SCHEMA,
-    )
+    A tenant login may not create tables, so a store missing here is one the
+    tenant can never write: a hosted Writer compile registering citations
+    failed with "permission denied for schema scitex_u_..." until the
+    manuscript ledgers (citations, stamps) and the environments store were
+    provisioned with the rest. This is therefore exactly Clew's own store list.
+    """
+    from .._db._stores import store_schemas
+
+    return store_schemas()
 
 
 def _ready(tenant_dsn: str, schema: Schema, scope: TenantScope, owner_role: str):
