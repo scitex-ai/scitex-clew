@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.60.0] — 2026-12-15
+
 ### Added
 
 - **`clew store adopt --from-worktree <path> [--into <main>]`** (Python
@@ -43,6 +45,10 @@ versions follow [Semantic Versioning](https://semver.org/).
   rebase without conflicts is unchanged. The report gains `conflicts`,
   `dropped` and `rebound`.
 
+## [0.59.0] — 2026-12-15
+
+### Fixed
+
 - **Recent DOIs are verified online instead of reported unresolved.** The
   offline corpora (crossref-local, openalex-local) are snapshots, so a DOI
   published after the snapshot was "does not resolve" and authors marked
@@ -69,6 +75,15 @@ versions follow [Semantic Versioning](https://semver.org/).
   dropped; HTML entities and tags in registry titles were compared as text;
   non-Latin letters were removed; `ß` did not fold to `ss`.
 
+- **External capture excludes the interpreter even under a temp root.** A
+  path under a temp root was judged only by the temp rule, which skipped the
+  interpreter's own prefixes; a venv under `$TMPDIR` (`uv run --with`,
+  tox/nox, pipx, CI scratch dirs, a `TMPDIR` under `$HOME`) could have its
+  stdlib / site-packages reads recorded as external inputs. Only the coarse
+  system roots now yield to the temp rule.
+
+## [0.58.0] — 2026-12-15
+
 ### Changed
 
 - **A linked git worktree has its own provenance scope.** clew 0.41-0.57
@@ -85,7 +100,21 @@ versions follow [Semantic Versioning](https://semver.org/).
   checkout's scope (`clew store rebase --from <repo>/.worktrees/<name> --to
   <repo>` still adopts them there).
 
-- **A citation verified by hand is a declared exception, not verified.** A bib entry without a DOI that an author vouches for (`manually_verified = {reason}`) was shown as verified; only a lookup verifies. It is now in the exception state (the same state as a hand-declared analysis step), with the reason shown, and the evidence report gives it `not_checkable`. Citations are now shown in all four states. A DOI, when present, is still always looked up.
+## [0.57.2] — 2026-12-15
+
+### Fixed
+
+- **`clew export-tex` escapes a `claim_value_format: plain` claim.** The
+  flag lives in the claim's `metadata`, but the manuscript feed never carried
+  it, so the TeX renderer wrote reader text verbatim: a `%` in a sentence
+  commented out the closing brace of `\@namedef{clew@val@<id>}` and the
+  manuscript failed to compile. Each value/figure entry of the feed (and of
+  `clew export-claims --unified`, schema still `1.7-unified`) now has
+  `claim_value_format`: `"plain"` or `null` (a display-ready LaTeX string,
+  written verbatim as before). Only this key travels; the rest of the
+  metadata stays out of the feed.
+
+## [0.57.1] — 2026-12-15
 
 ### Added
 
@@ -99,6 +128,12 @@ versions follow [Semantic Versioning](https://semver.org/).
   `verify.severity.citation_absent` in `.scitex/clew/config.yaml`. A run that
   did not reproduce still exits 1 first. The rerun report (1.2.0) records
   `strict`, `exit_code` and `exit_name`; `executable` is unchanged.
+
+
+## [0.57.0] — 2026-12-15
+
+### Added
+
 - **`clew bundle rerun` re-checks every cited reference.** The re-run mode now
   asks the DOI resolver again whether each cited work is STILL in the
   database, not only whether it was found once: `present` (still resolves,
@@ -109,12 +144,25 @@ versions follow [Semantic Versioning](https://semver.org/).
   citation check is configured with and names the source that answered, with
   its version or date when the resolver can tell. `--resolver` chooses
   another; `--no-recheck-citations` turns it off. The result never changes
-  `executable`, nor the exit code without `--strict`; the text output adds a one-line summary.
+  `executable` or the exit code; the text output adds a one-line summary.
   Plain `clew verify` still makes no lookups. Formats (additive):
   evidence-bundle **1.1.0** carries the project's `citations` (1.0.0 bundles
   still load, verify and rerun); rerun-report **1.2.0** adds `citations`,
   `citation_summary` and `citation_resolver`. Python:
   `rerun_bundle(..., recheck_citations=True, resolver=None)`.
+
+
+## [0.56.3] — 2026-12-15
+
+### Changed
+
+- **A citation verified by hand is a declared exception, not verified.** A bib entry without a DOI that an author vouches for (`manually_verified = {reason}`) was shown as verified; only a lookup verifies. It is now in the exception state (the same state as a hand-declared analysis step), with the reason shown, and the evidence report gives it `not_checkable`. Citations are now shown in all four states. A DOI, when present, is still always looked up.
+
+
+## [0.56.2] — 2026-12-13
+
+### Added
+
 - **A real reference with no DOI can be verified by hand.** A bib entry with
   no DOI (a conference paper missing from Crossref, a book, a report) may
   carry `manually_verified = {<reason>}`. The citation check then reports
@@ -128,21 +176,24 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
-- **`clew export-tex` escapes a `claim_value_format: plain` claim.** The
-  flag lives in the claim's `metadata`, but the manuscript feed never carried
-  it, so the TeX renderer wrote reader text verbatim: a `%` in a sentence
-  commented out the closing brace of `\@namedef{clew@val@<id>}` and the
-  manuscript failed to compile. Each value/figure entry of the feed (and of
-  `clew export-claims --unified`, schema still `1.7-unified`) now has
-  `claim_value_format`: `"plain"` or `null` (a display-ready LaTeX string,
-  written verbatim as before). Only this key travels; the rest of the
-  metadata stays out of the feed.
 - **arXiv and other DataCite DOIs resolve.** `10.48550/arXiv.<id>` and other
   DOIs registered with DataCite (Zenodo, Figshare, Dryad, ...) were reported
   as "the DOI does not resolve to any record", because the offline corpora
   are Crossref-derived. The new `datacite` resolver asks the DataCite
   registry; `auto` asks it after the offline corpora, only for DOIs they do
   not hold. `SCITEX_CLEW_CITATION_RESOLVER=offline` keeps the check offline.
+- **`clew store rebase` moves a citation's checked bib file.** A citation
+  claim records the bib entry it was checked against (`check_json.bib_file`
+  plus the entry's hash), but the rebase moved only `manuscript_file`. After
+  re-keying a worktree onto its parent, every citation still named the
+  worktree's bib file, and the Live Paper bundle listed it as
+  `.worktrees/<name>/...bib`; once the worktree was deleted the entry could
+  not be re-read. The bib file inside the check now moves with the project
+  (a bib file outside the old root is kept as recorded).
+
+## [0.56.1] — 2026-12-13
+
+### Fixed
 
 - **A sentence resting on grounded claims is no longer UNSOURCED.** With a
   registered-source manifest active (`clew register-source`), `clew verify
@@ -153,14 +204,6 @@ versions follow [Semantic Versioning](https://semver.org/).
   through them: iff every claim it rests on is grounded, recursively.
   `cite:` and `file:` entries carry no data lineage and are checked by the
   support pass as before; an unknown entry or a cycle is not grounded.
-- **`clew store rebase` moves a citation's checked bib file.** A citation
-  claim records the bib entry it was checked against (`check_json.bib_file`
-  plus the entry's hash), but the rebase moved only `manuscript_file`. After
-  re-keying a worktree onto its parent, every citation still named the
-  worktree's bib file, and the Live Paper bundle listed it as
-  `.worktrees/<name>/...bib`; once the worktree was deleted the entry could
-  not be re-read. The bib file inside the check now moves with the project
-  (a bib file outside the old root is kept as recorded).
 
 ## [0.56.0] — 2026-12-13
 
