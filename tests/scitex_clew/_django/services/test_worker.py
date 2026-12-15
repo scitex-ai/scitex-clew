@@ -17,8 +17,13 @@ import os
 
 import pytest
 
-from ._records_support import TENANT_OWNER, TGT_SCOPE, _env, _store, _tenant_store
-
+from tests.scitex_clew._exchange._records_support import (
+    TENANT_OWNER,
+    TGT_SCOPE,
+    _env,
+    _store,
+    _tenant_store,
+)
 
 #: What the Project tab asks for (``views.api.get_mermaid_dag`` defaults).
 _PROJECT_GRAPH = {"session_id": None, "path_mode": "name", "target_file": None,
@@ -70,55 +75,60 @@ def _record(root, external_path):
     )
 
 
-@pytest.fixture(scope="module")
-def outcomes(tmp_path_factory):
-    base = tmp_path_factory.mktemp("worker-env").resolve()
-    out = {}
-    for case, external in {
+def _read_store(base, case):
+    """Record one project whose run read ``case`` from outside; read it back."""
+    external = {
         "metadata": base / "lib" / "src" / "lib.egg-info" / "PKG-INFO",
         "data": base / "shared" / "raw.csv",
-    }.items():
-        external.parent.mkdir(parents=True)
-        external.write_text("Name: lib\n" if case == "metadata" else "x\n1\n")
-        root = base / case
-        root.mkdir()
-        with _env(SCITEX_CLEW_AUTO_EXPORT_CLAIMS="0"):
-            with _tenant_store() as (tenant_id, dsn):
-                with _store(dsn, TGT_SCOPE):
-                    _record(root, external)
-                out[case] = {
-                    "status": _worker(tenant_id, dsn, root, "status"),
-                    "claims": _worker(tenant_id, dsn, root, "claims"),
-                    "mermaid": _worker(
-                        tenant_id, dsn, root, "mermaid", _PROJECT_GRAPH
-                    ),
-                }
-    return out
+    }[case]
+    external.parent.mkdir(parents=True)
+    external.write_text("Name: lib\n" if case == "metadata" else "x\n1\n")
+    root = base / case
+    root.mkdir()
+    with _env(SCITEX_CLEW_AUTO_EXPORT_CLAIMS="0"):
+        with _tenant_store() as (tenant_id, dsn):
+            with _store(dsn, TGT_SCOPE):
+                _record(root, external)
+            return {
+                "status": _worker(tenant_id, dsn, root, "status"),
+                "claims": _worker(tenant_id, dsn, root, "claims"),
+                "mermaid": _worker(tenant_id, dsn, root, "mermaid", _PROJECT_GRAPH),
+            }
 
 
-def test_worker_reads_a_store_whose_run_read_package_metadata(outcomes):
+@pytest.fixture
+def metadata_store(tmp_path):
+    return _read_store(tmp_path.resolve(), "metadata")
+
+
+@pytest.fixture
+def data_store(tmp_path):
+    return _read_store(tmp_path.resolve(), "data")
+
+
+def test_worker_reads_a_store_whose_run_read_package_metadata(metadata_store):
     # Arrange
-    results = outcomes["metadata"]
+    results = metadata_store
     # Act
     refused = [op for op, r in results.items() if isinstance(r, Exception)]
     # Assert
     assert refused == []
 
 
-def test_worker_graph_shows_the_run_despite_package_metadata(outcomes):
+def test_worker_graph_shows_the_run_despite_package_metadata(metadata_store):
     # Arrange
-    graph = outcomes["metadata"]["mermaid"]["mermaid"]
+    graph = metadata_store["mermaid"]["mermaid"]
     # Act
     drawn = ("make.py" in graph, "raw.csv" in graph)
     # Assert
     assert drawn == (True, True)
 
 
-def test_worker_still_refuses_other_paths_outside_the_project(outcomes):
+def test_worker_still_refuses_other_paths_outside_the_project(data_store):
     # Arrange
     from scitex_clew._django.services.worker import OutsideProject
 
     # Act
-    status = outcomes["data"]["status"]
+    status = data_store["status"]
     # Assert
     assert isinstance(status, OutsideProject)
