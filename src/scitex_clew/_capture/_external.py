@@ -24,6 +24,11 @@ excludes, by default (all paths compared after ``realpath``):
   user-site packages;
 * anything under a ``site-packages`` / ``dist-packages`` / ``__pycache__``
   directory, and Python sources/bytecode (``.py`` ``.pyc`` ``.pyo``);
+* installed-package metadata: anything under a ``*.dist-info`` or
+  ``*.egg-info`` directory (:func:`is_package_metadata`). ``importlib.metadata``
+  reads it for every distribution a run asks about, and an editable install
+  keeps it in the package's source tree, outside ``site-packages``. It is the
+  software environment, never data;
 * the directory of every imported top-level package (catches editable
   installs and package data such as matplotlib styles or bundled tables);
 * system trees: ``/proc`` ``/sys`` ``/dev`` ``/etc`` ``/usr`` ``/lib*``
@@ -110,6 +115,7 @@ __all__ = [
     "ENV_EXTERNAL_INCLUDE",
     "ExternalPolicy",
     "external_capture_enabled",
+    "is_package_metadata",
     "is_under",
     "process_start_time",
     "temp_roots",
@@ -154,6 +160,20 @@ _SYSTEM_ROOTS = (
 )
 _LIBRARY_DIRS = frozenset({"site-packages", "dist-packages", "__pycache__"})
 _CODE_SUFFIXES = (".py", ".pyc", ".pyo")
+#: Directory suffixes of installed-package metadata (PEP 376 / setuptools).
+_METADATA_DIR_SUFFIXES = (".dist-info", ".egg-info")
+
+
+def is_package_metadata(path: str) -> bool:
+    """True when ``path`` lies in an installed package's metadata directory.
+
+    ``<name>.dist-info/`` and ``<name>.egg-info/`` hold ``METADATA`` /
+    ``PKG-INFO`` / ``RECORD`` / ``top_level.txt``: what is installed, not what
+    a run computed from. Only DIRECTORY components count, so a data file named
+    ``results.dist-info.csv`` is still data.
+    """
+    parts = str(path).replace(os.sep, "/").split("/")[:-1]
+    return any(part.endswith(_METADATA_DIR_SUFFIXES) for part in parts)
 
 
 def is_under(path: str, root: str) -> bool:
@@ -396,6 +416,8 @@ class ExternalPolicy:
         if real.endswith((".pyc", ".pyo")) or (not code and real.endswith(".py")):
             return True
         if any(part in _LIBRARY_DIRS for part in real.split(os.sep)):
+            return True
+        if is_package_metadata(real):
             return True
         if any(is_under(real, p) for p in self._own):
             return True
