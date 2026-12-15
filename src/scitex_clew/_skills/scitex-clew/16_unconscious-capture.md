@@ -49,13 +49,11 @@ ordinary input edge (so `prune` / `chain` / `verify` follow it) flagged
 
 Never recorded as external (precision): the interpreter (`sys.prefix`,
 `base_prefix`, sysconfig/site paths), `site-/dist-packages`, `__pycache__`,
-installed-package metadata (`*.dist-info/`, `*.egg-info/`, e.g. an editable
-install's `PKG-INFO`),
-`.py/.pyc`, directories of imported packages (editable installs, package
+`*.dist-info/` `*.egg-info/`, `.py/.pyc`, directories of imported packages (editable installs, package
 data), `/proc /sys /dev /etc /usr /lib* /bin /sbin /boot /run /var /snap
 /nix /opt` (+ macOS `/System /Library /private`), temp-dir files the
-process tree made (see below), `$SCITEX_DIR` (`~/.scitex`), hidden dot-paths (`~/.cache`, `~/.config`, …;
-not a dot-dir that is an ancestor of the project), directories, non-regular
+process tree made (see below), `$SCITEX_DIR` (`~/.scitex`), dot-paths (`~/.cache`, …;
+not a dot-dir ancestor of the project), directories, non-regular
 files. Writes outside the root are not outputs (only remembered so a
 read-back is not an input).
 
@@ -90,9 +88,9 @@ include: [...], exclude: [...]}}`.
   above, recorded as external inputs.
 - Excluded under the root: `<script>_out/RUNNING|FINISHED*` (session
   bookkeeping) and the run dir, `.git`, `__pycache__`, `*.py/.pyc` opens
-  (code comes from the module scan; `.py` opens are tracebacks), the
+  (code comes from the module scan), the
   interpreter prefix (in-project venv), `site-/dist-packages`,
-  package metadata (`*.dist-info/`, `*.egg-info/`), `.scitex`,
+  `*.dist-info/` `*.egg-info/`, `.scitex`,
   tool caches, `/proc` `/dev` `/sys`.
 - A file the run wrote and then read back is an intermediate, not an input.
 - Dedupe with stx.io: same resolved path → one input row; an output whose
