@@ -60,6 +60,7 @@ scitex_clew.status(...)
 * [25](25_source-references.md) — hash-pinned rectangles and time ranges within project artifacts
 * [26](26_many-claims.md) — `add_claims` / `claims_batch`: bulk, one export
 * [27](27_claim-supports.md) — `supports=`: claims on claims
+* [28](28_live-paper-supplement.md) — the supplementary PDF in a Live Paper bundle
 
 ## Commands and tools
 

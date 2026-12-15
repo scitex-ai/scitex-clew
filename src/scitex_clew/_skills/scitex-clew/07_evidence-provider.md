@@ -176,15 +176,3 @@ A figure source in a format no reader shows (anything but `.svg`, `.png`,
 `figures_missing` (as is a claim whose source is missing, a link or outside
 the project). `--strict` exits 1 when that list is not empty. Use it in a
 Makefile so a bundle whose figures read "Figure unavailable" never ships.
-
-The supplement: when the manuscript is a scitex-writer project's
-`01_manuscript/*.pdf` and `02_supplementary/supplementary.pdf` exists, the
-bundle also carries it as `supplementary.pdf`, with its
-`supplementary.pdf-anchors.json` (where claims are printed in it) and
-`supplementary.pdf-citation-verification.json` (the references it cites; each
-one with a citation claim takes that claim's verdict), each only when bound
-to those exact bytes. live-paper (0.5.48+) then shows a Main / Supplementary
-switch and checks coverage in both. `supplementary=PATH` (`--supplementary
-PATH`) names another PDF; `supplementary=False` (`--no-supplementary`) leaves
-it out. The claims are the same registered claims in `claims.json`; no
-claim is added for the supplement.
