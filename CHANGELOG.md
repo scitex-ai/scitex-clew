@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.61.0] — 2026-12-15
+
 ### Fixed
 - Citation check: an entry with an arXiv identifier and no `doi` field
   (`eprint` + `archivePrefix = {arXiv}`, an arxiv.org link, `arXiv:<id>`) is
