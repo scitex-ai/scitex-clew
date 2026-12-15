@@ -7,18 +7,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [0.62.0] — 2026-12-15
+## [0.63.0] — 2026-12-15
 
 ### Added
-- Claims on a SciTeX host: the `clew` Web API (`scitex.apis` entry point),
-  served at `/api/v1/clew/` and as the MCP tools `clew_claims_list`,
-  `clew_claims_get`, `clew_claims_create` and `clew_claims_validate` (and so
-  through `scitex-sdk api call` and `ApiClient`). The host hands each call an
-  authorized project and its private store and never imports Clew; Clew runs
-  each request in its own process. `validate` (Clew's verify) answers each claim's outcome and
-  exit code plus the provider-neutral state Live Paper shows. Every path is
-  project-relative: a path, link or `file:` support that resolves outside the
-  project is refused (422), and answers never show host paths.
 - `export-live-paper` bundles the paper's supplementary PDF: a scitex-writer
   project's `02_supplementary/supplementary.pdf` (found beside
   `01_manuscript/`), or `--supplementary PATH` / `supplementary=PATH`, with
@@ -27,6 +18,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   The supplement's citation verdicts follow the citation claims, as the
   manuscript's do. `--no-supplementary` leaves it out. scitex-live-paper
   0.5.48+ shows it behind a Main / Supplementary switch.
+
+## [0.62.1] — 2026-12-15
 
 ### Fixed
 - Installed-package metadata is no longer recorded as run data. With an
@@ -42,6 +35,19 @@ versions follow [Semantic Versioning](https://semver.org/).
   store; any other path outside the project still fails closed, now with a
   plain-language message (also the detail of the claims API's
   `clew.path_outside_project`).
+
+## [0.62.0] — 2026-12-15
+
+### Added
+- Claims on a SciTeX host: the `clew` Web API (`scitex.apis` entry point),
+  served at `/api/v1/clew/` and as the MCP tools `clew_claims_list`,
+  `clew_claims_get`, `clew_claims_create` and `clew_claims_validate` (and so
+  through `scitex-sdk api call` and `ApiClient`). The host hands each call an
+  authorized project and its private store and never imports Clew; Clew runs
+  each request in its own process. `validate` (Clew's verify) answers each claim's outcome and
+  exit code plus the provider-neutral state Live Paper shows. Every path is
+  project-relative: a path, link or `file:` support that resolves outside the
+  project is refused (422), and answers never show host paths.
 
 ## [0.61.1] — 2026-12-15
 
