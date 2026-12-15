@@ -89,20 +89,58 @@ def provisioned():
         yield {"first": first, "second": second, "stats": stats}
 
 
-def test_tenant_schemas_names_the_five_stores_the_worker_reads():
+def test_tenant_schemas_names_every_store_clew_opens():
     # Arrange
+    from scitex_clew._db._stores import store_schemas
     from scitex_clew.tenant import tenant_schemas
 
     # Act
     names = [schema.name for schema in tenant_schemas()]
     # Assert
-    assert names == [
-        "runs",
-        "file_hashes",
-        "verification_results",
-        "session_parents",
-        "claims",
-    ]
+    assert names == [schema.name for schema in store_schemas()]
+
+
+@pytest.fixture
+def tenant_ledgers(tmp_path):
+    """A provisioned tenant writing the manuscript ledgers as its own login.
+
+    This is what a hosted Writer compile does: it registers the manuscript's
+    citations (and stamps, environments) through the tenant DSN, which may not
+    create tables. Before every Clew store was provisioned, the first such
+    write failed with "permission denied for schema scitex_u_...".
+    """
+    import scitex_clew as clew
+    from scitex_clew._attest._stamp import _stamps_store
+    from scitex_clew.tenant import provision_tenant
+
+    from tests.scitex_clew._exchange._records_support import _store
+
+    root = tmp_path
+    bib = root / "refs.bib"
+    bib.write_text("@article{Smith2020,\n  title = {A Study},\n  year = {2020},\n}\n")
+    manuscript = root / "manuscript.tex"
+    manuscript.write_text("As shown \\cite{Smith2020}.\n")
+    with _tenant_login() as (scope, dsn):
+        provision_tenant(_admin(), dsn, scope, owner_role=TENANT_OWNER)
+        with _store(dsn, "tenant-ledger-scope"):
+            clew.register_citations(
+                ["Smith2020"],
+                [str(bib)],
+                manuscript_file=str(manuscript),
+                resolver=None,
+            )
+            keys = [c.cite_key for c in clew.list_citations()]
+            _stamps_store().close()
+        yield {"keys": keys}
+
+
+def test_tenant_login_registers_citations_in_a_provisioned_store(tenant_ledgers):
+    # Arrange
+    observed = tenant_ledgers
+    # Act
+    keys = observed["keys"]
+    # Assert
+    assert keys == ["Smith2020"]
 
 
 def test_first_provisioning_creates_every_tenant_store(provisioned):
@@ -167,6 +205,49 @@ def test_reprovisioning_adds_a_field_an_older_store_lacks(reprovisioned_older_st
     present = observed["column_present"]
     # Assert
     assert present is True
+
+
+@pytest.fixture
+def backfilled_older_tenant():
+    """A tenant provisioned before the citations store was a tenant store.
+
+    Its citations tables are dropped as the cluster admin; provisioning again
+    (the host's backfill) must create exactly that store, after which the
+    request worker's catalogue check passes for every store.
+    """
+    from scitex_clew._citation._model import CITATIONS_SCHEMA
+    from scitex_clew.tenant import _ready, provision_tenant, tenant_schemas
+    from scitex_dev.store._dialect._postgres import PostgresDialect
+
+    with _tenant_login() as (scope, dsn):
+        provision_tenant(_admin(), dsn, scope, owner_role=TENANT_OWNER)
+        with _connect() as conn:
+            for table in PostgresDialect().schema_tables(CITATIONS_SCHEMA):
+                conn.execute(f'DROP TABLE "{scope.namespace}"."{table}" CASCADE')
+        created = provision_tenant(_admin(), dsn, scope, owner_role=TENANT_OWNER)
+        ready = [
+            _ready(dsn, schema, scope, TENANT_OWNER).ready
+            for schema in tenant_schemas()
+        ]
+        yield {"created": created, "ready": ready}
+
+
+def test_reprovisioning_creates_a_store_an_older_tenant_lacks(backfilled_older_tenant):
+    # Arrange
+    observed = backfilled_older_tenant
+    # Act
+    created = observed["created"]
+    # Assert
+    assert created == ("citations",)
+
+
+def test_backfilled_tenant_passes_the_worker_check(backfilled_older_tenant):
+    # Arrange
+    observed = backfilled_older_tenant
+    # Act
+    ready = observed["ready"]
+    # Assert
+    assert all(ready)
 
 
 def test_provisioning_refuses_a_missing_tenant_login():
