@@ -70,7 +70,7 @@ CITATION_OUTCOME_REASONS: dict[str, str] = {
         "The entry has no DOI and its manually_verified field gives no reason; "
         "write why the reference is real, or add its DOI."
     ),
-    "no_doi": "The entry has no DOI, so it could not be looked up.",
+    "no_doi": "The entry has no DOI or arXiv identifier, so it could not be looked up.",
     "unchecked": "Not checked: no lookup could answer for this DOI.",
     "incomplete": "The DOI resolves, but the title could not be compared.",
     "unresolved": "The DOI does not resolve to any record.",
