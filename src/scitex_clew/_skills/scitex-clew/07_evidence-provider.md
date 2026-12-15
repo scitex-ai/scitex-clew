@@ -168,10 +168,7 @@ live-paper renders: the manuscript copy, `claims.json`, this evidence report
 and `figz/` for figure claims, plus scitex-writer's sidecars of that PDF
 (`pdf-anchors.json`: where each claim and figure is printed;
 `citation-verification.json`: the per-citation verdicts), each copied only
-when its `pdf_sha256` is the bundled PDF's. When the bundle carries citation
-claims, `citation-verification.json` is written from those claims instead
-(checker `scitex-clew`), so the reader's Citations tab and its PDF marks show
-one verdict per citation. It swaps the directory in whole. With
+when its `pdf_sha256` is the bundled PDF's. It swaps the directory in whole. With
 `claims=False` (`--no-claims`) it writes the manuscript and an empty claim list
 and touches no store: the Hub uses that for a project without a claim store.
 A figure source in a format no reader shows (anything but `.svg`, `.png`,

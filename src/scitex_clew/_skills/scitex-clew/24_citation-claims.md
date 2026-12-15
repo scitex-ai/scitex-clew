@@ -123,5 +123,9 @@ is always looked up instead.
 * `clew_rendered.tex`: `\clew@citations{K}`, `\clew@citationschecked{M}` and
   `\clewCitationSummary` ("K citations, M checked against their source").
 * The Live Paper bundle carries `claims.json` as is; the reader shows a
-  Citations tab with its own verified/total.
+  Citations tab with its own verified/total. The bundle's
+  `citation-verification.json` (the PDF bibliography marks) is written from
+  the same citation claims (checker `scitex-clew`), so the tab and the PDF
+  marks show one verdict per citation; only a bundle without citation claims
+  carries the compile's own sidecar.
 * `clew verify-citations` (the compile gate) reads the check when one exists.
