@@ -368,14 +368,28 @@ class VerifyPass:
         )
 
 
+#: Statuses the support pass may replace. Others (mismatch, missing, exception,
+#: frozen, ...) come from the claim's own check or an explicit declaration.
+_SUPPORT_SET = ("registered", "verified", "suspect")
+
+
 def apply_support_status(claim: Claim, result: dict, db) -> None:
-    """Fold the support findings into the claim's status and details."""
+    """Fold the support findings into the claim's status and details.
+
+    A failing support demotes the claim to ``suspect``. A claim with no
+    source of its own (no source file, no source references) has nothing but
+    its supports to rest on, so its status is recomputed from them on every
+    pass: all verify -> ``verified``, any fails -> ``suspect``. A ``suspect``
+    left by an earlier pass (e.g. a support not yet registered) therefore
+    recovers once the supports do; it is never sticky.
+    """
     from ._model import _update_claim_status
 
     findings = result.get("supports") or []
     failing = [f for f in findings if f["outcome"] != "OK"]
     details = result.setdefault("details", [])
     status = result["claim"].get("status")
+    source_free = not claim.source_file and not claim.source_references
     new = None
     if failing:
         details.extend(f["detail"] for f in failing)
@@ -383,7 +397,7 @@ def apply_support_status(claim: Claim, result: dict, db) -> None:
             new = "suspect"
     else:
         details.append(f"All {len(findings)} support(s) verify")
-        if not claim.source_file and status == "registered":
+        if source_free and status in _SUPPORT_SET and status != "verified":
             new = "verified"
     if new:
         _update_claim_status(claim.claim_id, new, db)

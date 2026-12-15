@@ -7,6 +7,15 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- Claims with no source of their own (a sentence, or a table resting only
+  on its supports) get their status recomputed from their supports on every
+  verify: all supports verify -> `verified`, any fails -> `suspect`. Before,
+  a `suspect` set while a support was failing or not yet registered (for
+  example mid-compile) stayed `suspect` after the supports recovered, so the
+  stored status and every export of it (`claims.json`, the Live Paper
+  summary) disagreed with `clew verify`, which reported the claim OK.
+
 ## [0.61.0] — 2026-12-15
 
 ### Fixed
