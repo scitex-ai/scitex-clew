@@ -16,7 +16,7 @@ from typing import Any
 from .._core import getLogger
 from .._links import absolute, link_entries, merge_link_entries
 from ._code import CodeExecCapture
-from ._external import ExternalPolicy, external_info
+from ._external import ExternalPolicy, external_info, is_package_metadata
 from ._frames import not_a_run_read
 
 logger = getLogger("scitex_clew._capture")
@@ -150,6 +150,8 @@ class RunCapture(CodeExecCapture):
             return None
         if not code and real.endswith(_EXCLUDED_SUFFIXES):
             return None
+        if is_package_metadata(real[len(self.root) :]):
+            return None  # the project's own editable install: environment
         parts = real[len(self.root) + 1 :].split(os.sep)
         for i, part in enumerate(parts[:-1]):
             if part in _EXCLUDED_DIRS:

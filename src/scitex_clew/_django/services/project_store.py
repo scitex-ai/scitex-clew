@@ -108,7 +108,11 @@ def execute(context: dict, operation: str, parameters: dict, *, timeout: float =
             if completed.returncode != 0 or not result.get("success"):
                 if result.get("code") == "outside_project":
                     raise ClewRequestError(
-                        "Recorded files need an explicit project-path migration", 422
+                        "A recorded or requested file is outside this project "
+                        "folder, and Clew here only reads files inside it. "
+                        "Keep the files your scripts use in the project and "
+                        "run them again.",
+                        422,
                     )
                 if result.get("code") == "invalid_request":
                     raise ClewRequestError(
