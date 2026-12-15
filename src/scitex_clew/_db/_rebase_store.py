@@ -49,9 +49,10 @@ from pathlib import Path
 from .._core._logging import getLogger
 from ._rebase_conflicts import (
     RebaseConflictError,
-    hide_dropped,
-    plan_conflicts,
-    rebind_claims,
+    apply_rebind,
+    find_conflicts,
+    format_conflicts,
+    plan_rebind,
 )
 from ._relocate import relocated, relocated_json, relocated_tree
 
@@ -233,6 +234,7 @@ def rebase_store(
     project: str | None = None,
     db=None,
     dry_run: bool = False,
+    rebind_by_disk: bool = False,
     resolve_by_disk_bytes: bool = False,
 ) -> dict:
     """Point a project's records under ``old_root`` at ``new_root``.
@@ -249,22 +251,25 @@ def rebase_store(
     it usually no longer exists). ``project`` pins the scope (default: this
     project's); ``db`` is an open ``VerificationDB`` of that scope to reuse.
 
-    When ``new_root`` already holds output rows for the same files with
-    different bytes, the rebase is refused (see :mod:`._rebase_conflicts`);
-    ``dry_run`` lists the conflicts without raising. With
-    ``resolve_by_disk_bytes`` each conflict keeps the side whose recorded
-    hash is the bytes now on disk, hides the other side's rows and re-binds
-    the claims that rested on them (listed as ``dropped`` / ``rebound``).
+    Rows moved next to rows already at ``new_root`` for the same path (other
+    runs, other bytes) are history and are kept side by side. Only an
+    identity clash is refused — the same ``(session, path, role)`` already at
+    ``new_root`` with other bytes (see :mod:`._rebase_conflicts`); ``dry_run``
+    lists clashes without raising. No row is hidden or dropped. With
+    ``rebind_by_disk`` each claim on a moved path is bound to the run whose
+    recorded hash is the bytes now on disk (``rebound``; claims no run
+    recorded the bytes for are listed in ``not_rebound``).
+    ``resolve_by_disk_bytes`` is the 0.60.0 name of ``rebind_by_disk``.
 
     Returns ``{"from", "to", "project", "dry_run", "runs", "file_hashes",
     "claims", "citations", "total", "external", "external_examples",
-    "conflicts", "dropped", "rebound"}``.
+    "conflicts", "rebound", "not_rebound", "dropped"}`` (``dropped`` is
+    always empty: nothing is dropped).
 
     Raises
     ------
     RebaseConflictError
-        Rows would collide (and are not resolved by the disk); nothing is
-        written. Its ``conflicts`` lists them.
+        An identity clash; nothing is written. ``conflicts`` lists them.
     ProjectRebaseError
         A root is the filesystem root, or ``new_root`` lies inside
         ``old_root``. ``old_root`` inside ``new_root`` is allowed: a nested
@@ -301,9 +306,11 @@ def rebase_store(
         "claims": 0,
         "citations": 0,
         "conflicts": [],
-        "dropped": [],
         "rebound": [],
+        "not_rebound": [],
+        "dropped": [],
     }
+    rebind = rebind_by_disk or resolve_by_disk_bytes
     owned = db is None
     if owned:
         from ._core import VerificationDB
@@ -312,15 +319,22 @@ def rebase_store(
     try:
         external = _external_paths(db, old, new)
         if old != new:
-            conflicts = plan_conflicts(
-                db, scope, old, new, dry_run, resolve_by_disk_bytes
-            )
-            report["conflicts"] = conflicts
-            if not dry_run and conflicts:
-                report["dropped"] = hide_dropped(db, conflicts, old, new)
+            report["conflicts"] = find_conflicts(db, old, new)
+            if report["conflicts"] and not dry_run:
+                raise RebaseConflictError(
+                    f"rebasing {old} onto {new} would overwrite "
+                    f"{len(report['conflicts'])} recorded row(s) of the same "
+                    "session with other bytes; nothing was changed.\n"
+                    + "\n".join(format_conflicts(report["conflicts"])),
+                    report["conflicts"],
+                )
+            if rebind:
+                plan = _rebind_plan(db, scope, old, new)
+                report["rebound"], report["not_rebound"] = plan
             report.update(db.relocate_project_paths(old, new, dry_run=dry_run))
             report["claims"] = _rebase_claims(scope, old, new, dry_run)
-            report["rebound"] = rebind_claims(scope, conflicts, dry_run)
+            if not dry_run:
+                apply_rebind(scope, report["rebound"])
             report["citations"] = _rebase_citations(scope, old, new, dry_run)
     finally:
         if owned:
@@ -333,6 +347,35 @@ def rebase_store(
     if not dry_run and _same_directory(new, Path(_find_project_root()).resolve()):
         write_marker(new, scope)
     return report
+
+
+def _rebind_plan(db, scope: str, old: str, new: str):
+    """Claims on moved output paths, matched to the producers after the move."""
+    from .._claim._store import _new_store
+
+    producers: dict[str, list[dict]] = {}
+    moved_paths = set()
+    for row in db._file_hashes.rows():
+        values = row.values
+        if values.get("role") != "output":
+            continue
+        target = relocated(values.get("file_path"), old, new)
+        if target is not None:
+            moved_paths.add(target)
+        path = target or values.get("file_path")
+        producers.setdefault(path, []).append(values)
+    producers = {p: rows for p, rows in producers.items() if p in moved_paths}
+    store = _new_store(project=scope)
+    try:
+        claims = []
+        for row in store.rows():
+            values = dict(row.values)
+            source = values.get("source_file")
+            values["source_file"] = relocated(source, old, new) or source
+            claims.append(values)
+    finally:
+        store.close()
+    return plan_rebind(claims, producers)
 
 
 def _external_paths(db, old: str, new: str) -> set[str]:
