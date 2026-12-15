@@ -96,14 +96,22 @@ def execute(context: dict, operation: str, parameters: dict):
                     check=False,
                 )
                 result = json.loads(completed.stdout)
-                if not isinstance(result, dict) or type(result.get("success")) is not bool:
-                    raise ClewUnavailable("Private Clew store returned an invalid response")
+                if (
+                    not isinstance(result, dict)
+                    or type(result.get("success")) is not bool
+                ):
+                    raise ClewUnavailable(
+                        "Private Clew store returned an invalid response"
+                    )
             except (OSError, subprocess.TimeoutExpired, ValueError) as exc:
                 raise ClewUnavailable("Private Clew store is unavailable") from exc
             if completed.returncode != 0 or not result.get("success"):
                 if result.get("code") == "outside_project":
                     raise ClewRequestError(
-                        "Recorded files need an explicit project-path migration", 422
+                        "Some recorded runs read files outside this project, "
+                        "so Clew cannot show them here. Keep the files a run "
+                        "uses inside the project folder and run it again.",
+                        422,
                     )
                 raise ClewUnavailable(
                     "Private Clew store failed its access or compatibility check"

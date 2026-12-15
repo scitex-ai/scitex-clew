@@ -90,12 +90,25 @@ def execute(payload: dict):
                 "count": len(claims),
             }
 
+        from scitex_clew._capture._external import is_package_metadata
+
         def checked(path):
             if path and not (root / path).resolve().is_relative_to(root):
                 raise OutsideProject
 
         for row in db._file_hashes.rows():
-            checked(row.values.get("file_path"))
+            values = row.values
+            if (
+                values.get("external")
+                and values.get("role") == "input"
+                and is_package_metadata(values.get("file_path") or "")
+            ):
+                # Installed-package metadata an older capture recorded as an
+                # input (an editable install's ``*.egg-info/PKG-INFO``): the
+                # software environment, never project data. Every other
+                # path outside the project still fails closed.
+                continue
+            checked(values.get("file_path"))
         for row in db._runs.rows():
             checked(row.values.get("script_path"))
         for claim in clew.list_claims(limit=1_000_000, include_superseded=True):

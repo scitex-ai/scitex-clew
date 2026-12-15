@@ -49,6 +49,8 @@ ordinary input edge (so `prune` / `chain` / `verify` follow it) flagged
 
 Never recorded as external (precision): the interpreter (`sys.prefix`,
 `base_prefix`, sysconfig/site paths), `site-/dist-packages`, `__pycache__`,
+installed-package metadata (`*.dist-info/`, `*.egg-info/`, e.g. an editable
+install's `PKG-INFO`),
 `.py/.pyc`, directories of imported packages (editable installs, package
 data), `/proc /sys /dev /etc /usr /lib* /bin /sbin /boot /run /var /snap
 /nix /opt` (+ macOS `/System /Library /private`), temp-dir files the
@@ -89,7 +91,8 @@ include: [...], exclude: [...]}}`.
 - Excluded under the root: `<script>_out/RUNNING|FINISHED*` (session
   bookkeeping) and the run dir, `.git`, `__pycache__`, `*.py/.pyc` opens
   (code comes from the module scan; `.py` opens are tracebacks), the
-  interpreter prefix (in-project venv), `site-/dist-packages`, `.scitex`,
+  interpreter prefix (in-project venv), `site-/dist-packages`,
+  package metadata (`*.dist-info/`, `*.egg-info/`), `.scitex`,
   tool caches, `/proc` `/dev` `/sys`.
 - A file the run wrote and then read back is an intermediate, not an input.
 - Dedupe with stx.io: same resolved path → one input row; an output whose

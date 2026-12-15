@@ -7,6 +7,20 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- Installed-package metadata is no longer recorded as run data. With an
+  editable install (`pip install -e`), `importlib.metadata` reads the
+  package's `*.egg-info/PKG-INFO` / `top_level.txt` from its source tree,
+  outside `site-packages`, and the capture recorded those files as external
+  inputs of every run. Anything under a `*.dist-info/` or `*.egg-info/`
+  directory is now the software environment, inside the project or out.
+- Hub Clew app: a project whose runs were recorded on such a host showed an
+  empty graph and a 422 ("explicit project-path migration") on the Project
+  and Claims tabs, because the read worker refuses records outside the
+  project. The worker now reads past package-metadata input rows already in a
+  store; any other path outside the project still fails closed, now with a
+  plain-language message.
+
 ## [0.61.1] — 2026-12-15
 
 ### Fixed
