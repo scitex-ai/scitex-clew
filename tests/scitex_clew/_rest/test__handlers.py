@@ -150,7 +150,7 @@ def test_the_plugin_declares_four_claim_operations():
         "GET /api/v1/clew/claims",
         "GET /api/v1/clew/claims/{claim_id}",
         "POST /api/v1/clew/claims",
-        "POST /api/v1/clew/claims/verify",
+        "POST /api/v1/clew/claims/validate",
     ]
 
 
@@ -204,7 +204,7 @@ def test_verify_reports_a_matching_source_as_supported(registered):
     # Arrange
     _, call, _, _ = registered
     # Act
-    status, body = call("clew.claims.verify", strict=False)
+    status, body = call("clew.claims.validate", strict=False)
     claim = body["data"]["claims"][0]
     # Assert
     assert (status, claim["outcome"], claim["state"]) == (200, "OK", "supported")
@@ -215,7 +215,7 @@ def test_verify_detects_a_changed_source(registered):
     root, call, _, _ = registered
     (root / "results.json").write_text(json.dumps({"auc": 0.5}))
     # Act
-    _, body = call("clew.claims.verify", strict=False)
+    _, body = call("clew.claims.validate", strict=False)
     claim = body["data"]["claims"][0]
     # Assert
     assert (claim["outcome"], claim["code"], claim["state"]) == (
@@ -229,7 +229,7 @@ def test_strict_verify_without_a_recorded_run_has_no_evidence_graph(registered):
     # Arrange
     _, call, _, _ = registered
     # Act
-    _, body = call("clew.claims.verify")
+    _, body = call("clew.claims.validate")
     claim = body["data"]["claims"][0]
     # Assert
     assert (claim["outcome"], claim["state"]) == ("NO_LINEAGE", "no_evidence_graph")
@@ -300,7 +300,7 @@ def test_a_link_planted_after_registration_blocks_verification(registered):
     (root / "results.json").unlink()
     (root / "results.json").symlink_to(secret)
     # Act
-    status, _ = call("clew.claims.verify", strict=False)
+    status, _ = call("clew.claims.validate", strict=False)
     # Assert
     assert status == 422
 

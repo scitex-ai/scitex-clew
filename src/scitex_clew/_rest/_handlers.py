@@ -11,8 +11,11 @@ from __future__ import annotations
 import os
 from pathlib import Path
 
-from scitex_sdk.app.api_exec import ApiPage, ApiProblem
-from scitex_sdk.host import AccessError, store_access
+try:
+    from scitex_sdk.app.api_exec import ApiPage, ApiProblem
+    from scitex_sdk.host import AccessError, store_access
+except ImportError as exc:  # the host side needs the [gui] extra
+    raise ImportError('The Clew Web API needs: pip install "scitex-clew[gui]"') from exc
 
 from scitex_clew._django.services import project_store
 

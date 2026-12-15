@@ -14,11 +14,11 @@ operation           REST                                             scope
 clew_claims_list    GET  /api/v1/clew/claims?project=                clew:claims:read
 clew_claims_get     GET  /api/v1/clew/claims/{claim_id}?project=     clew:claims:read
 clew_claims_create  POST /api/v1/clew/claims                         clew:claims:write
-clew_claims_verify  POST /api/v1/clew/claims/verify                  clew:claims:write
+clew_claims_validate  POST /api/v1/clew/claims/validate                 clew:claims:write
 ==================  ===============================================  ===================
 
 ``create`` registers a claim against files already in the project.
-``verify`` re-checks every matching claim (strict by default), stores each
+``validate`` (Clew's verify) re-checks every matching claim (strict by default), stores each
 outcome, and answers per claim with Clew's outcome and code plus the
 provider-neutral ``state`` Live Paper shows (``supported``,
 ``not_supported``, ``not_checkable``, ``no_evidence_graph``). Every path is
@@ -27,8 +27,11 @@ project-relative; a path or link that resolves outside the project is refused.
 
 from __future__ import annotations
 
-from scitex_sdk.app.api_ops import ApiOperation, build_plugin
-from scitex_sdk.app.api_plugin import ApiError, ApiField
+try:
+    from scitex_sdk.app.api_ops import ApiOperation, build_plugin
+    from scitex_sdk.app.api_plugin import ApiError, ApiField
+except ImportError as exc:  # the host side needs the [gui] extra
+    raise ImportError('The Clew Web API needs: pip install "scitex-clew[gui]"') from exc
 
 CLAIM_TYPES = ("statistic", "figure", "table", "text", "value")
 
@@ -45,26 +48,27 @@ OUTSIDE = ApiError(
 )
 INVALID = ApiError("clew.invalid_claim", 400, "The claim is invalid")
 
-_HANDLERS = "scitex_clew._rest._handlers"
-_FILTERS = (
-    ApiField("file_path", "string", False, "Only claims in this manuscript file"),
-    ApiField(
-        "claim_type", "string", False, "Only claims of this type", enum=CLAIM_TYPES
-    ),
-)
-
 OPERATIONS = (
     ApiOperation(
         "clew",
         "claims",
         "list",
-        f"{_HANDLERS}:list_claims",
+        "scitex_clew._rest._handlers:list_claims",
         summary=(
             "Claims registered in the project, each with its value, source "
             "and last verification status"
         ),
         params=(
-            *_FILTERS,
+            ApiField(
+                "file_path", "string", False, "Only claims in this manuscript file"
+            ),
+            ApiField(
+                "claim_type",
+                "string",
+                False,
+                "Only claims of this type",
+                enum=("statistic", "figure", "table", "text", "value"),
+            ),
             ApiField(
                 "status",
                 "string",
@@ -82,7 +86,7 @@ OPERATIONS = (
         "clew",
         "claims",
         "get",
-        f"{_HANDLERS}:get_claim",
+        "scitex_clew._rest._handlers:get_claim",
         summary="One claim with its value, source, hash and stored status",
         project_scoped=True,
         errors=(NO_CLAIM, UNAVAILABLE),
@@ -91,7 +95,7 @@ OPERATIONS = (
         "clew",
         "claims",
         "create",
-        f"{_HANDLERS}:create_claim",
+        "scitex_clew._rest._handlers:create_claim",
         summary=(
             "Register a claim: a manuscript assertion linked to the file or "
             "recorded session that produced it"
@@ -103,7 +107,13 @@ OPERATIONS = (
                 True,
                 "Manuscript file the claim appears in (project-relative)",
             ),
-            ApiField("claim_type", "string", True, "Claim type", enum=CLAIM_TYPES),
+            ApiField(
+                "claim_type",
+                "string",
+                True,
+                "Claim type",
+                enum=("statistic", "figure", "table", "text", "value"),
+            ),
             ApiField(
                 "claim_id",
                 "string",
@@ -148,14 +158,23 @@ OPERATIONS = (
     ApiOperation(
         "clew",
         "claims",
-        "verify",
-        f"{_HANDLERS}:verify_claims",
+        "validate",
+        "scitex_clew._rest._handlers:verify_claims",
         summary=(
             "Re-check the project's claims against their sources and recorded "
             "runs; answers each claim's outcome and state"
         ),
         params=(
-            *_FILTERS,
+            ApiField(
+                "file_path", "string", False, "Only claims in this manuscript file"
+            ),
+            ApiField(
+                "claim_type",
+                "string",
+                False,
+                "Only claims of this type",
+                enum=("statistic", "figure", "table", "text", "value"),
+            ),
             ApiField(
                 "strict",
                 "boolean",
