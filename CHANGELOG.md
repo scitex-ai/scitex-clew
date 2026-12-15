@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.63.1] — 2026-12-16
+
 ### Fixed
 - A hosted tenant store now holds every Clew store. `scitex_clew.tenant.tenant_schemas()`
   returned only the five lineage/claims stores, so a host never provisioned
