@@ -7,6 +7,19 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.62.0] — 2026-12-15
+
+### Added
+- Claims on a SciTeX host: the `clew` Web API (`scitex.apis` entry point),
+  served at `/api/v1/clew/` and as the MCP tools `clew_claims_list`,
+  `clew_claims_get`, `clew_claims_create` and `clew_claims_validate` (and so
+  through `scitex-sdk api call` and `ApiClient`). The host hands each call an
+  authorized project and its private store and never imports Clew; Clew runs
+  each request in its own process. `validate` (Clew's verify) answers each claim's outcome and
+  exit code plus the provider-neutral state Live Paper shows. Every path is
+  project-relative: a path, link or `file:` support that resolves outside the
+  project is refused (422), and answers never show host paths.
+
 ## [0.61.1] — 2026-12-15
 
 ### Fixed
