@@ -101,18 +101,19 @@ def list_roots(ctx, yes: bool, as_json: bool) -> None:
                 "--from is rewritten to the same relative path under --to. Hashes and "
                 "statuses are kept: verify re-hashes the files at their new place. "
                 "Paths outside --from (system files, shared datasets) are left absolute "
-                "and reported as external. Idempotent. When --to already records "
-                "the same output files with different bytes, the rebase is refused "
-                "and the conflicts are listed (claims, sessions, timestamps, "
-                "hashes); --resolve-by-disk keeps the rows that recorded the bytes "
-                "now on disk and reports every row it hides."
+                "and reported as external. Idempotent. Rows landing beside rows already "
+                "at --to for the same path (other runs, other bytes) are history and are "
+                "kept; only an identity clash (the same session, path and role with "
+                "other bytes) refuses the rebase. Nothing is hidden or dropped. "
+                "--rebind-by-disk binds each claim on a moved path to the run whose "
+                "recorded hash is the bytes on disk and lists every change."
             ),
         ),
         examples=(
             Example("{prog} store rebase --from /old/path/paper --dry-run"),
             Example("{prog} store rebase --from /old/path/paper --to /new/path/paper"),
             Example("{prog} store rebase --from /work/run-1234 --json"),
-            Example("{prog} store rebase --from /old/path/paper --resolve-by-disk"),
+            Example("{prog} store rebase --from /old/path/paper --rebind-by-disk"),
         ),
     ),
 )
@@ -122,10 +123,10 @@ def list_roots(ctx, yes: bool, as_json: bool) -> None:
               type=click.Path(file_okay=False),
               help="The root to point them at (default: the current project root).")  # fmt: skip
 @click.option("--dry-run", "dry_run", is_flag=True,
-              help="Count the records that would move and list conflicts; write nothing.")  # fmt: skip
-@click.option("--resolve-by-disk", "resolve_by_disk", is_flag=True,
-              help="On a conflict keep the rows whose recorded hash is the bytes "
-                   "now on disk at --to; hide (and report) the others.")  # fmt: skip
+              help="Count the records that would move and list clashes; write nothing.")  # fmt: skip
+@click.option("--rebind-by-disk", "--resolve-by-disk", "rebind_by_disk", is_flag=True,
+              help="Bind each claim on a moved path to the run that recorded the "
+                   "bytes on disk (--resolve-by-disk: the 0.60.0 name).")  # fmt: skip
 @_YES_OPTION
 @_JSON_OPTION
 @click.pass_context
@@ -134,12 +135,13 @@ def rebase(
     old_root: str,
     new_root,
     dry_run: bool,
-    resolve_by_disk: bool,
+    rebind_by_disk: bool,
     yes: bool,
     as_json: bool,
 ) -> None:
     """Rebase recorded paths from OLD_ROOT onto NEW_ROOT."""
     del yes
+    from .._db._rebase_conflicts import format_conflicts, format_rebind
     from .._db._rebase_store import (
         ProjectRebaseError,
         RebaseConflictError,
@@ -148,10 +150,7 @@ def rebase(
 
     try:
         report = rebase_store(
-            old_root,
-            new_root,
-            dry_run=dry_run,
-            resolve_by_disk_bytes=resolve_by_disk,
+            old_root, new_root, dry_run=dry_run, rebind_by_disk=rebind_by_disk
         )
     except RebaseConflictError as exc:
         if _json_mode(ctx, as_json):
@@ -175,27 +174,10 @@ def rebase(
     click.echo(f"  external (left absolute): {report['external']}")
     for example in report["external_examples"]:
         click.echo(f"    external: {example}")
-    _echo_conflicts(report)
-
-
-def _echo_conflicts(report: dict) -> None:
-    from .._db._rebase_conflicts import format_conflicts
-
-    if not report["conflicts"]:
-        return
-    click.echo(f"  conflicts: {len(report['conflicts'])}")
-    for line in format_conflicts(report["conflicts"]):
+    for line in format_conflicts(report["conflicts"]) + format_rebind(
+        report["rebound"], report["not_rebound"]
+    ):
         click.echo(f"  {line}")
-    for row in report["dropped"]:
-        click.echo(
-            f"  dropped (hidden): session {row['session_id']} {row['file_path']} "
-            f"hash {row['hash']}"
-        )
-    for claim in report["rebound"]:
-        click.echo(
-            f"  rebound claim {claim['claim_id']}: {claim['source_session']} "
-            f"-> {claim['rebind_to']}"
-        )
 
 
 @store.command(
@@ -208,12 +190,14 @@ def _echo_conflicts(report: dict) -> None:
                 "A linked git worktree has its own provenance scope. After its branch "
                 "is merged, adopt copies the worktree's runs, file hashes, claims and "
                 "citations into the main checkout's scope, re-keying paths from the "
-                "worktree root to the main root. The worktree's scope is left as it "
-                "is. A row that cannot coexist with the main scope's (one claim id or "
-                "output file with two producers, one session id with two scripts, one "
-                "cite key with two DOIs) refuses the whole adoption and lists each "
-                "conflict; --resolve-by-disk keeps, for claim and file conflicts, the "
-                "side that recorded the bytes now on disk and reports what it drops."
+                "worktree root to the main root. Copied runs and file hashes are added "
+                "as history beside the main scope's own; nothing is hidden or dropped, "
+                "and the worktree's scope is left as it is. Only rows that cannot "
+                "coexist refuse the adoption (one session id with two scripts, one "
+                "session/path/role with two hashes, one cite key with two DOIs). A claim "
+                "id the main scope already has is kept, not overwritten; "
+                "--rebind-by-disk binds claims on touched paths to the run that "
+                "recorded the bytes on disk and lists every change."
             ),
         ),
         examples=(
@@ -221,7 +205,7 @@ def _echo_conflicts(report: dict) -> None:
             Example("{prog} store adopt --from-worktree /repo/.worktrees/feature"),
             Example(
                 "{prog} store adopt --from-worktree /repo/.worktrees/feature "
-                "--into /repo --resolve-by-disk"
+                "--into /repo --rebind-by-disk"
             ),
         ),
     ),
@@ -232,9 +216,10 @@ def _echo_conflicts(report: dict) -> None:
               type=click.Path(file_okay=False),
               help="The main checkout (default: the worktree's main worktree).")  # fmt: skip
 @click.option("--dry-run", "dry_run", is_flag=True,
-              help="Show what would be copied and every conflict; write nothing.")  # fmt: skip
-@click.option("--resolve-by-disk", "resolve_by_disk", is_flag=True,
-              help="Decide claim/file conflicts by the bytes on disk under MAIN.")  # fmt: skip
+              help="Show what would be copied and every clash; write nothing.")  # fmt: skip
+@click.option("--rebind-by-disk", "--resolve-by-disk", "rebind_by_disk", is_flag=True,
+              help="Bind claims on touched paths to the run that recorded the bytes "
+                   "on disk under MAIN (--resolve-by-disk: the 0.60.0 name).")  # fmt: skip
 @_YES_OPTION
 @_JSON_OPTION
 @click.pass_context
@@ -243,27 +228,24 @@ def adopt(
     worktree: str,
     into,
     dry_run: bool,
-    resolve_by_disk: bool,
+    rebind_by_disk: bool,
     yes: bool,
     as_json: bool,
 ) -> None:
     """Adopt WORKTREE's records into the main checkout's scope."""
     del yes
-    from .._db._adopt_worktree import (
-        AdoptError,
-        adopt_worktree,
-        format_adopt_conflicts,
-    )
+    from .._db._adopt_worktree import AdoptError, adopt_worktree, format_adopt_report
+    from .._db._rebase_conflicts import format_conflicts
 
     try:
         report = adopt_worktree(
-            worktree, into, dry_run=dry_run, resolve_by_disk_bytes=resolve_by_disk
+            worktree, into, dry_run=dry_run, rebind_by_disk=rebind_by_disk
         )
     except AdoptError as exc:
         if _json_mode(ctx, as_json):
             _echo_json({"refused": True, "error": str(exc), "conflicts": exc.conflicts})
             ctx.exit(1)
-        lines = [str(exc), *format_adopt_conflicts(exc.conflicts)]
+        lines = [str(exc), *format_conflicts(exc.conflicts)]
         raise click.ClickException("\n".join(lines)) from exc
     if _json_mode(ctx, as_json):
         _echo_json(report)
@@ -271,16 +253,8 @@ def adopt(
     verb = "DRY RUN — would adopt" if dry_run else "[ADOPTED]"
     click.echo(f"{verb} {report['from']} ({report['from_project']}) -> "
                f"{report['to']} ({report['to_project']})")  # fmt: skip
-    for name in ("runs", "file_hashes", "claims", "citations"):
-        click.echo(f"  {name}: {report[name]}")
-    for name, ids in report["moved"].items():
-        for item in ids:
-            click.echo(f"    {name[:-1]}: {item}")
-    for line in format_adopt_conflicts(report["conflicts"]):
-        click.echo(f"  {line}")
-    for row in report["dropped"]:
-        click.echo(f"  dropped: [{row['side']}] {row['kind']} {row['key']} "
-                   f"session {row['session_id']} hash {row['hash']}")  # fmt: skip
+    for line in format_adopt_report(report):
+        click.echo(line)
 
 
 @store.command(

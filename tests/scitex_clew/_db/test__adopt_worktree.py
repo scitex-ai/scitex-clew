@@ -19,11 +19,13 @@ from pathlib import Path
 import pytest
 import scitex_clew as clew
 from click.testing import CliRunner
+from scitex_clew._chain._routes import resolve_producer
 from scitex_clew._cli import _exit_codes as codes
 from scitex_clew._cli._main import main as clew_cli
-from scitex_clew._db import reset_db
+from scitex_clew._db import get_db, reset_db
 from scitex_clew._db._adopt_worktree import AdoptError, adopt_worktree
 from scitex_clew._db._paths import project_root
+from scitex_clew._hash import hash_file
 from scitex_clew._tracker import set_tracker, start_tracking, stop_tracking
 
 MAIN_SID = "2026Y-01M-01D-00h00m00s_Main-main"
@@ -67,7 +69,9 @@ def _run(root: Path, sid: str, tag: str) -> None:
     reset_db()
 
 
-def _repo(base: Path, *, main_recorded: bool) -> tuple[Path, Path]:
+def _repo(
+    base: Path, *, main_recorded: bool, wt_sid: str = WT_SID
+) -> tuple[Path, Path]:
     """A repository and a linked worktree; the worktree re-records ``OUT``."""
     main = base / "repo"
     (main / "data").mkdir(parents=True)
@@ -87,7 +91,7 @@ def _repo(base: Path, *, main_recorded: bool) -> tuple[Path, Path]:
         with project_root(main):
             clew.list_claims()  # the main checkout's scope exists, empty
         reset_db()
-    _run(wt, WT_SID, "worktree")
+    _run(wt, wt_sid, "worktree")
     return main, wt
 
 
@@ -118,15 +122,15 @@ def base(tmp_path):
 
 
 class TestAdoptWithoutConflict:
-    def test_reports_the_moved_run_and_claim(self, base):
+    def test_reports_the_copied_run_and_claim(self, base):
         # Arrange
         main, wt = _repo(base, main_recorded=False)
         _merge_output(main, wt)
         # Act
         report = adopt_worktree(wt)
         # Assert
-        assert report["moved"] == {"runs": [WT_SID], "claims": ["n_rows"],
-                                   "citations": []}  # fmt: skip
+        assert report["copied"] == {"runs": [WT_SID], "claims": ["n_rows"],
+                                    "citations": []}  # fmt: skip
 
     def test_main_checkout_verifies_against_the_adopted_run(self, base):
         # Arrange
@@ -152,70 +156,121 @@ class TestAdoptWithoutConflict:
         assert (report["claims"], claims) == (1, [])
 
 
-class TestAdoptConflict:
-    def test_refuses_and_lists_claim_and_path(self, base):
-        # Arrange
+class TestHistoryIsKept:
+    def test_older_main_run_of_the_same_path_is_not_a_conflict(self, base):
+        # Arrange — both checkouts recorded OUT, with different bytes.
         main, wt = _repo(base, main_recorded=True)
         # Act
-        conflicts = _refusal(wt)
+        report = adopt_worktree(wt)
         # Assert
-        assert sorted((c["kind"], c["key"]) for c in conflicts) == [
-            ("claim", "n_rows"), ("path", str(main / OUT))]  # fmt: skip
+        assert (report["conflicts"], report["copied"]["runs"]) == ([], [WT_SID])
 
-    def test_conflict_names_both_sessions(self, base):
+    def test_adopt_keeps_both_byte_versions(self, base):
         # Arrange
         main, wt = _repo(base, main_recorded=True)
+        adopt_worktree(wt)
         # Act
-        report = adopt_worktree(wt, dry_run=True)
-        claim = next(c for c in report["conflicts"] if c["kind"] == "claim")
+        with project_root(main):
+            producers = get_db().find_session_by_file(str(main / OUT), role="output")
         # Assert
-        assert {(s["side"], s["session_id"], bool(s["hash"])) for s in claim["sides"]} == {
-            ("worktree", WT_SID, True), ("main", MAIN_SID, True)}  # fmt: skip
+        assert sorted(producers) == [MAIN_SID, WT_SID]
 
-    def test_refused_adoption_changes_nothing(self, base):
-        # Arrange
-        main, wt = _repo(base, main_recorded=True)
-        _refusal(wt)
-        # Act
-        claim = _main_claim(main)
-        # Assert
-        assert claim.source_session == MAIN_SID
-
-    def test_resolve_by_disk_keeps_the_merged_bytes(self, base):
+    def test_lookup_by_disk_bytes_picks_the_merged_run(self, base):
         # Arrange
         main, wt = _repo(base, main_recorded=True)
         _merge_output(main, wt)
-        report = adopt_worktree(wt, resolve_by_disk_bytes=True)
+        adopt_worktree(wt)
+        # Act
+        with project_root(main):
+            producer = resolve_producer(get_db(), str(main / OUT), hash_file(main / OUT))
+        # Assert
+        assert producer == WT_SID
+
+    def test_existing_main_claim_is_kept_and_reported(self, base):
+        # Arrange
+        main, wt = _repo(base, main_recorded=True)
+        report = adopt_worktree(wt)
+        # Act
+        claim = _main_claim(main)
+        # Assert
+        assert ([c["claim_id"] for c in report["claims_kept"]], claim.source_session) == (
+            ["n_rows"], MAIN_SID)  # fmt: skip
+
+    def test_rebind_by_disk_binds_the_claim_to_the_merged_run(self, base):
+        # Arrange
+        main, wt = _repo(base, main_recorded=True)
+        _merge_output(main, wt)
+        report = adopt_worktree(wt, rebind_by_disk=True)
         # Act
         with project_root(main):
             summary = clew.verify_all_claims()
             claim = clew.list_claims()[0]
         # Assert
         assert (summary.exit_code, claim.source_session,
-                {d["session_id"] for d in report["dropped"]}) == (
-            codes.OK, WT_SID, {MAIN_SID})  # fmt: skip
+                [(c["from_session"], c["to_session"]) for c in report["rebound"]]) == (
+            codes.OK, WT_SID, [(MAIN_SID, WT_SID)])  # fmt: skip
 
-    def test_resolve_by_disk_refuses_bytes_neither_recorded(self, base):
+    def test_nothing_is_dropped(self, base):
         # Arrange
         main, wt = _repo(base, main_recorded=True)
-        (main / OUT).write_text('{"edited": "by hand"}')
+        _merge_output(main, wt)
         # Act
-        conflicts = _refusal(wt, resolve_by_disk_bytes=True)
+        report = adopt_worktree(wt, rebind_by_disk=True)
         # Assert
-        assert {c.get("undecided") for c in conflicts} == {"neither side"}
+        assert report["dropped"] == []
+
+
+class TestIdentityClash:
+    def test_same_session_other_bytes_refuses(self, base):
+        # Arrange — the worktree re-ran under the main run's session id.
+        main, wt = _repo(base, main_recorded=True, wt_sid=MAIN_SID)
+        # Act
+        conflicts = _refusal(wt)
+        # Assert
+        assert [(c["kind"], c["key"], c["role"]) for c in conflicts] == [
+            ("file_hash", str(main / OUT), "output")]  # fmt: skip
+
+    def test_refused_adoption_changes_nothing(self, base):
+        # Arrange
+        main, wt = _repo(base, main_recorded=True, wt_sid=MAIN_SID)
+        _refusal(wt)
+        # Act
+        with project_root(main):
+            hashes = get_db().get_file_hashes(MAIN_SID, role="output")
+        # Assert
+        assert hashes == {str(main / OUT): hash_file(main / OUT)}
+
+    def test_dry_run_reports_copies_and_refusals(self, base):
+        # Arrange
+        main, wt = _repo(base, main_recorded=True, wt_sid=MAIN_SID)
+        # Act
+        report = adopt_worktree(wt, dry_run=True)
+        # Assert
+        assert (len(report["conflicts"]), report["copied"], len(report["claims_kept"])) == (
+            1, {"runs": [], "claims": [], "citations": []}, 1)  # fmt: skip
 
 
 class TestAdoptCli:
-    def test_cli_dry_run_json_lists_conflicts(self, base):
+    def test_cli_dry_run_json_lists_clashes(self, base):
         # Arrange
-        main, wt = _repo(base, main_recorded=True)
+        main, wt = _repo(base, main_recorded=True, wt_sid=MAIN_SID)
         # Act
         result = CliRunner().invoke(clew_cli, ["store", "adopt", "--from-worktree",
                                                str(wt), "--dry-run", "--json"])  # fmt: skip
         # Assert
-        assert (result.exit_code, len(json.loads(result.output)["conflicts"])) == (0, 2)
+        assert (result.exit_code, len(json.loads(result.output)["conflicts"])) == (0, 1)
 
     def test_cli_refuses_with_exit_1(self, base):
+        # Arrange
+        main, wt = _repo(base, main_recorded=True, wt_sid=MAIN_SID)
+        # Act
+        result = CliRunner().invoke(
+            clew_cli, ["store", "adopt", "--from-worktree", str(wt)]
+        )
+        # Assert
+        assert (result.exit_code, "CONFLICT file_hash" in result.output) == (1, True)
+
+    def test_cli_reports_copies_and_kept_claims(self, base):
         # Arrange
         main, wt = _repo(base, main_recorded=True)
         # Act
@@ -223,7 +278,8 @@ class TestAdoptCli:
             clew_cli, ["store", "adopt", "--from-worktree", str(wt)]
         )
         # Assert
-        assert (result.exit_code, "CONFLICT claim n_rows" in result.output) == (1, True)
+        assert (result.exit_code, f"copied run: {WT_SID}" in result.output,
+                "kept main claim n_rows" in result.output) == (0, True, True)  # fmt: skip
 
 
 # EOF
