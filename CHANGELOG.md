@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.61.1] — 2026-12-15
+
 ### Fixed
 - Claims with no source of their own (a sentence, or a table resting only
   on its supports) get their status recomputed from their supports on every
