@@ -43,8 +43,9 @@ document cites; a key no longer cited is withdrawn (hidden, never deleted).
 
 | State | Outcomes | Meaning |
 |---|---|---|
-| verified | `matched`, `manual` | the DOI resolves and title, first author and year match (years may differ by one); or, with no DOI, an author verified it by hand (shown as "manually verified", with the reason) |
-| suspect | `no_doi`, `unchecked`, `incomplete` | no DOI; no offline resolver could answer; the title could not be compared |
+| verified | `matched` | the DOI resolves and title, first author and year match (years may differ by one). An entry with no `doi` field but an arXiv identifier (`eprint` + `archivePrefix = {arXiv}`, an arxiv.org link, or `arXiv:<id>` in `journal`/`note`) is looked up by its arXiv DOI `10.48550/arXiv.<id>` |
+| exception | `manual` | no DOI or arXiv identifier; an author vouched for it by hand (`manually_verified = {reason}`, the reason shown). The author's word, never "verified" |
+| suspect | `no_doi`, `unchecked`, `incomplete` | no DOI and no arXiv identifier; no resolver could answer; the title could not be compared |
 | failed | `unresolved`, `mismatch`, `missing`, `changed` | the DOI does not resolve; a field differs; the key has no entry, or the entry was removed or edited after the check |
 
 The reader wording lives in `scitex_clew._claim._legend` (`CITATION_MEANINGS`,
@@ -122,5 +123,9 @@ is always looked up instead.
 * `clew_rendered.tex`: `\clew@citations{K}`, `\clew@citationschecked{M}` and
   `\clewCitationSummary` ("K citations, M checked against their source").
 * The Live Paper bundle carries `claims.json` as is; the reader shows a
-  Citations tab with its own verified/total.
+  Citations tab with its own verified/total. The bundle's
+  `citation-verification.json` (the PDF bibliography marks) is written from
+  the same citation claims (checker `scitex-clew`), so the tab and the PDF
+  marks show one verdict per citation; only a bundle without citation claims
+  carries the compile's own sidecar.
 * `clew verify-citations` (the compile gate) reads the check when one exists.

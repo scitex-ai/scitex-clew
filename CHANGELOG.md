@@ -7,6 +7,22 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.61.0] — 2026-12-15
+
+### Fixed
+- Citation check: an entry with an arXiv identifier and no `doi` field
+  (`eprint` + `archivePrefix = {arXiv}`, an arxiv.org link, `arXiv:<id>`) is
+  looked up by its arXiv DOI `10.48550/arXiv.<id>` instead of being reported
+  `no_doi` ("could not be looked up"). A reference with an identifier is
+  always looked up.
+
+### Changed
+- Live Paper bundle: when it carries citation claims, its
+  `citation-verification.json` (the PDF bibliography marks) is written from
+  those claims, so the reader's Citations tab and its PDF marks show one
+  verdict per citation. Without citation claims the compile's sidecar is
+  carried as before.
+
 ## [0.60.1] — 2026-12-15
 
 ### Fixed

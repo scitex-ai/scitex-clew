@@ -14,7 +14,10 @@ Outcomes (:data:`OUTCOME_GROUP` maps each to a reader state)::
 
     matched     verified  the DOI resolves and title, author and year match
     manual      exception no DOI; an author declared it real by hand (reason shown)
-    no_doi      suspect   the entry has no DOI, so nothing can be looked up
+    no_doi      suspect   no DOI and no arXiv identifier, so nothing can be looked up
+
+An arXiv identifier (``eprint``, an arxiv.org link, ``arXiv:<id>``) is looked
+up as its DOI, ``10.48550/arXiv.<id>`` (:mod:`._identifier`).
     unchecked   suspect   no offline resolver could answer for this DOI
     incomplete  suspect   the DOI resolves but the title cannot be compared
     unresolved  failed    the DOI does not resolve to any record
@@ -49,7 +52,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from ._resolve import KIND_ONLINE, Resolver, ResolverUnavailable, normalize_doi
+from ._identifier import entry_doi
+from ._resolve import KIND_ONLINE, Resolver, ResolverUnavailable
 from ._title import fold, plain_text, titles_match
 
 #: Check outcome -> the reader state (display bucket) it is shown in.
@@ -395,7 +399,7 @@ def check_entry(
         reference=format_reference(entry.fields) or None,
         checked_at=_now(),
     )
-    doi = normalize_doi(entry.fields.get("doi")) or None
+    doi = entry_doi(entry.fields)
     if not doi:
         if MANUAL_FIELD in entry.fields:
             why = plain_text(entry.fields.get(MANUAL_FIELD))

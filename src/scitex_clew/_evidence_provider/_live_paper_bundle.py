@@ -25,6 +25,9 @@ that boundary: it writes, in one directory,
 * ``pdf-anchors.json`` and ``citation-verification.json`` -- scitex-writer's
   sidecars of the compiled PDF (where each claim and figure is printed; the
   per-citation verdicts), copied only when written for exactly that PDF.
+  When the bundle carries citation claims, ``citation-verification.json`` is
+  instead written from them (:mod:`._live_paper_citations`), so the reader's
+  Citations tab and its PDF marks show one verdict per citation.
 
 The bundle is built in a sibling temporary directory and swapped in at the
 end, so a viewer reading the directory never sees half a bundle.
@@ -136,6 +139,11 @@ def export_live_paper_bundle(
         citations = _place_sidecar(staging, source, "-citation-verification.json")
         if claims:
             summary = _write_claims(staging, _root(project_root), with_drawings)
+            # One verdict per citation: the PDF marks follow the citation
+            # claims the Citations tab shows (see _live_paper_citations).
+            from ._live_paper_citations import write_citation_verification
+
+            citations = write_citation_verification(staging, name) or citations
         else:
             summary = _write_no_store_claims(staging)
         _swap(staging, out)
