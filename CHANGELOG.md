@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.62.0] — 2026-12-15
+
 ### Added
 - Claims on a SciTeX host: the `clew` Web API (`scitex.apis` entry point),
   served at `/api/v1/clew/` and as the MCP tools `clew_claims_list`,
