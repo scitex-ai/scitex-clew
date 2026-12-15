@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.60.1] — 2026-12-15
+
 ### Fixed
 
 - **`store adopt` and `store rebase` keep history instead of dropping it.**
