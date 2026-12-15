@@ -147,6 +147,92 @@ def test_supported_sentence_reads_verified(tmp_path):
     assert next(c for c in result.claims if c.claim_id == "concl").status == "verified"
 
 
+def _stored(claim_id):
+    """The status the store holds for *claim_id* (what exports read)."""
+    return next(c for c in clew.list_claims() if c.claim_id == claim_id).status
+
+
+def test_suspect_sentence_recovers_when_its_supports_verify_again(tmp_path):
+    # Arrange: a pass while the statistic's source is changed leaves "suspect"
+    src = _value(tmp_path, "stat_a", "S1")
+    _add(tmp_path, "concl", "text", supports=["stat_a"])
+    src.write_text('{"v": 2}\n')
+    _outcomes()
+    before = _stored("concl")
+    src.write_text('{"v": 1}\n')
+    # Act
+    _outcomes()
+    # Assert
+    assert (before, _stored("concl")) == ("suspect", "verified")
+
+
+def test_verified_sentence_turns_suspect_when_a_support_fails(tmp_path):
+    # Arrange
+    src = _value(tmp_path, "stat_a", "S1")
+    _add(tmp_path, "concl", "text", supports=["stat_a"])
+    _outcomes()
+    before = _stored("concl")
+    src.write_text('{"v": 2}\n')
+    # Act
+    _outcomes()
+    # Assert
+    assert (before, _stored("concl")) == ("verified", "suspect")
+
+
+def test_suspect_sentence_recovers_when_a_missing_support_is_registered(tmp_path):
+    # Arrange: verified before its support exists (e.g. mid-compile)
+    _add(tmp_path, "concl", "text", supports=["stat_a"])
+    _outcomes()
+    before = _stored("concl")
+    _value(tmp_path, "stat_a", "S1")
+    # Act
+    _outcomes()
+    # Assert
+    assert (before, _stored("concl")) == ("suspect", "verified")
+
+
+def test_chain_of_supports_recovers_end_to_end(tmp_path):
+    # Arrange: concl -> mid -> leaf; the leaf's source changes, then is restored
+    src = _value(tmp_path, "leaf", "S1")
+    _add(tmp_path, "mid", supports=["leaf"])
+    _add(tmp_path, "concl", "text", supports=["mid"])
+    src.write_text('{"v": 2}\n')
+    _outcomes()
+    broken = (_stored("mid"), _stored("concl"))
+    src.write_text('{"v": 1}\n')
+    # Act
+    _outcomes()
+    # Assert
+    assert (broken, (_stored("mid"), _stored("concl"))) == (
+        ("suspect", "suspect"),
+        ("verified", "verified"),
+    )
+
+
+def test_single_claim_verify_recovers_a_suspect_sentence(tmp_path):
+    # Arrange
+    src = _value(tmp_path, "stat_a", "S1")
+    _add(tmp_path, "concl", "text", supports=["stat_a"])
+    src.write_text('{"v": 2}\n')
+    clew.verify_claim("concl")
+    src.write_text('{"v": 1}\n')
+    # Act
+    result = clew.verify_claim("concl")
+    # Assert
+    assert (result["claim"]["status"], _stored("concl")) == ("verified", "verified")
+
+
+def test_claim_with_own_source_is_not_promoted_by_its_supports(tmp_path):
+    # Arrange: the claim's own source is missing; its support verifies
+    _value(tmp_path, "stat_a", "S1")
+    own = _value(tmp_path, "tab_x", "S2", supports=["stat_a"])
+    own.unlink()
+    # Act
+    _outcomes()
+    # Assert
+    assert _stored("tab_x") == "missing"
+
+
 def test_stale_upstream_fails_the_sentence_naming_it(tmp_path):
     # Arrange: the statistic's source changes after registration
     src = _value(tmp_path, "stat_a", "S1")
