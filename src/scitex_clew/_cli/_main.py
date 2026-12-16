@@ -35,6 +35,7 @@ from ._export_evidence import export_evidence as export_evidence_cmd
 from ._export_hints import export_hints as export_hints_cmd
 from ._export_live_paper import export_live_paper as export_live_paper_cmd
 from ._export_tex import export_tex as export_tex_cmd
+from ._git import git as git_group
 from ._hash import hash_directory, hash_file
 from ._help_specs import CLI_HELP
 from ._introspect import list_python_apis
@@ -314,6 +315,9 @@ main.add_command(bundle)
 
 # Project-records transfer between stores: clew records {export,import}.
 main.add_command(records)
+
+# Git version facts of runs / claims / stamps: clew git {state,verify}.
+main.add_command(git_group)
 
 # Recorded roots + rebase after a project move: clew store {list-roots,rebase}.
 main.add_command(store)

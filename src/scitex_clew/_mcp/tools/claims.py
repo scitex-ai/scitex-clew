@@ -300,6 +300,7 @@ def register_tools(mcp: FastMCP) -> None:
         claims: bool = True,
         supplementary: Optional[str] = None,
         no_supplementary: bool = False,
+        repository_url: Optional[str] = None,
     ) -> str:
         """Write a Live Paper bundle for a compiled manuscript.
 
@@ -325,6 +326,9 @@ def register_tools(mcp: FastMCP) -> None:
             project's ``02_supplementary/supplementary.pdf``, when it exists).
         no_supplementary : bool, optional
             True bundles no supplementary PDF.
+        repository_url : str, optional
+            Web address of the project's repository, for the commit/history
+            links in ``source-version.json`` (default: the origin remote).
         """
         from scitex_clew import export_live_paper_bundle
 
@@ -335,6 +339,7 @@ def register_tools(mcp: FastMCP) -> None:
                 project_root=project_root,
                 claims=claims,
                 supplementary=False if no_supplementary else supplementary,
+                repository_url=repository_url,
             )
         )
 

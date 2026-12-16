@@ -59,6 +59,9 @@ __all__ = [
 
 SUPPORTS_KEY = "clew:supports"
 SUPPORT_FILES_KEY = "clew:support_files"
+#: Reserved: the git version of the claim's files (``Claim.git``).
+GIT_KEY = "clew:git"
+_RESERVED = (SUPPORTS_KEY, SUPPORT_FILES_KEY, GIT_KEY)
 CITE_PREFIX = "cite:"
 FILE_PREFIX = "file:"
 #: Claim types that can be evidence for another claim.
@@ -85,12 +88,10 @@ def split_metadata(raw: dict | None) -> tuple[dict | None, list[str], dict]:
     """Stored metadata -> ``(caller metadata, supports, pinned file hashes)``."""
     if not isinstance(raw, dict):
         return raw, [], {}
-    caller = {
-        k: v for k, v in raw.items() if k not in (SUPPORTS_KEY, SUPPORT_FILES_KEY)
-    }
+    caller = {k: v for k, v in raw.items() if k not in _RESERVED}
     supports = list(raw.get(SUPPORTS_KEY) or [])
     files = dict(raw.get(SUPPORT_FILES_KEY) or {})
-    if not caller and (SUPPORTS_KEY in raw or SUPPORT_FILES_KEY in raw):
+    if not caller and any(key in raw for key in _RESERVED):
         caller = None
     return caller, supports, files
 

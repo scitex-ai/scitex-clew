@@ -7,6 +7,24 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- Git version facts in the record. Inside a git work tree a run records the
+  repository (root, HEAD, branch, committed_at, dirty, untracked, remote URL
+  without credentials) and, at close, each input/output/script's last commit
+  and state (`runs.metadata["clew_git"]`); a claim records the same for its
+  document and source (`Claim.git`); a stamp names the commit
+  (`metadata["git"]`). Plain `git` with timeouts; nothing changes outside git;
+  `SCITEX_CLEW_GIT=0` turns it off.
+- `scitex_clew.verify_git()` / `clew git verify` / MCP `clew_git_verify`: per
+  file `unchanged`, `recommitted` (same bytes, the commit moved: rebased,
+  amended or committed after the run), `content_changed`, `missing` or
+  `not_recorded`. `scitex_clew.git_state()` / `clew git state` /
+  `clew_git_state` show the repository as clew records it.
+- Live Paper bundles carry `source-version.json` (the commit the sources were
+  at, with commit/history links for Gitea, GitHub and GitLab remotes and a
+  ready-to-show `summary.ja` / `summary.en`); `export-live-paper
+  --repository-url` / `repository_url=` set the web address.
+
 ## [0.63.1] — 2026-12-16
 
 ### Fixed

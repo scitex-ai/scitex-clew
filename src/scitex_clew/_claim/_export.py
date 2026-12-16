@@ -333,6 +333,9 @@ def enrich_claim(c, context: EnrichContext) -> tuple[dict, list[tuple]]:
     base = c.to_dict()  # all existing fields, byte-identical
     if not context.include_source_references:
         base.pop("source_references", None)
+    if base.get("git"):
+        # the host's absolute checkout path stays out of a shared export
+        base["git"] = {k: v for k, v in base["git"].items() if k != "root"}
     chain_has_exception, chain_has_frozen = _resolve_chain_flags(c)
     # Schema v1.4: registered-source gate. grounded is None when the gate
     # is inactive (no manifest) -> identical to v1.3. When active, False

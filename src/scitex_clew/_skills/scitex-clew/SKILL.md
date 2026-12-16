@@ -60,6 +60,7 @@ scitex_clew.status(...)
 * [25](25_source-references.md) — hash-pinned rectangles and time ranges within project artifacts
 * [26](26_many-claims.md) — `add_claims` / `claims_batch`: bulk, one export
 * [27](27_claim-supports.md) — `supports=`: claims on claims
+* [29](29_git-provenance.md) — commits in the record: runs / claims / stamps note HEAD + each file's last commit; `clew git verify` (`recommitted` vs `content_changed`); Live Paper `source-version.json`
 
 ## Commands and tools
 
