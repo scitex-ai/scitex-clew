@@ -60,8 +60,8 @@ scitex_clew.status(...)
 * [25](25_source-references.md) — hash-pinned rectangles and time ranges within project artifacts
 * [26](26_many-claims.md) — `add_claims` / `claims_batch`: bulk, one export
 * [27](27_claim-supports.md) — `supports=`: claims on claims
-* [29](29_git-provenance.md) — git commits in records; `clew git verify`; Live Paper `source-version.json` (`clew.write_source_version` for apps building their own bundle)
-* [30](30_verification-levels.md) — `clew verify --level N`; verified / unverifiable / contradicted; `clew.verdict_of(claim, outcome)` for one claim (unverifiable ≠ wrong)
+* [29](29_git-provenance.md) — git commits in records; `clew git verify`; Live Paper `source-version.json`; `write_source_version`
+* [30](30_verification-levels.md) — `clew verify --level N`; verified / unverifiable / contradicted; `verdict_of`
 
 ## Commands and tools
 
