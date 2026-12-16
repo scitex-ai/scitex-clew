@@ -174,6 +174,9 @@ _LAZY_ATTRS: dict[str, tuple[str, str | None]] = {
     "check_stamp": ("._attest._stamp", "check_stamp"),
     "list_stamps": ("._attest._stamp", "list_stamps"),
     "stamp": ("._attest._stamp", "stamp"),
+    # _levels
+    "verify_levels": ("._levels", "verify_levels"),
+    "claim_level_history": ("._levels", "claim_level_history"),
     # _tracker
     "SessionTracker": ("._tracker", "SessionTracker"),
     "get_tracker": ("._tracker", "get_tracker"),

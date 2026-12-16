@@ -40,6 +40,7 @@ from ._failures import mark_failures
 from ._graph import is_external, pruned_to_graph, relative_to_root
 from ._shared import share_graphs
 from ._states import SUPPORTED, classify_outcome
+from .._levels._verify import verdict_of
 from ._supports import add_support_nodes
 
 __all__ = [
@@ -289,6 +290,8 @@ def _entry(
         "source": _source_block(record, source_file, root),
         "details": [portable_text(d, root) for d in details],
         "provider_status": status,
+        # honest verdict + level reached (scitex_clew._levels): additive
+        "verification": verdict_of(record, row.outcome),
     }
     environment = _environment_block(row, root)
     if environment is not None:
