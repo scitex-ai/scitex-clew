@@ -291,3 +291,21 @@ def test_project_root_must_be_a_directory(tmp_path):
     # Assert
     with pytest.raises(NotADirectoryError):
         call()
+
+
+def test_changed_source_carries_unverifiable_verification(by_id):
+    # Arrange: the contract state stays; the honest verdict rides beside it
+    entry = by_id["budget"]
+    # Act
+    got = (entry["state"], entry["verification"]["verdict"])
+    # Assert
+    assert got == ("not_supported", "unverifiable")
+
+
+def test_located_value_carries_level_two_verification(by_id):
+    # Arrange
+    entry = by_id["auc"]
+    # Act
+    got = (entry["verification"]["verdict"], entry["verification"]["achieved_level"])
+    # Assert
+    assert got == ("verified", 2)

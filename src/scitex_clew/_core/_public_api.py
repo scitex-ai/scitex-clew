@@ -177,6 +177,9 @@ _LAZY_ATTRS: dict[str, tuple[str, str | None]] = {
     # _git
     "git_state": ("._git", "git_state"),
     "verify_git": ("._git", "verify_git"),
+    # _levels
+    "verify_levels": ("._levels", "verify_levels"),
+    "claim_level_history": ("._levels", "claim_level_history"),
     # _tracker
     "SessionTracker": ("._tracker", "SessionTracker"),
     "get_tracker": ("._tracker", "get_tracker"),

@@ -24,6 +24,22 @@ versions follow [Semantic Versioning](https://semver.org/).
   at, with commit/history links for Gitea, GitHub and GitLab remotes and a
   ready-to-show `summary.ja` / `summary.en`); `export-live-paper
   --repository-url` / `repository_url=` set the web address.
+- Verification levels and honest verdicts. `scitex_clew.verify_levels(level)`
+  / `clew verify --level N` / MCP `clew_verify_levels` check every claim up to
+  level 1 (link: hash + lineage), 2 (value re-read from the source), 3 (the
+  computation re-run in a sandbox; costly, premium) or 4 (rebuild in an
+  isolated environment; premium, reported `unavailable` for now), and give
+  each claim one verdict: `verified` (proven at `achieved_level`),
+  `unverifiable` (the link cannot be proven -- the source changed, is missing
+  or has no recorded computation; the result may still be right) or
+  `contradicted` (a re-read value or a re-run differs), with English and
+  Japanese labels (「つながりを確認できません（元資料が変わった）。結果が誤りとは限りません」).
+  Each verdict is recorded with its level and time
+  (`scitex_clew.claim_level_history`). The evidence report adds
+  `verification` per claim; its contract `state` is unchanged. Level mode is
+  never more lenient than plain `clew verify` with the same options
+  (`--strict`, `--fail-on-exception`, `--require-support`, `--config`): a
+  failing gate keeps its own exit code.
 
 ## [0.63.1] — 2026-12-16
 
