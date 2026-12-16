@@ -180,6 +180,12 @@ _LAZY_ATTRS: dict[str, tuple[str, str | None]] = {
     # _levels
     "verify_levels": ("._levels", "verify_levels"),
     "claim_level_history": ("._levels", "claim_level_history"),
+    "verdict_of": ("._levels", "verdict_of"),
+    # _evidence_provider: Live Paper bundle building blocks
+    "write_source_version": (
+        "._evidence_provider._live_paper_source_version",
+        "write_source_version",
+    ),
     # _tracker
     "SessionTracker": ("._tracker", "SessionTracker"),
     "get_tracker": ("._tracker", "get_tracker"),

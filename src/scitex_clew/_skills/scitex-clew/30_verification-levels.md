@@ -50,3 +50,23 @@ verdict is `verified` at level 1 -- see its `gate_severity`); otherwise exit
 plain gate's `exit_code` / `exit_name` / `ok`. MCP: `clew_verify_levels`. The evidence report gives
 each claim `verification: {verdict, achieved_level, reason, label}` next to
 the unchanged contract `state`.
+
+## One claim's verdict: `verdict_of` (for apps writing their own bundles)
+
+```python
+cv = clew.verify_claim("auc")                       # ClaimVerification
+claim = next(c for c in clew.list_claims() if c.claim_id == "auc")
+v = clew.verdict_of(claim, cv.outcome)               # pure: no I/O, no re-run
+# {"verdict": "verified", "achieved_level": 2,
+#  "reason": {"en": ..., "ja": ...}, "label": {"en": ..., "ja": ...}}
+```
+
+The same dict the evidence report carries as `verification`. `claim` may be
+`None` or any object with `source_keys` (non-empty + outcome `OK` -> level
+2); an unknown outcome name gives `unverifiable`, never `verified`.
+`unverifiable` means the link cannot be proven -- not that the result is
+wrong; show it that way (its label ends "the result may still be right").
+
+Python only, on purpose: its input is an in-process claim object plus an
+outcome. The CLI/MCP surface for the same per-claim verdicts is
+`clew verify --level N --json` / `clew_verify_levels`.

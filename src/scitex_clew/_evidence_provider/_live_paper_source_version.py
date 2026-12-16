@@ -107,7 +107,49 @@ def source_version(root: Path, entries: list, repository_url: str | None = None)
 def write_source_version(
     staging: Path, root: Path, entries: list, repository_url: str | None = None
 ) -> dict | None:
-    """Write ``source-version.json`` into the bundle; return it (None: not written)."""
+    """Write ``source-version.json`` into a Live Paper bundle directory.
+
+    Records which commit of the project's sources the article was built
+    from. :func:`scitex_clew.export_live_paper_bundle` calls this itself;
+    call it directly when an app assembles its own bundle. Never raises:
+    a version note must not break a bundle, so any failure (no git, an
+    unreadable repository) returns None and writes nothing.
+
+    Parameters
+    ----------
+    staging : Path
+        The bundle directory being written (must exist).
+        ``source-version.json`` is written directly inside it.
+    root : Path
+        The project root. It must be inside a git work tree for a file to
+        be written.
+    entries : list of dict
+        The claim entries the bundle shows (``claims.json``'s ``claims``).
+        Each entry's ``source_file`` (relative to ``root``) is checked
+        against the commit; entries with ``source_file_external`` set or
+        no ``source_file`` are skipped. Pass ``[]`` for no claims.
+    repository_url : str, optional
+        The repository's web address (e.g. a Hub/Gitea, GitHub or GitLab
+        URL). With it, ``commit_url`` / ``history_url`` are filled; without
+        it they come from the ``origin`` remote when that is a web-shaped
+        URL, else None.
+
+    Returns
+    -------
+    dict or None
+        The record written (``scitex-clew.source-version`` 1.0.0):
+        ``schema``, ``schema_version``, ``vcs``, ``commit``, ``short``,
+        ``committed_at``, ``branch``, ``dirty``, ``uncommitted_sources``,
+        ``repository_url``, ``commit_url``, ``history_url`` and
+        ``summary`` (``{"ja", "en"}`` sentences ready to show). None when
+        nothing was written (outside git, or the probe failed).
+
+    Examples
+    --------
+    >>> import scitex_clew as clew
+    >>> v = clew.write_source_version(bundle_dir, project_root, entries)
+    >>> v["summary"]["en"] if v else "not in git"  # doctest: +SKIP
+    """
     try:
         version = source_version(root, entries, repository_url)
     except Exception:  # noqa: BLE001 - a version note never breaks a bundle

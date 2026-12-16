@@ -30,6 +30,13 @@ import scitex.clew
 | `verify_all_claims(strict=False, config=None)` | Verify every claim; returns a `VerificationResult` (fail-loud `exit_code`/`ok`; the `clew verify` DONE gate) |
 | `stats()`                       | Database statistics                                       |
 | `project_store(dsn, *, project_scope)` / `store_target(name)` | A host's per-project store for a block (per thread, no env mutation) / the `StoreTarget` in effect: [11](11_host-project-store.md) |
+| `verify_levels(level)` / `verdict_of(claim, outcome)` | Every claim's honest verdict up to a level / one claim outcome -> `{verdict, achieved_level, reason, label}` (pure): [30](30_verification-levels.md) |
+| `write_source_version(bundle_dir, project_root, entries, repository_url=None)` | Write a Live Paper bundle's `source-version.json`; returns the record or `None` outside git: [29](29_git-provenance.md) |
+
+`verdict_of` and `write_source_version` are Python-only building blocks for
+apps that assemble their own Live Paper bundle; the CLI/MCP surfaces for the
+same output are `clew verify --level N --json` / `clew_verify_levels` and
+`clew export-live-paper` / `clew_export_live_paper_bundle`.
 
 ## Programmatic verification
 
