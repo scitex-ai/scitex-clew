@@ -26,10 +26,35 @@ def test_verify_level_json_reports_honest_verdicts(tmp_path, isolated_journal):
         text=True,
         timeout=300,
     )
-    verdicts = {c["claim_id"]: c["verdict"] for c in json.loads(run.stdout)["claims"]}
-    # Assert
+    payload = json.loads(run.stdout)
+    verdicts = {c["claim_id"]: c["verdict"] for c in payload["claims"]}
+    # Assert: the failing gate's own exit code is kept (never weaker than
+    # plain `clew verify --strict`)
     assert (run.returncode, verdicts["n_rows"], verdicts["budget"]) == (
-        1,
+        payload["gate"]["exit_code"],
         "contradicted",
         "unverifiable",
     )
+
+
+def test_verify_level_exit_matches_plain_strict_gate(tmp_path, isolated_journal):
+    # Arrange
+    root = build_project(tmp_path / "work", isolated_journal)
+    env = child_env(isolated_journal)
+    if "PYTHONPATH" in os.environ:
+        env["PYTHONPATH"] = os.environ["PYTHONPATH"]
+
+    def clew_verify(*extra):
+        return subprocess.run(
+            [sys.executable, "-m", "scitex_clew", "verify", "--strict", *extra],
+            cwd=root,
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=300,
+        ).returncode
+
+    # Act
+    codes = (clew_verify(), clew_verify("--level", "1"))
+    # Assert
+    assert codes[0] != 0 and codes[0] == codes[1]

@@ -111,6 +111,8 @@ def _claim_entry(claim, cv, level: int, timeout: int, rerun_cache: dict) -> dict
         "achieved_level_name": LEVELS[achieved]["name"] if verdict == VERIFIED else None,
         "reason": {"en": en, "ja": ja},
         "label": label(verdict, achieved, en, ja),
+        # the severity ``clew verify`` (same strict/config) gives this outcome
+        "gate_severity": cv.severity,
         "steps": steps,
     }
 
@@ -121,6 +123,9 @@ def verify_levels(
     file_path: str | None = None,
     claim_type: str | None = None,
     strict: bool = False,
+    config=None,
+    severity_overrides=None,
+    require_support=None,
     timeout: int = 300,
     record: bool = True,
 ) -> dict:
@@ -132,8 +137,9 @@ def verify_levels(
         1 link, 2 value, 3 rerun (costly, premium), 4 rebuild in an isolated
         environment (premium; reported ``unavailable`` for now). Levels 1 and
         2 run together; a claim reaches level 2 when its value is re-read.
-    file_path, claim_type, strict
-        As :func:`scitex_clew.verify_all_claims`.
+    file_path, claim_type, strict, config, severity_overrides, require_support
+        As :func:`scitex_clew.verify_all_claims` (the DONE-gate this result
+        never passes more leniently than).
     timeout
         Seconds per re-run step (level 3).
     record
@@ -144,7 +150,10 @@ def verify_levels(
     dict
         ``requested_level``, ``verified_at`` (UTC ISO time), ``levels`` (the
         ladder: name, labels, cost, premium), ``counts`` per verdict,
-        ``ok`` (every claim ``verified``) and ``claims``: per claim
+        ``gate`` (``exit_code`` / ``exit_name`` / ``ok`` of the same
+        ``verify_all_claims`` pass), ``ok`` (the gate passed AND every claim
+        is ``verified``; never weaker than ``clew verify`` with the same
+        options) and ``claims``: per claim
         ``verdict`` (``verified`` / ``unverifiable`` / ``contradicted``),
         ``achieved_level`` (0 when unverifiable), ``outcome`` (clew's
         detailed outcome name), ``reason`` / ``label`` (``en`` / ``ja``) and
@@ -155,7 +164,14 @@ def verify_levels(
         raise ValueError(f"level must be one of {sorted(LEVELS)}: {level!r}")
     from .._claim import list_claims, verify_all_claims
 
-    result = verify_all_claims(file_path=file_path, claim_type=claim_type, strict=strict)
+    result = verify_all_claims(
+        file_path=file_path,
+        claim_type=claim_type,
+        strict=strict,
+        config=config,
+        severity_overrides=severity_overrides,
+        require_support=require_support,
+    )
     claims = {c.claim_id: c for c in list_claims(file_path=file_path, claim_type=claim_type, limit=10_000)}
     rerun_cache: dict = {}
     entries = [
@@ -174,7 +190,8 @@ def verify_levels(
         "verified_at": now,
         "levels": LEVELS,
         "counts": counts,
-        "ok": bool(entries) and counts[VERIFIED] == len(entries),
+        "gate": {"exit_code": result.exit_code, "exit_name": result.exit_name, "ok": result.ok},
+        "ok": result.ok and bool(entries) and counts[VERIFIED] == len(entries),
         "claims": entries,
     }
 
@@ -191,12 +208,23 @@ def claim_level_history(claim_id: str, limit: int = 10) -> list[dict]:
 
 
 def _record(entries: list[dict]) -> None:
+    """Append each verdict to the verification log; a failed write never fails
+    the check (a read-only store still gets its verdicts)."""
+    import warnings
+
     from .._db import get_db
 
-    db = get_db()
-    for entry in entries:
-        db.record_verification(
-            f"claim:{entry['claim_id']}", f"L{entry['achieved_level']}", entry["verdict"]
+    try:
+        db = get_db()
+        for entry in entries:
+            db.record_verification(
+                f"claim:{entry['claim_id']}", f"L{entry['achieved_level']}", entry["verdict"]
+            )
+    except Exception as exc:  # noqa: BLE001 - history is an extra, never fatal
+        warnings.warn(
+            f"scitex-clew: level verdicts not recorded: {type(exc).__name__}: {exc}",
+            RuntimeWarning,
+            stacklevel=3,
         )
 
 

@@ -81,6 +81,26 @@ def test_verdict_history_records_level_and_time(clew_project, by_id):
     )
 
 
+def test_strict_value_unchecked_keeps_gate_severity_error(by_id):
+    # Arrange: the link holds (verified L1) but --strict refuses an
+    # un-re-read value, exactly as plain `clew verify --strict` does
+    entry = by_id["accuracy"]
+    # Act
+    got = (entry["verdict"], entry["gate_severity"])
+    # Assert
+    assert got == ("verified", "error")
+
+
+def test_ok_is_never_weaker_than_the_gate(clew_project):
+    # Arrange
+    with clew.project_root(clew_project):
+        result = clew.verify_levels(1, strict=True, record=False)
+    # Act
+    got = (result["gate"]["ok"], result["ok"])
+    # Assert
+    assert got == (False, False)
+
+
 def test_level_four_rebuild_is_reported_unavailable(clew_project):
     # Arrange
     with clew.project_root(clew_project):

@@ -41,7 +41,12 @@ r["claims"][0]["verdict"], r["claims"][0]["achieved_level"], r["claims"][0]["lab
 clew.claim_level_history("auc")              # [{"level": "L2", "status": "verified", "verified_at": ...}]
 ```
 
-CLI: `clew verify --level N [--strict] [--json]` (exit 0 only when every
-claim is `verified`). MCP: `clew_verify_levels`. The evidence report gives
+CLI: `clew verify --level N [--strict] [--fail-on-exception]
+[--require-support T] [--config C] [--json]`. Never more lenient than plain
+`clew verify` with the same options: when that gate fails, its exit code is
+kept (e.g. `24 VALUE_UNCHECKED` under `--strict`, although that claim's
+verdict is `verified` at level 1 -- see its `gate_severity`); otherwise exit
+0 only when every claim is `verified`, else 1. The result's `gate` gives the
+plain gate's `exit_code` / `exit_name` / `ok`. MCP: `clew_verify_levels`. The evidence report gives
 each claim `verification: {verdict, achieved_level, reason, label}` next to
 the unchanged contract `state`.

@@ -20,7 +20,10 @@ versions follow [Semantic Versioning](https://semver.org/).
   Japanese labels (「つながりを確認できません（元資料が変わった）。結果が誤りとは限りません」).
   Each verdict is recorded with its level and time
   (`scitex_clew.claim_level_history`). The evidence report adds
-  `verification` per claim; its contract `state` is unchanged.
+  `verification` per claim; its contract `state` is unchanged. Level mode is
+  never more lenient than plain `clew verify` with the same options
+  (`--strict`, `--fail-on-exception`, `--require-support`, `--config`): a
+  failing gate keeps its own exit code.
 
 ## [0.63.1] — 2026-12-16
 
