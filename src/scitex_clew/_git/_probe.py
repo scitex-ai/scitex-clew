@@ -14,13 +14,18 @@ or a call fails or times out: a run outside git records exactly what it
 recorded before. ``SCITEX_CLEW_GIT=0`` turns the probes off.
 
 Probes never take git's index lock (``GIT_OPTIONAL_LOCKS=0``), so a run that
-records provenance cannot collide with the user's own ``git`` commands.
+records provenance cannot collide with the user's own ``git`` commands, and
+read every path literally (``GIT_LITERAL_PATHSPECS=1``): a file named
+``data[1].csv`` or ``:(exclude)x`` is that file, never a glob or a magic
+pathspec.
 """
 
 from __future__ import annotations
 
 import os
+import re
 import subprocess
+import threading
 from pathlib import Path
 from typing import Iterable
 
@@ -50,6 +55,15 @@ _LOCATION_ENV = (
     "GIT_INDEX_FILE",
     "GIT_OBJECT_DIRECTORY",
 )
+_COMMIT_ID = re.compile(r"[0-9a-fA-F]{4,64}")
+
+
+def _git_env() -> dict:
+    env = {k: v for k, v in os.environ.items() if k not in _LOCATION_ENV}
+    env["GIT_OPTIONAL_LOCKS"] = "0"
+    env["GIT_LITERAL_PATHSPECS"] = "1"
+    env["LC_ALL"] = "C"
+    return env
 
 
 def enabled() -> bool:
@@ -59,9 +73,7 @@ def enabled() -> bool:
 
 def run_git(cwd: str | Path, *args: str, timeout: float = TIMEOUT_S) -> str | None:
     """``git -C cwd <args>`` stdout, or None on any failure or timeout."""
-    env = {k: v for k, v in os.environ.items() if k not in _LOCATION_ENV}
-    env["GIT_OPTIONAL_LOCKS"] = "0"
-    env["LC_ALL"] = "C"
+    env = _git_env()
     try:
         done = subprocess.run(
             ["git", "-C", str(cwd), "-c", "core.quotePath=false", *args],
@@ -108,18 +120,24 @@ def head_commit(root: str | Path) -> str | None:
 
 def commit_exists(root: str | Path, commit: str) -> bool:
     """Whether ``commit`` is still a commit object in the repository."""
-    if not commit:
-        return False
+    if not commit or not _COMMIT_ID.fullmatch(commit):
+        return False  # a stored value is data: never handed to git as an option
     return run_git(root, "cat-file", "-e", f"{commit}^{{commit}}") is not None
 
 
 def _sanitize_url(url: str | None) -> str | None:
-    """A remote URL without credentials (``user:token@`` is dropped)."""
+    """A remote URL without credentials.
+
+    ``user:token@`` is dropped (also when ``url.<base>.insteadOf`` rewrote
+    the URL to carry one), and so are a ``?query`` and ``#fragment``, where
+    an access token can ride too.
+    """
     if not url:
         return None
     url = url.strip()
     if "://" in url:
         scheme, rest = url.split("://", 1)
+        rest = re.split(r"[?#]", rest, maxsplit=1)[0]
         host, _, path = rest.partition("/")
         host = host.rsplit("@", 1)[-1]
         return f"{scheme}://{host}/{path}" if path else f"{scheme}://{host}"
@@ -189,31 +207,50 @@ def _last_commits(root: Path, rels: list[str]) -> dict[str, str]:
     """``{relative path: hash of the last commit touching it}`` (one walk).
 
     Equivalent to ``git log -1 --format=%H -- <file>`` per file, done in one
-    history walk per chunk: the first commit listing a path is its last.
+    history walk per chunk: the first commit listing a path is its last. The
+    walk is read as it streams and stopped as soon as every path of the
+    chunk has its commit, so a long history is only read back to the oldest
+    "last commit" needed, and never past :data:`TIMEOUT_S` (paths not reached
+    by then get no commit).
     """
     found: dict[str, str] = {}
     for start in range(0, len(rels), _CHUNK):
         chunk = rels[start : start + _CHUNK]
-        out = run_git(
-            root,
-            "log",
-            "--no-renames",
-            "--format=%x01%H",
-            "--name-only",
-            "HEAD",
-            "--",
-            *chunk,
+        args = ["log", "--no-renames", "--format=%x01%H", "--name-only", "HEAD", "--", *chunk]
+        found.update(_stream_first_commits(root, args, set(chunk)))
+    return found
+
+
+def _stream_first_commits(root: Path, args: list[str], wanted: set[str]) -> dict[str, str]:
+    found: dict[str, str] = {}
+    try:
+        proc = subprocess.Popen(
+            ["git", "-C", str(root), "-c", "core.quotePath=false", *args],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            text=True,
+            env=_git_env(),
         )
-        if not out:
-            continue
-        wanted = set(chunk)
-        commit = None
-        for line in out.splitlines():
+    except (OSError, ValueError):
+        return found
+    # a silent walk (no matching commit for a while) still ends on time
+    watchdog = threading.Timer(TIMEOUT_S, proc.kill)
+    watchdog.start()
+    commit = None
+    try:
+        for line in proc.stdout:
+            line = line.rstrip("\n")
             if line.startswith("\x01"):
                 commit = line[1:].strip()
             elif line and commit and line in wanted and line not in found:
                 found[line] = commit
-        # pathspecs naming a directory or a glob never match a listed name
+                if len(found) == len(wanted):
+                    break
+    finally:
+        watchdog.cancel()
+        proc.kill()
+        proc.stdout.close()
+        proc.wait()
     return found
 
 
@@ -272,7 +309,10 @@ def file_states(paths: Iterable[str | Path], root: str | Path) -> dict[str, dict
             state = "ignored"
         elif code is not None:
             state = "modified"
-        elif rel in commits:
+        elif (root / rel).exists():
+            # git status lists every untracked, ignored or changed path, so a
+            # present path it does not list is tracked and identical to HEAD
+            # (decided without the history walk, which may stop early)
             state = "clean"
         else:
             state = "missing"

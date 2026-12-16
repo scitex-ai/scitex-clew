@@ -32,9 +32,11 @@ def web_url(remote_url: str | None) -> str | None:
     ``git@host:owner/repo.git``, ``ssh://git@host:2222/owner/repo.git`` and
     ``https://user@host/owner/repo.git`` all give ``https://host/owner/repo``.
     """
-    if not remote_url:
+    from ._probe import _sanitize_url
+
+    url = _sanitize_url(remote_url)  # never a credential in a shown link
+    if not url:
         return None
-    url = remote_url.strip()
     if "://" in url:
         scheme, rest = url.split("://", 1)
         if scheme not in ("http", "https", "ssh", "git"):
