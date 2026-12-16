@@ -176,6 +176,19 @@ def list_runs(ctx: click.Context, limit: int, status_filter, as_json: bool):
         "else off."
     ),
 )
+@click.option(
+    "--level",
+    "level",
+    type=click.IntRange(1, 4),
+    default=None,
+    help=(
+        "Claim-set mode only: verify up to LEVEL and report one honest verdict "
+        "per claim (verified / unverifiable / contradicted) with the level "
+        "reached: 1 link, 2 value re-read, 3 re-run (costly, premium), "
+        "4 isolated rebuild (premium; unavailable for now). Exit 0 only when "
+        "every claim is verified, else 1."
+    ),
+)
 @click.option("--json", "as_json", is_flag=True, help="Emit JSON output.")
 @click.pass_context
 def verify(
@@ -185,6 +198,7 @@ def verify(
     config,
     fail_on_exception: bool,
     require_support: tuple,
+    level,
     as_json: bool,
 ):
     """Verify registered claims (no arg) or a specific run (SESSION_ID).
@@ -226,6 +240,12 @@ def verify(
     if as_json:
         ctx.obj = ctx.obj or {}
         ctx.obj["json"] = True
+
+    if level is not None and session_id is None:
+        from ._verify_levels import emit_levels
+
+        ctx.exit(emit_levels(level, strict=strict, json_mode=_json_mode(ctx)))
+        return
 
     # ----- Claim-set mode (no SESSION_ID): the DONE-gate ------------------
     if session_id is None:

@@ -150,6 +150,9 @@ __all__ = [
     "load_sources_manifest",
     "resolve_sources_path",
     "SourcesManifest",
+    # Verification levels + honest verdicts (verified/unverifiable/contradicted)
+    "verify_levels",
+    "claim_level_history",
     # Stamping
     "stamp",
     "list_stamps",
@@ -230,6 +233,7 @@ if TYPE_CHECKING:
         verify_all_citations,
         verify_citations,
     )
+    from ._levels import claim_level_history, verify_levels  # noqa: F401
     from ._claim import (  # noqa: F401
         Claim,
         ClaimVerification,

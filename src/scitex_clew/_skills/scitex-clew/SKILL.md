@@ -60,6 +60,7 @@ scitex_clew.status(...)
 * [25](25_source-references.md) — hash-pinned rectangles and time ranges within project artifacts
 * [26](26_many-claims.md) — `add_claims` / `claims_batch`: bulk, one export
 * [27](27_claim-supports.md) — `supports=`: claims on claims
+* [30](30_verification-levels.md) — `clew verify --level N`: L1 link / L2 value / L3 rerun / L4 rebuild (premium); verdicts verified / unverifiable / contradicted with ja labels
 
 ## Commands and tools
 
