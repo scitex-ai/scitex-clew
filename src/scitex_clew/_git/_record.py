@@ -26,12 +26,12 @@ repository-wide ``dirty`` flag is reused for at most :data:`_REPO_TTL_S`.
 from __future__ import annotations
 
 import functools
-import logging
 import os
 import time
 from pathlib import Path
 from typing import Iterable
 
+from .._core import getLogger
 from ._links import web_links
 from ._probe import enabled, file_states, repo_root, repo_state, run_git
 
@@ -50,7 +50,7 @@ __all__ = [
 RUN_KEY = "clew_git"
 #: Reserved key of the git record in a claim's metadata.
 CLAIM_KEY = "clew:git"
-_logger = logging.getLogger(__name__)
+_logger = getLogger(__name__)
 _REPO_TTL_S = 2.0
 _repo_cache: dict = {}
 _file_cache: dict = {}

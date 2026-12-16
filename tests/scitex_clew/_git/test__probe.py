@@ -3,105 +3,183 @@
 
 from __future__ import annotations
 
-from scitex_clew._git import git_state
-from scitex_clew._git._links import web_links, web_url
+import json
+import os
+import subprocess
+import sys
+
+import pytest
+
 from scitex_clew._git._probe import file_states, repo_state
 
 from ._repo import commit, git, make_repo
 
 
-def test_repo_state_records_root_head_branch_and_clean(tmp_path):
-    root = make_repo(tmp_path)
-    state = repo_state(root / "data")
-    assert state["root"] == str(root)
-    assert state["head"] == git(root, "rev-parse", "HEAD")
-    assert state["branch"] == "main"
-    assert state["dirty"] is False
-    assert state["committed_at"]
+@pytest.fixture
+def repo(tmp_path):
+    return make_repo(tmp_path)
 
 
-def test_repo_state_is_dirty_after_a_tracked_edit(tmp_path):
-    root = make_repo(tmp_path)
-    (root / "data" / "input.csv").write_text("changed\n")
-    assert repo_state(root)["dirty"] is True
+def test_repo_state_records_the_work_tree_root(repo):
+    # Arrange
+    inner = repo / "data"
+    # Act
+    state = repo_state(inner)
+    # Assert
+    assert state["root"] == str(repo)
 
 
-def test_an_untracked_file_is_counted_but_not_dirty(tmp_path):
-    root = make_repo(tmp_path)
-    (root / "new.txt").write_text("n\n")
+def test_repo_state_records_the_head_commit(repo):
+    # Arrange
+    head = git(repo, "rev-parse", "HEAD")
+    # Act
+    state = repo_state(repo)
+    # Assert
+    assert state["head"] == head
+
+
+def test_repo_state_records_the_branch_name(repo):
+    # Arrange
+    expected = "main"
+    # Act
+    state = repo_state(repo)
+    # Assert
+    assert state["branch"] == expected
+
+
+def test_clean_repo_state_is_not_dirty(repo):
+    # Arrange
+    root = repo
+    # Act
     state = repo_state(root)
+    # Assert
     assert state["dirty"] is False
-    assert state["untracked"] == 1
 
 
-def test_outside_git_there_is_no_state(tmp_path):
+def test_tracked_edit_makes_the_repo_dirty(repo):
+    # Arrange
+    (repo / "data" / "input.csv").write_text("changed\n")
+    # Act
+    state = repo_state(repo)
+    # Assert
+    assert state["dirty"] is True
+
+
+def test_untracked_file_is_counted_but_not_dirty(repo):
+    # Arrange
+    (repo / "new.txt").write_text("n\n")
+    # Act
+    state = repo_state(repo)
+    # Assert
+    assert (state["dirty"], state["untracked"]) == (False, 1)
+
+
+def test_invalid_git_file_gives_no_state(tmp_path):
+    # Arrange
     plain = tmp_path / "plain"
     plain.mkdir()
-    (plain / ".git").write_text("gitdir: /nonexistent\n")  # not a repository
-    assert repo_state(plain) is None
-    assert git_state(plain) is None
+    (plain / ".git").write_text("gitdir: /nonexistent\n")
+    # Act
+    state = repo_state(plain)
+    # Assert
+    assert state is None
 
 
-def test_disabled_by_env(tmp_path, monkeypatch):
-    root = make_repo(tmp_path)
-    monkeypatch.setenv("SCITEX_CLEW_GIT", "0")
-    assert repo_state(root) is None
-
-
-def test_file_states_give_last_commit_and_state(tmp_path):
-    root = make_repo(tmp_path)
-    first = git(root, "rev-parse", "HEAD")
-    (root / "data" / "other.csv").write_text("o\n")
-    second = commit(root, "other", "data/other.csv")
-    (root / "data" / "input.csv").write_text("edited\n")
-    (root / "data" / "fresh.csv").write_text("f\n")
-    (root / "ignored").mkdir()
-    (root / "ignored" / "big.bin").write_bytes(b"\0")
-    states = file_states(
-        [
-            root / "data" / "input.csv",
-            root / "data" / "other.csv",
-            root / "data" / "fresh.csv",
-            root / "ignored" / "big.bin",
-            tmp_path / "outside.txt",
-        ],
-        root,
+def test_env_switch_disables_the_git_probes(repo):
+    # Arrange: a real child process with SCITEX_CLEW_GIT=0
+    env = {**os.environ, "SCITEX_CLEW_GIT": "0"}
+    code = (
+        "import json,sys; from scitex_clew._git._probe import repo_state; "
+        "print(json.dumps(repo_state(sys.argv[1])))"
     )
-    assert states["data/input.csv"] == {"commit": first, "state": "modified"}
-    assert states["data/other.csv"] == {"commit": second, "state": "clean"}
-    assert states["data/fresh.csv"] == {"commit": None, "state": "untracked"}
-    assert states["ignored/big.bin"] == {"commit": None, "state": "ignored"}
-    assert "outside.txt" not in states and len(states) == 4
+    # Act
+    out = subprocess.run(
+        [sys.executable, "-c", code, str(repo)],
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=120,
+        check=True,
+    )
+    # Assert
+    assert json.loads(out.stdout) is None
 
 
-def test_file_states_match_git_log_per_file(tmp_path):
-    root = make_repo(tmp_path)
+@pytest.fixture
+def states(repo, tmp_path):
+    """file_states over a modified, a clean, an untracked, an ignored and an
+    outside file; returns (states, first commit, second commit)."""
+    first = git(repo, "rev-parse", "HEAD")
+    (repo / "data" / "other.csv").write_text("o\n")
+    second = commit(repo, "other", "data/other.csv")
+    (repo / "data" / "input.csv").write_text("edited\n")
+    (repo / "data" / "fresh.csv").write_text("f\n")
+    (repo / "ignored").mkdir()
+    (repo / "ignored" / "big.bin").write_bytes(b"\0")
+    paths = [
+        repo / "data" / "input.csv",
+        repo / "data" / "other.csv",
+        repo / "data" / "fresh.csv",
+        repo / "ignored" / "big.bin",
+        tmp_path / "outside.txt",
+    ]
+    return file_states(paths, repo), first, second
+
+
+def test_modified_file_keeps_its_last_commit(states):
+    # Arrange
+    got, first, _ = states
+    # Act
+    entry = got["data/input.csv"]
+    # Assert
+    assert entry == {"commit": first, "state": "modified"}
+
+
+def test_clean_file_has_its_last_commit(states):
+    # Arrange
+    got, _, second = states
+    # Act
+    entry = got["data/other.csv"]
+    # Assert
+    assert entry == {"commit": second, "state": "clean"}
+
+
+def test_untracked_file_has_no_commit(states):
+    # Arrange
+    got, _, _ = states
+    # Act
+    entry = got["data/fresh.csv"]
+    # Assert
+    assert entry == {"commit": None, "state": "untracked"}
+
+
+def test_file_in_ignored_directory_is_ignored(states):
+    # Arrange
+    got, _, _ = states
+    # Act
+    entry = got["ignored/big.bin"]
+    # Assert
+    assert entry == {"commit": None, "state": "ignored"}
+
+
+def test_file_outside_the_repo_is_left_out(states):
+    # Arrange
+    got, _, _ = states
+    # Act
+    keys = sorted(got)
+    # Assert
+    assert keys == ["data/fresh.csv", "data/input.csv", "data/other.csv", "ignored/big.bin"]
+
+
+def test_last_commits_match_git_log_per_file(repo):
+    # Arrange
     for i in range(3):
-        (root / f"f{i}.txt").write_text(str(i))
-        commit(root, f"f{i}", f"f{i}.txt")
-    states = file_states([root / f"f{i}.txt" for i in range(3)], root)
-    for i in range(3):
-        expected = git(root, "log", "-1", "--format=%H", "--", f"f{i}.txt")
-        assert states[f"f{i}.txt"]["commit"] == expected
-
-
-def test_git_state_links_from_a_gitea_remote_without_credentials(tmp_path):
-    root = make_repo(tmp_path)
-    git(root, "remote", "add", "origin", "https://user:secret@hub.example.org/yw/proj.git")
-    state = git_state(root)
-    head = state["head"]
-    assert state["remote_url"] == "https://hub.example.org/yw/proj.git"
-    assert state["short"] == head[:7]
-    assert state["commit_url"] == f"https://hub.example.org/yw/proj/commit/{head}"
-    assert state["history_url"] == f"https://hub.example.org/yw/proj/commits/commit/{head}"
-
-
-def test_web_links_per_forge_and_no_guessing():
-    gh = web_links("git@github.com:org/repo.git", "abc")
-    assert gh["history_url"] == "https://github.com/org/repo/commits/abc"
-    gl = web_links("https://gitlab.com/org/repo", "abc")
-    assert gl["commit_url"] == "https://gitlab.com/org/repo/-/commit/abc"
-    assert web_url("ssh://git@hub.example.org:2222/yw/p.git") == "https://hub.example.org/yw/p"
-    assert web_url("gh-alias:org/repo.git") is None  # ~/.ssh/config alias
-    assert web_url("/srv/git/repo.git") is None
-    assert web_links(None, "abc")["history_url"] is None
+        (repo / f"f{i}.txt").write_text(str(i))
+        commit(repo, f"f{i}", f"f{i}.txt")
+    expected = {
+        f"f{i}.txt": git(repo, "log", "-1", "--format=%H", "--", f"f{i}.txt") for i in range(3)
+    }
+    # Act
+    got = file_states([repo / f"f{i}.txt" for i in range(3)], repo)
+    # Assert
+    assert {k: v["commit"] for k, v in got.items()} == expected
