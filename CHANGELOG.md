@@ -8,6 +8,15 @@ versions follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- `scitex_clew.verdict_of(claim, outcome)` and
+  `scitex_clew.write_source_version(bundle_dir, project_root, entries,
+  repository_url=None)` are public: an app that assembles its own Live Paper
+  bundle writes each claim's honest verdict (`verified` / `unverifiable` /
+  `contradicted`; unverifiable = the link cannot be proven, not that the
+  result is wrong) and `source-version.json` through the top-level package.
+  Python-only building blocks; the CLI/MCP surfaces for the same output are
+  `clew verify --level N --json` / `clew_verify_levels` and
+  `clew export-live-paper` / `clew_export_live_paper_bundle`.
 - Git version facts in the record. Inside a git work tree a run records the
   repository (root, HEAD, branch, committed_at, dirty, untracked, remote URL
   without credentials) and, at close, each input/output/script's last commit

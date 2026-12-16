@@ -52,3 +52,13 @@ writes `source-version.json` (`scitex-clew.source-version` 1.0.0): `commit`,
 URL shapes; none for an ssh alias or a local path) and
 `summary.ja` = 「この記事は 2026-12-17 版（コミット abc1234、2026-12-17 01:38）の資料から作成」.
 `claims.json` entries carry `git` (without the host's absolute `root`).
+
+An app that assembles its own bundle writes the same file with
+`clew.write_source_version(bundle_dir, project_root, entries,
+repository_url=None)`: `entries` are claim dicts whose `source_file` is
+relative to `project_root` (entries with `source_file_external` are
+skipped; `[]` for none). Returns the record written, or `None` (outside
+git, or the probe failed; never raises, writes nothing). Python only, on
+purpose: it writes into a bundle directory an app is building in-process;
+the CLI/MCP surface for a whole bundle is `clew export-live-paper` /
+`clew_export_live_paper_bundle`.

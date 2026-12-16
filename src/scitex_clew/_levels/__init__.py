@@ -8,7 +8,7 @@ See :mod:`._vocabulary` for the level ladder, the verdict names
 
 from __future__ import annotations
 
-from ._verify import claim_level_history, verify_levels
+from ._verify import claim_level_history, verdict_of, verify_levels
 from ._vocabulary import (
     CONTRADICTED,
     LEVELS,
@@ -28,6 +28,7 @@ __all__ = [
     "VERIFIED",
     "claim_level_history",
     "label",
+    "verdict_of",
     "verify_levels",
 ]
 

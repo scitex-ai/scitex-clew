@@ -44,10 +44,58 @@ def _from_outcome(claim, outcome: str) -> tuple[str, int, str, str]:
 
 
 def verdict_of(claim, outcome: str) -> dict:
-    """The level-1/2 honest verdict for one clew claim outcome (no re-run).
+    """The level-1/2 honest verdict for one claim's verification outcome.
 
-    ``{"verdict", "achieved_level", "reason": {en, ja}, "label": {en, ja}}``;
-    what the evidence report carries per claim as ``verification``.
+    Turns the outcome of one claim check (``ClaimVerification.outcome`` from
+    :func:`scitex_clew.verify_claim` / :func:`scitex_clew.verify_all_claims`)
+    into the verdict a reader is shown. Pure: it reads no file, re-runs
+    nothing and writes nothing. This is the dict the evidence report and a
+    Live Paper bundle carry per claim as ``verification``, and the per-claim
+    verdict of :func:`scitex_clew.verify_levels` at levels 1-2.
+
+    Parameters
+    ----------
+    claim : Claim or None
+        The registered claim (``scitex_clew.list_claims()`` items), or any
+        object with a ``source_keys`` attribute, or None. Only
+        ``claim.source_keys`` is read: when it is non-empty and the outcome
+        is ``"OK"``, the stated value was re-read from the source and the
+        verdict reaches level 2 (value); otherwise level 1 (link).
+    outcome : str
+        The clew outcome name, e.g. ``"OK"``, ``"VALUE_UNCHECKED"``,
+        ``"VALUE_MISMATCH"``, ``"HASH_MISMATCH"``, ``"SOURCE_MISSING"``,
+        ``"NO_LINEAGE"``, ``"UNVERIFIED"``. An unknown name gives
+        ``unverifiable`` with the name in the reason (never ``verified``).
+
+    Returns
+    -------
+    dict
+        ``{"verdict", "achieved_level", "reason": {"en", "ja"},
+        "label": {"en", "ja"}}``.
+
+        - ``verdict`` -- one of ``"verified"``, ``"unverifiable"``,
+          ``"contradicted"``.
+        - ``achieved_level`` -- 1 (link) or 2 (value) when verified; 2 when
+          a re-read value contradicted the claim; 0 when unverifiable.
+        - ``reason`` -- what happened, in English and Japanese.
+        - ``label`` -- the sentence to show, in English and Japanese.
+
+    Notes
+    -----
+    ``unverifiable`` means the *link* cannot be proven -- the source
+    changed or is missing, no computation was recorded, or nothing is
+    linked. It does NOT say the result is wrong; its label says so
+    ("the result may still be right"). Only ``contradicted`` says a
+    re-read value or a re-run gave a different result. Display it
+    accordingly: never as an error or "broken".
+
+    Examples
+    --------
+    >>> import scitex_clew as clew
+    >>> clew.verdict_of(None, "HASH_MISMATCH")["verdict"]
+    'unverifiable'
+    >>> clew.verdict_of(None, "OK")["achieved_level"]
+    1
     """
     verdict, level, en, ja = _from_outcome(claim, outcome)
     return {

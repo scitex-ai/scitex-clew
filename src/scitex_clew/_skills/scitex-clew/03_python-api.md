@@ -30,7 +30,6 @@ import scitex.clew
 | `verify_all_claims(strict=False, config=None)` | Verify every claim; returns a `VerificationResult` (fail-loud `exit_code`/`ok`; the `clew verify` DONE gate) |
 | `stats()`                       | Database statistics                                       |
 | `project_store(dsn, *, project_scope)` / `store_target(name)` | A host's per-project store for a block (per thread, no env mutation) / the `StoreTarget` in effect: [11](11_host-project-store.md) |
-
 ## Programmatic verification
 
 ```python
