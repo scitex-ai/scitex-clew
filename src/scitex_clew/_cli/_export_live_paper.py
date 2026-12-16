@@ -85,6 +85,14 @@ from ._help_specs import CLI_HELP
     "(for offline viewers that cannot draw; makes it much larger).",
 )
 @click.option(
+    "--repository-url",
+    "repository_url",
+    default=None,
+    help="Web address of the project's repository (e.g. its SciTeX Hub page) "
+    "for the commit/history links in source-version.json "
+    "(default: the origin remote).",
+)
+@click.option(
     "--dry-run",
     "dry_run",
     is_flag=True,
@@ -111,6 +119,7 @@ def export_live_paper(
     no_claims: bool,
     strict: bool,
     with_drawings: bool,
+    repository_url: str | None,
     dry_run: bool,
     yes: bool,
     as_json: bool,
@@ -152,6 +161,7 @@ def export_live_paper(
         claims=not no_claims,
         with_drawings=with_drawings,
         supplementary=supplement,
+        repository_url=repository_url,
     )
     missing = result.get("figures_missing") or []
     if json_mode:
@@ -168,6 +178,11 @@ def export_live_paper(
                 "citation verdicts: "
                 f"{'yes' if result['supplementary_citation_verification'] else 'no'})"
             )
+        version = result.get("source_version")
+        if version:
+            click.echo(f"[EXPORTED] Source version: {version['summary']['en']}")
+            if version.get("history_url"):
+                click.echo(f"           History: {version['history_url']}")
         if missing:
             click.echo(
                 f"[WARN] {len(missing)} figure claim(s) without an image in "

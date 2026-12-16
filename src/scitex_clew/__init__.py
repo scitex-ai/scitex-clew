@@ -43,6 +43,10 @@ Public API::
     clew.list_stamps(...)              # list stamps
     clew.check_stamp(...)              # verify a stamp
 
+    # Git version (commit each run's files came from)
+    clew.git_state(...)                # repository root / HEAD / dirty / links
+    clew.verify_git(...)               # recommitted vs content_changed
+
     # Explicit store (a host serving many projects in one process)
     with clew.project_store(dsn, project_scope=scope):
         clew.list_claims()             # every store + scope pinned, env ignored
@@ -157,6 +161,9 @@ __all__ = [
     "stamp",
     "list_stamps",
     "check_stamp",
+    # Git version facts of runs / claims / stamps
+    "git_state",
+    "verify_git",
     # Hashing
     "capture_source_references",
     "verify_source_references",
@@ -233,6 +240,7 @@ if TYPE_CHECKING:
         verify_all_citations,
         verify_citations,
     )
+    from ._git import git_state, verify_git  # noqa: F401
     from ._levels import claim_level_history, verify_levels  # noqa: F401
     from ._claim import (  # noqa: F401
         Claim,

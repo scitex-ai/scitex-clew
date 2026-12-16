@@ -28,6 +28,9 @@ that boundary: it writes, in one directory,
   When the bundle carries citation claims, ``citation-verification.json`` is
   instead written from them (:mod:`._live_paper_citations`), so the reader's
   Citations tab and its PDF marks show one verdict per citation;
+* ``source-version.json`` -- the git commit the project's sources were at
+  (date, short hash, commit / history links), when the project is in a git
+  work tree (see :mod:`._live_paper_source_version`);
 * ``supplementary.pdf`` with its ``supplementary.pdf-anchors.json`` and
   ``supplementary.pdf-citation-verification.json`` -- the paper's
   supplementary material, when it has one (a scitex-writer project's
@@ -87,6 +90,7 @@ def export_live_paper_bundle(
     claims: bool = True,
     with_drawings: bool = False,
     supplementary: str | Path | bool | None = None,
+    repository_url: str | None = None,
 ) -> dict:
     """Write a Live Paper bundle for ``manuscript`` into ``out_dir``.
 
@@ -119,6 +123,10 @@ def export_live_paper_bundle(
         the manuscript is its ``01_manuscript/*.pdf`` and the file exists;
         a path bundles that PDF; ``False`` bundles none. A ``.tex``
         manuscript gets no supplement.
+    repository_url
+        The web address of the project's repository (e.g. its SciTeX Hub
+        Gitea page), for the commit and history links of
+        ``source-version.json``. Default: the ``origin`` remote's address.
 
     Returns
     -------
@@ -134,7 +142,9 @@ def export_live_paper_bundle(
         ``supplementary`` (``"supplementary.pdf"`` or ``None``) and, with a
         supplement, ``supplementary_anchors`` and
         ``supplementary_citation_verification`` (whether its sidecars were
-        carried).
+        carried), and ``source_version``: the ``source-version.json``
+        record (the commit the sources were at, see
+        :mod:`._live_paper_source_version`), None outside git.
     """
     source = Path(manuscript)
     if source.suffix.lower() not in MANUSCRIPT_SUFFIXES:
@@ -178,6 +188,9 @@ def export_live_paper_bundle(
                 write_supplementary_citations(staging, exported.get("citations") or [])
         else:
             summary = _write_no_store_claims(staging)
+        version = _write_source_version(
+            staging, _root(project_root), claims, repository_url
+        )
         _swap(staging, out)
     except BaseException:
         shutil.rmtree(staging, ignore_errors=True)
@@ -189,7 +202,21 @@ def export_live_paper_bundle(
         "citation_verification": citations,
         **placed,
         **summary,
+        "source_version": version,
     }
+
+
+def _write_source_version(
+    staging: Path, root: Path, claims: bool, repository_url: str | None
+) -> dict | None:
+    """``source-version.json``: the commit the project's sources were at."""
+    from ._live_paper_source_version import write_source_version
+
+    entries = []
+    if claims:
+        exported = json.loads((staging / CLAIMS_FILE).read_text(encoding="utf-8"))
+        entries = exported.get("claims") or []
+    return write_source_version(staging, root, entries, repository_url)
 
 
 def _place_sidecar(staging: Path, source: Path, suffix: str) -> bool:

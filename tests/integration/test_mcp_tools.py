@@ -283,6 +283,8 @@ class TestRegisterAllTools:
             "clew_write_offline_manifest",
             "clew_declare_exception",
             "clew_declare_withheld",
+            "clew_git_state",
+            "clew_git_verify",
             "clew_verify_levels",
         }
         # Assert

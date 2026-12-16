@@ -18,6 +18,7 @@ from ._tracker_batch import _explicit_external, warn_external_inputs
 from ._tracker_batch import explicit_links, note_links, write_links
 from ._tracker_batch import record_hashed_inputs as _record_hashed_inputs
 from ._tracker_batch import relocate as _relocate
+from ._git._record import record_run_files, start_git_record
 
 
 class SessionTracker:
@@ -97,6 +98,9 @@ class SessionTracker:
         from ._db._paths import project_root_info
 
         metadata = {**(metadata or {}), "clew_project_root": project_root_info()}
+        # The git version of the project at the run's start (None outside
+        # git); per-file commits are added at finalize (scitex_clew._git).
+        self._git = start_git_record(metadata, script_path)
 
         # The journal exists BEFORE the run record, so a run marked
         # ``running`` always has one: every row queued from here on survives
@@ -197,6 +201,8 @@ class SessionTracker:
     relocate = _relocate
     #: Remember in-project symlinks traversed to recorded files (#192).
     note_links = note_links
+    #: Add each recorded file's last commit + state to the run's git record.
+    _record_git_files = record_run_files
 
     def record_output(
         self,
@@ -351,6 +357,7 @@ class SessionTracker:
         combined = self.combined_hash
         warn_external_inputs(self.session_id, self._external)
         write_links(self)
+        self._record_git_files()
 
         self._db.finish_run(
             session_id=self.session_id,
