@@ -1,0 +1,104 @@
+#!/usr/bin/env python3
+"""verify_levels on the real evidence project (real sessions + store, no mocks).
+
+The project plants one claim per outcome; each must get the verdict that says
+honestly what the check showed: a changed or unrecorded source is
+``unverifiable`` (the link cannot be proven), never ``contradicted``.
+"""
+
+from __future__ import annotations
+
+import pytest
+
+import scitex_clew as clew
+
+#: claim_id -> (verdict, achieved level) under verify_levels(2, strict=True).
+EXPECTED = {
+    "auc": ("verified", 2),  # value re-read through its locator
+    "accuracy": ("verified", 1),  # link holds, value not re-read
+    "n_rows": ("contradicted", 2),  # re-read value differs
+    "calib": ("unverifiable", 0),  # no computation recorded
+    "budget": ("unverifiable", 0),  # source changed since registration
+    "cohort2": ("unverifiable", 0),  # upstream input changed
+}
+
+
+@pytest.fixture(scope="module")
+def by_id(clew_project):
+    with clew.project_root(clew_project):
+        result = clew.verify_levels(2, strict=True)
+    return {c["claim_id"]: c for c in result["claims"]}
+
+
+@pytest.mark.parametrize("claim_id", sorted(EXPECTED))
+def test_each_planted_outcome_gets_its_verdict(by_id, claim_id):
+    # Arrange
+    entry = by_id[claim_id]
+    # Act
+    got = (entry["verdict"], entry["achieved_level"])
+    # Assert
+    assert got == EXPECTED[claim_id]
+
+
+def test_changed_source_label_is_honest(by_id):
+    # Arrange
+    entry = by_id["budget"]
+    # Act
+    text = entry["label"]["ja"]
+    # Assert
+    assert text == "つながりを確認できません（元資料が変わった）。結果が誤りとは限りません"
+
+
+def test_value_mismatch_label_says_results_differ(by_id):
+    # Arrange
+    entry = by_id["n_rows"]
+    # Act
+    text = entry["label"]["ja"]
+    # Assert
+    assert text == "結果が一致しません（元資料の値が記載と異なる）"
+
+
+def test_unlocated_value_marks_level_two_not_checkable(by_id):
+    # Arrange
+    entry = by_id["accuracy"]
+    # Act
+    steps = {s["level"]: s["status"] for s in entry["steps"]}
+    # Assert
+    assert steps == {1: "done", 2: "not_checkable"}
+
+
+def test_verdict_history_records_level_and_time(clew_project, by_id):
+    # Arrange
+    claim_id = "auc"
+    # Act
+    with clew.project_root(clew_project):
+        latest = clew.claim_level_history(claim_id)[0]
+    # Assert
+    assert (latest["level"], latest["status"], bool(latest["verified_at"])) == (
+        "L2",
+        "verified",
+        True,
+    )
+
+
+def test_level_four_rebuild_is_reported_unavailable(clew_project):
+    # Arrange
+    with clew.project_root(clew_project):
+        result = clew.verify_levels(4, strict=True, record=False)
+    calib = next(c for c in result["claims"] if c["claim_id"] == "calib")
+    # Act
+    steps = {s["level"]: s["status"] for s in calib["steps"]}
+    # Assert
+    assert (steps[3], steps[4]) == ("skipped", "unavailable")
+
+
+def test_level_outside_the_ladder_is_refused():
+    # Arrange
+    bad_level = 5
+    # Act
+    def run():
+        clew.verify_levels(bad_level)
+
+    # Assert
+    with pytest.raises(ValueError):
+        run()
