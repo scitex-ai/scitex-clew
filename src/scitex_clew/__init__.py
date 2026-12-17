@@ -43,6 +43,15 @@ Public API::
     clew.list_stamps(...)              # list stamps
     clew.check_stamp(...)              # verify a stamp
 
+    # Verification levels + Live Paper building blocks (apps writing bundles)
+    clew.verify_levels(level)          # verified / unverifiable / contradicted
+    clew.verdict_of(claim, outcome)    # one claim outcome -> honest verdict
+    clew.write_source_version(dir, root, entries)  # source-version.json
+
+    # Git version (commit each run's files came from)
+    clew.git_state(...)                # repository root / HEAD / dirty / links
+    clew.verify_git(...)               # recommitted vs content_changed
+
     # Explicit store (a host serving many projects in one process)
     with clew.project_store(dsn, project_scope=scope):
         clew.list_claims()             # every store + scope pinned, env ignored
@@ -150,10 +159,19 @@ __all__ = [
     "load_sources_manifest",
     "resolve_sources_path",
     "SourcesManifest",
+    # Verification levels + honest verdicts (verified/unverifiable/contradicted)
+    "verify_levels",
+    "claim_level_history",
+    "verdict_of",
+    # Live Paper bundle building block: which commit the sources were at
+    "write_source_version",
     # Stamping
     "stamp",
     "list_stamps",
     "check_stamp",
+    # Git version facts of runs / claims / stamps
+    "git_state",
+    "verify_git",
     # Hashing
     "capture_source_references",
     "verify_source_references",
@@ -230,6 +248,8 @@ if TYPE_CHECKING:
         verify_all_citations,
         verify_citations,
     )
+    from ._git import git_state, verify_git  # noqa: F401
+    from ._levels import claim_level_history, verdict_of, verify_levels  # noqa: F401
     from ._claim import (  # noqa: F401
         Claim,
         ClaimVerification,
@@ -271,6 +291,9 @@ if TYPE_CHECKING:
     from ._grounded import grounded_claim_ids  # noqa: F401
     from ._evidence_provider._live_paper_bundle import (  # noqa: F401
         export_live_paper_bundle,
+    )
+    from ._evidence_provider._live_paper_source_version import (  # noqa: F401
+        write_source_version,
     )
     from ._hash import (  # noqa: F401
         combine_hashes,

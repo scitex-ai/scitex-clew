@@ -213,13 +213,13 @@ class TestRegisterTools:
         # Assert
         assert "clew_rerun_claims" in tools
 
-    def test_nine_tools_total(self, mcp):
-        """Exactly 9 tools should be registered."""
+    def test_ten_tools_total(self, mcp):
+        """Exactly 10 tools should be registered (incl. clew_verify_levels)."""
         # Arrange
         # Act
         tools = _get_tools_dict(mcp)
         # Assert
-        assert len(tools) == 9
+        assert len(tools) == 10
 
 
 class TestRegisterAllTools:
@@ -283,6 +283,9 @@ class TestRegisterAllTools:
             "clew_write_offline_manifest",
             "clew_declare_exception",
             "clew_declare_withheld",
+            "clew_git_state",
+            "clew_git_verify",
+            "clew_verify_levels",
         }
         # Assert
         # Assert

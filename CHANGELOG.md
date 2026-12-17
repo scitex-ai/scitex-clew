@@ -7,6 +7,51 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.64.0] — 2026-12-17
+
+### Added
+- `scitex_clew.verdict_of(claim, outcome)` and
+  `scitex_clew.write_source_version(bundle_dir, project_root, entries,
+  repository_url=None)` are public: an app that assembles its own Live Paper
+  bundle writes each claim's honest verdict (`verified` / `unverifiable` /
+  `contradicted`; unverifiable = the link cannot be proven, not that the
+  result is wrong) and `source-version.json` through the top-level package.
+  Python-only building blocks; the CLI/MCP surfaces for the same output are
+  `clew verify --level N --json` / `clew_verify_levels` and
+  `clew export-live-paper` / `clew_export_live_paper_bundle`.
+- Git version facts in the record. Inside a git work tree a run records the
+  repository (root, HEAD, branch, committed_at, dirty, untracked, remote URL
+  without credentials) and, at close, each input/output/script's last commit
+  and state (`runs.metadata["clew_git"]`); a claim records the same for its
+  document and source (`Claim.git`); a stamp names the commit
+  (`metadata["git"]`). Plain `git` with timeouts; nothing changes outside git;
+  `SCITEX_CLEW_GIT=0` turns it off.
+- `scitex_clew.verify_git()` / `clew git verify` / MCP `clew_git_verify`: per
+  file `unchanged`, `recommitted` (same bytes, the commit moved: rebased,
+  amended or committed after the run), `content_changed`, `missing` or
+  `not_recorded`. `scitex_clew.git_state()` / `clew git state` /
+  `clew_git_state` show the repository as clew records it.
+- Live Paper bundles carry `source-version.json` (the commit the sources were
+  at, with commit/history links for Gitea, GitHub and GitLab remotes and a
+  ready-to-show `summary.ja` / `summary.en`); `export-live-paper
+  --repository-url` / `repository_url=` set the web address.
+- Verification levels and honest verdicts. `scitex_clew.verify_levels(level)`
+  / `clew verify --level N` / MCP `clew_verify_levels` check every claim up to
+  level 1 (link: hash + lineage), 2 (value re-read from the source), 3 (the
+  computation re-run in a sandbox; costly, premium) or 4 (rebuild in an
+  isolated environment; premium, reported `unavailable` for now), and give
+  each claim one verdict: `verified` (proven at `achieved_level`),
+  `unverifiable` (the link cannot be proven -- the source changed, is missing
+  or has no recorded computation; the result may still be right) or
+  `contradicted` (a re-read value or a re-run differs), with English and
+  Japanese labels (「つながりを確認できません（元資料が変わった）。結果が誤りとは限りません」).
+  Each verdict is recorded with its level and time
+  (`scitex_clew.claim_level_history`). The evidence report adds
+  `verification` per claim; its contract `state` is unchanged. Level mode is
+  never more lenient than plain `clew verify` with the same options
+  (`--strict`, `--fail-on-exception`, `--require-support`, `--config`): a
+  failing gate keeps its own exit code.
+
 ## [0.63.1] — 2026-12-16
 
 ### Fixed

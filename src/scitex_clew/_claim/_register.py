@@ -208,6 +208,27 @@ def _warn_external_dependencies(claim_id: str, source_file: str) -> None:
     )
 
 
+def _with_git(metadata, file_path, source_file):
+    """``(metadata to store, git record)``: the claim's files' git version.
+
+    The record goes under the reserved ``clew:git`` key (read back as
+    ``Claim.git``); outside git, or on any git failure, nothing is added.
+    """
+    from ._supports import GIT_KEY
+
+    if isinstance(metadata, dict) and GIT_KEY in metadata:
+        raise ValueError(f"metadata key {GIT_KEY!r} is reserved (recorded by clew)")
+    try:
+        from .._git._record import claim_record
+
+        git = claim_record(file_path, source_file)
+    except Exception:  # noqa: BLE001 - provenance extra, never fatal
+        git = None
+    if git is None:
+        return metadata, None
+    return {**(metadata or {}), GIT_KEY: git}, git
+
+
 def _register(
     file_path,
     claim_type,
@@ -277,6 +298,7 @@ def _register(
     from ._supports import check_new_supports, split_metadata
 
     check_new_supports(resolved_id, metadata)
+    metadata, git = _with_git(metadata, file_path, source_file)
 
     claim = Claim(
         claim_id=resolved_id,
@@ -293,6 +315,7 @@ def _register(
         source_references=source_references,
     )
     claim.metadata, claim.supports, claim.support_files = split_metadata(metadata)
+    claim.git = git
 
     # Store in database. ANY_REVISION preserves the old ``INSERT OR REPLACE``
     # idempotent-overwrite semantics — re-registering the same claim_id (same

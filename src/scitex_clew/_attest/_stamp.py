@@ -219,6 +219,21 @@ def compute_root_hash(session_ids: Optional[List[str]] = None) -> Dict:
     }
 
 
+def _git_metadata() -> dict:
+    """``{"git": state}`` of the project's repository when stamped, else ``{}``.
+
+    The stamp then also names the commit its root hash was taken at.
+    """
+    try:
+        from .._db._paths import _find_project_root
+        from .._git._record import run_record
+
+        state = run_record(_find_project_root())
+    except Exception:  # noqa: BLE001 - provenance extra, never fatal
+        return {}
+    return {"git": state} if state else {}
+
+
 def stamp(
     backend: str = "file",
     service_url: Optional[str] = None,
@@ -276,7 +291,7 @@ def stamp(
         service_url=result.get("service_url"),
         response_token=result.get("response_token"),
         run_count=root["run_count"],
-        metadata={"session_ids": root["session_ids"]},
+        metadata={"session_ids": root["session_ids"], **_git_metadata()},
     )
 
     # Store in database

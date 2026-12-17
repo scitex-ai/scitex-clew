@@ -1,11 +1,8 @@
 #!/usr/bin/env python3
 """Claim model — dataclasses, status palette, table + low-level DB helpers.
 
-Split out of the former single-file ``_claim.py`` (over the 512-line limit).
-This module imports only ``._store`` (the Store/Schema plumbing, itself a
-leaf with no ``_claim``-package imports of its own) inside the ``_claim``
-package, so the register/export/verify/mutate modules can all depend on
-this module without an import cycle.
+Inside ``_claim`` it imports only the leaf ``._store``, so every other
+module of the package can depend on it without an import cycle.
 """
 
 from __future__ import annotations
@@ -14,7 +11,6 @@ import re
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import Dict, List, Optional
 
 from scitex_dev.store import ANY_REVISION
 
@@ -220,6 +216,8 @@ class Claim:
     supports: list[str] = field(default_factory=list)
     #: ``{"file:<path>": sha256}`` pinned at registration for file supports.
     support_files: dict = field(default_factory=dict)
+    #: Git version of the claim's files at registration (scitex_clew._git).
+    git: dict | None = None
 
     @property
     def checked_value(self) -> object:
@@ -252,6 +250,7 @@ class Claim:
             "metadata": self.metadata,
             **({"source_references": self.source_references} if self.source_references else {}),
             **({"supports": list(self.supports)} if self.supports else {}),
+            **({"git": self.git} if self.git else {}),
         }
 
 
@@ -411,7 +410,7 @@ def _file_path_matches_prefix(file_path: str | None, resolved_prefix: str) -> bo
 
 def _row_to_claim(row) -> Claim:
     """Adapt a :class:`scitex_dev.store.Row` from the claims store to a ``Claim``."""
-    from ._supports import has_native_supports, legacy_supports, split_metadata
+    from ._supports import GIT_KEY, has_native_supports, legacy_supports, split_metadata
 
     v = row.values
     raw_metadata = _decode_json(v.get("metadata"))
@@ -439,6 +438,7 @@ def _row_to_claim(row) -> Claim:
         source_references=_decode_json(v.get("source_references")),
         supports=supports,
         support_files=support_files,
+        git=raw_metadata.get(GIT_KEY) if isinstance(raw_metadata, dict) else None,
     )
 
 

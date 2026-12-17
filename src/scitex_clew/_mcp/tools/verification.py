@@ -398,5 +398,36 @@ def register_tools(mcp: FastMCP) -> None:
         )
         return _format_dag_result(dag_result)
 
+    @mcp.tool()
+    async def clew_verify_levels(
+        level: int = 1,
+        strict: bool = False,
+        file_path: Optional[str] = None,
+        claim_type: Optional[str] = None,
+        timeout: int = 300,
+    ) -> str:
+        """Verify claims up to a level; one honest verdict per claim.
+
+        Mirrors ``scitex_clew.verify_levels`` (CLI ``clew verify --level N``).
+        Levels: 1 link (hash), 2 value re-read, 3 re-run (costly, premium),
+        4 isolated rebuild (premium; ``unavailable`` for now). Verdicts:
+        ``verified`` (proven at ``achieved_level``), ``unverifiable`` (the
+        link cannot be proven -- source changed / missing / unrecorded; the
+        result may still be right), ``contradicted`` (a re-read value or a
+        re-run differs). Each verdict carries ``label.en`` / ``label.ja``.
+        """
+        import json as _jsonlib
+
+        from scitex_clew import verify_levels
+
+        result = verify_levels(
+            level,
+            strict=strict,
+            file_path=file_path,
+            claim_type=claim_type,
+            timeout=timeout,
+        )
+        return _jsonlib.dumps(result, indent=2, ensure_ascii=False, default=str)
+
 
 # EOF
