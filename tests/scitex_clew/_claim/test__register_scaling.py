@@ -6,7 +6,10 @@ mocks). Before claims.json was updated incrementally, every add_claim
 re-enriched EVERY stored claim, so the per-claim time grew linearly with the
 store and registering a manuscript's claims was quadratic. The bound is
 loose on purpose (2x between claim 100 and claim 1000) so a busy CI runner
-does not fail it, while the old behaviour (about 10x) still does.
+does not fail it, while the old behaviour (about 10x) still does. Each point
+is the fastest call of its window, not the median: load on a shared runner
+only ever adds time, so the minimum is the call's own cost, while a median
+taken during a burst of load compared a loaded window with an idle one.
 """
 
 from __future__ import annotations
@@ -41,13 +44,13 @@ def _row(i):
 
 
 def _timed_adds(root, start):
-    """Median seconds of WINDOW single add_claim calls from claim ``start``."""
+    """Fastest seconds of WINDOW single add_claim calls from claim ``start``."""
     times = []
     for i in range(start, start + WINDOW):
         began = time.perf_counter()
         clew.add_claim(**_row(i), project_root=root)
         times.append(time.perf_counter() - began)
-    return statistics.median(times)
+    return min(times)
 
 
 @pytest.mark.timeout(1800)
