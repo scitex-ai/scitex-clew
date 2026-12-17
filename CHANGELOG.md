@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.64.0] — 2026-12-17
+
 ### Added
 - `scitex_clew.verdict_of(claim, outcome)` and
   `scitex_clew.write_source_version(bundle_dir, project_root, entries,
