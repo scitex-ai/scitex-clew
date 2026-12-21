@@ -51,7 +51,7 @@ Statuses are Clew's four reader buckets. Their wording is defined once
 
 | Status | Meaning |
 |---|---|
-| verified | matches its source; the analysis behind it still checks out. |
+| verified | matches its source; the runs that produced it are unchanged. |
 | suspect | not confirmed: never checked, or its analysis trail is broken. |
 | failed | differs from its source, or the source changed or is gone. |
 | exception | matches its source, but a hand-declared step is not checked. |
