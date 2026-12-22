@@ -7,6 +7,16 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- Citation check: a record from an aggregator (openalex-local) or an index (PubMed) no
+  longer settles a DOI on its own. The chain asks the registries too: a registry's record
+  replaces it (an arXiv DOI whose OpenAlex first author is "Jimenez-Gomez" now matches
+  DataCite's "Jimenez, Carlos E."), and a DOI every registry asked reports as absent does
+  not resolve (10.2307/4615733 was "matched" from OpenAlex although doi.org and Crossref
+  return 404). When no registry can be reached the aggregator's record is kept, marked
+  `registration_confirmed = False`, and the check says so in its reason. New `registry`
+  attribute on resolvers (True for Crossref, DataCite, crossref-local and snapshots).
+
 ## [0.64.1] — 2026-12-22
 
 ### Fixed

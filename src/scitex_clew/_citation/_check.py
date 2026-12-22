@@ -438,8 +438,17 @@ def check_entry(
     else:
         outcome = "matched"
     reason = reasons[outcome]
+    superseded = record.get("superseded")
     if outcome == "matched" and base["resolver_kind"] == KIND_ONLINE:
-        reason = f"{reason} (online: {base['resolver']}; not in the offline corpus)"
+        if superseded:
+            reason = f"{reason} (online: {base['resolver']}, the registry; used instead of {superseded})"
+        else:
+            reason = f"{reason} (online: {base['resolver']}; not in the offline corpus)"
+    if record.get("registration_confirmed") is False:
+        reason = (
+            f"{reason} (from {base['resolver']}, which is not a registry; "
+            "no registry could be asked to confirm the DOI)"
+        )
     if outcome == "mismatch":
         bad = [name for name, v in compared.items() if v["match"] is False]
         reason = f"{reason} ({', '.join(bad)})"
