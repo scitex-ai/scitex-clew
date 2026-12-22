@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.66.0] — 2026-12-23
+
 ### Added
 - `clew export-live-paper` says when it leaves out a PDF's claim positions or
   citation verdicts because they were written for another build of that PDF
