@@ -7,6 +7,16 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.64.1] — 2026-12-22
+
+### Fixed
+- Claim legend: "verified" now reads "matches its source; the runs that produced it are
+  unchanged." It used to say "the analysis behind it still checks out", which claimed
+  correctness that a hash check cannot establish (#399). The manuscript-provenance-marks
+  skill table carries the same wording; a test keeps it a provenance statement.
+
+## [0.64.0] — 2026-12-17
+
 ### Added
 - `scitex_clew.verdict_of(claim, outcome)` and
   `scitex_clew.write_source_version(bundle_dir, project_root, entries,
