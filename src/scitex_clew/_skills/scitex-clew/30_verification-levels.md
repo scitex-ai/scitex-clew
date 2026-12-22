@@ -9,12 +9,12 @@ tags: [scitex-clew-verification-levels]
 
 ## Levels (how hard the claim was checked)
 
-| Level | Name | What it proves | Cost |
-|---|---|---|---|
-| 1 | `link` | source still hashes to the recorded bytes; lineage holds | cheap |
-| 2 | `value` | + the stated value was re-read from the source (needs `source_keys`) | cheap |
-| 3 | `rerun` | the recorded computation re-ran in a sandbox and reproduced its outputs | costly, **premium** |
-| 4 | `rebuild` | re-run in an isolated environment rebuilt from the record (container) | costly, **premium**; reported `unavailable` until a rebuild runner exists |
+| Level | Name | Shown to readers | What it proves | Cost |
+|---|---|---|---|---|
+| 1 | `link` | 記録一致 / Record match | source still hashes to the recorded bytes; lineage holds | cheap |
+| 2 | `value` | 値一致 / Value match | + the stated value was re-read from the source (needs `source_keys`) | cheap |
+| 3 | `rerun` | 再計算一致 / Re-run match | the recorded computation re-ran in a sandbox and reproduced its outputs | costly, **premium** |
+| 4 | `rebuild` | 隔離環境一致 / Clean-room match | re-run in an isolated environment rebuilt from the record (container) | costly, **premium**; reported `unavailable` until a rebuild runner exists |
 
 This extends the older `VerificationLevel` enum (`_chain/_types.py`):
 `CACHE` = level 1, `RERUN` = level 3; its `REGISTERED` is a timestamp
@@ -24,7 +24,7 @@ attestation (`clew stamp`), orthogonal to depth.
 
 | Verdict | Meaning | Japanese label |
 |---|---|---|
-| `verified` | proven at `achieved_level` | 「レベル2で確認済み（元資料から値を再読み取り）：…」 |
+| `verified` | proven at `achieved_level` | 「値一致：…」 |
 | `unverifiable` | the link cannot be proven (source changed / missing / no recorded computation / nothing linked). **Not** "the result is wrong." | 「つながりを確認できません（元資料が変わった）。結果が誤りとは限りません」 |
 | `contradicted` | a re-read value (L2) or a re-run (L3+) differs | 「結果が一致しません（元資料の値が記載と異なる）」 |
 
