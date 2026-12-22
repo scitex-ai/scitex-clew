@@ -10,6 +10,7 @@ paper, into the source files the pruning walks back from.
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable
+from fnmatch import fnmatchcase
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -41,24 +42,57 @@ def expand_prune_targets(targets: Iterable[str | Path]) -> list[Seed]:
 
 
 def all_claim_targets() -> tuple[list[str], list[str]]:
-    """``(claims that can be pruned to, claims that cannot)`` of this project.
+    """``(claims that can be pruned to, claims that cannot)`` of this project."""
+    return select_claim_targets(["*"])
 
-    Superseded claims are left out. A claim that rests on nothing traceable is
-    returned in the second list, so a caller can say so.
+
+def select_claim_targets(
+    targets: Iterable[str | Path], exclude: Iterable[str] = ()
+) -> tuple[list[str], list[str]]:
+    """``(targets to prune to, matched claims that cannot be traced)``.
+
+    A target with ``*``, ``?`` or ``[...]`` that is not a file selects the
+    current claims whose id matches; ``*`` is every claim. ``exclude`` takes
+    ids and patterns, and removes claims from the selection. Its files stay in
+    the graph when another selected claim needs them.
+
+    A target or an exclusion that matches nothing raises ``ValueError``: a
+    typing error must not change the graph without a word.
     """
     from .._claim import list_claims
 
+    current = [claim.claim_id for claim in list_claims(limit=10**9)]
     lookup = _claim_lookup(preload=True)
-    usable: list[str] = []
-    untraceable: list[str] = []
-    for claim in list_claims(limit=10**9):
-        try:
-            _expand(claim.claim_id, lookup)
-        except ValueError:
-            untraceable.append(claim.claim_id)
-        else:
-            usable.append(claim.claim_id)
-    return usable, untraceable
+    selected: dict[str, None] = {}
+    untraceable: dict[str, None] = {}
+    for target in map(str, targets):
+        if not _is_pattern(target):
+            selected[target] = None
+            continue
+        for claim_id in _matching(target, current):
+            try:
+                _expand(claim_id, lookup)
+            except ValueError:
+                untraceable[claim_id] = None
+            else:
+                selected[claim_id] = None
+    for pattern in exclude:
+        chosen = [*selected, *untraceable]
+        for claim_id in _matching(pattern, chosen, "selected claim"):
+            selected.pop(claim_id, None)
+            untraceable.pop(claim_id, None)
+    return list(selected), list(untraceable)
+
+
+def _is_pattern(text: str) -> bool:
+    return any(c in text for c in "*?[") and not Path(text).exists()
+
+
+def _matching(pattern: str, claim_ids: list[str], what: str = "claim") -> list[str]:
+    found = [c for c in claim_ids if fnmatchcase(c, pattern)]
+    if not found:
+        raise ValueError(f"no {what} matches {pattern!r}")
+    return found
 
 
 def _claim_lookup(preload: bool) -> Callable[[str], Claim | None]:

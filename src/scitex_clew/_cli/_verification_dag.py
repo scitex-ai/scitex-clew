@@ -264,7 +264,20 @@ def chain(
 @click.option(
     "--all-claims",
     is_flag=True,
-    help="Prune to every current claim of the project: one graph for the paper.",
+    help="Prune to every current claim of the project (same as '*').",
+)
+@click.option(
+    "--exclude",
+    multiple=True,
+    metavar="CLAIM",
+    help="Leave out a claim id or pattern such as 's_*'. Repeatable.",
+)
+@click.option(
+    "--timeout",
+    type=click.FloatRange(min=0),
+    default=600.0,
+    show_default=True,
+    help="Stop after this many seconds; 0 means no limit.",
 )
 @click.option(
     "--level",
@@ -289,6 +302,8 @@ def prune_cmd(
     ctx: click.Context,
     targets,
     all_claims: bool,
+    exclude,
+    timeout: float,
     level: int,
     compare: bool,
     keep_unread_config: bool,
@@ -296,18 +311,36 @@ def prune_cmd(
 ):
     """Prune the provenance graph to the runs and files on a path to TARGETS.
 
-    TARGETS are files, claim ids, or ``paper.tex:L42`` claim locations.
+    TARGETS are files, claim ids, id patterns, or ``paper.tex:L42`` locations.
     """
-    from scitex_clew._chain._prune import build_pruned_graph, compare_levels
-    from scitex_clew._chain._prune_targets import all_claim_targets
+    from scitex_clew._cli._time_limit import time_limit
 
     if all_claims == bool(targets):
         raise click.UsageError("give TARGETS or --all-claims (one of the two)")
-    if all_claims:
-        targets, untraceable = all_claim_targets()
+    with time_limit(timeout, "clew prune"):
+        _prune(
+            ctx,
+            ["*"] if all_claims else list(targets),
+            list(exclude),
+            level,
+            compare,
+            keep_unread_config,
+            as_json,
+        )
+
+
+def _prune(ctx, targets, exclude, level, compare, keep_unread_config, as_json):
+    from scitex_clew._chain._prune import build_pruned_graph, compare_levels
+    from scitex_clew._chain._prune_targets import _is_pattern, select_claim_targets
+
+    if exclude or any(_is_pattern(t) for t in targets):
+        try:
+            targets, untraceable = select_claim_targets(targets, exclude)
+        except ValueError as e:
+            raise click.ClickException(str(e)) from e
         if not targets:
-            raise click.ClickException("no claim of this project can be traced")
-        note = f"{len(targets)} claims"
+            raise click.ClickException("no selected claim can be traced")
+        note = f"{len(targets)} targets"
         if untraceable:
             note += (
                 f"; {len(untraceable)} left out, they rest on nothing that can be "

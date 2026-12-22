@@ -18,6 +18,7 @@ from scitex_clew._chain._prune import build_pruned_graph
 from scitex_clew._chain._prune_targets import (
     all_claim_targets,
     expand_prune_targets,
+    select_claim_targets,
 )
 from scitex_clew._cli._verification_dag import prune_cmd
 from scitex_clew._tracker import SessionTracker
@@ -112,7 +113,7 @@ def test_prune_all_claims_names_the_claims_it_left_out(paper):
     # Act
     result = CliRunner().invoke(prune_cmd, args)
     # Assert
-    assert "3 claims; 1 left out" in result.stderr and "opinion" in result.stderr
+    assert "3 targets; 1 left out" in result.stderr and "opinion" in result.stderr
 
 
 @pytest.mark.parametrize("args", [[], ["a", "--all-claims"]])
@@ -123,6 +124,52 @@ def test_prune_wants_targets_or_all_claims(paper, args):
     result = runner.invoke(prune_cmd, args)
     # Assert
     assert result.exit_code == 2
+
+
+def test_a_pattern_selects_claims_by_id(paper):
+    # Arrange
+    pattern = "[ab]"
+    # Act
+    chosen, _ = select_claim_targets([pattern])
+    # Assert
+    assert sorted(chosen) == ["a", "b"]
+
+
+def test_star_is_every_claim(paper):
+    # Arrange
+    star = "*"
+    # Act
+    got = select_claim_targets([star])
+    # Assert
+    assert got == all_claim_targets()
+
+
+def test_an_excluded_claim_is_left_out(paper):
+    # Arrange
+    exclude = ["b", "s*"]
+    # Act
+    chosen, _ = select_claim_targets(["*"], exclude)
+    # Assert
+    assert chosen == ["a"]
+
+
+@pytest.mark.parametrize("targets, exclude", [(["zz*"], []), (["*"], ["zz*"])])
+def test_a_pattern_that_matches_nothing_is_an_error(paper, targets, exclude):
+    # Arrange
+    message = "matches 'zz"
+    # Act
+    # Assert
+    with pytest.raises(ValueError, match=message):
+        select_claim_targets(targets, exclude)
+
+
+def test_the_command_takes_patterns_and_exclusions(paper):
+    # Arrange
+    args = ["*", "--exclude", "sentence", "--exclude", "b", "--json"]
+    # Act
+    out = CliRunner().invoke(prune_cmd, args)
+    # Assert
+    assert json.loads(out.stdout)["counts"]["runs"] == 1
 
 
 # EOF

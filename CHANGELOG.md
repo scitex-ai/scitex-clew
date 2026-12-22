@@ -11,6 +11,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 - `clew prune --all-claims` prunes to every current claim of the project at
   once: one graph for the whole paper, in which shared runs and files appear
   once. Claims that rest on nothing traceable are named.
+- `clew prune` selects claims by pattern (`'e1_*'`, or `'*'` for all) and
+  leaves claims out with `--exclude`. A pattern that matches nothing is an
+  error.
+- `clew prune --timeout` stops after 600 seconds unless told otherwise; `0`
+  means no limit.
 
 ### Fixed
 - `clew prune` and `clew.prune()` stopped with "has no source_file to prune" on
