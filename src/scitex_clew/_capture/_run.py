@@ -17,6 +17,7 @@ from .._core import getLogger
 from .._links import absolute, link_entries, merge_link_entries
 from ._children import ChildProcessCapture
 from ._code import CodeExecCapture
+from ._config_reads import ConfigReadCapture
 from ._external import ExternalPolicy, external_info, is_package_metadata
 from ._frames import not_a_run_read
 
@@ -64,7 +65,7 @@ def _under(path: str, root: str) -> bool:
     return path == root or path.startswith(root + os.sep)
 
 
-class RunCapture(ChildProcessCapture, CodeExecCapture):
+class RunCapture(ChildProcessCapture, ConfigReadCapture, CodeExecCapture):
     """File-access and code capture for ONE tracked session (see module doc)."""
 
     def __init__(
@@ -112,6 +113,7 @@ class RunCapture(ChildProcessCapture, CodeExecCapture):
         self.audit_state = "active" if audit else f"disabled ({ENV_VAR}=0)"
         self._init_code_exec()
         self._init_children()
+        self._init_config_reads()
 
     # ----------------------------------------------------------------- filter
 
@@ -231,6 +233,8 @@ class RunCapture(ChildProcessCapture, CodeExecCapture):
                 return
             real, external, via = decision
             access = flags & _ACCMODE
+            if access != os.O_WRONLY:
+                self._note_config_read(real)
             if external:
                 if access != os.O_WRONLY and real not in self._read_set:
                     if real not in self._external_writes:
@@ -480,6 +484,7 @@ class RunCapture(ChildProcessCapture, CodeExecCapture):
         if self.audit:
             # Absent without the hook: unknown, not "none".
             summary["child_processes"] = self.children_summary()
+            summary["config_read_directly"] = sorted(self.config_read_directly)
         if reads_more:
             summary["open_reads_truncated"] = reads_more
         if writes_more:

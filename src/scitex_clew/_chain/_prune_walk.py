@@ -28,19 +28,29 @@ def unread_config_inputs(run: dict, inputs) -> set[str]:
     ``unread_files`` lists the config files the session's loader read at
     start and nothing else in the run touched -- not the program through
     ``CONFIG`` (by name, or the whole mapping at once) and not a second load
-    of the same file. Only files that are recorded inputs of the run are
-    returned; a report without that list (older sessions, or none at all)
-    returns the empty set, so such runs keep every input.
+    of the same file. The session cannot see a program that opens the file
+    itself (``open``, ``yaml.safe_load``); the run's capture can, and lists it
+    in ``metadata["capture"]["config_read_directly"]``. Such a file is kept,
+    and a run WITHOUT that list (recorded before it existed, or without the
+    audit hook) keeps every input: that nobody opened the file is not known.
+
+    Only files that are recorded inputs of the run are returned; a report
+    without ``unread_files`` (older sessions, or none at all) returns the
+    empty set, so such runs keep every input too.
     """
     from ._prune_records import run_metadata_of
 
-    report = run_metadata_of(run).get("config_access")
+    metadata = run_metadata_of(run)
+    report, capture = metadata.get("config_access"), metadata.get("capture")
     if not isinstance(report, dict):
         return set()
     listed = report.get("unread_files")
     if not isinstance(listed, list):
         return set()
-    unread = {str(p) for p in listed}
+    direct = capture.get("config_read_directly") if isinstance(capture, dict) else None
+    if not isinstance(direct, list):
+        return set()
+    unread = {str(p) for p in listed} - {str(p) for p in direct}
     return {p for p in inputs if p in unread or os.path.realpath(p) in unread}
 
 

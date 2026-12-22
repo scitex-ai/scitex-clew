@@ -5,7 +5,8 @@ A run loads ``config/PARAMS.yaml`` and ``config/UNUSED.yaml`` (as a session's
 config loader does) plus ``data.csv``, and writes ``out.json``. Its session
 reports ``config_access.unread_files = [UNUSED.yaml]`` in the close metadata.
 Level 1 then leaves ``UNUSED.yaml`` out; ``keep_unread_config=True`` and
-level 0 keep it; a run without the report keeps every input.
+level 0 keep it; a run without the report keeps every input, and so does a run
+whose capture did not watch for config files opened by the program itself.
 """
 
 from __future__ import annotations
@@ -66,7 +67,13 @@ def _names(paths):
 @pytest.fixture
 def reported(tmp_path):
     files = _project(tmp_path, "cfg-run", report=None)
-    get_db().merge_run_metadata("cfg-run", {"config_access": _report(files["unused"])})
+    get_db().merge_run_metadata(
+        "cfg-run",
+        {
+            "config_access": _report(files["unused"]),
+            "capture": {"config_read_directly": []},
+        },
+    )
     return files
 
 
@@ -143,6 +150,26 @@ def test_only_listed_recorded_inputs_are_unread(metadata):
     unread = unread_config_inputs(run, ["/p/config/A.yaml", "/p/data.csv"])
     # Assert
     assert unread == set()
+
+
+@pytest.mark.parametrize(
+    ("capture", "unread"),
+    [
+        ({"config_read_directly": []}, {"/p/config/A.yaml"}),
+        ({"config_read_directly": ["/p/config/B.yaml"]}, {"/p/config/A.yaml"}),
+        ({"config_read_directly": ["/p/config/A.yaml"]}, set()),
+        ({"audit": "disabled"}, set()),
+        (None, set()),
+    ],
+    ids=["none-opened", "other-opened", "opened", "not-watched", "no-capture"],
+)
+def test_file_the_program_may_have_opened_is_not_unread(capture, unread):
+    # Arrange
+    metadata = {"config_access": _report("/p/config/A.yaml"), "capture": capture}
+    # Act
+    found = unread_config_inputs({"metadata": metadata}, ["/p/config/A.yaml"])
+    # Assert
+    assert found == unread
 
 
 # EOF
