@@ -150,6 +150,17 @@ def _run_and_claim(project, shared):
 
 
 class TestExternalReadsAreRecorded:
+    def test_an_outside_file_emptied_on_opening_is_not_an_input(self, project, shared):
+        # Arrange
+        ext = shared / "raw.csv"
+        sid = _start(project)
+        # Act
+        with open(ext, "w+b") as handle:
+            handle.write(b"new")
+        on_session_close()
+        # Assert
+        assert str(ext.resolve()) not in _inputs(sid)
+
     def test_read_from_a_sibling_directory_is_an_external_input(self, project, shared):
         # Arrange
         ext = shared / "raw.csv"
