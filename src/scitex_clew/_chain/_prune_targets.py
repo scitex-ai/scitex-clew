@@ -9,11 +9,15 @@ paper, into the source files the pruning walks back from.
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from .._claim._supports import CITE_PREFIX, FILE_PREFIX, resolve_file
 from ._prune import _LOCATION, _lookup_claim, current_hash_or_none
+
+if TYPE_CHECKING:
+    from .._claim._model import Claim
 
 __all__ = ["all_claim_targets", "expand_prune_targets"]
 
@@ -28,9 +32,11 @@ def expand_prune_targets(targets: Iterable[str | Path]) -> list[Seed]:
     on. A cited reference is not a file of the project and adds nothing.
     Raises ``ValueError`` for a claim that rests on nothing that can be traced.
     """
+    targets = [str(target) for target in targets]
+    lookup = _claim_lookup(preload=len(targets) > 1)
     out: dict[Seed, None] = {}
     for target in targets:
-        out.update(dict.fromkeys(_expand(str(target))))
+        out.update(dict.fromkeys(_expand(target, lookup)))
     return list(out)
 
 
@@ -42,11 +48,12 @@ def all_claim_targets() -> tuple[list[str], list[str]]:
     """
     from .._claim import list_claims
 
+    lookup = _claim_lookup(preload=True)
     usable: list[str] = []
     untraceable: list[str] = []
     for claim in list_claims(limit=10**9):
         try:
-            _expand(claim.claim_id)
+            _expand(claim.claim_id, lookup)
         except ValueError:
             untraceable.append(claim.claim_id)
         else:
@@ -54,11 +61,32 @@ def all_claim_targets() -> tuple[list[str], list[str]]:
     return usable, untraceable
 
 
-def _expand(text: str) -> list[Seed]:
+def _claim_lookup(preload: bool) -> Callable[[str], Claim | None]:
+    """Find a claim by id or location, each claim read from the store once.
+
+    Opening the claim store checks its schema, so a lookup per claim costs
+    minutes on a paper with hundreds of them. ``preload`` reads all at once.
+    """
+    from .._claim import list_claims
+
+    known: dict[str, Claim | None] = {}
+    if preload:
+        rows = list_claims(limit=10**9, include_superseded=True)
+        known = {claim.claim_id: claim for claim in rows}
+
+    def lookup(text: str) -> Claim | None:
+        if text not in known:
+            known[text] = _lookup_claim(text)
+        return known[text]
+
+    return lookup
+
+
+def _expand(text: str, lookup) -> list[Seed]:
     if not Path(text).exists() or _LOCATION.match(text):
-        claim = _lookup_claim(text)
+        claim = lookup(text)
         if claim is not None:
-            seeds = _claim_seeds(claim, set())
+            seeds = _claim_seeds(claim, set(), lookup)
             if not seeds:
                 raise ValueError(
                     f"claim {claim.claim_id} has no source_file to prune, and rests "
@@ -69,7 +97,7 @@ def _expand(text: str) -> list[Seed]:
     return [(resolved, current_hash_or_none(resolved))]
 
 
-def _claim_seeds(claim, seen: set[str]) -> list[Seed]:
+def _claim_seeds(claim, seen: set[str], lookup) -> list[Seed]:
     if claim.claim_id in seen:
         return []
     seen.add(claim.claim_id)
@@ -85,12 +113,12 @@ def _claim_seeds(claim, seen: set[str]) -> list[Seed]:
             path = resolve_file(entry, _find_project_root()).resolve()
             seeds.append((str(path), (claim.support_files or {}).get(entry)))
             continue
-        support = _lookup_claim(entry)
+        support = lookup(entry)
         if support is None:
             raise ValueError(
                 f"claim {claim.claim_id} rests on {entry}, which is not registered"
             )
-        seeds.extend(_claim_seeds(support, seen))
+        seeds.extend(_claim_seeds(support, seen, lookup))
     return seeds
 
 
