@@ -22,6 +22,13 @@ whose recorded output hash is the bytes now on disk (the newest such run),
 and every change is listed. A claim whose bytes no run recorded is left as it
 is and listed as not re-bound. Claim binding stays the registrar's call
 unless re-binding is asked for explicitly.
+
+A VALUE BELONGS TO ITS BYTES
+----------------------------
+A claim's value was registered for the bytes it was bound to. Re-binding to
+other bytes takes the value registered for those bytes (an adoption knows it:
+the worktree's own claim). When nobody registered one, the old value stays and
+the change says so; registering the claim again settles it.
 """
 
 from __future__ import annotations
@@ -91,15 +98,39 @@ def _disk_hash(path: str | None) -> str | None:
         return None
 
 
-def plan_rebind(claims: list[dict], producers: dict[str, list[dict]]):
+def _value_for(claim: dict, disk: str, registered: dict[str, dict]):
+    """``(known, value)`` registered under this claim's id for the bytes ``disk``."""
+    if hashes_match(claim.get("source_hash"), disk):
+        # The same bytes, under another run: the claim's own value is for them.
+        return True, claim.get("claim_value")
+    other = registered.get(claim.get("claim_id"))
+    if (
+        other is not None
+        and other.get("source_file") == claim.get("source_file")
+        and hashes_match(other.get("source_hash"), disk)
+    ):
+        return True, other.get("claim_value")
+    return False, claim.get("claim_value")
+
+
+def plan_rebind(
+    claims: list[dict],
+    producers: dict[str, list[dict]],
+    registered: dict[str, dict] | None = None,
+):
     """Which claims to bind to the run that recorded the bytes on disk.
 
     ``claims``: claim values with their FINAL ``source_file``; ``producers``:
     ``{path: [output row values]}`` as they will be after the operation.
     Only claims whose ``source_file`` is a key of ``producers`` are looked at.
+    ``registered``: ``{claim_id: claim values}`` of another registration of the
+    same claims (the adopted worktree's), whose value is taken when it was made
+    for the bytes on disk.
     Returns ``(changes, not_rebound)``: each change ``{"claim_id", "path",
-    "from_session", "to_session", "from_hash", "to_hash"}``; each not-rebound
-    entry ``{"claim_id", "path", "reason"}``.
+    "from_session", "to_session", "from_hash", "to_hash", "from_value",
+    "to_value", "value_known"}`` (``value_known`` False: no value was registered
+    for these bytes, the old one stays); each not-rebound entry ``{"claim_id",
+    "path", "reason"}``.
     """
     changes, not_rebound = [], []
     for claim in claims:
@@ -120,6 +151,7 @@ def plan_rebind(claims: list[dict], producers: dict[str, list[dict]]):
         ):
             continue
         best = max(matching, key=lambda r: str(r.get("recorded_at") or ""))
+        known, value = _value_for(claim, disk, registered or {})
         changes.append(
             {
                 "claim_id": claim.get("claim_id"),
@@ -128,13 +160,16 @@ def plan_rebind(claims: list[dict], producers: dict[str, list[dict]]):
                 "to_session": best.get("session_id"),
                 "from_hash": claim.get("source_hash"),
                 "to_hash": disk,
+                "from_value": claim.get("claim_value"),
+                "to_value": value,
+                "value_known": known,
             }
         )
     return changes, not_rebound
 
 
 def apply_rebind(scope: str, changes: list[dict]) -> None:
-    """Write each change's ``source_session`` / ``source_hash`` to its claim."""
+    """Write each change's run, hash and value to its claim."""
     if not changes:
         return
     from scitex_dev.store import ANY_REVISION
@@ -150,6 +185,7 @@ def apply_rebind(scope: str, changes: list[dict]) -> None:
                         "claim_id": change["claim_id"],
                         "source_session": change["to_session"],
                         "source_hash": change["to_hash"],
+                        "claim_value": change["to_value"],
                     },
                     expected_revision=ANY_REVISION,
                 )
@@ -169,10 +205,19 @@ def format_conflicts(conflicts: list[dict]) -> list[str]:
     return lines
 
 
+def _value_note(change: dict) -> str:
+    old, new = change.get("from_value"), change.get("to_value")
+    if not change.get("value_known", True):
+        return (f"; VALUE NOT UPDATED: {old!r} was registered for other bytes, "
+                "register the claim again")  # fmt: skip
+    return "" if old == new else f"; value {old!r} -> {new!r}"
+
+
 def format_rebind(changes: list[dict], not_rebound: list[dict]) -> list[str]:
     """Human-readable lines: every claim re-bound and every one left as is."""
     lines = [f"REBOUND claim {c['claim_id']}: {c['from_session']} -> "
-             f"{c['to_session']} ({c['path']})" for c in changes]  # fmt: skip
+             f"{c['to_session']} ({c['path']}){_value_note(c)}"
+             for c in changes]  # fmt: skip
     lines += [f"NOT REBOUND claim {c['claim_id']}: {c['reason']} ({c['path']})"
               for c in not_rebound]  # fmt: skip
     return lines

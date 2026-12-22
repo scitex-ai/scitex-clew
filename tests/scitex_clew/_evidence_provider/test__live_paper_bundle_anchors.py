@@ -12,7 +12,10 @@ from __future__ import annotations
 import hashlib
 import json
 
+from click.testing import CliRunner
+
 import scitex_clew as clew
+from scitex_clew._cli._main import main
 
 
 def _project(tmp_path, pdf_bytes=b"%PDF-1.4\n% compiled\n"):
@@ -96,6 +99,56 @@ def test_bundle_without_anchors_reports_none(tmp_path):
     )
     # Assert
     assert result["pdf_anchors"] is False
+
+
+def test_the_result_names_positions_left_out(tmp_path):
+    # Arrange
+    root, pdf = _project(tmp_path)
+    _anchors(pdf, sha="0" * 64)
+    # Act
+    result = clew.export_live_paper_bundle(
+        tmp_path / "b", manuscript=pdf, project_root=root, claims=False
+    )
+    # Assert
+    assert result["sidecars_ignored"] == ["manuscript.pdf-anchors.json"]
+
+
+def test_nothing_is_named_when_the_positions_fit(tmp_path):
+    # Arrange
+    root, pdf = _project(tmp_path)
+    _anchors(pdf)
+    # Act
+    result = clew.export_live_paper_bundle(
+        tmp_path / "b", manuscript=pdf, project_root=root, claims=False
+    )
+    # Assert
+    assert result["sidecars_ignored"] == []
+
+
+def _cli(root, pdf, out, *flags):
+    args = ["export-live-paper", "--manuscript", str(pdf), "--out", str(out)]
+    args += ["--project-root", str(root), "--no-claims", *flags]
+    return CliRunner().invoke(main, args)
+
+
+def test_the_command_warns_about_positions_left_out(tmp_path):
+    # Arrange
+    root, pdf = _project(tmp_path)
+    _anchors(pdf, sha="0" * 64)
+    # Act
+    result = _cli(root, pdf, tmp_path / "b")
+    # Assert
+    assert "[WARN] left out, not written for this PDF: manuscript.pdf-anchors.json" in result.output
+
+
+def test_strict_fails_on_positions_left_out(tmp_path):
+    # Arrange
+    root, pdf = _project(tmp_path)
+    _anchors(pdf, sha="0" * 64)
+    # Act
+    result = _cli(root, pdf, tmp_path / "b", "--strict")
+    # Assert
+    assert result.exit_code == 1
 
 
 # EOF
