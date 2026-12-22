@@ -22,6 +22,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 - `clew.record_input(path, read_by="tail")` declares a file read by a program the run
   starts, which settles the finding for that program. Programs that read no project data
   can be listed in `capture.child_processes.ignore`.
+- `source_keys` accepts `{"page": n}` (1-based) for a PDF source: it records where a
+  reader finds the value. No value is read from the page, which may be a scan, so the
+  claim is `VALUE_UNCHECKED` (an error under `--strict`), never verified; the file hash is
+  checked as before. The evidence report gives the reason "cites page n; the value was not
+  read from the page".
 
 ### Fixed
 - A config file the program opens itself (`open("config/c.yaml")`, `yaml.safe_load`)

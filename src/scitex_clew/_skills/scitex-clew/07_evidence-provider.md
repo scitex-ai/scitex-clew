@@ -64,7 +64,7 @@ recorded computation behind it.
 | EXTERNAL_MISSING (22) | not_supported | an input from outside the project is absent here, … |
 | ENV_NOT_REPRODUCIBLE (23) | not_supported | the recorded software environment cannot be reproduced … |
 | SOURCE_MISSING (11) / VERIFY_ERROR (19) / UNSOURCED (17) | not_supported | plain reason |
-| VALUE_UNCHECKED (24) | not_checkable | no locator, value not checked |
+| VALUE_UNCHECKED (24) | not_checkable | no locator, value not checked; a PDF page: cites page `<n>`, value not read |
 | NO_LINEAGE (13) | no_evidence_graph | no evidence graph: the source has no recorded computation behind it |
 | UNVERIFIED (10) | no_evidence_graph | no evidence graph: no source is linked to the claim |
 | CHILD_PROCESS_UNRECORDED (31) | not_checkable | a run started another program, and the files it read were not recorded |

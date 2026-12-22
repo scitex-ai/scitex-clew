@@ -17,7 +17,9 @@ import os
 import platform
 import subprocess
 import sys
+import tempfile
 import uuid
+from multiprocessing import forkserver
 import warnings
 
 import pytest
@@ -134,6 +136,20 @@ def _programs(sid):
 def _worker_sum(path):
     with open(path) as f:
         return sum(int(v) for v in f.read().split()[1:])
+
+
+@pytest.fixture
+def short_socket_dir():
+    """multiprocessing's temp dir under /tmp: a forkserver binds a socket there,
+    and a long TMPDIR (CI) exceeds the 108 bytes a socket path may have."""
+    config = multiprocessing.current_process()._config
+    saved = config.get("tempdir")
+    with tempfile.TemporaryDirectory(prefix="mp-", dir="/tmp") as short:
+        config["tempdir"] = short
+        yield
+        # one forkserver serves the whole process: stop it before its socket goes
+        forkserver._forkserver._stop()
+        config["tempdir"] = saved
 
 
 def _pool(method, path):
@@ -367,6 +383,7 @@ class TestWaysToStartAProcess:
         # Assert
         assert _programs(sid) == expected
 
+    @pytest.mark.usefixtures("short_socket_dir")
     @pytest.mark.parametrize("method", multiprocessing.get_all_start_methods())
     def test_multiprocessing_worker_is_recorded(self, project, method):
         # Arrange
@@ -376,6 +393,7 @@ class TestWaysToStartAProcess:
         # Assert
         assert _programs(sid) == ["multiprocessing"]
 
+    @pytest.mark.usefixtures("short_socket_dir")
     @pytest.mark.parametrize("method", multiprocessing.get_all_start_methods())
     def test_worker_read_is_not_an_input(self, project, method):
         # Arrange: why a FORKED worker is reported too
