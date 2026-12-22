@@ -76,6 +76,8 @@ RESOLVER_ENV = "SCITEX_CLEW_CITATION_RESOLVER"
 
 #: Offline corpus packages, in the order ``auto`` tries them.
 PACKAGE_RESOLVERS = ("crossref-local", "openalex-local")
+#: Offline corpora that copy a registration agency (a hit = the DOI was registered).
+REGISTRY_COPIES = frozenset({"crossref-local"})
 
 #: The DataCite registry resolver's name in a resolver setting.
 DATACITE = "datacite"
@@ -179,6 +181,8 @@ class SnapshotResolver:
     """
 
     kind = KIND_SNAPSHOT
+    #: A curated record of what each DOI resolved to: its hits stand.
+    registry = True
     #: A frozen record: what it lacks, the snapshot says does not resolve.
     authoritative = True
 
@@ -212,6 +216,9 @@ class PackageResolver:
 
     def __init__(self, package: str):
         self.name = package
+        #: A hit in a copy of a registry (crossref-local) shows the DOI was
+        #: registered; a hit in an aggregator (openalex-local) does not.
+        self.registry = package in REGISTRY_COPIES
         module_name = package.replace("-", "_")
         try:
             self._module = importlib.import_module(module_name)
@@ -287,6 +294,7 @@ class DataCiteResolver:
     name = DATACITE
     kind = KIND_ONLINE
     authoritative = True
+    registry = True
     #: A live registry: no edition to name.
     version: str | None = None
     date: str | None = None
@@ -363,6 +371,7 @@ class CrossrefResolver:
     name = CROSSREF
     kind = KIND_ONLINE
     authoritative = True
+    registry = True
     version: str | None = None
     date: str | None = None
 
@@ -403,6 +412,8 @@ class PubMedResolver:
     name = PUBMED
     kind = KIND_ONLINE
     authoritative = False
+    #: An index: a hit does not show the DOI is registered.
+    registry = False
     version: str | None = None
     date: str | None = None
     #: NCBI allows 3 requests/s without an API key.
@@ -471,6 +482,16 @@ class ChainResolver:
     :class:`ResolverUnavailable`: a non-authoritative miss (an offline
     corpus, an index) means "not in this copy", not "does not exist".
     A resolver without an ``authoritative`` attribute counts as authoritative.
+
+    A record from a member that is not a *registry* (``registry = False``: an
+    aggregator such as openalex-local, an index such as PubMed) is only
+    provisional, because an aggregator can hold a DOI no agency registered,
+    or an author in another form. The chain then asks the remaining members:
+    a registry's record replaces it; if every registry asked says the DOI
+    does not exist (and none failed), the DOI does not resolve; if no
+    registry could answer, the provisional record is returned with
+    ``registration_confirmed = False``. A resolver without a ``registry``
+    attribute counts as a registry.
     """
 
     def __init__(self, resolvers: Iterable[Resolver]):
@@ -485,6 +506,7 @@ class ChainResolver:
         authoritative_failed = False
         failures: list[str] = []
         misses: list[str] = []
+        provisional: dict[str, Any] | None = None
         for resolver in self.resolvers:
             authoritative = getattr(resolver, "authoritative", True)
             try:
@@ -497,9 +519,20 @@ class ChainResolver:
                 record = dict(record)
                 record.setdefault("resolver", resolver.name)
                 record.setdefault("resolver_kind", getattr(resolver, "kind", None))
-                return record
+                if getattr(resolver, "registry", True):
+                    if provisional is not None:
+                        record.setdefault("superseded", provisional["resolver"])
+                    return record
+                if provisional is None:
+                    provisional = record
+                continue
             misses.append(resolver.name)
             authoritative_answered = authoritative_answered or authoritative
+        if provisional is not None:
+            if authoritative_answered and not authoritative_failed:
+                return None  # held by an aggregator, registered nowhere
+            provisional["registration_confirmed"] = False
+            return provisional
         if authoritative_answered and not authoritative_failed:
             return None
         why = "; ".join(failures) or "no resolver configured"
