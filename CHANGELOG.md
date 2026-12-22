@@ -7,7 +7,24 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- `clew verify` reports `CHILD_PROCESS_UNRECORDED` (exit 31, severity key
+  `child_process_unrecorded`): a run behind the claim started another program
+  (`subprocess`, `os.system`, `os.posix_spawn`, a multiprocessing or joblib worker), and
+  clew does not record what that program reads. Until now this was a documented
+  limitation, and such a claim verified even after the program's input changed. A warning
+  by default, an error under `--strict` unless the config sets it. Each run now records
+  the programs it starts in `metadata["capture"]["child_processes"]` (name, short argv
+  with credentials masked, count; never the environment).
+  **`--strict` can newly fail for runs recorded from this version on.** Runs recorded
+  earlier have no such field and verify as before: nothing is known about them.
+- `clew.record_input(path, read_by="tail")` declares a file read by a program the run
+  starts, which settles the finding for that program. Programs that read no project data
+  can be listed in `capture.child_processes.ignore`.
+
 ### Fixed
+- Docs: a forked worker's reads are not recorded either (the text named only spawned
+  subprocesses).
 - Citation check: a record from an aggregator (openalex-local) or an index (PubMed) no
   longer settles a DOI on its own. The chain asks the registries too: a registry's record
   replaces it (an arXiv DOI whose OpenAlex first author is "Jimenez-Gomez" now matches

@@ -93,8 +93,13 @@ store connection from the session / stx.io hooks.
 
 Not seen: files opened by C/C++ code that bypasses Python's ``open`` (e.g.
 HDF5 via ``h5py``, some ``pyarrow`` readers), memory maps of already-open
-descriptors, and work done in spawned (non-forked) subprocesses. Read those
-through ``stx.io.load`` (or ``clew.record_input``) to record them.
+descriptors, and files read by a child process (a program started with
+``subprocess``, a multiprocessing worker, forked or spawned). Read those
+through ``stx.io.load`` in the run itself (or ``clew.record_input``) to record
+them. That a child process was STARTED is recorded
+(:mod:`scitex_clew._capture._children`), and ``clew verify`` reports it as
+``CHILD_PROCESS_UNRECORDED``; a C extension that starts a process or opens a
+file without Python's audit events leaves no trace.
 """
 
 from __future__ import annotations
@@ -104,6 +109,7 @@ import sys
 from typing import Any
 
 from .._core import getLogger
+from ._children import CHILD_EVENTS
 from ._run import _FALSY, ENV_VAR, RunCapture, _tls
 
 logger = getLogger(__name__)
@@ -174,7 +180,12 @@ _CODE_EVENTS = {"exec": "_on_exec", "compile": "_on_compile"}
 
 def _audit_hook(event: str, args: tuple) -> None:
     # Hot path: runs for EVERY audit event in the process. Keep it minimal.
-    if event != "open" and event != "os.rename" and event not in _CODE_EVENTS:
+    if (
+        event != "open"
+        and event != "os.rename"
+        and event not in _CODE_EVENTS
+        and event not in CHILD_EVENTS
+    ):
         if event == _PROBE_EVENT:
             args[0].append(True)
         return
@@ -185,7 +196,11 @@ def _audit_hook(event: str, args: tuple) -> None:
         capture._on_open(args)
     elif event == "os.rename":
         capture._on_rename(args)
-    elif os.getpid() == capture.pid:
+    elif os.getpid() != capture.pid:
+        return
+    elif event in CHILD_EVENTS:
+        capture._on_child_event(event, args)
+    else:
         # exec/compile handlers hash files: their own opens are not the run's.
         _tls.busy = True
         try:

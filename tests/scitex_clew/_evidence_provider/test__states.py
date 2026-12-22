@@ -38,6 +38,11 @@ OUTCOME_TABLE = {
     "VERIFY_ERROR": ("not_supported", "verification could not complete", 19),
     "UNSOURCED": ("not_supported", "the lineage reaches no registered source", 17),
     "VALUE_UNCHECKED": ("not_checkable", "no locator, value not checked", 24),
+    "CHILD_PROCESS_UNRECORDED": (
+        "not_checkable",
+        "a run started another program, and the files it read were not recorded",
+        31,
+    ),
     "NO_LINEAGE": (
         "no_evidence_graph",
         "no evidence graph: the source has no recorded computation behind it",
