@@ -12,7 +12,8 @@ checks the claimed VALUE, in three steps, each recorded in
    registration. Disagreement -> ``VALUE_MISMATCH``.
 2. **Located value vs source** (``source_keys``; see
    :mod:`scitex_clew._claim._locator`). Disagreement -> ``VALUE_MISMATCH``;
-   an unreadable locator -> ``VERIFY_ERROR``.
+   an unreadable locator -> ``VERIFY_ERROR``; a PDF page, whose value is not
+   read -> ``VALUE_UNCHECKED``.
 3. **No locator**: the value is justified by a unique match in the source
    or reported as unchecked (see :mod:`scitex_clew._claim._justify`) ->
    ``VALUE_UNCHECKED``, a warning by default and an error under
@@ -121,8 +122,13 @@ def check_claim_value(claim, result: dict) -> str | None:
             # Could not READ a located value: unverifiable, never OK.
             result["value_error"] = "; ".join(c["detail"] for c in checks if c["error"])
             return "suspect"
-        result["value_verified"] = all(c["ok"] for c in checks)
-        return None if result["value_verified"] else "mismatch"
+        unchecked = [c["detail"] for c in checks if c.get("unchecked")]
+        agrees = all(c["ok"] for c in checks if not c.get("unchecked"))
+        if unchecked:
+            result["value_unchecked"] = unchecked
+        if not unchecked or not agrees:
+            result["value_verified"] = agrees
+        return None if agrees else "mismatch"
 
     from ._justify import justify_by_search, states_a_value
 
