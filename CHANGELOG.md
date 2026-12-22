@@ -29,6 +29,13 @@ versions follow [Semantic Versioning](https://semver.org/).
   read from the page".
 
 ### Fixed
+- A config file the program opens itself (`open("config/c.yaml")`, `yaml.safe_load`)
+  stays in the pruned graph. scitex-session reports config files not used through
+  `CONFIG` as unread, clew left them out, and a claim verified (also under `--strict`)
+  after such a file changed. The run's capture now lists the config files the program
+  opened (`metadata["capture"]["config_read_directly"]`). **Runs recorded before this
+  keep all their config files**, because it is not known whether the program opened them:
+  their claims can newly be `STALE_LINEAGE` if such a file has changed since.
 - Docs: a forked worker's reads are not recorded either (the text named only spawned
   subprocesses).
 - Citation check: a record from an aggregator (openalex-local) or an index (PubMed) no
