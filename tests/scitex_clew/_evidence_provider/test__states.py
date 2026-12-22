@@ -104,3 +104,18 @@ def test_value_mismatch_without_parsable_detail_uses_the_generic_reason():
     _state, reason, _status = classify_outcome("VALUE_MISMATCH", details)
     # Assert
     assert reason == "value in source differs from the stated value"
+
+
+def test_unchecked_value_on_a_cited_page_names_the_page():
+    # Arrange
+    details = [
+        "value[.]: value unchecked: 1.2 is cited to page 4 of release.pdf; values "
+        "are not read from PDF pages"
+    ]
+    # Act
+    state, reason, _ = classify_outcome("VALUE_UNCHECKED", details)
+    # Assert
+    assert (state, reason) == (
+        "not_checkable",
+        "cites page 4; the value was not read from the page",
+    )
