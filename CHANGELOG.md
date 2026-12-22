@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.65.1] — 2026-12-23
+
 ### Fixed
 - An output overwritten through an open that empties the file first and may read
   it back (`"w+b"`, which Pillow's `Image.save` uses) is no longer recorded as an
