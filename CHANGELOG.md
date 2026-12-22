@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.65.0] — 2026-12-22
+
 ### Added
 - `clew verify` reports `CHILD_PROCESS_UNRECORDED` (exit 31, severity key
   `child_process_unrecorded`): a run behind the claim started another program
