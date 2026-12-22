@@ -144,8 +144,8 @@ its per-session journal at the next clew start: see
 
 ## Not seen
 
-C/C++ code that opens files without Python's `open` (HDF5 via `h5py`, some
-`pyarrow` readers) and spawned (non-forked) subprocesses. Use `stx.io.load` /
+C/C++ code that opens files itself (`h5py`, some `pyarrow` readers), and reads
+of child processes ([31](31_child-processes.md)). Use `stx.io.load` /
 `clew.record_input`.
 
 ## scitex-session >= 0.3.6 close payload

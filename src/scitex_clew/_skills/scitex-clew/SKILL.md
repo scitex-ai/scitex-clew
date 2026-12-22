@@ -49,7 +49,7 @@ scitex_clew.status(...)
 * [11](11_host-project-store.md) — a host's per-project store for a block: `clew.project_store(dsn, project_scope=...)`, `clew.store_target(name)`; per-thread, no env mutation
 * [13](13_registered-source-gate.md) — registered-source whitelist + amber `unsourced` verdict: `clew register-source`, hash-pinned manifest, grounding gate, exit `17`
 * [15_zero-dep-session.md](15_zero-dep-session.md) — the zero-dependency `clew.session()` provenance recorder: pure-stdlib `runs` + file-hash edges (fallback for `@stx.session`)
-* [16_unconscious-capture.md](16_unconscious-capture.md), [17_killed-runs-journal.md](17_killed-runs-journal.md) — capture, kills
+* [16_unconscious-capture.md](16_unconscious-capture.md), [17_killed-runs-journal.md](17_killed-runs-journal.md), [31](31_child-processes.md) — capture, kills, child processes
 * [18_moving-the-project-directory.md](18_moving-the-project-directory.md) — lineage follows a moved/copied/mounted project: root marker, auto re-key, `clew store list-roots` / `clew store rebase`
 * [19_manuscript-provenance-marks.md](19_manuscript-provenance-marks.md) — `clew export-tex` writes the manuscript's provenance marks (clew_rendered.tex, incl. the explanation); `clew store provision` creates every Clew store
 * [24_citation-claims.md](24_citation-claims.md) — citations as their own kind of claim: `register_citations` records the bib entry (file + hash) and a DOI resolution record (offline resolver, field-by-field match)
@@ -61,7 +61,7 @@ scitex_clew.status(...)
 * [26](26_many-claims.md) — `add_claims` / `claims_batch`: bulk, one export
 * [27](27_claim-supports.md) — `supports=`: claims on claims
 * [29](29_git-provenance.md) — git commits in records; `clew git verify`; Live Paper `source-version.json`; `write_source_version`
-* [30](30_verification-levels.md) — `clew verify --level N`; verified / unverifiable / contradicted; `verdict_of`
+* [30](30_verification-levels.md) — `clew verify --level N`; `verdict_of`
 
 ## Commands and tools
 

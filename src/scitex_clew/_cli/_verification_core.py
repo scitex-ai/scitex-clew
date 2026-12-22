@@ -71,6 +71,8 @@ def _echo_verify_all_human(result) -> None:
                 f"      environment: {f['distribution']}=={f['version']} "
                 f"[{f['kind']}] {f['message']}"
             )
+        for p in getattr(c, "child_processes", None) or []:
+            click.echo(f"      child process: {p['message']}")
         for e in getattr(c, "exceptions", None) or []:
             click.echo(
                 f"      exception: {e['session_id']} (not re-run) — {e['reason']}"
@@ -232,6 +234,9 @@ def verify(
       27  SUPPORT_MISSING a support names nothing registered
       28  CLAIM_CYCLE     the claim's supports lead back to itself
       29  UNSUPPORTED     --require-support TYPE: a claim of TYPE has no supports
+      31  CHILD_PROCESS_UNRECORDED a run behind the claim started another
+                          program and the files it read were not recorded
+                          (warning; error under --strict)
 
     A solver MUST run ``clew verify [--strict]`` before signalling DONE.
     DONE is legitimate ONLY on exit 0; any nonzero code means the agent

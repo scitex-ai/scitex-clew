@@ -74,6 +74,8 @@ class SessionTracker:
         # path -> (hash, declared derived_from) of outputs recorded WITH a
         # declaration, so a same-bytes re-record cannot erase it.
         self._declared: dict[str, tuple[str, list[str]]] = {}
+        #: program -> files declared as read by it (record_input(read_by=...)).
+        self._child_inputs: dict[str, set[str]] = {}
         self._script_hash: str | None = None
         #: path -> (hash, recorded_at) of inputs whose producer is bound at
         #: the next flush (one lookup for all; see flush_pending).
@@ -137,6 +139,7 @@ class SessionTracker:
         self,
         path: str | Path,
         track: bool = True,
+        read_by: str | None = None,
     ) -> str | None:
         """
         Record a file as an input.
@@ -147,6 +150,13 @@ class SessionTracker:
             Path to the input file
         track : bool, optional
             Whether to track this file (default: True)
+        read_by : str, optional
+            The program this run starts that reads the file, as ``clew
+            verify`` names it (``"tail"``, ``"multiprocessing"``). clew cannot
+            see a child process's reads; declaring every file it reads
+            settles ``CHILD_PROCESS_UNRECORDED`` for that program in this
+            run. The declaration is kept in the run's
+            ``metadata["capture"]["child_processes"]``.
 
         Returns
         -------
@@ -162,6 +172,8 @@ class SessionTracker:
 
         path_str = str(path.resolve())
         self.note_links(explicit_links(path, path_str))
+        if read_by:
+            self._child_inputs.setdefault(str(read_by), set()).add(path_str)
         if path_str not in self._inputs:
             # The open() capture may have hashed these very bytes a moment ago
             # (stx.io.load opens the file): reuse that, never hash twice.

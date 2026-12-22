@@ -24,6 +24,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .._cli._exit_codes import (
+    CHILD_PROCESS_UNRECORDED,
     CLAIM_CYCLE,
     ENV_NOT_REPRODUCIBLE,
     EXCEPTION,
@@ -211,8 +212,14 @@ class VerifyPass:
         return o
 
     def _apply_gates(self, o: ClaimOutcome) -> None:
-        """Environment, exception and registered-source gates (claim-set mode)."""
+        """Child-process, environment, exception and registered-source gates
+        (claim-set mode)."""
         sev = self.severities
+        if o.code == OK and o.result.get("child_processes"):
+            if sev[CHILD_PROCESS_UNRECORDED] == Severity.ERROR:
+                o.code = CHILD_PROCESS_UNRECORDED
+            else:
+                o.warnings.append(CHILD_PROCESS_UNRECORDED)
         if o.code == OK and o.result.get("environment_findings"):
             if sev[ENV_NOT_REPRODUCIBLE] == Severity.ERROR:
                 o.code = ENV_NOT_REPRODUCIBLE

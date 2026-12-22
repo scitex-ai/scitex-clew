@@ -67,6 +67,7 @@ recorded computation behind it.
 | VALUE_UNCHECKED (24) | not_checkable | no locator, value not checked; a PDF page: cites page `<n>`, value not read |
 | NO_LINEAGE (13) | no_evidence_graph | no evidence graph: the source has no recorded computation behind it |
 | UNVERIFIED (10) | no_evidence_graph | no evidence graph: no source is linked to the claim |
+| CHILD_PROCESS_UNRECORDED (31) | not_checkable | a run started another program, and the files it read were not recorded |
 | anything else | not_supported | clew reported `<NAME>` (never supported) |
 
 `provider_status` is `{name, code}` and `details` is clew's per-claim
