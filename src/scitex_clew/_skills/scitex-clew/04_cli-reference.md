@@ -29,15 +29,13 @@ tags: [scitex-clew-cli-reference]
 | `clew mcp start`              | Start the MCP server (stdio) for AI agents         |
 | `clew skills <list\|get>`     | List / retrieve embedded skill pages               |
 
-Every command accepts `--json` for machine-parsable output (also accepted at
-the top level, e.g. `clew --json status`).
+Every command accepts `--json`, also at the top level (`clew --json status`).
 
 ## Hash-only vs. re-execution
 
 - `chain` / `dag` re-hash recorded files — fast, the default check.
-- `rerun-dag` / `rerun-claims` actually re-execute scripts in a sandbox and
-  compare outputs (slow, the gold-standard reproducibility check). Originals
-  are never overwritten.
+- `rerun-dag` / `rerun-claims` re-execute scripts in a sandbox and compare
+  outputs (slow, the strongest check). Originals are never overwritten.
 
 ## Pruned graph — `clew prune` and `--minimal`
 
@@ -52,9 +50,10 @@ A run-level chain includes every input and output of every ancestor run. The
 | `2` | level 1 + per-output `derived_from` declarations (`record_output(path, derived_from=[...])`): an output only pulls the inputs it declares; undeclared runs fall back to level 1 |
 
 ```bash
-clew prune results/fig3.png                # level-1 pruned graph, per-run inputs/outputs
+clew prune results/fig3.png                # level 1, per-run inputs/outputs
 clew prune results/fig3.png --compare      # node/edge counts at levels 0, 1, 2
 clew prune auc_claim --level 2 --json
+clew prune --all-claims                    # one graph for all claims
 clew chain results/fig3.png --minimal      # verify only the pruned graph's files
 clew dag --claims --minimal
 clew print-mermaid --target results/fig3.png --minimal

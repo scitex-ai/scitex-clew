@@ -469,7 +469,7 @@ CLI_HELP = {
         summary="Prune the provenance graph to the runs and files on a path to the target.",
         description=(
             "\x08\nLEVELS:\n  0  run-level closure: every input/output of every ancestor run\n  1  on-path (default): drop sibling outputs, their consumers, and\n     runs/files on no path to the target; ALL inputs of a kept run stay\n     (Clew cannot see inside a run without instrumentation)\n  2  also honour per-output derived_from declarations where a tool\n     recorded them (falls back to level 1 per run otherwise)",
-            "TARGETS may be files, claim ids, or paper.tex:L42 claim locations.",
+            "TARGETS may be files, claim ids, or paper.tex:L42 claim locations.\nSeveral targets give one graph: the claim graph. --all-claims, or '*' in\nquotes, gives the graph of the whole paper; 'e1_*' selects claims by id.\nA sentence is followed to the claims it rests on.",
             "Known in the literature as provenance/program slicing; `clew slice`\nis the deprecated name of this command.",
         ),
         examples=(
@@ -477,6 +477,10 @@ CLI_HELP = {
             Example("{prog} prune claim_0123abcd --json", ""),
             Example(
                 "{prog} prune results/fig1.png --compare", "node/edge counts per level"
+            ),
+            Example("{prog} prune --all-claims", "one graph for the whole paper"),
+            Example(
+                "{prog} prune 'e1_*' --exclude e1_recall", "choose claims by id or pattern"
             ),
         ),
     ),
