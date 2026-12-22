@@ -97,4 +97,54 @@ class TestHashAtOpen:
         assert get_db().get_file_hashes(sid, role="input")[path] == hash_file(path)
 
 
+def _overwrite(path: str, mode: str, content: bytes) -> None:
+    with open(path, mode) as handle:
+        handle.write(content)
+
+
+class TestOpensThatEmptyTheFile:
+    @pytest.mark.parametrize(
+        "mode, is_input",
+        [("w+b", False), ("wb", False), ("r+b", True), ("a+b", True), ("rb", True)],
+    )
+    def test_only_an_open_that_can_see_the_old_bytes_is_an_input(
+        self, session, mode, is_input
+    ):
+        # Arrange
+        sid, path = session
+        with open(path, mode):
+            pass
+        # Act
+        on_session_close(status="success", exit_code=0)
+        # Assert
+        assert (path in get_db().get_file_hashes(sid, role="input")) is is_input
+
+    def test_the_overwritten_file_is_recorded_as_an_output(self, session):
+        # Arrange
+        sid, path = session
+        _overwrite(path, "w+b", b"new picture")
+        # Act
+        on_session_close(status="success", exit_code=0)
+        # Assert
+        assert get_db().get_file_hashes(sid, role="output")[path] == hash_file(path)
+
+    def test_a_rerun_does_not_get_its_previous_run_as_parent(self, session, tmp_path):
+        # Arrange
+        _first, path = session
+        _overwrite(path, "w+b", b"picture 1")
+        on_session_close(status="success", exit_code=0)
+        second = f"hao_{uuid.uuid4().hex[:12]}"
+        root = tmp_path / "proj"
+        on_session_start(
+            second,
+            script_path=str(root / "scripts" / "run.py"),
+            metadata={"project_root": str(root)},
+        )
+        # Act
+        _overwrite(path, "w+b", b"picture 2")
+        on_session_close(status="success", exit_code=0)
+        # Assert
+        assert get_db().get_run(second)["parent_session"] is None
+
+
 # EOF

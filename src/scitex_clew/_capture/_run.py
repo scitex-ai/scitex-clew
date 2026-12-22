@@ -49,6 +49,21 @@ _MAX_LISTED = 1_000
 
 _ACCMODE = getattr(os, "O_ACCMODE", 3)
 
+
+def _reads(flags: int) -> bool:
+    """Can this open read bytes that were in the file before it?
+
+    ``"w+b"`` may read, but it empties the file first: the old bytes are gone
+    and only the run's own output can be read back, so it is a write. Pillow's
+    ``Image.save`` opens its target this way. ``"r+b"`` and ``"a+b"`` keep the
+    old bytes, so they are reads.
+    """
+    access = flags & _ACCMODE
+    if access == os.O_WRONLY:
+        return False
+    return access == os.O_RDONLY or not flags & os.O_TRUNC
+
+
 _tls = threading.local()
 
 
@@ -226,23 +241,24 @@ class RunCapture(ChildProcessCapture, ConfigReadCapture, CodeExecCapture):
                 self._on_descriptor_open()
                 return
             flags = args[2] if len(args) > 2 and isinstance(args[2], int) else 0
-            if flags & _ACCMODE != os.O_WRONLY:
+            reads = _reads(flags)
+            if reads:
                 self._note_code_read(args[0])
             decision = self._decide(args[0])
             if decision is None:
                 return
             real, external, via = decision
             access = flags & _ACCMODE
-            if access != os.O_WRONLY:
+            if reads:
                 self._note_config_read(real)
             if external:
-                if access != os.O_WRONLY and real not in self._read_set:
+                if reads and real not in self._read_set:
                     if real not in self._external_writes:
                         self._record_read(real, via=via, external=True)
                 if access != os.O_RDONLY:
                     self._external_writes.add(real)
                 return
-            if access != os.O_WRONLY and real not in self._read_set:
+            if reads and real not in self._read_set:
                 if real not in self.writes:
                     self._record_read(real)
             if access != os.O_RDONLY:
