@@ -106,6 +106,8 @@ Which run a claim rests on stays the registrar's call. `--rebind-by-disk`
 0.60.0 name) binds each claim on a moved path to the newest run whose
 recorded hash is the bytes on disk, listing every change (`rebound`) and
 every claim whose bytes no run recorded (`not_rebound`, left as it is).
+A value registered for other bytes stays and is reported as `VALUE NOT
+UPDATED`: register that claim again.
 
 ## Adopting a merged worktree's records
 
@@ -132,8 +134,8 @@ Only rows that cannot coexist refuse the adoption, writing nothing: one
 session id with two scripts, one `(session, path, role)` with two hashes,
 one cite key with two DOIs. A claim id the main scope already has is kept,
 not overwritten, and reported in `claims_kept`; `--rebind-by-disk` binds
-claims on touched paths to the run that recorded the bytes on disk and lists
-every change.
+claims on touched paths to the run that recorded the bytes on disk, takes the
+value the worktree registered for those bytes, and lists every change.
 
 ## Not covered here
 
