@@ -142,7 +142,9 @@ def export_live_paper_bundle(
         ``supplementary`` (``"supplementary.pdf"`` or ``None``) and, with a
         supplement, ``supplementary_anchors`` and
         ``supplementary_citation_verification`` (whether its sidecars were
-        carried), and ``source_version``: the ``source-version.json``
+        carried), ``sidecars_ignored`` (names of position or citation files
+        that lie beside a PDF but were left out, usually because they were
+        written for another build of it), and ``source_version``: the ``source-version.json``
         record (the commit the sources were at, see
         :mod:`._live_paper_source_version`), None outside git.
     """
@@ -195,12 +197,20 @@ def export_live_paper_bundle(
     except BaseException:
         shutil.rmtree(staging, ignore_errors=True)
         raise
+    carried = {(source, "-anchors.json"): anchors}
+    carried[(source, "-citation-verification.json")] = citations
+    if supplement is not None:
+        carried[(supplement, "-anchors.json")] = placed["supplementary_anchors"]
+        carried[(supplement, "-citation-verification.json")] = placed[
+            "supplementary_citation_verification"
+        ]
     return {
         "path": str(out),
         "manuscript": name,
         "pdf_anchors": anchors,
         "citation_verification": citations,
         **placed,
+        "sidecars_ignored": _ignored_sidecars(carried),
         **summary,
         "source_version": version,
     }
@@ -248,6 +258,25 @@ def _place_sidecar(staging: Path, source: Path, suffix: str) -> bool:
         return False
     shutil.copyfile(sidecar, staging / name)
     return True
+
+
+def _ignored_sidecars(carried: dict) -> list:
+    """Names of sidecars that exist beside a PDF but did not reach the bundle.
+
+    ``carried`` maps ``(pdf, suffix)`` to whether the bundle has that part.
+    The usual cause is a PDF replaced after its sidecar was written: the
+    reader would then mark no claim in it, so the caller is told.
+    """
+    sidecars = {
+        pdf.with_name(f"{pdf.name}{suffix}"): done
+        for (pdf, suffix), done in carried.items()
+        if pdf.suffix.lower() == ".pdf"
+    }
+    return [
+        path.name
+        for path, done in sidecars.items()
+        if not done and (path.is_file() or path.is_symlink())
+    ]
 
 
 def _root(project_root: str | Path | None) -> Path:

@@ -75,7 +75,8 @@ from ._help_specs import CLI_HELP
     "--strict",
     "strict",
     is_flag=True,
-    help="Exit 1 when a figure claim is left without its image in figz/.",
+    help="Exit 1 when a figure claim is left without its image in figz/, or a "
+    "claim position or citation file was written for another PDF.",
 )
 @click.option(
     "--with-drawings",
@@ -164,6 +165,7 @@ def export_live_paper(
         repository_url=repository_url,
     )
     missing = result.get("figures_missing") or []
+    ignored = result.get("sidecars_ignored") or []
     if json_mode:
         click.echo(_json.dumps(result, indent=2))
     else:
@@ -190,7 +192,14 @@ def export_live_paper(
                 f"{'/'.join(FIGURE_SUFFIXES)}): {', '.join(missing)}",
                 err=True,
             )
-    if strict and missing:
+        if ignored:
+            click.echo(
+                f"[WARN] left out, not written for this PDF: {', '.join(ignored)}. "
+                "The reader will not mark claims or citations from them; "
+                "compile again, then export.",
+                err=True,
+            )
+    if strict and (missing or ignored):
         ctx.exit(1)
 
 
