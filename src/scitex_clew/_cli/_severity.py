@@ -12,6 +12,7 @@ from enum import Enum
 from pathlib import Path
 
 from ._exit_codes import (
+    CHILD_PROCESS_UNRECORDED,
     CITATION_ABSENT,
     CITATION_STUB,
     CITATION_UNLINKED,
@@ -85,6 +86,7 @@ KEY_BY_CODE: dict[int, str] = {
     CLAIM_CYCLE: "claim_cycle",
     UNSUPPORTED: "unsupported",
     CITATION_ABSENT: "citation_absent",
+    CHILD_PROCESS_UNRECORDED: "child_process_unrecorded",
 }
 CODE_BY_KEY: dict[str, int] = {key: code for code, key in KEY_BY_CODE.items()}
 
@@ -128,6 +130,9 @@ DEFAULT_SEVERITY: dict[int, Severity] = {
     # it to ERROR unless the config sets it explicitly (like
     # ENV_NOT_REPRODUCIBLE).
     CITATION_ABSENT: Severity.WARNING,
+    # Unrecorded evidence, not a contradiction: reported by default, fails
+    # under --strict (like ENV_NOT_REPRODUCIBLE).
+    CHILD_PROCESS_UNRECORDED: Severity.WARNING,
 }
 
 
@@ -172,10 +177,10 @@ def resolve_severity(
     """Resolve per-pattern severity: defaults < ``.scitex/clew`` config < overrides.
 
     ``--strict`` promotes :data:`NO_LINEAGE` and :data:`VALUE_UNCHECKED`
-    to ERROR regardless of config, and :data:`ENV_NOT_REPRODUCIBLE` and
-    :data:`CITATION_ABSENT` to ERROR unless the config or ``overrides`` set
-    their severity explicitly (a project may accept, say, an editable
-    sibling checkout as policy).
+    to ERROR regardless of config, and :data:`ENV_NOT_REPRODUCIBLE`,
+    :data:`CITATION_ABSENT` and :data:`CHILD_PROCESS_UNRECORDED` to ERROR
+    unless the config or ``overrides`` set their severity explicitly (a
+    project may accept, say, an editable sibling checkout as policy).
     Raises on an unknown pattern key or an invalid severity value.
     """
     sev: dict[int, Severity] = dict(DEFAULT_SEVERITY)
@@ -192,7 +197,11 @@ def resolve_severity(
         sev[NO_LINEAGE] = Severity.ERROR
         sev[VALUE_UNCHECKED] = Severity.ERROR
         explicit_keys = {str(k).strip().lower() for k in [*raw, *(overrides or {})]}
-        for code in (ENV_NOT_REPRODUCIBLE, CITATION_ABSENT):
+        for code in (
+            ENV_NOT_REPRODUCIBLE,
+            CITATION_ABSENT,
+            CHILD_PROCESS_UNRECORDED,
+        ):
             if KEY_BY_CODE[code] not in explicit_keys:
                 sev[code] = Severity.ERROR
     return sev

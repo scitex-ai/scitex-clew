@@ -321,6 +321,34 @@ class TestLocatorFreeJustification:
         # Assert
         assert result.exit_name == "VALUE_UNCHECKED"
 
+    def test_cited_pdf_page_is_unchecked_under_strict(self, tmp_path):
+        # Arrange - the place is known, the number on the page is not read
+        src = _produce(tmp_path, "release.pdf", b"%PDF-1.7\n")
+        _claim(tmp_path, "1.20", src, "c", value=1.2, source_keys={".": {"page": 1}})
+        # Act
+        result = clew.verify_all_claims(strict=True)
+        # Assert
+        assert result.exit_name == "VALUE_UNCHECKED"
+
+    def test_page_of_a_source_without_pages_is_an_error(self, tmp_path):
+        # Arrange
+        src = _produce(tmp_path, "report.txt", "1.20\n")
+        _claim(tmp_path, "1.20", src, "c", value=1.2, source_keys={".": {"page": 1}})
+        # Act
+        result = clew.verify_all_claims(strict=True)
+        # Assert
+        assert result.exit_name == "VERIFY_ERROR"
+
+    def test_changed_pdf_is_reported_despite_the_page(self, tmp_path):
+        # Arrange
+        src = _produce(tmp_path, "release.pdf", b"%PDF-1.7\n")
+        _claim(tmp_path, "1.20", src, "c", value=1.2, source_keys={".": {"page": 1}})
+        src.write_bytes(b"%PDF-1.7\nother\n")
+        # Act
+        result = clew.verify_all_claims(strict=True)
+        # Assert
+        assert result.exit_name not in {"OK", "VALUE_UNCHECKED"}
+
     def test_figure_claim_without_value_needs_no_value_check(self, tmp_path):
         # Arrange — a file claim ("Figure 2") states no value to verify
         src = _produce(tmp_path, "fig.png", b"\x89PNG\r\n\x1a\n")

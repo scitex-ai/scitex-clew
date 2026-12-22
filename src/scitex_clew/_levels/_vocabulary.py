@@ -139,6 +139,12 @@ OUTCOME_VERDICTS: dict[str, tuple[str, int, str, str]] = {
         "the recorded software environment cannot be reproduced",
         "計算環境を記録から再現できない",
     ),
+    "CHILD_PROCESS_UNRECORDED": (
+        UNVERIFIABLE,
+        0,
+        "a run started another program, and the files it read were not recorded",
+        "計算の途中で起動した別のプログラムが読んだファイルの記録がない",
+    ),
     "UNSOURCED": (
         UNVERIFIABLE,
         0,

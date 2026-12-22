@@ -128,6 +128,17 @@ CITATION_ABSENT 30   ``clew bundle rerun --strict`` only: a cited DOI was
                      ``--strict`` it is only reported; under ``--strict`` it
                      is an ERROR unless the project config sets
                      ``citation_absent`` explicitly.
+CHILD_PROCESS_UNRECORDED 31  The claim's lineage holds, but a run in it
+                     started another program (``subprocess``, ``os.system``,
+                     a multiprocessing worker). clew records the files the
+                     run itself opens, not those the program read, so a
+                     change to them would not be noticed. WARNING by default;
+                     ``--strict`` makes it an ERROR unless the project config
+                     sets ``child_process_unrecorded`` explicitly. Fix: read
+                     the file in the run through ``stx.io.load``, or call
+                     ``clew.record_input(path, read_by=PROGRAM)`` for each
+                     file the program reads. Runs recorded before clew noted
+                     child processes never fire it (nothing is known).
 ============  =====  ====================================================
 
 When more than one failure class is present across the claim set, the
@@ -198,6 +209,9 @@ UNSUPPORTED: int = 29
 # `clew bundle rerun --strict`: a cited record the resolver no longer holds
 # (gone / moved to another DOI / changed). Reported only without --strict.
 CITATION_ABSENT: int = 30
+# The lineage holds, but a run in it started a program whose reads clew did not
+# record: a change to those files goes unnoticed. Warning; --strict -> error.
+CHILD_PROCESS_UNRECORDED: int = 31
 
 # Human-readable name per code (for summaries / JSON payloads).
 NAMES: dict[int, str] = {
@@ -223,6 +237,7 @@ NAMES: dict[int, str] = {
     CLAIM_CYCLE: "CLAIM_CYCLE",
     UNSUPPORTED: "UNSUPPORTED",
     CITATION_ABSENT: "CITATION_ABSENT",
+    CHILD_PROCESS_UNRECORDED: "CHILD_PROCESS_UNRECORDED",
 }
 
 # One-line reason per code (printed in the human summary; embedded in JSON).
@@ -295,6 +310,12 @@ REASONS: dict[int, str] = {
         "a cited reference is no longer in the DOI database (removed, moved "
         "to another DOI, or changed since export)"
     ),
+    CHILD_PROCESS_UNRECORDED: (
+        "a run behind a claim started another program, and the files that "
+        "program read were not recorded — read them in the run through "
+        "stx.io.load, or declare each with clew.record_input(path, "
+        "read_by=PROGRAM), and re-run"
+    ),
 }
 
 # Severity ranking: higher wins when several failure classes co-occur.
@@ -318,25 +339,27 @@ SEVERITY: dict[int, int] = {
     # The weakest failure that is not about the claim set itself: the lineage
     # holds; only a replay elsewhere is at risk.
     ENV_NOT_REPRODUCIBLE: 5,
-    UNSOURCED: 6,
-    UNSUPPORTED: 7,
-    UNVERIFIED: 8,
-    SUPPORT_MISSING: 9,
-    EXTERNAL_MISSING: 10,
+    # The lineage holds as far as it was recorded, but part of it was not.
+    CHILD_PROCESS_UNRECORDED: 6,
+    UNSOURCED: 7,
+    UNSUPPORTED: 8,
+    UNVERIFIED: 9,
+    SUPPORT_MISSING: 10,
+    EXTERNAL_MISSING: 11,
     # Below the claim's own failures: fix this claim first, then upstream.
-    SUPPORT_FAILED: 11,
-    STALE_LINEAGE: 12,
-    CLAIM_CYCLE: 13,
-    VERIFY_ERROR: 14,
-    VALUE_MISMATCH: 15,
-    SOURCE_MISSING: 16,
-    HASH_MISMATCH: 17,
+    SUPPORT_FAILED: 12,
+    STALE_LINEAGE: 13,
+    CLAIM_CYCLE: 14,
+    VERIFY_ERROR: 15,
+    VALUE_MISMATCH: 16,
+    SOURCE_MISSING: 17,
+    HASH_MISMATCH: 18,
     # A cited record that has since disappeared ranks below the citation
     # failures of the manuscript itself.
-    CITATION_ABSENT: 18,
-    CITATION_UNLINKED: 19,
-    CITATION_UNRESOLVED: 20,
-    CITATION_STUB: 21,
+    CITATION_ABSENT: 19,
+    CITATION_UNLINKED: 20,
+    CITATION_UNRESOLVED: 21,
+    CITATION_STUB: 22,
 }
 
 

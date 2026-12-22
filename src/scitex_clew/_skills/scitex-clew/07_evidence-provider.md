@@ -40,8 +40,8 @@ scitex-live-paper render bundle/ --out site/ --evidence-report report.json --evi
 The report names no host path, so `--evidence-root` tells live-paper where
 the manuscript text lives.
 
-`export-evidence` exits 0 when the report was written, whatever the claims'
-states. It is an export, not a gate (`clew verify --strict` is the gate).
+`export-evidence` exits 0 whatever the claims' states; `clew verify --strict`
+is the gate.
 
 Python: `scitex_clew._evidence_provider.build_evidence_report(root, claim_ids, options)`
 and `build_evidence_graph(root, claim_id, options)`. Option
@@ -64,9 +64,10 @@ recorded computation behind it.
 | EXTERNAL_MISSING (22) | not_supported | an input from outside the project is absent here, … |
 | ENV_NOT_REPRODUCIBLE (23) | not_supported | the recorded software environment cannot be reproduced … |
 | SOURCE_MISSING (11) / VERIFY_ERROR (19) / UNSOURCED (17) | not_supported | plain reason |
-| VALUE_UNCHECKED (24) | not_checkable | no locator, value not checked |
+| VALUE_UNCHECKED (24) | not_checkable | no locator, value not checked; a PDF page: cites page `<n>`, value not read |
 | NO_LINEAGE (13) | no_evidence_graph | no evidence graph: the source has no recorded computation behind it |
 | UNVERIFIED (10) | no_evidence_graph | no evidence graph: no source is linked to the claim |
+| CHILD_PROCESS_UNRECORDED (31) | not_checkable | a run started another program, and the files it read were not recorded |
 | anything else | not_supported | clew reported `<NAME>` (never supported) |
 
 `provider_status` is `{name, code}` and `details` is clew's per-claim
@@ -125,9 +126,7 @@ marks the nodes clew's own verification failed on, as
 
 When Clew has an in-project script path and hash for a producing run, the
 process node includes `script.file` and `script.hash`. The label remains the
-recorded run ID. A reader can use the metadata to locate and verify the
-script through its own authorized project file access.
-
+recorded run ID.
 
 ## Drawing the graph (contract 1.4.0): who does what
 
@@ -140,7 +139,6 @@ One owner per job (operator decisions 2026-12-02 and 2026-12-03):
 | Display slot | **live-paper** | `graph.rendering`, else its `graph-render` port, else a node list |
 | Hub | nothing | serves live-paper's pages; no graph engine |
 
-clew has no layout or drawing code and no Graphviz dependency.
 `scitex_clew.render_graph(graph, state=..., claim_type=...)` turns the graph
 into figrecipe's node/edge form and returns a contract `rendering`
 (`media_type` `image/svg+xml`, `data` = SVG text, `width`, `height`, `nodes` =

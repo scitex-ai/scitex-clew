@@ -24,8 +24,15 @@ whose value is a bare scalar — to a locator dict::
     {"row": {"subject": "S01"}, "column": 2}    # row selected by column values;
                                                 # must match EXACTLY one row
 
-    # optional on either form — overrides the claim-level tolerance
+    # PDF sources — one whole page, 1-based as printed in a citation
+    {"page": 4}
+
+    # optional on the json/yaml and csv/tsv forms — overrides the claim-level tolerance
     {"pointer": "/auc", "abs_tol": 0.001, "rel_tol": 0.0}
+
+A page says where a READER finds the value. No value is read from it (the page
+may be a scan): the file hash is still checked, and the value is reported as
+unchecked (``VALUE_UNCHECKED``), never as verified.
 
 A bare string is shorthand for ``{"pointer": <string>}``.
 
@@ -52,6 +59,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 STRUCTURED_SUFFIXES = (".json", ".yaml", ".yml")
 TABULAR_SUFFIXES = (".csv", ".tsv")
+PAGED_SUFFIXES = (".pdf",)
 WHOLE_VALUE = "."
 
 __all__ = [
@@ -90,6 +98,16 @@ def normalize_locator(locator: Any) -> dict[str, Any]:
             f"source locator must be a JSON-Pointer string or a dict, got "
             f"{type(locator).__name__}: {locator!r}"
         )
+    if "page" in locator:
+        page = locator["page"]
+        if set(locator) != {"page"}:
+            raise SourceLocatorError(
+                f"a 'page' locator takes no other key (no value is read there): "
+                f"{locator!r}"
+            )
+        if isinstance(page, bool) or not isinstance(page, int) or page < 1:
+            raise SourceLocatorError(f"'page' must be a 1-based integer: {page!r}")
+        return dict(locator)
     allowed = {"pointer", "row", "column", "abs_tol", "rel_tol"}
     unknown = set(locator) - allowed
     if unknown:
@@ -101,7 +119,7 @@ def normalize_locator(locator: Any) -> dict[str, Any]:
     if has_pointer == has_cell:
         raise SourceLocatorError(
             "a locator needs EITHER 'pointer' (json/yaml) OR 'row'+'column' "
-            f"(csv/tsv): {locator!r}"
+            f"(csv/tsv) OR 'page' (pdf): {locator!r}"
         )
     if has_pointer:
         ptr = locator["pointer"]
@@ -242,6 +260,15 @@ def read_source_value(source_file: str | Path, locator: dict[str, Any]) -> Any:
     if not source_file.is_file():
         raise SourceLocatorError(f"source file does not exist: {source_file}")
     suffix = source_file.suffix.lower()
+    if "page" in locator:
+        if suffix not in PAGED_SUFFIXES:
+            raise SourceLocatorError(
+                f"a 'page' locator needs a {PAGED_SUFFIXES} source, "
+                f"got {source_file.name}"
+            )
+        raise SourceLocatorError(
+            f"no value is read from page {locator['page']} of {source_file.name}"
+        )
     if "pointer" in locator:
         if suffix not in STRUCTURED_SUFFIXES:
             raise SourceLocatorError(
@@ -345,6 +372,15 @@ def compare(
     )
 
 
+def _is_readable_page(source_file: Path, locator: dict[str, Any]) -> bool:
+    """True for a page of an existing PDF; other page locators are errors."""
+    return (
+        "page" in locator
+        and source_file.suffix.lower() in PAGED_SUFFIXES
+        and source_file.is_file()
+    )
+
+
 def check_claim_against_source(
     value: Any,
     source_file: str | None,
@@ -355,7 +391,8 @@ def check_claim_against_source(
 
     ``error`` is True when the value could not be READ (unresolvable locator,
     missing field, unreadable file) — distinct from a value that was read and
-    disagrees.
+    disagrees. ``unchecked`` is present and True for a page of an existing PDF:
+    the place is known, the value was not compared.
     """
     results = []
     for field, locator in source_keys.items():
@@ -364,6 +401,19 @@ def check_claim_against_source(
             if not source_file:
                 raise SourceLocatorError("claim has source_keys but no source_file")
             claimed = claimed_field(value, field)
+            if _is_readable_page(Path(source_file), locator):
+                results.append(
+                    {
+                        "field": field,
+                        "ok": False,
+                        "error": False,
+                        "unchecked": True,
+                        "detail": f"value unchecked: {claimed!r} is cited to page "
+                        f"{locator['page']} of {Path(source_file).name}; values "
+                        "are not read from PDF pages",
+                    }
+                )
+                continue
             actual = read_source_value(Path(source_file), locator)
             ok, detail = compare(claimed, actual, locator, tolerance)
         except (SourceLocatorError, OSError, ValueError) as exc:

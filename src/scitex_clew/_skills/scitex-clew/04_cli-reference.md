@@ -101,9 +101,7 @@ leaf (e.g. a hand-edited `results.json`) even when its hash matches.
 
 A claim whose recorded lineage is **stale** (an upstream input changed after
 the pipeline ran, or a run in the lineage failed) exits `18 STALE_LINEAGE`
-in BOTH modes — a stale claim is never reported verified. (Through 0.21.0 the
-default mode passed such a claim on its source hash alone, and `--strict`
-mislabelled it `NO_LINEAGE`.)
+in BOTH modes — a stale claim is never reported verified.
 
 Per-pattern **severity** is configurable: each outcome can be `error` (fails
 the run), `warning` (reported, tolerated, exit `0`), or `ignore`, via
@@ -111,8 +109,9 @@ the run), `warning` (reported, tolerated, exit `0`), or `ignore`, via
 [20_env-vars.md](20_env-vars.md#config-files-scitexclew)). Pass an explicit
 file/dir with `clew verify --config PATH`. Defaults: every pattern is `error`
 except `no_lineage` and `value_unchecked` (`warning`, which `--strict`
-promotes to `error`) and `env_not_reproducible` (`warning`; `--strict`
-promotes it to `error` unless the config sets its severity explicitly).
+promotes to `error`), and `env_not_reproducible` and
+`child_process_unrecorded` (`warning`; `--strict` promotes them to `error`
+unless the config sets their severity explicitly).
 
 | Exit | Name             | Meaning                                                          |
 |------|------------------|------------------------------------------------------------------|
@@ -130,9 +129,10 @@ promotes it to `error` unless the config sets its severity explicitly).
 | `23` | `ENV_NOT_REPRODUCIBLE` | the lineage holds, but a distribution its runs imported is not reproducible from the record: installed from a local dir / archive / editable / VCS instead of an index, edited after installation, or the same version HERE has another content fingerprint. Warning by default, error under `--strict`. Each finding is listed per claim (`environment` in `--json`) and by `clew prune` |
 | `24` | `VALUE_UNCHECKED` | the claim states a value but has no `source_keys`, and a search of its structured source (json/yaml/csv/tsv/npy) did not find it at exactly one location. Warning by default; error under `--strict`. Declare `source_keys` |
 | `25` | `EXCEPTION` | lineage passes through a hand-declared step ([offline run](23_offline-runs.md)); warning, also under `--strict`; error with `--fail-on-exception` |
+| `31` | `CHILD_PROCESS_UNRECORDED` | a run in the lineage started another program whose reads were not recorded. Warning by default, error under `--strict`; how to settle it: [31](31_child-processes.md) |
 
 When several `error`-severity classes co-occur, the single returned code is
-the highest-severity one (tamper/missing > value-mismatch > verify-error > stale-lineage > external-missing > unverified > unsourced > env-not-reproducible > no-lineage > value-unchecked > exception > empty);
+the highest-severity one (tamper/missing > value-mismatch > verify-error > stale-lineage > external-missing > unverified > unsourced > child-process-unrecorded > env-not-reproducible > no-lineage > value-unchecked > exception > empty);
 `warning`/`ignore` patterns never set the exit code (they surface under
 `warnings` in `--json`).
 `DONE` is legitimate **only on exit `0`**; on any nonzero exit the agent
@@ -153,8 +153,6 @@ clew verify 20261103_120000_abc12345       # verify one run (fail-loud)
 clew chain results/figure_3.png
 clew dag --claims
 clew rerun-dag --target results/figure_3.png --timeout 600
-clew claim register-intermediate --name n_sig_pathways --value 42 \
-    --supports chronic_r2_min_pvals --supports reactome_v2024
 clew mcp start                  # MCP over stdio for an AI agent
 ```
 

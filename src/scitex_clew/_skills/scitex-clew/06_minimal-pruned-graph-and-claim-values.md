@@ -76,6 +76,9 @@ scitex_clew.verify_claim("auc", project_root="/abs/path/to/my-paper")
 # -> {"value_verified": True, "value_checks": [...], ...}
 ```
 
+For a PDF source, `{"page": 4}` (1-based) records where a reader finds the value.
+Nothing is read from the page, so the claim is `VALUE_UNCHECKED` (24), never verified.
+
 `source_keys` is scitex-writer's shape (`{field | ".": locator}`, per-locator
 `abs_tol`/`rel_tol`). A contradicting value is `VALUE_MISMATCH` (21); an
 unreadable locator or a raising lineage walk is `VERIFY_ERROR` (19) — never

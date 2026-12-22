@@ -7,6 +7,48 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.65.0] — 2026-12-22
+
+### Added
+- `clew verify` reports `CHILD_PROCESS_UNRECORDED` (exit 31, severity key
+  `child_process_unrecorded`): a run behind the claim started another program
+  (`subprocess`, `os.system`, `os.posix_spawn`, a multiprocessing or joblib worker), and
+  clew does not record what that program reads. Until now this was a documented
+  limitation, and such a claim verified even after the program's input changed. A warning
+  by default, an error under `--strict` unless the config sets it. The claim's stored status
+  becomes `suspect`, so a manuscript no longer marks it as verified. Each run now records
+  the programs it starts in `metadata["capture"]["child_processes"]` (name, short argv
+  with credentials masked, count; never the environment).
+  **`--strict` can newly fail for runs recorded from this version on.** Runs recorded
+  earlier have no such field and verify as before: nothing is known about them.
+- `clew.record_input(path, read_by="tail")` declares a file read by a program the run
+  starts, which settles the finding for that program. Programs that read no project data
+  can be listed in `capture.child_processes.ignore`.
+- `source_keys` accepts `{"page": n}` (1-based) for a PDF source: it records where a
+  reader finds the value. No value is read from the page, which may be a scan, so the
+  claim is `VALUE_UNCHECKED` (an error under `--strict`), never verified; the file hash is
+  checked as before. The evidence report gives the reason "cites page n; the value was not
+  read from the page".
+
+### Fixed
+- A config file the program opens itself (`open("config/c.yaml")`, `yaml.safe_load`)
+  stays in the pruned graph. scitex-session reports config files not used through
+  `CONFIG` as unread, clew left them out, and a claim verified (also under `--strict`)
+  after such a file changed. The run's capture now lists the config files the program
+  opened (`metadata["capture"]["config_read_directly"]`). **Runs recorded before this
+  keep all their config files**, because it is not known whether the program opened them:
+  their claims can newly be `STALE_LINEAGE` if such a file has changed since.
+- Docs: a forked worker's reads are not recorded either (the text named only spawned
+  subprocesses).
+- Citation check: a record from an aggregator (openalex-local) or an index (PubMed) no
+  longer settles a DOI on its own. The chain asks the registries too: a registry's record
+  replaces it (an arXiv DOI whose OpenAlex first author is "Jimenez-Gomez" now matches
+  DataCite's "Jimenez, Carlos E."), and a DOI every registry asked reports as absent does
+  not resolve (10.2307/4615733 was "matched" from OpenAlex although doi.org and Crossref
+  return 404). When no registry can be reached the aggregator's record is kept, marked
+  `registration_confirmed = False`, and the check says so in its reason. New `registry`
+  attribute on resolvers (True for Crossref, DataCite, crossref-local and snapshots).
+
 ## [0.64.1] — 2026-12-22
 
 ### Fixed

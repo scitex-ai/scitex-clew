@@ -15,7 +15,9 @@ from typing import Any
 
 from .._core import getLogger
 from .._links import absolute, link_entries, merge_link_entries
+from ._children import ChildProcessCapture
 from ._code import CodeExecCapture
+from ._config_reads import ConfigReadCapture
 from ._external import ExternalPolicy, external_info, is_package_metadata
 from ._frames import not_a_run_read
 
@@ -63,7 +65,7 @@ def _under(path: str, root: str) -> bool:
     return path == root or path.startswith(root + os.sep)
 
 
-class RunCapture(CodeExecCapture):
+class RunCapture(ChildProcessCapture, ConfigReadCapture, CodeExecCapture):
     """File-access and code capture for ONE tracked session (see module doc)."""
 
     def __init__(
@@ -110,6 +112,8 @@ class RunCapture(CodeExecCapture):
         self.audit = audit
         self.audit_state = "active" if audit else f"disabled ({ENV_VAR}=0)"
         self._init_code_exec()
+        self._init_children()
+        self._init_config_reads()
 
     # ----------------------------------------------------------------- filter
 
@@ -218,6 +222,9 @@ class RunCapture(CodeExecCapture):
         try:
             if os.getpid() != self.pid:
                 return  # forked child: never write through the parent's tracker
+            if isinstance(args[0], int):
+                self._on_descriptor_open()
+                return
             flags = args[2] if len(args) > 2 and isinstance(args[2], int) else 0
             if flags & _ACCMODE != os.O_WRONLY:
                 self._note_code_read(args[0])
@@ -226,6 +233,8 @@ class RunCapture(CodeExecCapture):
                 return
             real, external, via = decision
             access = flags & _ACCMODE
+            if access != os.O_WRONLY:
+                self._note_config_read(real)
             if external:
                 if access != os.O_WRONLY and real not in self._read_set:
                     if real not in self._external_writes:
@@ -472,6 +481,10 @@ class RunCapture(CodeExecCapture):
             "links": sorted(self.links),
             "errors": list(self.errors),
         }
+        if self.audit:
+            # Absent without the hook: unknown, not "none".
+            summary["child_processes"] = self.children_summary()
+            summary["config_read_directly"] = sorted(self.config_read_directly)
         if reads_more:
             summary["open_reads_truncated"] = reads_more
         if writes_more:

@@ -228,4 +228,86 @@ class TestResolverSetting:
         assert chosen.name == "datacite"
 
 
+@pytest.fixture
+def no_doi_cache():
+    """The online answer cache off for one test, restored afterwards."""
+    prev = os.environ.get("SCITEX_CLEW_DOI_CACHE")
+    os.environ["SCITEX_CLEW_DOI_CACHE"] = "off"
+    yield
+    if prev is None:
+        os.environ.pop("SCITEX_CLEW_DOI_CACHE", None)
+    else:
+        os.environ["SCITEX_CLEW_DOI_CACHE"] = prev
+
+
+class _Aggregator(SnapshotResolver):
+    """A non-registry corpus (like openalex-local): a real snapshot file whose
+    hits do not show the DOI is registered."""
+
+    name = "openalex-local"
+    kind = "offline"
+    authoritative = False
+    registry = False
+
+    def __init__(self, path):
+        super().__init__(path)
+        self.name = "openalex-local"
+
+
+def _aggregator(tmp_path, doi, authors):
+    path = tmp_path / "aggregator.json"
+    record = {"title": "A Preprint About Provenance Graphs", "authors": authors, "year": 2021}
+    path.write_text(json.dumps({doi: record}), encoding="utf-8")
+    return _Aggregator(path)
+
+
+class TestRegistryConfirmsAggregatorHits:
+    """An aggregator's record is provisional: a registry's record wins, a DOI
+    no registry holds does not resolve, and an unconfirmed record says so."""
+
+    def test_registry_record_replaces_an_aggregators_other_author_form(
+        self, tmp_path, bib, datacite_url, no_doi_cache
+    ):
+        # Arrange: the aggregator spells the first author differently.
+        agg = _aggregator(tmp_path, ARXIV_DOI, ["Jane Doe-Smith", "Rich Roe"])
+        chain = ChainResolver([agg, DataCiteResolver(base_url=datacite_url)])
+        # Act
+        check = check_citations(["preprint2021"], [bib], chain)[0]
+        # Assert
+        assert (check.outcome, check.resolver) == ("matched", "datacite")
+
+    def test_doi_held_only_by_an_aggregator_does_not_resolve(
+        self, tmp_path, datacite_url, no_doi_cache
+    ):
+        # Arrange: the registry answers 404 for this DOI.
+        doi = "10.2307/0000001"
+        agg = _aggregator(tmp_path, doi, ["Jane Doe"])
+        chain = ChainResolver([agg, DataCiteResolver(base_url=datacite_url)])
+        # Act
+        record = chain.lookup(doi)
+        # Assert
+        assert record is None
+
+    def test_aggregator_record_is_marked_unconfirmed_when_no_registry_answers(
+        self, tmp_path, closed_port_url, no_doi_cache
+    ):
+        # Arrange: the registry cannot be reached.
+        agg = _aggregator(tmp_path, ARXIV_DOI, ["Jane Doe"])
+        chain = ChainResolver([agg, DataCiteResolver(base_url=closed_port_url)])
+        # Act
+        record = chain.lookup(ARXIV_DOI)
+        # Assert
+        assert record["registration_confirmed"] is False
+
+    def test_registry_copy_hit_is_returned_without_asking_further(self, tmp_path):
+        # Arrange: a registry-backed snapshot first, an unreachable member after it.
+        path = tmp_path / "registry.json"
+        path.write_text(json.dumps({ARXIV_DOI: {"title": "T", "authors": ["Doe, Jane"], "year": 2021}}))
+        chain = ChainResolver([SnapshotResolver(path), DataCiteResolver(base_url="http://127.0.0.1:9")])
+        # Act
+        record = chain.lookup(ARXIV_DOI)
+        # Assert
+        assert "registration_confirmed" not in record
+
+
 # EOF

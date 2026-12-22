@@ -243,3 +243,59 @@ class TestEnvNotReproducibleSeverity:
         worst = codes.worst_code(mixed)
         # Assert
         assert worst == codes.STALE_LINEAGE
+
+
+class TestChildProcessUnrecordedSeverity:
+    def test_default_is_warning(self, clean_scopes):
+        # Arrange — no config files present.
+        # Act
+        sev = codes.resolve_severity(start=clean_scopes)
+        # Assert
+        assert sev[codes.CHILD_PROCESS_UNRECORDED] == codes.Severity.WARNING
+
+    def test_strict_promotes_to_error(self, clean_scopes):
+        # Arrange — no config files present.
+        # Act
+        sev = codes.resolve_severity(start=clean_scopes, strict=True)
+        # Assert
+        assert sev[codes.CHILD_PROCESS_UNRECORDED] == codes.Severity.ERROR
+
+    def test_code_is_31(self):
+        # Arrange
+        expected = 31
+        # Act
+        code = codes.CHILD_PROCESS_UNRECORDED
+        # Assert
+        assert code == expected
+
+    def test_it_outranks_the_environment(self):
+        # Arrange — unrecorded evidence matters more than a replay caveat.
+        mixed = [codes.ENV_NOT_REPRODUCIBLE, codes.CHILD_PROCESS_UNRECORDED]
+        # Act
+        worst = codes.worst_code(mixed)
+        # Assert
+        assert worst == codes.CHILD_PROCESS_UNRECORDED
+
+    def test_a_stale_lineage_outranks_it(self):
+        # Arrange
+        mixed = [codes.CHILD_PROCESS_UNRECORDED, codes.STALE_LINEAGE]
+        # Act
+        worst = codes.worst_code(mixed)
+        # Assert
+        assert worst == codes.STALE_LINEAGE
+
+    def test_severity_ranks_are_distinct(self):
+        # Arrange
+        ranks = list(codes.SEVERITY.values())
+        # Act
+        distinct = set(ranks)
+        # Assert
+        assert len(distinct) == len(ranks)
+
+    def test_every_named_code_has_a_rank(self):
+        # Arrange
+        named = set(codes.NAMES)
+        # Act
+        ranked = set(codes.SEVERITY)
+        # Assert
+        assert named == ranked

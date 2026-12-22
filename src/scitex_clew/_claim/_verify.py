@@ -66,6 +66,8 @@ def verify_claim(
         that are not reproducible from the record (a distribution installed
         from a local build, edited after installation, or with other content
         here under the same version); empty when all are reproducible.
+        ``child_processes`` lists the programs its runs started whose reads
+        were not recorded (absent when there are none).
         ``supports`` (when the claim has supports) holds one finding per
         support (see :mod:`._support_pass`); ``_pass`` is the
         :class:`~._support_pass.VerifyPass` that memoises upstream claims
@@ -207,6 +209,16 @@ def _verify_own(claim, db, hash_cache, chain_cache, env_cache, records) -> dict:
                     f"this machine: {missing_external[:5]}"
                 )
             _check_environment(result, chain, env_cache)
+            from .._chain._child_processes import child_process_findings
+
+            children = child_process_findings(
+                chain.runs, db if records is None else records
+            )
+            if children:
+                result["child_processes"] = children
+                result["details"].extend(
+                    f"child process: {c['message']}" for c in children
+                )
             from .._chain._types import exception_nodes
 
             exceptions = exception_nodes(chain.runs)
@@ -238,12 +250,14 @@ def _verify_own(claim, db, hash_cache, chain_cache, env_cache, records) -> dict:
             result["chain_error"] = f"{type(e).__name__}: {e}"
             result["details"].append(f"Chain verification error: {e}")
 
-    # Update status. A claim whose stated value could not be checked is not
-    # "verified" (green) whatever its hash and chain say: it is "suspect".
+    # Update status. A claim whose stated value could not be checked, or whose
+    # runs started a program with unrecorded reads, is not "verified" (green)
+    # whatever its hash and chain say: it is "suspect".
     if (
         result["source_verified"]
         and result["chain_verified"]
         and "value_unchecked" not in result
+        and "child_processes" not in result
     ):
         _update_claim_status(claim.claim_id, "verified", db)
         result["claim"]["status"] = "verified"
@@ -445,6 +459,7 @@ def verify_all_claims(
                 details=result.get("details", []),
                 environment=result.get("environment_findings") or [],
                 exceptions=result.get("exceptions") or [],
+                child_processes=result.get("child_processes") or [],
                 source_references=result.get("source_references", []),
                 supports=result.get("supports", []),
             )
