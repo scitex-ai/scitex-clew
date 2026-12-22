@@ -96,8 +96,17 @@ def value_difference(details: Iterable[str]) -> tuple[str, str] | None:
     return None
 
 
+#: Written by ``_claim._locator.check_claim_against_source`` for a PDF page.
+_CITED_PAGE = re.compile(r"is cited to page (\d+) of ")
+
+
 def _specific_reason(outcome: str, details: Iterable[str]) -> str | None:
     """A sharper reason read from clew's details (it only rephrases them)."""
+    if outcome == "VALUE_UNCHECKED":
+        pages = {m[1] for d in details if (m := _CITED_PAGE.search(d))}
+        if len(pages) == 1:
+            return f"cites page {pages.pop()}; the value was not read from the page"
+        return None
     if outcome != "VALUE_MISMATCH":
         return None
     diff = value_difference(details)

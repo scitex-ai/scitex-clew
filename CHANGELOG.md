@@ -7,6 +7,13 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- `source_keys` accepts `{"page": n}` (1-based) for a PDF source: it records where a
+  reader finds the value. No value is read from the page, which may be a scan, so the
+  claim is `VALUE_UNCHECKED` (an error under `--strict`), never verified; the file hash is
+  checked as before. The evidence report gives the reason "cites page n; the value was not
+  read from the page".
+
 ### Fixed
 - Citation check: a record from an aggregator (openalex-local) or an index (PubMed) no
   longer settles a DOI on its own. The chain asks the registries too: a registry's record
