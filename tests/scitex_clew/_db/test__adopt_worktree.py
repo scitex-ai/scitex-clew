@@ -23,7 +23,11 @@ from scitex_clew._chain._routes import resolve_producer
 from scitex_clew._cli import _exit_codes as codes
 from scitex_clew._cli._main import main as clew_cli
 from scitex_clew._db import get_db, reset_db
-from scitex_clew._db._adopt_worktree import AdoptError, adopt_worktree
+from scitex_clew._db._adopt_worktree import (
+    AdoptError,
+    adopt_worktree,
+    format_adopt_report,
+)
 from scitex_clew._db._paths import project_root
 from scitex_clew._hash import hash_file
 from scitex_clew._tracker import set_tracker, start_tracking, stop_tracking
@@ -55,22 +59,22 @@ def _git(cwd: Path, *args: str) -> None:
     )  # fmt: skip
 
 
-def _run(root: Path, sid: str, tag: str) -> None:
+def _run(root: Path, sid: str, tag: str, value: str = "2") -> None:
     """One tracked run writing ``OUT`` (bytes vary with ``tag``) + its claim."""
     with project_root(root):
         tracker = start_tracking(sid, script_path=str(root / "scripts" / "make.py"))
         tracker.record_input(root / "data" / "in.csv")
-        (root / OUT).write_text(json.dumps({"n": 2, "run": tag}))
+        (root / OUT).write_text(json.dumps({"n": int(value), "run": tag}))
         tracker.record_output(root / OUT)
         stop_tracking()
         clew.add_claim(file_path=str(root / "paper.tex"), claim_type="value",
-                       line_number=1, claim_value="2", source_file=str(root / OUT),
+                       line_number=1, claim_value=value, source_file=str(root / OUT),
                        claim_id="n_rows")  # fmt: skip
     reset_db()
 
 
 def _repo(
-    base: Path, *, main_recorded: bool, wt_sid: str = WT_SID
+    base: Path, *, main_recorded: bool, wt_sid: str = WT_SID, wt_value: str = "2"
 ) -> tuple[Path, Path]:
     """A repository and a linked worktree; the worktree re-records ``OUT``."""
     main = base / "repo"
@@ -91,7 +95,7 @@ def _repo(
         with project_root(main):
             clew.list_claims()  # the main checkout's scope exists, empty
         reset_db()
-    _run(wt, wt_sid, "worktree")
+    _run(wt, wt_sid, "worktree", wt_value)
     return main, wt
 
 
@@ -209,6 +213,26 @@ class TestHistoryIsKept:
         assert (summary.exit_code, claim.source_session,
                 [(c["from_session"], c["to_session"]) for c in report["rebound"]]) == (
             codes.OK, WT_SID, [(MAIN_SID, WT_SID)])  # fmt: skip
+
+    def test_rebind_by_disk_takes_the_value_registered_for_those_bytes(self, base):
+        # Arrange: the re-run counts 3 rows; the main claim still says 2
+        main, wt = _repo(base, main_recorded=True, wt_value="3")
+        _merge_output(main, wt)
+        # Act
+        adopt_worktree(wt, rebind_by_disk=True)
+        # Assert
+        assert _main_claim(main).claim_value == "3"
+
+    def test_dry_run_previews_the_new_value(self, base):
+        # Arrange
+        main, wt = _repo(base, main_recorded=True, wt_value="3")
+        _merge_output(main, wt)
+        # Act
+        lines = format_adopt_report(
+            adopt_worktree(wt, rebind_by_disk=True, dry_run=True)
+        )
+        # Assert
+        assert any("REBOUND" in x and "value '2' -> '3'" in x for x in lines), lines
 
     def test_nothing_is_dropped(self, base):
         # Arrange

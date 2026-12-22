@@ -13,6 +13,13 @@ versions follow [Semantic Versioning](https://semver.org/).
   (`sidecars_ignored` in the Python and JSON result). Until now the reader
   showed no marks and nothing said why. `--strict` exits 1 in that case.
 
+### Fixed
+- `clew store adopt --rebind-by-disk` now carries a claim's value along with its
+  run. A claim re-bound to a worktree's new bytes kept the value registered for
+  the old ones. The value the worktree registered for those bytes is used, and
+  the report shows `old -> new`. When none was registered (`store rebase`), the
+  report says `VALUE NOT UPDATED` and asks to register the claim again.
+
 ## [0.65.1] — 2026-12-23
 
 ### Fixed

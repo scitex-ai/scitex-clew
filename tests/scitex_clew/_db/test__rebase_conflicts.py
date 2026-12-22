@@ -24,6 +24,7 @@ from scitex_clew._cli import _exit_codes as codes
 from scitex_clew._cli._main import main as clew_cli
 from scitex_clew._db import get_db, reset_db
 from scitex_clew._db._paths import project_root
+from scitex_clew._db._rebase_conflicts import format_rebind, plan_rebind
 from scitex_clew._db._rebase_store import RebaseConflictError, rebase_store
 from scitex_clew._hash import hash_file
 from scitex_clew._tracker import set_tracker, start_tracking, stop_tracking
@@ -268,6 +269,32 @@ class TestRebaseCli:
         # Assert
         assert (result.exit_code, f"REBOUND claim n_rows: {NEW_SID} -> {OLD_SID}"
                 in result.output) == (0, True)  # fmt: skip
+
+
+def test_a_rebound_value_nobody_registered_is_flagged(tmp_path):
+    # Arrange: the bytes on disk are a run's output, the value belongs to others
+    out = tmp_path / "result.json"
+    out.write_text("3")
+    claim = {"claim_id": "n", "source_file": str(out), "claim_value": "2",
+             "source_session": OLD_SID, "source_hash": "0" * 64}  # fmt: skip
+    producers = {str(out): [{"session_id": NEW_SID, "hash": hash_file(out)}]}
+    # Act
+    lines = format_rebind(*plan_rebind([claim], producers))
+    # Assert
+    assert "VALUE NOT UPDATED: '2'" in lines[0]
+
+
+def test_a_value_registered_for_the_same_bytes_is_not_replaced(tmp_path):
+    # Arrange: the claim already rests on these bytes, under an older run
+    out = tmp_path / "result.json"
+    out.write_text("3.0")
+    claim = {"claim_id": "n", "source_file": str(out), "claim_value": "3.0",
+             "source_session": OLD_SID, "source_hash": hash_file(out)}  # fmt: skip
+    producers = {str(out): [{"session_id": NEW_SID, "hash": hash_file(out)}]}
+    # Act
+    changes, _ = plan_rebind([claim], producers, {"n": {**claim, "claim_value": "3"}})
+    # Assert
+    assert changes[0]["to_value"] == "3.0"
 
 
 # EOF

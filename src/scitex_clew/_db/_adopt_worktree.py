@@ -33,7 +33,8 @@ written when any exists:
 A claim id the main scope already has is NOT overwritten: which run a claim
 rests on is the registrar's call. It is reported as ``claims_kept``. With
 ``rebind_by_disk`` each claim on a path the adoption touched is bound to the
-run whose recorded hash is the bytes on disk, and every change is listed.
+run whose recorded hash is the bytes on disk, takes the value the worktree
+registered for those bytes, and every change is listed.
 Nothing is ever hidden or deleted.
 """
 
@@ -117,11 +118,12 @@ def _plan_claims(wscope, mscope, old, new):
 
     with _new_store(project=wscope) as wstore, _new_store(project=mscope) as mstore:
         main = {r.values["claim_id"]: _bare(r.values) for r in mstore.rows()}
-        copies, kept = [], []
+        copies, kept, registered = [], [], {}
         for row in wstore.rows():
             values = _bare(row.values)
             for name in ("source_file", "file_path"):
                 values[name] = relocated(values.get(name), old, new) or values.get(name)
+            registered[values["claim_id"]] = values
             have = main.get(values["claim_id"])
             if have is None:
                 copies.append(values)
@@ -131,7 +133,7 @@ def _plan_claims(wscope, mscope, old, new):
                 kept.append({"claim_id": values["claim_id"],
                              "main_session": have.get("source_session"),
                              "worktree_session": values.get("source_session")})  # fmt: skip
-    return copies, kept, list(main.values())
+    return copies, kept, list(main.values()), registered
 
 
 def _plan_citations(wscope, mscope, old, new, conflicts) -> list[dict]:
@@ -154,7 +156,7 @@ def _plan_citations(wscope, mscope, old, new, conflicts) -> list[dict]:
     return copies
 
 
-def _rebind(mdb, plan: dict, main_claims: list[dict]):
+def _rebind(mdb, plan: dict, main_claims: list[dict], registered: dict[str, dict]):
     """Claims of the main scope on touched paths, matched by disk bytes."""
     touched = {v["file_path"] for v in plan["file_hashes"] if v["role"] == "output"}
     producers: dict[str, list[dict]] = {}
@@ -165,7 +167,7 @@ def _rebind(mdb, plan: dict, main_claims: list[dict]):
     for values in plan["file_hashes"]:
         if values["role"] == "output":
             producers.setdefault(values["file_path"], []).append(values)
-    return plan_rebind(main_claims + plan["claims"], producers)
+    return plan_rebind(main_claims + plan["claims"], producers, registered)
 
 
 def _write(plan: dict, wdb, mdb, mscope: str) -> None:
@@ -243,7 +245,7 @@ def adopt_worktree(
     wdb, mdb = VerificationDB(project=wscope), VerificationDB(project=mscope)
     try:
         conflicts: list[dict] = []
-        claims, kept, main_claims = _plan_claims(wscope, mscope, old, new)
+        claims, kept, main_claims, registered = _plan_claims(wscope, mscope, old, new)
         plan = {
             "runs": _plan_runs(wdb, mdb, old, new, conflicts),
             "file_hashes": _plan_hashes(wdb, mdb, old, new, conflicts),
@@ -258,7 +260,9 @@ def adopt_worktree(
                 conflicts,
             )
         if rebind_by_disk or resolve_by_disk_bytes:
-            report["rebound"], report["not_rebound"] = _rebind(mdb, plan, main_claims)
+            report["rebound"], report["not_rebound"] = _rebind(
+                mdb, plan, main_claims, registered
+            )
         for name in ("runs", "file_hashes", "claims", "citations"):
             report[name] = len(plan[name])
         report["copied"] = {
