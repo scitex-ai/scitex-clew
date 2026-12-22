@@ -7,6 +7,12 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- `clew export-live-paper` says when it leaves out a PDF's claim positions or
+  citation verdicts because they were written for another build of that PDF
+  (`sidecars_ignored` in the Python and JSON result). Until now the reader
+  showed no marks and nothing said why. `--strict` exits 1 in that case.
+
 ## [0.65.1] — 2026-12-23
 
 ### Fixed
