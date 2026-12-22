@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.67.0] — 2026-12-23
+
 ### Added
 - `clew prune --all-claims` prunes to every current claim of the project at
   once: one graph for the whole paper, in which shared runs and files appear
