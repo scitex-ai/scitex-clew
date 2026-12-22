@@ -55,6 +55,7 @@ A run-level chain includes every input and output of every ancestor run. The
 clew prune results/fig3.png                # level-1 pruned graph, per-run inputs/outputs
 clew prune results/fig3.png --compare      # node/edge counts at levels 0, 1, 2
 clew prune auc_claim --level 2 --json
+clew prune --all-claims                   # one graph for every claim of the paper
 clew chain results/fig3.png --minimal      # verify only the pruned graph's files
 clew dag --claims --minimal
 clew print-mermaid --target results/fig3.png --minimal

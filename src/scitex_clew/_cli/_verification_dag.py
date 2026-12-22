@@ -260,7 +260,12 @@ def chain(
 
 
 @click.command("prune", cls=SpecCommand, help_spec=CLI_HELP["prune"])
-@click.argument("targets", nargs=-1, required=True)
+@click.argument("targets", nargs=-1)
+@click.option(
+    "--all-claims",
+    is_flag=True,
+    help="Prune to every current claim of the project: one graph for the paper.",
+)
 @click.option(
     "--level",
     default=1,
@@ -283,6 +288,7 @@ def chain(
 def prune_cmd(
     ctx: click.Context,
     targets,
+    all_claims: bool,
     level: int,
     compare: bool,
     keep_unread_config: bool,
@@ -293,6 +299,21 @@ def prune_cmd(
     TARGETS are files, claim ids, or ``paper.tex:L42`` claim locations.
     """
     from scitex_clew._chain._prune import build_pruned_graph, compare_levels
+    from scitex_clew._chain._prune_targets import all_claim_targets
+
+    if all_claims == bool(targets):
+        raise click.UsageError("give TARGETS or --all-claims (one of the two)")
+    if all_claims:
+        targets, untraceable = all_claim_targets()
+        if not targets:
+            raise click.ClickException("no claim of this project can be traced")
+        note = f"{len(targets)} claims"
+        if untraceable:
+            note += (
+                f"; {len(untraceable)} left out, they rest on nothing that can be "
+                f"traced: {', '.join(untraceable)}"
+            )
+        click.echo(note, err=True)
 
     if as_json:
         ctx.obj = ctx.obj or {}

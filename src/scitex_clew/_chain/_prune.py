@@ -357,7 +357,9 @@ def build_pruned_graph(
     ----------
     targets : iterable of str or Path
         Target files, or claim ids / ``file.tex:L42`` locations (resolved to
-        the claim's source file and registered hash).
+        the claim's source file and registered hash). Several targets give
+        ONE graph, in which shared runs and files appear once. A claim without
+        a source file is followed to the claims it rests on.
     level : int
         0 (run-level closure), 1 (path-pruned, default) or 2 (declared
         per-output dependencies, falling back to 1 per run).
@@ -376,13 +378,13 @@ def build_pruned_graph(
         from .._db import get_db
 
         db = get_db()
+    from ._prune_targets import expand_prune_targets
 
     index = RunIndex(db, keep_unread_config=keep_unread_config)
     resolved_targets: list[str] = []
     seeds: list[tuple[str, str]] = []
     unproduced: list[str] = []
-    for target in targets:
-        path, content_hash = resolve_prune_target(target)
+    for path, content_hash in expand_prune_targets(targets):
         resolved_targets.append(path)
         producer = resolve_producer(db, path, content_hash)
         if producer is None:

@@ -7,6 +7,16 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- `clew prune --all-claims` prunes to every current claim of the project at
+  once: one graph for the whole paper, in which shared runs and files appear
+  once. Claims that rest on nothing traceable are named.
+
+### Fixed
+- `clew prune` and `clew.prune()` stopped with "has no source_file to prune" on
+  a claim that rests on other claims, such as a sentence. The claim is now
+  followed to the sources of the claims it rests on.
+
 ## [0.66.0] — 2026-12-23
 
 ### Added
