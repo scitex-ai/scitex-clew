@@ -204,6 +204,15 @@ class TestFinding:
         # Assert
         assert "clew.record_input(path, read_by='tail')" in details
 
+    def test_stored_mark_is_not_verified(self, project):
+        # Arrange: the mark a manuscript prints comes from this status
+        _run(project, _pandas_and_tail(project))
+        _claim(project)
+        # Act
+        result = _verify(project)
+        # Assert
+        assert result.claims[0].status == "suspect"
+
     def test_config_severity_survives_strict(self, project):
         # Arrange
         _run(project, _pandas_and_tail(project))
@@ -255,6 +264,15 @@ class TestSettled:
         result = _verify(project, strict=True)
         # Assert
         assert result.exit_code == 0
+
+    def test_declared_input_keeps_the_verified_mark(self, project):
+        # Arrange
+        _run(project, self._declared(project, "tail"))
+        _claim(project)
+        # Act
+        result = _verify(project)
+        # Assert
+        assert result.claims[0].status == "verified"
 
     def test_change_to_the_declared_input_is_stale(self, project):
         # Arrange

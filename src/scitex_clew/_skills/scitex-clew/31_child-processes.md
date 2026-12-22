@@ -13,7 +13,9 @@ every `multiprocessing` / `joblib` worker, forked or spawned. That it was
 started is recorded (`metadata["capture"]["child_processes"]`: program, short
 argv with credentials masked, count; never its environment), and `clew verify`
 reports `CHILD_PROCESS_UNRECORDED` (31) for claims resting on the run: a
-warning, an error under `--strict`. To settle it, in order of preference:
+warning, an error under `--strict`. The claim's status is `suspect`, never
+`verified`, so the manuscript does not mark it green. To settle it, in order
+of preference:
 
 1. Read the file in the run itself: `stx.io.load("b.csv")`.
 2. Declare each file the program reads, naming the program as the report does:

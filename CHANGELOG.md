@@ -13,7 +13,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   (`subprocess`, `os.system`, `os.posix_spawn`, a multiprocessing or joblib worker), and
   clew does not record what that program reads. Until now this was a documented
   limitation, and such a claim verified even after the program's input changed. A warning
-  by default, an error under `--strict` unless the config sets it. Each run now records
+  by default, an error under `--strict` unless the config sets it. The claim's stored status
+  becomes `suspect`, so a manuscript no longer marks it as verified. Each run now records
   the programs it starts in `metadata["capture"]["child_processes"]` (name, short argv
   with credentials masked, count; never the environment).
   **`--strict` can newly fail for runs recorded from this version on.** Runs recorded

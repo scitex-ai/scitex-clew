@@ -250,12 +250,14 @@ def _verify_own(claim, db, hash_cache, chain_cache, env_cache, records) -> dict:
             result["chain_error"] = f"{type(e).__name__}: {e}"
             result["details"].append(f"Chain verification error: {e}")
 
-    # Update status. A claim whose stated value could not be checked is not
-    # "verified" (green) whatever its hash and chain say: it is "suspect".
+    # Update status. A claim whose stated value could not be checked, or whose
+    # runs started a program with unrecorded reads, is not "verified" (green)
+    # whatever its hash and chain say: it is "suspect".
     if (
         result["source_verified"]
         and result["chain_verified"]
         and "value_unchecked" not in result
+        and "child_processes" not in result
     ):
         _update_claim_status(claim.claim_id, "verified", db)
         result["claim"]["status"] = "verified"
