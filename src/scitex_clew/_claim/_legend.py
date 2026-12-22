@@ -37,7 +37,10 @@ from pathlib import Path
 
 #: Display bucket -> one plain line saying what it means to a reader.
 STATUS_MEANINGS: dict[str, str] = {
-    "verified": "matches its source; the analysis behind it still checks out.",
+    # Provenance only: the explainer says a mark does not show the analysis is
+    # correct, so this line must not claim it does (two reviews of the TSUBAME
+    # paper read the old "the analysis behind it still checks out" that way).
+    "verified": "matches its source; the runs that produced it are unchanged.",
     "suspect": "not confirmed: never checked, or its analysis trail is broken.",
     "failed": "differs from its source, or the source changed or is gone.",
     "exception": "matches its source, but a hand-declared step is not checked.",
