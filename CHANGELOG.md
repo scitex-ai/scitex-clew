@@ -7,6 +7,16 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.65.1] — 2026-12-23
+
+### Fixed
+- An output overwritten through an open that empties the file first and may read
+  it back (`"w+b"`, which Pillow's `Image.save` uses) is no longer recorded as an
+  input of the same run. The old bytes were hashed as an input, so a re-run got
+  its own previous run as a parent, and claims on a figure turned stale when the
+  figure changed. `"r+b"` and `"a+b"` still record the file as an input. Runs
+  recorded before this version keep the wrong input until the script is run again.
+
 ## [0.65.0] — 2026-12-22
 
 ### Added

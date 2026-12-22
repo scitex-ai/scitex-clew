@@ -20,7 +20,8 @@ This module closes both, for the life of a session (activated by
   — fired by ``open()``/``io.open``/``os.open`` and therefore by every
   pure-Python loader — records files **under the project root only**. The
   event's ``flags`` give the access mode (``O_RDONLY`` / ``O_WRONLY`` /
-  ``O_RDWR``), which is uniform across ``open()`` and ``os.open``:
+  ``O_RDWR``), which is uniform across ``open()`` and ``os.open``; an open
+  that empties the file first (``O_TRUNC``, e.g. ``"w+b"``) is a write only:
 
   - a *read* is hashed at open time (the bytes about to be read) and recorded
     as a run input at session close, in one store transaction
