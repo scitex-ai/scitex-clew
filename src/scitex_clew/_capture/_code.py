@@ -28,6 +28,12 @@ Two audit events (PEP 578) close the gap:
     file, so a library compiling generated code (``dataclasses``,
     ``namedtuple``) never matches anything.
 
+Code a run COPIES (``shutil.copy``, ``copy2``, ``copyfile``, ``copytree``) is
+data to that run: the copy may be what a program it starts then executes. An
+``open`` of a ``.py`` file cannot tell a copy from an import, but Python
+announces a copy as its own event, ``shutil.copyfile``: the source is recorded
+as an input and the copy as an output.
+
 Scope: the same project-root / external-input boundary as data files
 (:mod:`scitex_clew._capture._external`), with ``.py`` allowed. Library
 internals — the interpreter's prefixes, ``site-/dist-packages``, the
@@ -80,7 +86,8 @@ def _as_path(raw: Any) -> str | None:
 class CodeExecCapture:
     """Mixin for :class:`~scitex_clew._capture.RunCapture` (see module doc).
 
-    Requires ``scope(path, code=True)``, ``_fail``, ``code``, ``external``
+    Requires ``scope(path, code=True)``, ``_fail``, ``code``, ``external``,
+    ``writes``, ``_external_writes``, ``_record_read``, ``_note_write``
     and ``_tls``-style re-entrancy handled by the caller.
     """
 
@@ -147,6 +154,22 @@ class CodeExecCapture:
                     self._record_exec_code(*decision)
         except Exception as exc:  # noqa: BLE001 - must never break compile()
             self._fail(f"compile capture: {type(exc).__name__}: {exc}")
+
+    def _on_copy(self, args: tuple) -> None:
+        """``shutil.copyfile(src, dst)`` of a ``.py`` file (others: ``open``)."""
+        try:
+            source, target = self._decide_code(args[0]), self._decide_code(args[1])
+            if source is None or target is None:
+                return  # e.g. a session's own snapshot of the code it ran
+            real, external, via = source
+            if real not in self.writes and real not in self._external_writes:
+                self._record_read(real, via=via, external=external)
+            if target[1]:
+                self._external_writes.add(target[0])
+            else:
+                self._note_write(target[0])
+        except Exception as exc:  # noqa: BLE001 - must never break the copy
+            self._fail(f"copy capture: {type(exc).__name__}: {exc}")
 
     def _hash_new_candidates(self) -> None:
         pending = self._code_candidates - set(self._candidate_digests.values())

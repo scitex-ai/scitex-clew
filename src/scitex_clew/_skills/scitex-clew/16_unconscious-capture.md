@@ -14,13 +14,14 @@ session start/close hooks — nothing to call):
 | What | How | Recorded as |
 |---|---|---|
 | a file **read** under the project root by any Python code (`pd.read_csv`, `np.load`, `open()`, `json.load(open(...))`) | `sys.addaudithook` on the `open` event; access mode from the flags | run **input**, hashed at open time |
-| a file **written** under the project root (`open(p, "w")`, `df.to_csv`, `fig.savefig`) | same hook; `os.replace` of a written temp file follows to its target | run **output**, hashed at session close (last bytes win) |
+| a file **written** under the project root (`open(p, "w")`, `df.to_csv`, `fig.savefig`) | same hook; `os.replace` of a temp file follows | run **output**, hashed at session close |
 | an imported **project-local module** (`import helper` with `helper.py` under the root, not installed, not the entry script) | `sys.modules` scan at start; late imports at close | run **input** (`.py` → node class `source`) |
-| project code **executed without importing**: `runpy.run_path(p)`, `exec(compile(open(p).read(), p, "exec"))`, `exec(open(p).read())`, `spec_from_file_location` + `exec_module`, IPython `%run p` | `exec` audit event (`co_filename`); for `exec(<str>)` the `compile` event's source is matched (newline-normalised hash) to a `.py` file the run read — exact match only | run **input**, like an imported module; outside the root → external code input. Metadata `capture.exec_code_inputs` |
+| project code **executed without importing**: `runpy.run_path(p)`, `exec(compile(open(p).read(), p, "exec"))`, `exec(open(p).read())`, `spec_from_file_location` + `exec_module`, IPython `%run p` | `exec` audit event (`co_filename`); for `exec(<str>)` the `compile` event's source is matched (newline-normalised hash) to a `.py` file the run read — exact match only | run **input**; outside the root → external. Metadata `capture.exec_code_inputs` |
+| a **Python file copied** with `shutil` | `shutil.copyfile` event | source: **input**; copy: **output** |
 | a data file read **outside** the project root (`/data`, `/scratch`, a NAS mount, `~/datasets`, a sibling project's outputs) or through an in-project **symlink** whose target is outside (`data/raw -> /mnt/shared/raw`) | same hook; `stx.io.load` / `clew.record_input` of such a file too | **external input**: resolved path + hash + `external = {via: link path used, size, mtime}` |
 
-So `clew.prune(claim)` / `clew.chain(...)` now include the data a third-party
-loader read and the helper code the result was computed with.
+So `clew.prune(claim)` / `clew.chain(...)` include data a third-party loader
+read and the helper code used.
 
 **Project root** = scitex-session's `metadata["project_root"]` (0.3.7+:
 argument > `$SCITEX_SESSION_PROJECT_ROOT` > git root not at `$HOME` > nearest
@@ -88,7 +89,7 @@ include: [...], exclude: [...]}}`.
   above, recorded as external inputs.
 - Excluded under the root: `<script>_out/RUNNING|FINISHED*` (session
   bookkeeping) and the run dir, `.git`, `__pycache__`, `*.py/.pyc` opens
-  (code comes from the module scan), the
+  (code: module scan, copy event), the
   interpreter prefix (in-project venv), `site-/dist-packages`,
   `*.dist-info/` `*.egg-info/`, `.scitex`,
   tool caches, `/proc` `/dev` `/sys`.
