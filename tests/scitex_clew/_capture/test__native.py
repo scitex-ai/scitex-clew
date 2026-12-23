@@ -242,6 +242,23 @@ class TestReads:
         # Assert
         assert summary["compiled_code"]["too_large"] == [str(path)]
 
+    def test_a_large_file_that_the_run_recorded_itself_is_not_named(self, watched):
+        # Arrange
+        path = watched / "data" / "table.db"
+        os.truncate(path, MAX_BYTES + 4096)
+
+        def body():
+            _query(path)
+            _capture.active_capture().drain_native(wait=5)
+            tracker = _capture.active_capture().tracker
+            # what clew.record_input does, without hashing 10 GiB here
+            tracker.record_hashed_inputs({str(path): "0" * 64})
+
+        # Act
+        _, summary = _run(watched, body)
+        # Assert
+        assert summary["compiled_code"]["too_large"] == []
+
     def test_another_process_reading_a_file_adds_no_input(self, watched):
         # Arrange
         path = watched / "data" / "table.db"

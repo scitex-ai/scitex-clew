@@ -129,9 +129,10 @@ unless the config sets their severity explicitly).
 | `24` | `VALUE_UNCHECKED` | the claim states a value but has no `source_keys`, and a search of its structured source (json/yaml/csv/tsv/npy) did not find it at exactly one location. Warning by default; error under `--strict`. Declare `source_keys` |
 | `25` | `EXCEPTION` | lineage passes through a hand-declared step ([offline run](23_offline-runs.md)); warning, also under `--strict`; error with `--fail-on-exception` |
 | `31` | `CHILD_PROCESS_UNRECORDED` | a run in the lineage started another program whose reads were not recorded. Warning by default, error under `--strict`; how to settle it: [31](31_child-processes.md) |
+| `32` | `READ_UNRECORDED` | a run in the lineage read a file that was noticed and not recorded: compiled code opened a file above 10 GiB, or the system dropped events. Warning by default, error under `--strict`. Call `clew.record_input(path)` in the run and run again |
 
 When several `error`-severity classes co-occur, the single returned code is
-the highest-severity one (tamper/missing > value-mismatch > verify-error > stale-lineage > external-missing > unverified > unsourced > child-process-unrecorded > env-not-reproducible > no-lineage > value-unchecked > exception > empty);
+the highest-severity one (tamper/missing > value-mismatch > verify-error > stale-lineage > external-missing > unverified > unsourced > read-unrecorded > child-process-unrecorded > env-not-reproducible > no-lineage > value-unchecked > exception > empty);
 `warning`/`ignore` patterns never set the exit code (they surface under
 `warnings` in `--json`).
 `DONE` is legitimate **only on exit `0`**; on any nonzero exit the agent

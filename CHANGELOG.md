@@ -15,6 +15,10 @@ versions follow [Semantic Versioning](https://semver.org/).
   whether the watch was active; `SCITEX_CLEW_NATIVE_CAPTURE=0` turns it off.
   A file above 10 GiB is named there (`too_large`) and warned about, not hashed;
   a file changed in the run but opened before it is named under `changed_only`.
+- `clew verify` reports `READ_UNRECORDED` (exit code 32) when a run behind a
+  claim read a file that could not be recorded: too large, or the system dropped
+  events. A warning; an error under `--strict`. Before, the claim read as
+  verified, although nobody would have noticed a change to that file.
 
 ## [0.68.0] — 2026-12-23
 

@@ -382,7 +382,10 @@ class NativeOpenCapture:
             "state": self.native_state,
             "reads": sorted(self.native_reads),
             "writes": sorted(self.native_writes),
-            "too_large": sorted(self.native_too_large),
+            # A file the run recorded itself (clew.record_input) is not missing.
+            "too_large": sorted(
+                p for p in self.native_too_large if p not in self.tracker._inputs
+            ),
             "changed_only": sorted(self.native_changed_only),
         }
 

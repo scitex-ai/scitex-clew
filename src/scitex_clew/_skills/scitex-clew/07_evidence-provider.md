@@ -68,6 +68,7 @@ recorded computation behind it.
 | NO_LINEAGE (13) | no_evidence_graph | no evidence graph: the source has no recorded computation behind it |
 | UNVERIFIED (10) | no_evidence_graph | no evidence graph: no source is linked to the claim |
 | CHILD_PROCESS_UNRECORDED (31) | not_checkable | a run started another program, and the files it read were not recorded |
+| READ_UNRECORDED (32) | not_checkable | a run read a file that could not be recorded |
 | anything else | not_supported | clew reported `<NAME>` (never supported) |
 
 `provider_status` is `{name, code}` and `details` is clew's per-claim

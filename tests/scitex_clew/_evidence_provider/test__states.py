@@ -43,6 +43,11 @@ OUTCOME_TABLE = {
         "a run started another program, and the files it read were not recorded",
         31,
     ),
+    "READ_UNRECORDED": (
+        "not_checkable",
+        "a run read a file that could not be recorded",
+        32,
+    ),
     "NO_LINEAGE": (
         "no_evidence_graph",
         "no evidence graph: the source has no recorded computation behind it",
