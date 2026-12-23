@@ -11,24 +11,29 @@ registers a list of claims inside such a block and logs its progress.
 from __future__ import annotations
 
 import time
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Hashable, Iterable, Iterator
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import TypeVar
 
 from .._core._logging import getLogger
 
 logger = getLogger(__name__)
+T = TypeVar("T")
 
-__all__ = ["Progress", "add_claims", "claims_batch", "defer_export"]
+__all__ = ["Progress", "add_claims", "claims_batch", "defer_export", "once_per_batch"]
 
 
 @dataclass
 class _Batch:
-    """The roots whose claims.json is due when the outermost block exits."""
+    """What the outermost block keeps until it exits."""
 
+    #: Projects whose claims.json is due.
     roots: dict[str, None] = field(default_factory=dict)
+    #: Answers about source files that many claims share (``once_per_batch``).
+    answers: dict[Hashable, object] = field(default_factory=dict)
 
 
 _ACTIVE: ContextVar[_Batch | None] = ContextVar("clew_claims_batch", default=None)
@@ -47,6 +52,23 @@ def defer_export() -> bool:
 
     batch.roots[str(export_root())] = None
     return True
+
+
+def once_per_batch(key: Hashable, compute: Callable[[], T]) -> T:
+    """``compute()``, but inside a batch only once per ``key``.
+
+    For answers that depend on a file, not on the claim: a manuscript's
+    hundreds of values come from a few dozen files, and following a file's
+    lineage or asking git about it takes longer than storing the claim. The
+    key must hold everything the answer depends on, the content hash included.
+    An error is not kept. Outside a batch nothing is kept.
+    """
+    batch = _ACTIVE.get()
+    if batch is None:
+        return compute()
+    if key not in batch.answers:
+        batch.answers[key] = compute()
+    return batch.answers[key]  # type: ignore[return-value]
 
 
 class Progress:

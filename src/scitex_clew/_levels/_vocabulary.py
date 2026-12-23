@@ -46,10 +46,13 @@ UNVERIFIABLE = "unverifiable"
 CONTRADICTED = "contradicted"
 VERDICTS = (VERIFIED, UNVERIFIABLE, CONTRADICTED)
 
-#: level -> what it proves, its cost and whether it is a premium check.
+#: level -> its key, the name a reader sees, what it proves, its cost and
+#: whether it is a premium check.
 LEVELS: dict[int, dict] = {
     1: {
         "name": "link",
+        "title_en": "Record match",
+        "title_ja": "記録一致",
         "en": "hash/link check",
         "ja": "つながりの確認（ハッシュ照合）",
         "cost": "cheap",
@@ -57,6 +60,8 @@ LEVELS: dict[int, dict] = {
     },
     2: {
         "name": "value",
+        "title_en": "Source match",
+        "title_ja": "元資料一致",
         "en": "value re-read from the source",
         "ja": "元資料から値を再読み取り",
         "cost": "cheap",
@@ -64,6 +69,8 @@ LEVELS: dict[int, dict] = {
     },
     3: {
         "name": "rerun",
+        "title_en": "Re-run match",
+        "title_ja": "再計算一致",
         "en": "computation re-run",
         "ja": "計算の再実行",
         "cost": "costly",
@@ -71,6 +78,8 @@ LEVELS: dict[int, dict] = {
     },
     4: {
         "name": "rebuild",
+        "title_en": "Clean-room match",
+        "title_ja": "隔離環境一致",
         "en": "rebuilt in an isolated environment",
         "ja": "隔離環境で再構築して再実行",
         "cost": "costly",
@@ -177,6 +186,13 @@ OUTCOME_VERDICTS: dict[str, tuple[str, int, str, str]] = {
     ),
 }
 
+#: "OK" for a claim without a source of its own, such as a sentence: only what
+#: it rests on was checked, and the reason must not sound like more.
+SUPPORTS_ONLY = (
+    "the claims it rests on were verified; the statement itself was not judged",
+    "根拠となる数値などを確認（文章そのものは判定していません）",
+)
+
 #: A re-run that reproduced different outputs.
 RERUN_CONTRADICTED = ("a re-run produced different outputs", "再実行で異なる結果が出た")
 
@@ -184,14 +200,17 @@ RERUN_CONTRADICTED = ("a re-run produced different outputs", "再実行で異な
 def label(verdict: str, level: int, reason_en: str, reason_ja: str) -> dict:
     """``{"en", "ja"}`` display labels for a verdict.
 
+    ``verified`` names what agreed (``title_en`` / ``title_ja``), not the
+    level's number.
+
     ``unverifiable`` says the link cannot be proven -- and that the result
     may still be right; it never calls the result wrong or "broken".
     """
     if verdict == VERIFIED:
         lv = LEVELS[level]
         return {
-            "en": f"Verified at level {level} ({lv['en']}): {reason_en}",
-            "ja": f"レベル{level}で確認済み（{lv['ja']}）：{reason_ja}",
+            "en": f"{lv['title_en']}: {reason_en}",
+            "ja": f"{lv['title_ja']}：{reason_ja}",
         }
     if verdict == CONTRADICTED:
         return {
