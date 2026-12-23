@@ -304,7 +304,8 @@ def _cut_the_connections_of_the_batch():
     for store in _batch._ACTIVE.get().stores.values():
         raw = store._store._connection
         pid = raw.execute("SELECT pg_backend_pid() AS pid").fetchone()["pid"]
-        with psycopg.connect(raw.info.dsn, autocommit=True) as other:
+        own = {"password": raw.info.password, "autocommit": True}  # not in the dsn
+        with psycopg.connect(raw.info.dsn, **own) as other:
             other.execute("SELECT pg_terminate_backend(%s, 5000)", (pid,))
 
 
