@@ -71,7 +71,8 @@ This module closes both, for the life of a session (activated by
   ``exec(compile(open(p).read(), p, "exec"))``, ``exec(open(p).read())``,
   ``spec_from_file_location`` + ``exec_module`` and ``%run`` — is recorded the
   same way, from the ``exec`` / ``compile`` audit events
-  (:mod:`scitex_clew._capture._code`; ``capture.exec_code_inputs``).
+  (:mod:`scitex_clew._capture._code`; ``capture.exec_code_inputs``). A ``.py``
+  file the run copies with ``shutil`` is an input, and the copy an output.
 
 Precision and loudness
 ----------------------
@@ -179,7 +180,11 @@ def active_capture() -> RunCapture | None:
     return _ACTIVE
 
 
-_CODE_EVENTS = {"exec": "_on_exec", "compile": "_on_compile"}
+_CODE_EVENTS = {
+    "exec": "_on_exec",
+    "compile": "_on_compile",
+    "shutil.copyfile": "_on_copy",
+}
 
 
 def _audit_hook(event: str, args: tuple) -> None:
