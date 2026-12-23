@@ -82,8 +82,8 @@ def test_batched_add_claim_time_stays_flat_from_100_to_1000_claims(tmp_path):
             began = time.perf_counter()
             clew.add_claim(**_row(i), project_root=root)
             times.append(time.perf_counter() - began)
-    early = statistics.median(times[100 : 100 + WINDOW])
-    late = statistics.median(times[-WINDOW:])
+    early = min(times[100 : 100 + WINDOW])
+    late = min(times[-WINDOW:])
     # Assert
     assert late < 2 * early, f"claim 100: {early:.3f} s, claim 1000: {late:.3f} s"
 

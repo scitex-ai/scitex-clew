@@ -16,6 +16,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Registering many claims at once (`add_claims`, `claims_batch`) asks for the
   lineage and the git version of a source file once per file, not once per
   claim. The hundreds of values of a manuscript come from a few dozen files.
+  It also opens the claims store once per project, not once per claim.
 - A passed check is labelled by what agreed instead of by its level's number:
   記録一致 / Record match, 元資料一致 / Source match, 再計算一致 / Re-run match,
   隔離環境一致 / Clean-room match (`LEVELS[n]["title_en"]` / `["title_ja"]`).

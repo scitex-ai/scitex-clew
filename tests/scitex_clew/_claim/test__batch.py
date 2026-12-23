@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import warnings
 
 import scitex_clew as clew
@@ -221,5 +222,183 @@ def test_an_error_is_not_kept():
         second = _batch.once_per_batch("a", compute)
     # Assert
     assert second == "fine"
+
+
+def _two_projects(tmp_path):
+    roots = [tmp_path / name for name in ("one", "two")]
+    for root in roots:
+        (root / ".git").mkdir(parents=True)
+    return roots
+
+
+def test_a_batch_over_two_projects_keeps_their_claims_apart(tmp_path):
+    # Arrange
+    one, two = _two_projects(tmp_path)
+    # Act
+    with clew.claims_batch():
+        # alternate, so that a store kept for the wrong project would be used
+        for i, root in enumerate((one, two, one, two)):
+            _add(root, i)
+    # Assert
+    assert (_exported_ids(one), _exported_ids(two)) == (["c0", "c2"], ["c1", "c3"])
+
+
+def test_a_batch_opens_one_store_per_project(tmp_path):
+    # Arrange
+    one, two = _two_projects(tmp_path)
+    # Act
+    with clew.claims_batch():
+        for i, root in enumerate((one, two, one, two)):
+            _add(root, i)
+        opened = len(_batch._ACTIVE.get().stores)
+    # Assert
+    assert opened == 2
+
+
+def test_a_batch_closes_its_stores_also_after_an_error(tmp_path):
+    # Arrange
+    root = _project(tmp_path)
+    # Act
+    try:
+        with clew.claims_batch():
+            _add(root, 1)
+            batch = _batch._ACTIVE.get()
+            store = next(iter(batch.stores.values()))
+            raise RuntimeError("stop")
+    except RuntimeError:
+        pass
+    try:
+        store.get({"claim_id": "c1"})
+        usable = True
+    except Exception:
+        usable = False
+    # Assert
+    assert (batch.stores, usable) == ({}, False)
+
+
+def _refused_by_the_database(root):
+    """A claim whose line number does not fit the column; True when it was refused."""
+    try:
+        _add(root, 2**70)
+    except Exception:
+        return True
+    return False
+
+
+def test_after_a_claim_the_database_refused_the_next_one_is_stored(tmp_path):
+    # Arrange
+    root = _project(tmp_path)
+    # Act
+    with clew.claims_batch():
+        _add(root, 1)
+        refused = _refused_by_the_database(root)
+        _add(root, 3)
+    # Assert
+    assert (refused, _exported_ids(root)) == (True, ["c1", "c3"])
+
+
+def _cut_the_connections_of_the_batch():
+    """End them on the server's side, as a restart of the database would."""
+    import psycopg
+
+    for store in _batch._ACTIVE.get().stores.values():
+        raw = store._store._connection
+        pid = raw.execute("SELECT pg_backend_pid() AS pid").fetchone()["pid"]
+        own = {"password": raw.info.password, "autocommit": True}  # not in the dsn
+        with psycopg.connect(raw.info.dsn, **own) as other:
+            other.execute("SELECT pg_terminate_backend(%s, 5000)", (pid,))
+
+
+def test_after_a_lost_connection_the_next_claim_opens_a_new_one(tmp_path):
+    # Arrange
+    root = _project(tmp_path)
+    # Act
+    with clew.claims_batch():
+        _add(root, 1)
+        _cut_the_connections_of_the_batch()
+        try:
+            _add(root, 2)
+        except Exception:
+            pass
+        _add(root, 3)
+    # Assert
+    assert _exported_ids(root)[-1] == "c3"
+
+
+def _leave_the_batch_in_a_forked_process():
+    """Fork; the child leaves the block through an exception. Returns when it has ended."""
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", DeprecationWarning)
+        pid = os.fork()
+    if pid == 0:
+        raise _InTheChild
+    os.waitpid(pid, 0)
+
+
+class _InTheChild(Exception):
+    pass
+
+
+def test_a_forked_process_leaves_the_parents_connection_alone(tmp_path):
+    # Arrange
+    root = _project(tmp_path)
+    # Act
+    try:
+        with clew.claims_batch():
+            _add(root, 1)
+            store = next(iter(_batch._ACTIVE.get().stores.values()))
+            _leave_the_batch_in_a_forked_process()
+            still_answers = len(store.rows())
+    except _InTheChild:
+        os._exit(0)
+    # Assert
+    assert still_answers == 1
+
+
+class _Closing:
+    """A store that notes its closing, and may fail in it."""
+
+    def __init__(self, closed, name, error=None):
+        self._closed, self._name, self._error = closed, name, error
+
+    def close(self):
+        self._closed.append(self._name)
+        if self._error is not None:
+            raise self._error
+
+
+def _batch_of(*stores):
+    batch = _batch._ACTIVE.get()
+    for i, store in enumerate(stores):
+        _batch.batch_store(("test", i), lambda store=store: store)
+    return batch
+
+
+def test_a_store_that_fails_to_close_does_not_keep_the_others_open():
+    # Arrange
+    closed = []
+    # Act
+    try:
+        with clew.claims_batch():
+            _batch_of(_Closing(closed, "a", OSError("gone")), _Closing(closed, "b"))
+    except OSError:
+        closed.append("reported")
+    # Assert
+    assert closed == ["a", "b", "reported"]
+
+
+def test_a_store_that_fails_to_close_does_not_replace_the_blocks_own_error():
+    # Arrange
+    raised = None
+    # Act
+    try:
+        with clew.claims_batch():
+            _batch_of(_Closing([], "a", OSError("gone")))
+            raise RuntimeError("the block's own")
+    except Exception as exc:
+        raised = exc
+    # Assert
+    assert str(raised) == "the block's own"
+
 
 # EOF
