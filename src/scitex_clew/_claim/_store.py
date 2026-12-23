@@ -41,8 +41,8 @@ one that gets forgotten at exactly one of them, silently.
 from __future__ import annotations
 
 import functools
-import os
 import socket
+import sys
 from contextlib import contextmanager
 from contextvars import ContextVar
 
@@ -253,6 +253,26 @@ class _Borrowed:
         return None
 
 
+class _FromBatch(_Borrowed):
+    """A batch's store, lent to one caller, who closes it in a ``finally``.
+
+    Closed while an error is on its way out, the store leaves the batch.
+    """
+
+    def __init__(self, store: ProjectScopedStore, key: tuple) -> None:
+        super().__init__(store)
+        self._key_in_batch = key
+
+    def close(self) -> None:
+        if sys.exc_info()[0] is not None:
+            from ._batch import drop_batch_store
+
+            drop_batch_store(self._key_in_batch)
+
+    def __exit__(self, *exc) -> None:
+        self.close()
+
+
 #: The claims store shared by every ``_open_store()`` inside a
 #: :func:`shared_claims_store` block (None outside one).
 _SHARED: ContextVar[_Borrowed | None] = ContextVar("clew_shared_claims", default=None)
@@ -313,8 +333,7 @@ def _open_store() -> Store:
     exactly as before). Inside a :func:`shared_claims_store` block the
     block's one store is returned instead, and ``close()`` leaves it open.
     Inside a ``claims_batch()`` the same holds for the batch's store of this
-    database and project. The process id is part of the key because a forked
-    process must not use its parent's connection.
+    database and project, until an error passes through its user.
     """
     shared = _SHARED.get()
     if shared is not None:
@@ -324,8 +343,8 @@ def _open_store() -> Store:
 
     if not in_batch():
         return _new_store()
-    key = (os.getpid(), store_target("claims"), resolve_project_scope())
-    return _Borrowed(batch_store(key, _new_store))
+    key = (store_target("claims"), resolve_project_scope())
+    return _FromBatch(batch_store(key, _new_store), key)
 
 
 # EOF

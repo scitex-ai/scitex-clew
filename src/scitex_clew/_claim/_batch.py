@@ -10,6 +10,7 @@ registers a list of claims inside such a block and logs its progress.
 
 from __future__ import annotations
 
+import os
 import time
 from collections.abc import Callable, Hashable, Iterable, Iterator
 from contextlib import contextmanager
@@ -34,14 +35,23 @@ class _Batch:
     roots: dict[str, None] = field(default_factory=dict)
     #: Answers about source files that many claims share (``once_per_batch``).
     answers: dict[Hashable, object] = field(default_factory=dict)
-    #: Open claims stores, one per database and project (``batch_store``).
-    stores: dict[Hashable, object] = field(default_factory=dict)
+    #: Open claims stores by process, database and project (``batch_store``).
+    stores: dict[tuple[int, Hashable], object] = field(default_factory=dict)
 
-    def close_stores(self) -> None:
-        stores = tuple(self.stores.values())
-        self.stores.clear()
-        for store in stores:
-            store.close()
+    def close_stores(self) -> list[Exception]:
+        """Close every store this process opened; the errors, if any.
+
+        A forked process inherits the batch, but the connections in it are
+        its parent's: closing them here would end them there.
+        """
+        errors = []
+        for key in [key for key in self.stores if key[0] == os.getpid()]:
+            try:
+                self.stores.pop(key).close()
+            except Exception as exc:  # noqa: BLE001 - the others must close too
+                logger.warning("clew.claims_batch: a store did not close: %r", exc)
+                errors.append(exc)
+        return errors
 
 
 _ACTIVE: ContextVar[_Batch | None] = ContextVar("clew_claims_batch", default=None)
@@ -90,14 +100,31 @@ def batch_store(key: Hashable, open_store: Callable[[], T]) -> T:
     Opening a store is a connection plus its schema checks, for every claim
     of a manuscript again. The key must name the database AND the project: a
     batch may register into several projects, and a store writes into the one
-    it was opened for. The batch closes its stores when it ends.
+    it was opened for. The batch closes its stores when it ends. A forked
+    process gets a store of its own.
     """
     batch = _ACTIVE.get()
     if batch is None:
         raise RuntimeError("batch_store() needs an open claims_batch()")
-    if key not in batch.stores:
-        batch.stores[key] = open_store()
-    return batch.stores[key]  # type: ignore[return-value]
+    own = (os.getpid(), key)
+    if own not in batch.stores:
+        batch.stores[own] = open_store()
+    return batch.stores[own]  # type: ignore[return-value]
+
+
+def drop_batch_store(key: Hashable) -> None:
+    """Forget the store for ``key``, so that the next claim opens a new one.
+
+    After an error: the caller may catch it and go on with the next claim,
+    which must not depend on what the error did to the connection.
+    """
+    batch = _ACTIVE.get()
+    store = batch.stores.pop((os.getpid(), key), None) if batch else None
+    if store is not None:
+        try:
+            store.close()
+        except Exception as exc:  # noqa: BLE001 - the first error is the one to report
+            logger.warning("clew.claims_batch: a store did not close: %r", exc)
 
 
 class Progress:
@@ -201,9 +228,11 @@ def claims_batch(*, export: bool = True) -> Iterator[None]:
                 )
         raise
     _ACTIVE.reset(token)
-    batch.close_stores()
+    errors = batch.close_stores()
     if export:
         _export_roots(batch.roots)
+    if errors:
+        raise errors[0]
 
 
 def _export_roots(roots: Iterable[str]) -> None:
