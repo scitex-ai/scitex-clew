@@ -8,6 +8,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Changed
+- The "Provenance marks" box says what a mark on a sentence means: the values
+  and references it rests on passed their checks, not that the sentence is
+  true. A reviewer could not know this from the old text.
 - Registering many claims at once (`add_claims`, `claims_batch`) asks for the
   lineage and the git version of a source file once per file, not once per
   claim. The hundreds of values of a manuscript come from a few dozen files.
