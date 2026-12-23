@@ -222,4 +222,57 @@ def test_an_error_is_not_kept():
     # Assert
     assert second == "fine"
 
+
+def _two_projects(tmp_path):
+    roots = [tmp_path / name for name in ("one", "two")]
+    for root in roots:
+        (root / ".git").mkdir(parents=True)
+    return roots
+
+
+def test_a_batch_over_two_projects_keeps_their_claims_apart(tmp_path):
+    # Arrange
+    one, two = _two_projects(tmp_path)
+    # Act
+    with clew.claims_batch():
+        # alternate, so that a store kept for the wrong project would be used
+        for i, root in enumerate((one, two, one, two)):
+            _add(root, i)
+    # Assert
+    assert (_exported_ids(one), _exported_ids(two)) == (["c0", "c2"], ["c1", "c3"])
+
+
+def test_a_batch_opens_one_store_per_project(tmp_path):
+    # Arrange
+    one, two = _two_projects(tmp_path)
+    # Act
+    with clew.claims_batch():
+        for i, root in enumerate((one, two, one, two)):
+            _add(root, i)
+        opened = len(_batch._ACTIVE.get().stores)
+    # Assert
+    assert opened == 2
+
+
+def test_a_batch_closes_its_stores_also_after_an_error(tmp_path):
+    # Arrange
+    root = _project(tmp_path)
+    # Act
+    try:
+        with clew.claims_batch():
+            _add(root, 1)
+            batch = _batch._ACTIVE.get()
+            store = next(iter(batch.stores.values()))
+            raise RuntimeError("stop")
+    except RuntimeError:
+        pass
+    try:
+        store.get({"claim_id": "c1"})
+        usable = True
+    except Exception:
+        usable = False
+    # Assert
+    assert (batch.stores, usable) == ({}, False)
+
+
 # EOF

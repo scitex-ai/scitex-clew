@@ -34,6 +34,14 @@ class _Batch:
     roots: dict[str, None] = field(default_factory=dict)
     #: Answers about source files that many claims share (``once_per_batch``).
     answers: dict[Hashable, object] = field(default_factory=dict)
+    #: Open claims stores, one per database and project (``batch_store``).
+    stores: dict[Hashable, object] = field(default_factory=dict)
+
+    def close_stores(self) -> None:
+        stores = tuple(self.stores.values())
+        self.stores.clear()
+        for store in stores:
+            store.close()
 
 
 _ACTIVE: ContextVar[_Batch | None] = ContextVar("clew_claims_batch", default=None)
@@ -69,6 +77,27 @@ def once_per_batch(key: Hashable, compute: Callable[[], T]) -> T:
     if key not in batch.answers:
         batch.answers[key] = compute()
     return batch.answers[key]  # type: ignore[return-value]
+
+
+def in_batch() -> bool:
+    """True inside a :func:`claims_batch` block."""
+    return _ACTIVE.get() is not None
+
+
+def batch_store(key: Hashable, open_store: Callable[[], T]) -> T:
+    """The batch's open store for ``key``. Only inside a batch (:func:`in_batch`).
+
+    Opening a store is a connection plus its schema checks, for every claim
+    of a manuscript again. The key must name the database AND the project: a
+    batch may register into several projects, and a store writes into the one
+    it was opened for. The batch closes its stores when it ends.
+    """
+    batch = _ACTIVE.get()
+    if batch is None:
+        raise RuntimeError("batch_store() needs an open claims_batch()")
+    if key not in batch.stores:
+        batch.stores[key] = open_store()
+    return batch.stores[key]  # type: ignore[return-value]
 
 
 class Progress:
@@ -156,6 +185,7 @@ def claims_batch(*, export: bool = True) -> Iterator[None]:
         yield
     except BaseException:
         _ACTIVE.reset(token)
+        batch.close_stores()
         if export:
             # The block's own error is the one to report; an export failure
             # on the way out is a warning, never a replacement for it.
@@ -171,6 +201,7 @@ def claims_batch(*, export: bool = True) -> Iterator[None]:
                 )
         raise
     _ACTIVE.reset(token)
+    batch.close_stores()
     if export:
         _export_roots(batch.roots)
 

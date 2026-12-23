@@ -41,6 +41,7 @@ one that gets forgotten at exactly one of them, silently.
 from __future__ import annotations
 
 import functools
+import os
 import socket
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -311,11 +312,20 @@ def _open_store() -> Store:
     responsible for ``store.close()`` (wrap the call in ``try/finally``,
     exactly as before). Inside a :func:`shared_claims_store` block the
     block's one store is returned instead, and ``close()`` leaves it open.
+    Inside a ``claims_batch()`` the same holds for the batch's store of this
+    database and project. The process id is part of the key because a forked
+    process must not use its parent's connection.
     """
     shared = _SHARED.get()
     if shared is not None:
         return shared
-    return _new_store()
+    from .._db._scope import resolve_project_scope
+    from ._batch import batch_store, in_batch
+
+    if not in_batch():
+        return _new_store()
+    key = (os.getpid(), store_target("claims"), resolve_project_scope())
+    return _Borrowed(batch_store(key, _new_store))
 
 
 # EOF
