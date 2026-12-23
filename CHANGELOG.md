@@ -9,6 +9,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 
 ### Changed
+- The table of file checksums has an index for the run and one for the file path. Every
+  step of a lineage searches by one of them and used to read the whole table: registering
+  the 451 claims of a paper took 58 s instead of 186 s. Your own store gets them on the
+  next opening. On a shared database its owner adds them once with `scitex-dev store
+  migrate`; until then other roles work as before, with one warning.
 - `clew export-tex` gives the number of claims that rest on a hand-declared step
   (`\clew@exceptions`), so that a manuscript can name them instead of counting them as
   unverified.
@@ -16,11 +21,6 @@ versions follow [Semantic Versioning](https://semver.org/).
 ## [0.68.0] — 2026-12-23
 
 ### Changed
-- The table of file checksums has an index for the run and one for the file path. Every
-  step of a lineage searches by one of them and used to read the whole table.
-  **Before upgrading on a shared database**, its owner has to add them once with
-  `scitex-dev store migrate`; a role that does not own the table cannot open the store
-  until then.
 - The "Provenance marks" box says what a mark on a sentence means: the values
   and references it rests on passed their checks, not that the sentence is
   true. A reviewer could not know this from the old text.
