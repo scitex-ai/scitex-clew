@@ -9,8 +9,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 - The "Provenance marks" box says what a mark on a sentence means: the values
-  and references it rests on are registered and unchanged, not that the
-  sentence is true. A reviewer could not know this from the old text.
+  and references it rests on passed their checks, not that the sentence is
+  true. A reviewer could not know this from the old text.
 - A passed check is labelled by what agreed instead of by its level's number:
   記録一致 / Record match, 元資料一致 / Source match, 再計算一致 / Re-run match,
   隔離環境一致 / Clean-room match (`LEVELS[n]["title_en"]` / `["title_ja"]`).

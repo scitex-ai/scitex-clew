@@ -72,9 +72,9 @@ EXPLAINER_BODY = (
     "shows whether the value still matches that output at compile time "
     "(hover over a value to see its source). A mark records provenance: where "
     "a value came from and that it is unchanged since. It does not show that "
-    "the analysis behind it is correct. On a sentence, the mark means that the "
-    "values and references it rests on are registered and unchanged, not that "
-    "the sentence is true."
+    "the analysis behind it is correct. A mark on a sentence means that the "
+    "values and references it rests on passed their checks, not that the "
+    "sentence is true."
 )
 
 #: scitex-writer registers ``\\vclaim`` values in Clew wrapped in this JSON
