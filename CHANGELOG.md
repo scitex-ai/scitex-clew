@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.68.0] — 2026-12-23
+
 ### Changed
 - The "Provenance marks" box says what a mark on a sentence means: the values
   and references it rests on passed their checks, not that the sentence is
