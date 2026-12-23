@@ -154,6 +154,12 @@ OUTCOME_VERDICTS: dict[str, tuple[str, int, str, str]] = {
         "a run started another program, and the files it read were not recorded",
         "計算の途中で起動した別のプログラムが読んだファイルの記録がない",
     ),
+    "READ_UNRECORDED": (
+        UNVERIFIABLE,
+        0,
+        "a run read a file that could not be recorded",
+        "計算が読んだファイルの一部を記録できなかった",
+    ),
     "UNSOURCED": (
         UNVERIFIABLE,
         0,

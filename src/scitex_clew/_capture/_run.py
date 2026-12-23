@@ -20,6 +20,7 @@ from ._code import CodeExecCapture
 from ._config_reads import ConfigReadCapture
 from ._external import ExternalPolicy, external_info, is_package_metadata
 from ._frames import not_a_run_read
+from ._native import NativeOpenCapture
 
 logger = getLogger("scitex_clew._capture")
 
@@ -80,7 +81,9 @@ def _under(path: str, root: str) -> bool:
     return path == root or path.startswith(root + os.sep)
 
 
-class RunCapture(ChildProcessCapture, ConfigReadCapture, CodeExecCapture):
+class RunCapture(
+    ChildProcessCapture, ConfigReadCapture, CodeExecCapture, NativeOpenCapture
+):
     """File-access and code capture for ONE tracked session (see module doc)."""
 
     def __init__(
@@ -129,6 +132,7 @@ class RunCapture(ChildProcessCapture, ConfigReadCapture, CodeExecCapture):
         self._init_code_exec()
         self._init_children()
         self._init_config_reads()
+        self._init_native()
 
     # ----------------------------------------------------------------- filter
 
@@ -184,6 +188,10 @@ class RunCapture(ChildProcessCapture, ConfigReadCapture, CodeExecCapture):
         if any(_under(real, p) for p in self._exclude):
             return None
         return real, False, None
+
+    def skip_dir(self, path: str) -> bool:
+        """True for a directory that never holds this run's data (see scope)."""
+        return self.scope(os.path.join(path, "any-file")) is None
 
     def external_for(self, path: str | Path) -> dict | None:
         """``external`` payload for an EXPLICITLY recorded input, else None.
@@ -289,6 +297,11 @@ class RunCapture(ChildProcessCapture, ConfigReadCapture, CodeExecCapture):
             return  # missing (the open will fail) or not a regular file
         if not_a_run_read() is not None:
             return  # a saver's check of its target / clew's own verification
+        self._hash_read(real, via=via, external=external)
+
+    def _hash_read(
+        self, real: str, *, via: str | None = None, external: bool = False
+    ) -> None:
         with self._lock:
             if real in self._read_set:
                 return
@@ -432,6 +445,7 @@ class RunCapture(ChildProcessCapture, ConfigReadCapture, CodeExecCapture):
         """Record captured writes + late imports; return the metadata summary."""
         from .._hash import hash_file
 
+        self.finish_native()
         _tls.busy = True
         try:
             self._check_code_unchanged()
@@ -497,6 +511,7 @@ class RunCapture(ChildProcessCapture, ConfigReadCapture, CodeExecCapture):
             "links": sorted(self.links),
             "errors": list(self.errors),
         }
+        summary["compiled_code"] = self.native_summary()
         if self.audit:
             # Absent without the hook: unknown, not "none".
             summary["child_processes"] = self.children_summary()

@@ -92,9 +92,11 @@ recording. Code-module capture is cheap and always on while recording is.
 :func:`recording_enabled`): no run record, no file rows, no audit hook, no
 store connection from the session / stx.io hooks.
 
-Not seen: files opened by C/C++ code that bypasses Python's ``open`` (e.g.
-HDF5 via ``h5py``, some ``pyarrow`` readers), memory maps of already-open
-descriptors, and files read by a child process (a program started with
+Files opened by compiled code (Parquet, HDF5, OpenCV, SQLite) raise no
+``open`` event; on Linux the kernel reports them (:mod:`scitex_clew._capture._native`).
+
+Not seen: such files on other systems, outside the project root or in a
+directory made during the run, memory maps of already-open descriptors, and files read by a child process (a program started with
 ``subprocess``, a multiprocessing worker, forked or spawned). Read those
 through ``stx.io.load`` in the run itself (or ``clew.record_input``) to record
 them. That a child process was STARTED is recorded
@@ -111,6 +113,7 @@ from typing import Any
 
 from .._core import getLogger
 from ._children import CHILD_EVENTS
+from ._native import DRAIN_EVENTS
 from ._run import _FALSY, ENV_VAR, RunCapture, _tls
 
 logger = getLogger(__name__)
@@ -183,7 +186,7 @@ def _audit_hook(event: str, args: tuple) -> None:
     # Hot path: runs for EVERY audit event in the process. Keep it minimal.
     if (
         event != "open"
-        and event != "os.rename"
+        and event not in DRAIN_EVENTS
         and event not in _CODE_EVENTS
         and event not in CHILD_EVENTS
     ):
@@ -191,14 +194,22 @@ def _audit_hook(event: str, args: tuple) -> None:
             args[0].append(True)
         return
     capture = _ACTIVE
-    if capture is None or not capture.audit or getattr(_tls, "busy", False):
+    if capture is None or not capture.audit:
         return
+    if event == "open":
+        # clew's own opens too: they are not compiled code's
+        flags = args[2] if len(args) > 2 and isinstance(args[2], int) else 0
+        capture.announce(args[0], writes=bool(flags & (os.O_WRONLY | os.O_RDWR)))
+    if getattr(_tls, "busy", False):
+        return
+    if event in DRAIN_EVENTS or event in CHILD_EVENTS:
+        capture.drain_native()
     if event == "open":
         capture._on_open(args)
     elif event == "os.rename":
         capture._on_rename(args)
-    elif os.getpid() != capture.pid:
-        return
+    elif event in DRAIN_EVENTS or os.getpid() != capture.pid:
+        return  # removed or truncated: emptying the queue above was all
     elif event in CHILD_EVENTS:
         capture._on_child_event(event, args)
     else:
@@ -270,7 +281,9 @@ def activate(
     Never raises: a failure is warned and recorded on the run.
     """
     global _ACTIVE
-    _ACTIVE = None
+    replaced, _ACTIVE = _ACTIVE, None
+    if replaced is not None:
+        replaced.stop_native()  # never closed: its watch must not stay open
     root = _project_root(metadata, script_path)
     if root is None:
         logger.warning(
@@ -298,6 +311,8 @@ def activate(
         if state is not True:
             capture.audit = False
             capture.audit_state = f"unavailable ({state})"
+        else:
+            capture.start_native(capture.skip_dir)
     _ACTIVE = capture
     return capture
 

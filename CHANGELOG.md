@@ -7,13 +7,28 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- Files opened by compiled code are recorded on Linux 5.13 or later: Parquet,
+  HDF5, SQLite, OpenCV, `soundfile`, `lxml` and `pyarrow.csv`. They open files
+  without Python's `open`, so such inputs were missing from the record and a
+  change to one went unnoticed. `metadata["capture"]["compiled_code"]` says
+  whether the watch was active; `SCITEX_CLEW_NATIVE_CAPTURE=0` turns it off.
+  A file above 10 GiB is named there (`too_large`) and warned about, not hashed;
+  a file changed in the run but opened before it is named under `changed_only`.
+- `clew verify` reports `READ_UNRECORDED` (exit code 32) when a run behind a
+  claim read a file that could not be recorded: too large, or the system dropped
+  events. A warning; an error under `--strict`. Before, the claim read as
+  verified, although nobody would have noticed a change to that file.
 
 ### Changed
 - The table of file checksums has an index for the run and one for the file path. Every
   step of a lineage searches by one of them and used to read the whole table: registering
-  the 451 claims of a paper took 58 s instead of 186 s. Your own store gets them on the
-  next opening. On a shared database its owner adds them once with `scitex-dev store
-  migrate`; until then other roles work as before, with one warning.
+  the 451 claims of a paper took 58 s instead of 186 s. A role that owns the tables adds
+  them the first time it opens the store with this version, also on a shared database:
+  its owner should know before upgrading. Other roles work as before until then, with one
+  warning. On a managed database only `scitex-dev store migrate` adds them.
+- Registering many claims at once (`add_claims`, `claims_batch`) opens the
+  claims store once per project, not once per claim.
 - `clew export-tex` gives the number of claims that rest on a hand-declared step
   (`\clew@exceptions`), so that a manuscript can name them instead of counting them as
   unverified.
@@ -27,7 +42,6 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Registering many claims at once (`add_claims`, `claims_batch`) asks for the
   lineage and the git version of a source file once per file, not once per
   claim. The hundreds of values of a manuscript come from a few dozen files.
-  It also opens the claims store once per project, not once per claim.
 - A passed check is labelled by what agreed instead of by its level's number:
   記録一致 / Record match, 元資料一致 / Source match, 再計算一致 / Re-run match,
   隔離環境一致 / Clean-room match (`LEVELS[n]["title_en"]` / `["title_ja"]`).

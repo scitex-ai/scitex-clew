@@ -25,6 +25,7 @@ from ._exit_codes import (
     NO_CLAIMS,
     NO_LINEAGE,
     OK,
+    READ_UNRECORDED,
     SOURCE_MISSING,
     STALE_LINEAGE,
     SUPPORT_FAILED,
@@ -87,6 +88,7 @@ KEY_BY_CODE: dict[int, str] = {
     UNSUPPORTED: "unsupported",
     CITATION_ABSENT: "citation_absent",
     CHILD_PROCESS_UNRECORDED: "child_process_unrecorded",
+    READ_UNRECORDED: "read_unrecorded",
 }
 CODE_BY_KEY: dict[str, int] = {key: code for code, key in KEY_BY_CODE.items()}
 
@@ -133,6 +135,7 @@ DEFAULT_SEVERITY: dict[int, Severity] = {
     # Unrecorded evidence, not a contradiction: reported by default, fails
     # under --strict (like ENV_NOT_REPRODUCIBLE).
     CHILD_PROCESS_UNRECORDED: Severity.WARNING,
+    READ_UNRECORDED: Severity.WARNING,
 }
 
 
@@ -178,7 +181,8 @@ def resolve_severity(
 
     ``--strict`` promotes :data:`NO_LINEAGE` and :data:`VALUE_UNCHECKED`
     to ERROR regardless of config, and :data:`ENV_NOT_REPRODUCIBLE`,
-    :data:`CITATION_ABSENT` and :data:`CHILD_PROCESS_UNRECORDED` to ERROR
+    :data:`CITATION_ABSENT`, :data:`CHILD_PROCESS_UNRECORDED` and
+    :data:`READ_UNRECORDED` to ERROR
     unless the config or ``overrides`` set their severity explicitly (a
     project may accept, say, an editable sibling checkout as policy).
     Raises on an unknown pattern key or an invalid severity value.
@@ -201,6 +205,7 @@ def resolve_severity(
             ENV_NOT_REPRODUCIBLE,
             CITATION_ABSENT,
             CHILD_PROCESS_UNRECORDED,
+            READ_UNRECORDED,
         ):
             if KEY_BY_CODE[code] not in explicit_keys:
                 sev[code] = Severity.ERROR
