@@ -30,8 +30,11 @@ that compiled code both reads and changes is an output only; a file reached
 through a symlink is recorded without the link; a project with more than
 :data:`MAX_DIRS` directories is watched in part; a file larger than
 :data:`MAX_BYTES` is named but not hashed, because these formats are read in
-slices and the hash needs the whole file. ``SCITEX_CLEW_NATIVE_CAPTURE=0``
-turns it off.
+slices and the hash needs the whole file; a file that compiled code renames, or
+that is put in place with ``os.link``, is not seen under its new name. A file
+opened before the run and changed during it is listed under ``changed_only``: a
+redirected log and an output opened too early look the same from here.
+``SCITEX_CLEW_NATIVE_CAPTURE=0`` turns it off.
 """
 
 from __future__ import annotations
@@ -204,10 +207,12 @@ class NativeOpenCapture:
         self._opened: set[str] = set()
         self._real_of: dict[str, str | None] = {}
         self._drain_lock = threading.Lock()
+        self._drain_thread: int | None = None  # who holds the lock
         self.native_state = "off (the audit hook is not active)"
         self.native_reads: list[str] = []
         self.native_writes: list[str] = []
         self.native_too_large: list[str] = []
+        self.native_changed_only: set[str] = set()
 
     def start_native(self, skip_dir: Callable[[str], bool]) -> None:
         """Watch the project's directories; a refusal is stated, never raised."""
@@ -279,19 +284,25 @@ class NativeOpenCapture:
         from ._run import _tls
 
         # One thread at a time; the hashing below opens files itself.
-        if self._watch is None:
+        watch = self._watch
+        if watch is None:
             return True
+        me = threading.get_ident()
+        if self._drain_thread == me:
+            return False  # a signal handler inside our own hashing: never wait
         if not self._drain_lock.acquire(blocking=wait > 0, timeout=wait or -1):
             return False
+        self._drain_thread = me
         was_busy = getattr(_tls, "busy", False)
         _tls.busy = True
         try:
-            for path, mask in self._watch.drain().items():
+            for path, mask in watch.drain().items():
                 self._on_native(path, mask)
         except Exception as exc:  # noqa: BLE001 - must never break the user's code
             self._fail(f"compiled-code capture: {type(exc).__name__}: {exc}")
         finally:
             _tls.busy = was_busy
+            self._drain_thread = None
             self._drain_lock.release()
         return True
 
@@ -312,8 +323,11 @@ class NativeOpenCapture:
         if mask & _MODIFY:
             # Python's own writes are the hook's; a file nobody opened during the
             # run was open before it (``run.py > run.log``) and is no output.
-            ours = path in self._opened and path not in self._python_writes
-            if ours and real not in self.writes:
+            if path in self._python_writes or real in self.writes:
+                return
+            if path not in self._opened:
+                self.native_changed_only.add(real)
+            else:
                 self._note_write(real)
                 self.native_writes.append(real)
             return
@@ -338,8 +352,8 @@ class NativeOpenCapture:
 
     def finish_native(self) -> None:
         """Take the last events and stop watching."""
-        if self._watch is None:
-            return
+        if self._watch is None or os.getpid() != self.pid:
+            return  # a forked child has a copy of the lock that nobody releases
         if not self.drain_native(wait=CLOSE_WAIT_S):
             self.native_state = "incomplete (another thread was still hashing)"
             logger.warning(
@@ -369,6 +383,7 @@ class NativeOpenCapture:
             "reads": sorted(self.native_reads),
             "writes": sorted(self.native_writes),
             "too_large": sorted(self.native_too_large),
+            "changed_only": sorted(self.native_changed_only),
         }
 
 

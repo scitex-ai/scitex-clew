@@ -13,6 +13,7 @@ import sqlite3
 import subprocess
 import sys
 import threading
+import time
 import uuid
 
 import pytest
@@ -192,6 +193,46 @@ class TestReads:
         # Assert
         assert str(path) in get_db().get_file_hashes(sid, role="input")
 
+    def test_a_close_inside_our_own_hashing_does_not_wait(self, watched):
+        # Arrange
+        def body():
+            capture = _capture.active_capture()
+            capture._drain_lock.acquire()  # a signal handler closes while we hash
+            capture._drain_thread = threading.get_ident()
+
+        started = time.monotonic()
+        # Act
+        _run(watched, body)
+        # Assert
+        assert time.monotonic() - started < 60
+
+    @pytest.mark.filterwarnings("ignore::DeprecationWarning")
+    def test_a_forked_child_does_not_wait_for_the_lock_of_its_parent(self, watched):
+        # Arrange
+        took = []
+
+        def body():
+            capture = _capture.active_capture()
+            capture._drain_lock.acquire()  # another thread hashes while we fork
+            pid = os.fork()
+            if pid == 0:
+                capture.finish_native()
+                os._exit(0)
+            deadline = time.monotonic() + 20
+            while os.waitpid(pid, os.WNOHANG) == (0, 0):
+                if time.monotonic() > deadline:
+                    os.kill(pid, 9)
+                    os.waitpid(pid, 0)
+                    took.append("too long")
+                    break
+                time.sleep(0.05)
+            capture._drain_lock.release()
+
+        # Act
+        _run(watched, body)
+        # Assert
+        assert took == []
+
     def test_a_file_too_large_to_hash_is_named(self, watched):
         # Arrange
         path = watched / "data" / "table.db"
@@ -260,6 +301,16 @@ class TestWrites:
         os.close(log)
         # Assert
         assert str(path) not in get_db().get_file_hashes(sid, role="output")
+
+    def test_a_file_opened_before_the_run_and_changed_in_it_is_named(self, watched):
+        # Arrange
+        path = watched / "early.bin"
+        early = os.open(path, os.O_WRONLY | os.O_CREAT)
+        # Act
+        _, summary = _run(watched, lambda: os.write(early, b"late"))
+        os.close(early)
+        # Assert
+        assert summary["compiled_code"]["changed_only"] == [str(path)]
 
     def test_a_file_renamed_into_place_is_an_output(self, watched):
         # Arrange
