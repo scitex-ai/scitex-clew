@@ -13,6 +13,7 @@ from scitex_dev.store import ANY_REVISION
 
 from .._db import get_db
 from .._db._paths import _find_project_root
+from ._batch import once_per_batch
 from ._model import CLAIM_TYPES, Claim, _generate_claim_id
 from ._store import _open_store
 
@@ -172,7 +173,9 @@ def add_claim(
     )
 
 
-def _warn_external_dependencies(claim_id: str, source_file: str) -> None:
+def _warn_external_dependencies(
+    claim_id: str, source_file: str, source_hash: str | None = None
+) -> None:
     """WARN when the claim's lineage reads files from outside the project.
 
     Such inputs (shared datasets, a sibling project's outputs, symlink
@@ -186,7 +189,10 @@ def _warn_external_dependencies(claim_id: str, source_file: str) -> None:
     from .._chain._prune import build_pruned_graph
 
     try:
-        required = build_pruned_graph([source_file]).required_external()
+        required = once_per_batch(
+            ("external", str(_find_project_root()), source_file, source_hash),
+            lambda: build_pruned_graph([source_file]).required_external(),
+        )
     except Exception as exc:  # noqa: BLE001 - reported, never silently skipped
         _w.warn(
             f"clew.add_claim: could not check claim {claim_id} for inputs "
@@ -208,7 +214,7 @@ def _warn_external_dependencies(claim_id: str, source_file: str) -> None:
     )
 
 
-def _with_git(metadata, file_path, source_file):
+def _with_git(metadata, file_path, source_file, source_hash=None):
     """``(metadata to store, git record)``: the claim's files' git version.
 
     The record goes under the reserved ``clew:git`` key (read back as
@@ -221,7 +227,10 @@ def _with_git(metadata, file_path, source_file):
     try:
         from .._git._record import claim_record
 
-        git = claim_record(file_path, source_file)
+        git = once_per_batch(
+            ("git", file_path, source_file, source_hash),
+            lambda: claim_record(file_path, source_file),
+        )
     except Exception:  # noqa: BLE001 - provenance extra, never fatal
         git = None
     if git is None:
@@ -294,11 +303,11 @@ def _register(
             stacklevel=2,
         )
     if source_file and source_session:
-        _warn_external_dependencies(resolved_id, source_file)
+        _warn_external_dependencies(resolved_id, source_file, source_hash)
     from ._supports import check_new_supports, split_metadata
 
     check_new_supports(resolved_id, metadata)
-    metadata, git = _with_git(metadata, file_path, source_file)
+    metadata, git = _with_git(metadata, file_path, source_file, source_hash)
 
     claim = Claim(
         claim_id=resolved_id,

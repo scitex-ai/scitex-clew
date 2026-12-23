@@ -173,4 +173,53 @@ def test_progress_is_silent_for_a_short_loop():
     assert handler.messages == []
 
 
+def test_an_answer_is_computed_once_per_key_inside_a_batch():
+    # Arrange
+    asked = []
+    # Act
+    with clew.claims_batch():
+        got = [
+            _batch.once_per_batch(key, lambda key=key: asked.append(key) or key)
+            for key in ("a", "a", "b")
+        ]
+    # Assert
+    assert (got, asked) == (["a", "a", "b"], ["a", "b"])
+
+
+def test_outside_a_batch_and_in_the_next_one_it_is_computed_again():
+    # Arrange
+    asked = []
+
+    def ask():
+        return _batch.once_per_batch("a", lambda: asked.append(1))
+
+    # Act
+    ask()
+    for _ in range(2):
+        with clew.claims_batch():
+            ask()
+    # Assert
+    assert len(asked) == 3
+
+
+def test_an_error_is_not_kept():
+    # Arrange
+    answers = iter([OSError("busy"), "fine"])
+
+    def compute():
+        answer = next(answers)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+
+    # Act
+    with clew.claims_batch():
+        try:
+            _batch.once_per_batch("a", compute)
+        except OSError:
+            pass
+        second = _batch.once_per_batch("a", compute)
+    # Assert
+    assert second == "fine"
+
 # EOF
