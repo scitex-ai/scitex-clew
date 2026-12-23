@@ -21,6 +21,12 @@ versions follow [Semantic Versioning](https://semver.org/).
   verified, although nobody would have noticed a change to that file.
 
 ### Changed
+- The table of file checksums has an index for the run and one for the file path. Every
+  step of a lineage searches by one of them and used to read the whole table: registering
+  the 451 claims of a paper took 58 s instead of 186 s. A role that owns the tables adds
+  them the first time it opens the store with this version, also on a shared database:
+  its owner should know before upgrading. Other roles work as before until then, with one
+  warning. On a managed database only `scitex-dev store migrate` adds them.
 - Registering many claims at once (`add_claims`, `claims_batch`) opens the
   claims store once per project, not once per claim.
 - `clew export-tex` gives the number of claims that rest on a hand-declared step
