@@ -92,9 +92,11 @@ recording. Code-module capture is cheap and always on while recording is.
 :func:`recording_enabled`): no run record, no file rows, no audit hook, no
 store connection from the session / stx.io hooks.
 
-Not seen: files opened by C/C++ code that bypasses Python's ``open`` (e.g.
-HDF5 via ``h5py``, some ``pyarrow`` readers), memory maps of already-open
-descriptors, and files read by a child process (a program started with
+Files opened by compiled code (Parquet, HDF5, OpenCV, SQLite) raise no
+``open`` event; on Linux the kernel reports them (:mod:`scitex_clew._capture._native`).
+
+Not seen: such files on other systems, outside the project root or in a
+directory made during the run, memory maps of already-open descriptors, and files read by a child process (a program started with
 ``subprocess``, a multiprocessing worker, forked or spawned). Read those
 through ``stx.io.load`` in the run itself (or ``clew.record_input``) to record
 them. That a child process was STARTED is recorded
@@ -191,7 +193,11 @@ def _audit_hook(event: str, args: tuple) -> None:
             args[0].append(True)
         return
     capture = _ACTIVE
-    if capture is None or not capture.audit or getattr(_tls, "busy", False):
+    if capture is None or not capture.audit:
+        return
+    if event == "open":
+        capture.announce(args[0])  # clew's own opens too: they are not compiled code's
+    if getattr(_tls, "busy", False):
         return
     if event == "open":
         capture._on_open(args)
@@ -298,6 +304,8 @@ def activate(
         if state is not True:
             capture.audit = False
             capture.audit_state = f"unavailable ({state})"
+        else:
+            capture.start_native(capture.skip_dir)
     _ACTIVE = capture
     return capture
 

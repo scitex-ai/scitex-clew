@@ -7,6 +7,13 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- Files opened by compiled code are recorded on Linux 5.13 or later: Parquet,
+  HDF5, SQLite, OpenCV, `soundfile`, `lxml` and `pyarrow.csv`. They open files
+  without Python's `open`, so such inputs were missing from the record and a
+  change to one went unnoticed. `metadata["capture"]["compiled_code"]` says
+  whether the watch was active; `SCITEX_CLEW_NATIVE_CAPTURE=0` turns it off.
+
 ### Changed
 - A passed check is labelled by what agreed instead of by its level's number:
   記録一致 / Record match, 元資料一致 / Source match, 再計算一致 / Re-run match,
