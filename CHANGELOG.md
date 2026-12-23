@@ -23,6 +23,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 ### Changed
 - Registering many claims at once (`add_claims`, `claims_batch`) opens the
   claims store once per project, not once per claim.
+- `clew export-tex` gives the number of claims that rest on a hand-declared step
+  (`\clew@exceptions`), so that a manuscript can name them instead of counting them as
+  unverified.
 
 ## [0.68.0] — 2026-12-23
 
