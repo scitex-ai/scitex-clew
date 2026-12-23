@@ -12,7 +12,7 @@ tags: [scitex-clew-verification-levels]
 | Level | Name | Shown to readers | What it proves | Cost |
 |---|---|---|---|---|
 | 1 | `link` | 記録一致 / Record match | source still hashes to the recorded bytes; lineage holds | cheap |
-| 2 | `value` | 値一致 / Value match | + the stated value was re-read from the source (needs `source_keys`) | cheap |
+| 2 | `value` | 元資料一致 / Source match | + the stated value was re-read from the source (needs `source_keys`) | cheap |
 | 3 | `rerun` | 再計算一致 / Re-run match | the recorded computation re-ran in a sandbox and reproduced its outputs | costly, **premium** |
 | 4 | `rebuild` | 隔離環境一致 / Clean-room match | re-run in an isolated environment rebuilt from the record (container) | costly, **premium**; reported `unavailable` until a rebuild runner exists |
 
@@ -24,7 +24,7 @@ attestation (`clew stamp`), orthogonal to depth.
 
 | Verdict | Meaning | Japanese label |
 |---|---|---|
-| `verified` | proven at `achieved_level` | 「値一致：…」 |
+| `verified` | proven at `achieved_level` | 「元資料一致：…」 |
 | `unverifiable` | the link cannot be proven (source changed / missing / no recorded computation / nothing linked). **Not** "the result is wrong." | 「つながりを確認できません（元資料が変わった）。結果が誤りとは限りません」 |
 | `contradicted` | a re-read value (L2) or a re-run (L3+) differs | 「結果が一致しません（元資料の値が記載と異なる）」 |
 

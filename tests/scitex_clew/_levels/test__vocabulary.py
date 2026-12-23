@@ -66,7 +66,7 @@ def test_passed_labels_name_what_agreed_in_japanese():
     # Act
     labels = [label("verified", n, "why", "理由")["ja"] for n in levels]
     # Assert
-    assert labels == ["記録一致：理由", "値一致：理由", "再計算一致：理由", "隔離環境一致：理由"]
+    assert labels == ["記録一致：理由", "元資料一致：理由", "再計算一致：理由", "隔離環境一致：理由"]
 
 
 def test_passed_labels_name_what_agreed_in_english():
@@ -77,7 +77,7 @@ def test_passed_labels_name_what_agreed_in_english():
     # Assert
     assert labels == [
         "Record match: why",
-        "Value match: why",
+        "Source match: why",
         "Re-run match: why",
         "Clean-room match: why",
     ]

@@ -60,8 +60,8 @@ LEVELS: dict[int, dict] = {
     },
     2: {
         "name": "value",
-        "title_en": "Value match",
-        "title_ja": "値一致",
+        "title_en": "Source match",
+        "title_ja": "元資料一致",
         "en": "value re-read from the source",
         "ja": "元資料から値を再読み取り",
         "cost": "cheap",
