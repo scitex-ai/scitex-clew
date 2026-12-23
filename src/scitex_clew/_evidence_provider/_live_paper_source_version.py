@@ -18,7 +18,8 @@ from the commit when the bundle was built), ``uncommitted_sources`` (claim
 source files, relative to the project, that differed from the commit or
 were never committed), ``repository_url`` / ``commit_url`` /
 ``history_url`` (None without a web address) and ``summary`` (``ja`` /
-``en`` sentences ready to show).
+``en`` sentences ready to show; they tell a changed claim source from a
+change to any other tracked file, such as a recompiled PDF).
 """
 
 from __future__ import annotations
@@ -57,9 +58,17 @@ def _summary(version: dict) -> dict:
     else:
         ja = f"この記事はコミット {short} の資料から作成"
         en = f"This article was built from the sources at commit {short}"
-    if version.get("dirty") or version.get("uncommitted_sources"):
+    if version.get("uncommitted_sources"):
         ja += "（未コミットの変更を含む）"
         en += ", including uncommitted changes"
+    elif version.get("dirty"):
+        # Only the claims' source files are compared one by one, so this says
+        # nothing about what the other changed files are.
+        ja += "（数値の元資料はコミットのまま。ほかのファイルに未コミットの変更あり）"
+        en += (
+            "; the source files of the claims are as committed, "
+            "other files have uncommitted changes"
+        )
     return {"ja": ja, "en": en + "."}
 
 

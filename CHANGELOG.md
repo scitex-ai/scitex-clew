@@ -7,6 +7,12 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- `source-version.json`: the sentence for readers no longer says "including
+  uncommitted changes" when every source file of the claims is as committed and only
+  another tracked file differs, such as a recompiled PDF. It now says which of the two
+  is the case. The fields are unchanged.
+
 ## [0.69.0] — 2026-12-23
 
 ### Added
