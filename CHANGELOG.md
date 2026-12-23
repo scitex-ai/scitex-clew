@@ -7,6 +7,12 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+
+### Changed
+- `clew export-tex` gives the number of claims that rest on a hand-declared step
+  (`\clew@exceptions`), so that a manuscript can name them instead of counting them as
+  unverified.
+
 ## [0.68.0] — 2026-12-23
 
 ### Changed
