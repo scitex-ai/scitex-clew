@@ -67,12 +67,14 @@ _COLOR_NAMES = {
 #: box. The manuscript is the subject; it says what a mark records and, as
 #: plainly, what it does not (provenance, not correctness).
 EXPLAINER_BODY = (
-    "Underlined values in this manuscript are claims registered with SciTeX "
-    "Clew. Each is linked to the analysis output it came from, and its colour "
+    "Underlined values and sentences in this manuscript are claims registered "
+    "with SciTeX Clew. Each value is linked to the analysis output it came from, and its colour "
     "shows whether the value still matches that output at compile time "
     "(hover over a value to see its source). A mark records provenance: where "
     "a value came from and that it is unchanged since. It does not show that "
-    "the analysis behind it is correct."
+    "the analysis behind it is correct. A mark on a sentence means that the "
+    "values and references it rests on passed their checks, not that the "
+    "sentence is true."
 )
 
 #: scitex-writer registers ``\\vclaim`` values in Clew wrapped in this JSON
