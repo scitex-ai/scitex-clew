@@ -58,3 +58,26 @@ def test_no_japanese_label_calls_a_result_broken():
     broken = [t for t in labels if "壊れ" in t]
     # Assert
     assert broken == []
+
+
+def test_passed_labels_name_what_agreed_in_japanese():
+    # Arrange
+    levels = sorted(LEVELS)
+    # Act
+    labels = [label("verified", n, "why", "理由")["ja"] for n in levels]
+    # Assert
+    assert labels == ["記録一致：理由", "元資料一致：理由", "再計算一致：理由", "隔離環境一致：理由"]
+
+
+def test_passed_labels_name_what_agreed_in_english():
+    # Arrange
+    levels = sorted(LEVELS)
+    # Act
+    labels = [label("verified", n, "why", "理由")["en"] for n in levels]
+    # Assert
+    assert labels == [
+        "Record match: why",
+        "Source match: why",
+        "Re-run match: why",
+        "Clean-room match: why",
+    ]
