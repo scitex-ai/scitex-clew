@@ -73,6 +73,8 @@ def _echo_verify_all_human(result) -> None:
             )
         for p in getattr(c, "child_processes", None) or []:
             click.echo(f"      child process: {p['message']}")
+        for u in getattr(c, "unrecorded_reads", None) or []:
+            click.echo(f"      unrecorded read: {u['message']}")
         for e in getattr(c, "exceptions", None) or []:
             click.echo(
                 f"      exception: {e['session_id']} (not re-run) — {e['reason']}"
@@ -237,6 +239,8 @@ def verify(
       31  CHILD_PROCESS_UNRECORDED a run behind the claim started another
                           program and the files it read were not recorded
                           (warning; error under --strict)
+      32  READ_UNRECORDED a run behind the claim read a file that could not be
+                          recorded (warning; error under --strict)
 
     A solver MUST run ``clew verify [--strict]`` before signalling DONE.
     DONE is legitimate ONLY on exit 0; any nonzero code means the agent

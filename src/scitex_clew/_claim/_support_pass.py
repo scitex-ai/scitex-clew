@@ -25,6 +25,7 @@ from pathlib import Path
 
 from .._cli._exit_codes import (
     CHILD_PROCESS_UNRECORDED,
+    READ_UNRECORDED,
     CLAIM_CYCLE,
     ENV_NOT_REPRODUCIBLE,
     EXCEPTION,
@@ -220,6 +221,11 @@ class VerifyPass:
                 o.code = CHILD_PROCESS_UNRECORDED
             else:
                 o.warnings.append(CHILD_PROCESS_UNRECORDED)
+        if o.code == OK and o.result.get("unrecorded_reads"):
+            if sev[READ_UNRECORDED] == Severity.ERROR:
+                o.code = READ_UNRECORDED
+            else:
+                o.warnings.append(READ_UNRECORDED)
         if o.code == OK and o.result.get("environment_findings"):
             if sev[ENV_NOT_REPRODUCIBLE] == Severity.ERROR:
                 o.code = ENV_NOT_REPRODUCIBLE

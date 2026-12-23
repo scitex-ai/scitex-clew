@@ -139,6 +139,13 @@ CHILD_PROCESS_UNRECORDED 31  The claim's lineage holds, but a run in it
                      ``clew.record_input(path, read_by=PROGRAM)`` for each
                      file the program reads. Runs recorded before clew noted
                      child processes never fire it (nothing is known).
+READ_UNRECORDED  32  The claim's lineage holds, but a run in it read a file
+                     that clew noticed and could not record: compiled code
+                     opened a file too large to hash automatically, or the
+                     system dropped events. WARNING by default; ``--strict``
+                     makes it an ERROR unless the project config sets
+                     ``read_unrecorded`` explicitly. Fix: call
+                     ``clew.record_input(path)`` in the run, and run again.
 ============  =====  ====================================================
 
 When more than one failure class is present across the claim set, the
@@ -212,6 +219,9 @@ CITATION_ABSENT: int = 30
 # The lineage holds, but a run in it started a program whose reads clew did not
 # record: a change to those files goes unnoticed. Warning; --strict -> error.
 CHILD_PROCESS_UNRECORDED: int = 31
+# The lineage holds, but a run in it read a file that was noticed and not
+# recorded (too large to hash, or events were lost). Warning; --strict -> error.
+READ_UNRECORDED: int = 32
 
 # Human-readable name per code (for summaries / JSON payloads).
 NAMES: dict[int, str] = {
@@ -238,6 +248,7 @@ NAMES: dict[int, str] = {
     UNSUPPORTED: "UNSUPPORTED",
     CITATION_ABSENT: "CITATION_ABSENT",
     CHILD_PROCESS_UNRECORDED: "CHILD_PROCESS_UNRECORDED",
+    READ_UNRECORDED: "READ_UNRECORDED",
 }
 
 # One-line reason per code (printed in the human summary; embedded in JSON).
@@ -316,6 +327,10 @@ REASONS: dict[int, str] = {
         "stx.io.load, or declare each with clew.record_input(path, "
         "read_by=PROGRAM), and re-run"
     ),
+    READ_UNRECORDED: (
+        "a run behind a claim read a file that could not be recorded — "
+        "declare it with clew.record_input(path), and re-run"
+    ),
 }
 
 # Severity ranking: higher wins when several failure classes co-occur.
@@ -341,25 +356,26 @@ SEVERITY: dict[int, int] = {
     ENV_NOT_REPRODUCIBLE: 5,
     # The lineage holds as far as it was recorded, but part of it was not.
     CHILD_PROCESS_UNRECORDED: 6,
-    UNSOURCED: 7,
-    UNSUPPORTED: 8,
-    UNVERIFIED: 9,
-    SUPPORT_MISSING: 10,
-    EXTERNAL_MISSING: 11,
+    READ_UNRECORDED: 7,
+    UNSOURCED: 8,
+    UNSUPPORTED: 9,
+    UNVERIFIED: 10,
+    SUPPORT_MISSING: 11,
+    EXTERNAL_MISSING: 12,
     # Below the claim's own failures: fix this claim first, then upstream.
-    SUPPORT_FAILED: 12,
-    STALE_LINEAGE: 13,
-    CLAIM_CYCLE: 14,
-    VERIFY_ERROR: 15,
-    VALUE_MISMATCH: 16,
-    SOURCE_MISSING: 17,
-    HASH_MISMATCH: 18,
+    SUPPORT_FAILED: 13,
+    STALE_LINEAGE: 14,
+    CLAIM_CYCLE: 15,
+    VERIFY_ERROR: 16,
+    VALUE_MISMATCH: 17,
+    SOURCE_MISSING: 18,
+    HASH_MISMATCH: 19,
     # A cited record that has since disappeared ranks below the citation
     # failures of the manuscript itself.
-    CITATION_ABSENT: 19,
-    CITATION_UNLINKED: 20,
-    CITATION_UNRESOLVED: 21,
-    CITATION_STUB: 22,
+    CITATION_ABSENT: 20,
+    CITATION_UNLINKED: 21,
+    CITATION_UNRESOLVED: 22,
+    CITATION_STUB: 23,
 }
 
 
