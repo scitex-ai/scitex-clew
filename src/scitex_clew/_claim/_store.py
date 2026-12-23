@@ -257,6 +257,9 @@ class _FromBatch(_Borrowed):
     """A batch's store, lent to one caller, who closes it in a ``finally``.
 
     Closed while an error is on its way out, the store leaves the batch.
+    ``sys.exc_info()`` also sees an error that somebody further out is handling:
+    a batch run inside an ``except`` block opens its store for every claim again,
+    as slow as without a batch, and as right.
     """
 
     def __init__(self, store: ProjectScopedStore, key: tuple) -> None:
