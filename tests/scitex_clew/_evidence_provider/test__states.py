@@ -119,3 +119,21 @@ def test_unchecked_value_on_a_cited_page_names_the_page():
         "not_checkable",
         "cites page 4; the value was not read from the page",
     )
+
+
+def test_a_claim_resting_on_others_is_not_said_to_be_judged_itself():
+    # Arrange
+    details = ["All 3 support(s) verify"]
+    # Act
+    _state, reason, _status = classify_outcome("OK", details)
+    # Assert
+    assert reason.endswith("the statement itself was not judged")
+
+
+def test_a_claim_with_its_own_source_keeps_the_general_reason():
+    # Arrange
+    details = ["Source hash matches", "All 3 support(s) verify"]
+    # Act
+    _state, reason, _status = classify_outcome("OK", details)
+    # Assert
+    assert reason == "value and sources check out against the recorded run"

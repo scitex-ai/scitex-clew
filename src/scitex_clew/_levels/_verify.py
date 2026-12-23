@@ -21,6 +21,7 @@ from ._vocabulary import (
     LEVELS,
     OUTCOME_VERDICTS,
     RERUN_CONTRADICTED,
+    SUPPORTS_ONLY,
     UNVERIFIABLE,
     VERDICTS,
     VERIFIED,
@@ -34,12 +35,23 @@ _REBUILD_UNAVAILABLE = (
 )
 
 
+def _rests_on_claims_only(claim) -> bool:
+    """Whether the claim (a sentence, for example) names no source of its own."""
+    return (
+        claim is not None
+        and not getattr(claim, "source_file", True)
+        and not getattr(claim, "source_references", None)
+    )
+
+
 def _from_outcome(claim, outcome: str) -> tuple[str, int, str, str]:
     verdict, level, en, ja = OUTCOME_VERDICTS.get(
         outcome, (UNVERIFIABLE, 0, f"clew reported {outcome}", f"確認結果 {outcome}")
     )
     if outcome == "OK" and claim is not None and claim.source_keys:
         level, en, ja = 2, "the stated value matches the source", "記載の値が元資料と一致"
+    elif outcome == "OK" and _rests_on_claims_only(claim):
+        en, ja = SUPPORTS_ONLY
     return verdict, level, en, ja
 
 
@@ -57,10 +69,12 @@ def verdict_of(claim, outcome: str) -> dict:
     ----------
     claim : Claim or None
         The registered claim (``scitex_clew.list_claims()`` items), or any
-        object with a ``source_keys`` attribute, or None. Only
-        ``claim.source_keys`` is read: when it is non-empty and the outcome
-        is ``"OK"``, the stated value was re-read from the source and the
-        verdict reaches level 2 (value); otherwise level 1 (link).
+        object with a ``source_keys`` attribute, or None. When
+        ``claim.source_keys`` is non-empty and the outcome is ``"OK"``, the
+        stated value was re-read from the source and the verdict reaches
+        level 2 (value); otherwise level 1 (link). A claim that names neither
+        ``source_file`` nor ``source_references`` rests on other claims only,
+        and the reason says that the statement itself was not judged.
     outcome : str
         The clew outcome name, e.g. ``"OK"``, ``"VALUE_UNCHECKED"``,
         ``"VALUE_MISMATCH"``, ``"HASH_MISMATCH"``, ``"SOURCE_MISSING"``,
