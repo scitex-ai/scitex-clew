@@ -208,8 +208,12 @@ class TestRenderManuscriptTex:
         assert "does not show that the analysis" in EXPLAINER_BODY
 
     def test_explainer_says_what_a_mark_on_a_sentence_means(self):
-        # Arrange / Act / Assert
-        assert "not that the sentence is true" in EXPLAINER_BODY
+        # Arrange
+        promise = "not that the sentence is true"
+        # Act
+        text = EXPLAINER_BODY
+        # Assert
+        assert promise in text
 
     def test_external_source_shows_file_name_only(self):
         # Arrange
