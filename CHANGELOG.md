@@ -7,6 +7,34 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.69.0] — 2026-12-23
+
+### Added
+- Files opened by compiled code are recorded on Linux 5.13 or later: Parquet,
+  HDF5, SQLite, OpenCV, `soundfile`, `lxml` and `pyarrow.csv`. They open files
+  without Python's `open`, so such inputs were missing from the record and a
+  change to one went unnoticed. `metadata["capture"]["compiled_code"]` says
+  whether the watch was active; `SCITEX_CLEW_NATIVE_CAPTURE=0` turns it off.
+  A file above 10 GiB is named there (`too_large`) and warned about, not hashed;
+  a file changed in the run but opened before it is named under `changed_only`.
+- `clew verify` reports `READ_UNRECORDED` (exit code 32) when a run behind a
+  claim read a file that could not be recorded: too large, or the system dropped
+  events. A warning; an error under `--strict`. Before, the claim read as
+  verified, although nobody would have noticed a change to that file.
+
+### Changed
+- The table of file checksums has an index for the run and one for the file path. Every
+  step of a lineage searches by one of them and used to read the whole table: registering
+  the 451 claims of a paper took 58 s instead of 186 s. A role that owns the tables adds
+  them the first time it opens the store with this version, also on a shared database:
+  its owner should know before upgrading. Other roles work as before until then, with one
+  warning. On a managed database only `scitex-dev store migrate` adds them.
+- Registering many claims at once (`add_claims`, `claims_batch`) opens the
+  claims store once per project, not once per claim.
+- `clew export-tex` gives the number of claims that rest on a hand-declared step
+  (`\clew@exceptions`), so that a manuscript can name them instead of counting them as
+  unverified.
+
 ## [0.68.0] — 2026-12-23
 
 ### Changed

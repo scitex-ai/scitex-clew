@@ -67,6 +67,10 @@ OUTCOME_STATES: Mapping[str, tuple[str, str]] = {
         NOT_CHECKABLE,
         "a run started another program, and the files it read were not recorded",
     ),
+    "READ_UNRECORDED": (
+        NOT_CHECKABLE,
+        "a run read a file that could not be recorded",
+    ),
     "SUPPORT_FAILED": (NOT_SUPPORTED, "a claim it rests on does not hold"),
     "SUPPORT_MISSING": (NOT_SUPPORTED, "a claim it rests on is not registered"),
     "CLAIM_CYCLE": (NOT_SUPPORTED, "the claims it rests on lead back to it"),

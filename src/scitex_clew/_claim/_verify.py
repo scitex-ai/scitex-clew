@@ -219,6 +219,16 @@ def _verify_own(claim, db, hash_cache, chain_cache, env_cache, records) -> dict:
                 result["details"].extend(
                     f"child process: {c['message']}" for c in children
                 )
+            from .._chain._unrecorded_reads import unrecorded_read_findings
+
+            unrecorded = unrecorded_read_findings(
+                chain.runs, db if records is None else records
+            )
+            if unrecorded:
+                result["unrecorded_reads"] = unrecorded
+                result["details"].extend(
+                    f"unrecorded read: {u['message']}" for u in unrecorded
+                )
             from .._chain._types import exception_nodes
 
             exceptions = exception_nodes(chain.runs)
@@ -251,13 +261,14 @@ def _verify_own(claim, db, hash_cache, chain_cache, env_cache, records) -> dict:
             result["details"].append(f"Chain verification error: {e}")
 
     # Update status. A claim whose stated value could not be checked, or whose
-    # runs started a program with unrecorded reads, is not "verified" (green)
+    # runs have unrecorded reads (their own or a program's), is not "verified" (green)
     # whatever its hash and chain say: it is "suspect".
     if (
         result["source_verified"]
         and result["chain_verified"]
         and "value_unchecked" not in result
         and "child_processes" not in result
+        and "unrecorded_reads" not in result
     ):
         _update_claim_status(claim.claim_id, "verified", db)
         result["claim"]["status"] = "verified"
@@ -460,6 +471,7 @@ def verify_all_claims(
                 environment=result.get("environment_findings") or [],
                 exceptions=result.get("exceptions") or [],
                 child_processes=result.get("child_processes") or [],
+                unrecorded_reads=result.get("unrecorded_reads") or [],
                 source_references=result.get("source_references", []),
                 supports=result.get("supports", []),
             )

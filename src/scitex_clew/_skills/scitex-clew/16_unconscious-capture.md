@@ -144,9 +144,9 @@ its per-session journal at the next clew start: see
 
 ## Not seen
 
-C/C++ code that opens files itself (`h5py`, some `pyarrow` readers), and reads
-of child processes ([31](31_child-processes.md)). Use `stx.io.load` /
-`clew.record_input`.
+Reads of child processes ([31](31_child-processes.md)). What compiled code
+opens (Parquet, HDF5) is recorded on Linux 5.13+
+([20](20_env-vars.md)). Else `clew.record_input`.
 
 ## scitex-session >= 0.3.6 close payload
 

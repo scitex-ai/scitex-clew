@@ -15,6 +15,7 @@ sanitized to ``[a-zA-Z0-9]``, the transform the writer applies to
     \\definecolor{clewVerified|clewSuspect|clewUnverified|clewException}{HTML}{..}
     \\def\\clew@total{N}  \\def\\clew@verified{M}  \\def\\clew@allverified{0|1}
                                           (N, M: claims only, never citations)
+    \\def\\clew@exceptions{E}              (claims resting on a hand-declared step)
     \\def\\clew@citations{K}              (citations, counted on their own)
     \\def\\clew@citationschecked{M}       (of those, looked up and compared)
     \\def\\clewCitationSummary{...}        (the citation line, ._legend; empty if K=0)
@@ -197,6 +198,12 @@ def render_manuscript_tex(feed: dict, icon_file: str | None = None) -> str:
     verified = counts.get(
         "verified", sum(1 for e in claim_entries if e.get("status") == "verified")
     )
+    # Neither verified nor open: the value matches its source, and a step
+    # behind it was declared by hand. Counted apart so that a manuscript does
+    # not have to call it "unverified".
+    exceptions = counts.get(
+        "exception", sum(1 for e in claim_entries if e.get("status") == "exception")
+    )
     citation_counts = attestation.get("citation_counts") or {}
     citation_entries = [e for e in entries if e.get("claim_type") == "citation"]
     citations = citation_counts.get("total", len(citation_entries))
@@ -224,6 +231,7 @@ def render_manuscript_tex(feed: dict, icon_file: str | None = None) -> str:
         "%% --- counts (from the last `clew verify`) ---",
         f"\\def\\clew@total{{{int(total)}}}",
         f"\\def\\clew@verified{{{int(verified)}}}",
+        f"\\def\\clew@exceptions{{{int(exceptions)}}}",
         f"\\def\\clew@allverified{{{allverified}}}",
         f"\\def\\clew@citations{{{int(citations)}}}",
         f"\\def\\clew@citationschecked{{{int(checked)}}}",
