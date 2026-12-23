@@ -13,6 +13,7 @@ versions follow [Semantic Versioning](https://semver.org/).
   without Python's `open`, so such inputs were missing from the record and a
   change to one went unnoticed. `metadata["capture"]["compiled_code"]` says
   whether the watch was active; `SCITEX_CLEW_NATIVE_CAPTURE=0` turns it off.
+  A file above 10 GiB is named there (`too_large`) and warned about, not hashed.
 
 ### Changed
 - The "Provenance marks" box says what a mark on a sentence means: the values

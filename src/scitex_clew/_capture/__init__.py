@@ -113,6 +113,7 @@ from typing import Any
 
 from .._core import getLogger
 from ._children import CHILD_EVENTS
+from ._native import DRAIN_EVENTS
 from ._run import _FALSY, ENV_VAR, RunCapture, _tls
 
 logger = getLogger(__name__)
@@ -185,7 +186,7 @@ def _audit_hook(event: str, args: tuple) -> None:
     # Hot path: runs for EVERY audit event in the process. Keep it minimal.
     if (
         event != "open"
-        and event != "os.rename"
+        and event not in DRAIN_EVENTS
         and event not in _CODE_EVENTS
         and event not in CHILD_EVENTS
     ):
@@ -196,15 +197,19 @@ def _audit_hook(event: str, args: tuple) -> None:
     if capture is None or not capture.audit:
         return
     if event == "open":
-        capture.announce(args[0])  # clew's own opens too: they are not compiled code's
+        # clew's own opens too: they are not compiled code's
+        flags = args[2] if len(args) > 2 and isinstance(args[2], int) else 0
+        capture.announce(args[0], writes=bool(flags & (os.O_WRONLY | os.O_RDWR)))
     if getattr(_tls, "busy", False):
         return
+    if event in DRAIN_EVENTS or event in CHILD_EVENTS:
+        capture.drain_native()
     if event == "open":
         capture._on_open(args)
     elif event == "os.rename":
         capture._on_rename(args)
-    elif os.getpid() != capture.pid:
-        return
+    elif event in DRAIN_EVENTS or os.getpid() != capture.pid:
+        return  # removed or truncated: emptying the queue above was all
     elif event in CHILD_EVENTS:
         capture._on_child_event(event, args)
     else:
@@ -276,7 +281,9 @@ def activate(
     Never raises: a failure is warned and recorded on the run.
     """
     global _ACTIVE
-    _ACTIVE = None
+    replaced, _ACTIVE = _ACTIVE, None
+    if replaced is not None:
+        replaced.stop_native()  # never closed: its watch must not stay open
     root = _project_root(metadata, script_path)
     if root is None:
         logger.warning(

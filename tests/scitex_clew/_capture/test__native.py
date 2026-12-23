@@ -17,7 +17,7 @@ import uuid
 
 import pytest
 from scitex_clew import _capture
-from scitex_clew._capture._native import ENV_VAR, OpenWatch
+from scitex_clew._capture._native import ENV_VAR, MAX_BYTES, OpenWatch
 from scitex_clew._db import get_db
 from scitex_clew._db._paths import project_root
 from scitex_clew._hash import hash_file
@@ -155,6 +155,52 @@ class TestReads:
         # Assert
         assert get_db().get_file_hashes(sid, role="input")[str(path)] == before
 
+    @pytest.mark.parametrize("take_away", ["replace", "remove", "truncate"])
+    def test_a_file_that_goes_after_the_read_keeps_the_hash_read(self, watched, take_away):
+        # Arrange
+        path = watched / "data" / "table.db"
+        other = watched / "data" / "other.bin"
+        other.write_bytes(b"other")
+        before = hash_file(path)
+        go = {
+            "replace": lambda: os.replace(other, path),
+            "remove": lambda: os.remove(path),
+            "truncate": lambda: os.truncate(path, 10),
+        }[take_away]
+
+        def body():
+            _query(path)
+            go()
+
+        # Act
+        sid, _ = _run(watched, body)
+        # Assert
+        assert get_db().get_file_hashes(sid, role="input")[str(path)] == before
+
+    def test_a_read_noted_while_another_thread_works_is_waited_for(self, watched):
+        # Arrange
+        path = watched / "data" / "table.db"
+
+        def body():
+            lock = _capture.active_capture()._drain_lock
+            lock.acquire()  # the state while another thread hashes a large file
+            _query(path)
+            threading.Timer(0.5, lock.release).start()
+
+        # Act
+        sid, _ = _run(watched, body)
+        # Assert
+        assert str(path) in get_db().get_file_hashes(sid, role="input")
+
+    def test_a_file_too_large_to_hash_is_named(self, watched):
+        # Arrange
+        path = watched / "data" / "table.db"
+        os.truncate(path, MAX_BYTES + 4096)  # sparse: takes no space
+        # Act
+        _, summary = _run(watched, lambda: _query(path))
+        # Assert
+        assert summary["compiled_code"]["too_large"] == [str(path)]
+
     def test_another_process_reading_a_file_adds_no_input(self, watched):
         # Arrange
         path = watched / "data" / "table.db"
@@ -170,8 +216,14 @@ class TestReads:
     def test_a_file_python_opens_is_not_counted_as_compiled(self, watched):
         # Arrange
         path = watched / "data" / "table.db"
+
+        def body():
+            _capture._tls.busy = True  # not recorded by the hook, so not hidden by it
+            path.read_bytes()
+            _capture._tls.busy = False
+
         # Act
-        _, summary = _run(watched, path.read_bytes)
+        _, summary = _run(watched, body)
         # Assert
         assert summary["compiled_code"]["reads"] == []
 
@@ -191,12 +243,67 @@ class TestWrites:
 
         def body():
             _create(path)
+            (watched / "data" / "note.txt").write_text("the write is noted here")
             _query(path)
 
         # Act
         sid, _ = _run(watched, body)
         # Assert
         assert str(path) not in get_db().get_file_hashes(sid, role="input")
+
+    def test_a_log_opened_before_the_run_is_no_output(self, watched):
+        # Arrange
+        path = watched / "run.log"
+        log = os.open(path, os.O_WRONLY | os.O_CREAT)  # python run.py > run.log
+        # Act
+        sid, _ = _run(watched, lambda: os.write(log, b"progress\n"))
+        os.close(log)
+        # Assert
+        assert str(path) not in get_db().get_file_hashes(sid, role="output")
+
+    def test_a_file_renamed_into_place_is_an_output(self, watched):
+        # Arrange
+        path, part = watched / "data" / "new.db", watched / "data" / "new.part"
+
+        def body():
+            _create(part)
+            os.replace(part, path)
+
+        # Act
+        sid, _ = _run(watched, body)
+        # Assert
+        assert str(path) in get_db().get_file_hashes(sid, role="output")
+
+    def test_a_file_python_read_before_compiled_code_changes_it_is_an_output(self, watched):
+        # Arrange
+        path = watched / "data" / "table.db"
+
+        def body():
+            path.read_bytes()
+            connection = sqlite3.connect(path)
+            connection.execute("insert into t values (1)")
+            connection.commit()
+            connection.close()
+
+        # Act
+        sid, _ = _run(watched, body)
+        # Assert
+        assert str(path) in get_db().get_file_hashes(sid, role="output")
+
+    def test_a_file_python_did_not_find_before_it_was_made_is_an_output(self, watched):
+        # Arrange
+        path = watched / "data" / "cache.db"
+
+        def body():
+            try:
+                open(path).close()
+            except FileNotFoundError:
+                _create(path)
+
+        # Act
+        sid, _ = _run(watched, body)
+        # Assert
+        assert str(path) in get_db().get_file_hashes(sid, role="output")
 
     def test_a_side_file_of_sqlite_is_no_output(self, watched):
         # Arrange
@@ -244,6 +351,42 @@ class TestState:
             _run(watched, tuple)
         # Assert
         assert len(os.listdir("/proc/self/fd")) == before
+
+    @pytest.mark.skipif(sys.platform != "linux", reason="reads /proc")
+    def test_the_watch_of_a_session_never_closed_is_closed(self, watched):
+        # Arrange
+        script = str(watched / "scripts" / "run.py")
+        start = lambda: on_session_start(  # noqa: E731
+            f"nat_{uuid.uuid4().hex[:12]}",
+            script_path=script,
+            metadata={"project_root": str(watched)},
+        )
+        watches = lambda: sum(  # noqa: E731
+            "fanotify" in os.readlink(entry.path)
+            for entry in os.scandir("/proc/self/fd")
+            if os.path.islink(entry.path)
+        )
+        # Act
+        for _ in range(3):
+            start()
+        open_now = watches()
+        on_session_close(status="success", exit_code=0)
+        # Assert
+        assert open_now == 1
+
+    @pytest.mark.skipif(os.getuid() == 0, reason="root may read everything")
+    def test_a_directory_that_cannot_be_watched_is_stated_not_an_error(self, watched):
+        # Arrange
+        closed = watched / "closed"
+        closed.mkdir(mode=0)
+        # Act
+        _, summary = _run(watched, tuple)
+        closed.chmod(0o700)
+        # Assert
+        assert (summary["compiled_code"]["state"], summary.get("errors") or []) == (
+            "partial (1 directories cannot be watched)",
+            [],
+        )
 
     def test_a_directory_that_does_not_exist_is_refused(self, watched):
         # Arrange

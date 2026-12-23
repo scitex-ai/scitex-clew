@@ -17,20 +17,27 @@ Division of labour
 Every open that Python announces is decided by the audit hook, with its rules
 for savers and for clew's own hashing. This module only adds reads that Python
 never announced, and files modified by compiled code (``DataFrame.to_parquet``).
-To keep the order, the queue is emptied right before Python opens a path for
-the first time: what is in the queue then was opened by compiled code.
+A modification counts only for a file that was opened during the run: a log
+that the shell redirects the run's output to was opened before it.
+To keep the order, the queue is emptied right before Python opens, renames,
+removes or truncates a file or starts a child process: what is in the queue
+then was opened by compiled code, and its bytes are still there to be hashed.
 
 Limits, all named in ``metadata["capture"]["compiled_code"]``: Linux 5.13 or
 later and a file system with file handles are needed; directories made during
-the run and files outside the project root are not watched; a file that
-compiled code both reads and changes is an output only; a project with more
-than :data:`MAX_DIRS` directories is watched in part. ``SCITEX_CLEW_NATIVE_CAPTURE=0``
+the run, renamed during it or outside the project root are not watched; a file
+that compiled code both reads and changes is an output only; a file reached
+through a symlink is recorded without the link; a project with more than
+:data:`MAX_DIRS` directories is watched in part; a file larger than
+:data:`MAX_BYTES` is named but not hashed, because these formats are read in
+slices and the hash needs the whole file. ``SCITEX_CLEW_NATIVE_CAPTURE=0``
 turns it off.
 """
 
 from __future__ import annotations
 
 import ctypes
+import errno
 import os
 import struct
 import sys
@@ -41,12 +48,18 @@ from .._core import getLogger
 
 logger = getLogger("scitex_clew._capture")
 
-__all__ = ["ENV_VAR", "MAX_DIRS", "NativeOpenCapture", "OpenWatch"]
+__all__ = ["DRAIN_EVENTS", "ENV_VAR", "MAX_BYTES", "MAX_DIRS", "NativeOpenCapture", "OpenWatch"]
 
 ENV_VAR = "SCITEX_CLEW_NATIVE_CAPTURE"
 _FALSY = {"0", "false", "no", "off"}
 #: Directories watched at most; walking and marking them costs start-up time.
 MAX_DIRS = 5_000
+#: A larger file that compiled code opened is named, not hashed (about 30 s).
+MAX_BYTES = 10 * 1024**3
+#: Longest wait at close for another thread that is still hashing.
+CLOSE_WAIT_S = 600.0
+#: Audit events before which the queue is emptied: the bytes are about to go.
+DRAIN_EVENTS = frozenset({"os.rename", "os.remove", "os.truncate"})
 
 #: SQLite's side files and coverage's database: tool state, not run data.
 _SIDE_FILES = ("-journal", "-wal", "-shm")
@@ -102,7 +115,9 @@ class OpenWatch:
             raise self._error("fanotify_init")
         self.pid = os.getpid()
         self.overflowed = False
-        self._dirs: dict[tuple[int, bytes], str] = {}
+        # Two file systems may give their directories the same handle.
+        self._dirs: dict[tuple[int, bytes], dict[bytes, str]] = {}
+        self._count = 0
 
     @staticmethod
     def _error(what: str) -> OSError:
@@ -118,10 +133,15 @@ class OpenWatch:
         mask = _OPEN | _MODIFY | _EVENT_ON_CHILD
         if self._mark(self.fd, _MARK_ADD_ONLYDIR, mask, _AT_FDCWD, raw):
             raise self._error("fanotify_mark")
-        self._dirs[(handle.type, bytes(handle.data[: handle.bytes]))] = directory
+        fsid = os.statvfs(directory).f_fsid
+        key = (handle.type, bytes(handle.data[: handle.bytes]))
+        self._dirs.setdefault(key, {})[
+            struct.pack("=II", fsid & 0xFFFFFFFF, fsid >> 32 & 0xFFFFFFFF)
+        ] = directory
+        self._count += 1
 
     def __len__(self) -> int:
-        return len(self._dirs)
+        return self._count
 
     def drain(self) -> dict[str, int]:
         """``{path: event mask}`` of this process's events since the last call."""
@@ -156,7 +176,11 @@ class OpenWatch:
             if kind == _INFO_DFID_NAME:
                 size, handle_type = struct.unpack_from("=Ii", info, offset + 12)
                 start = offset + 20
-                directory = self._dirs.get((handle_type, info[start : start + size]))
+                known = self._dirs.get((handle_type, info[start : start + size]), {})
+                if len(known) == 1:
+                    (directory,) = known.values()
+                else:
+                    directory = known.get(info[offset + 4 : offset + 12])
                 name = info[start + size : offset + length].split(b"\0", 1)[0]
                 if directory is None or name in (b"", b"."):
                     return None
@@ -176,11 +200,14 @@ class NativeOpenCapture:
     def _init_native(self) -> None:
         self._watch: OpenWatch | None = None
         self._announced: set[str] = set()
+        self._python_writes: set[str] = set()
+        self._opened: set[str] = set()
         self._real_of: dict[str, str | None] = {}
         self._drain_lock = threading.Lock()
         self.native_state = "off (the audit hook is not active)"
         self.native_reads: list[str] = []
         self.native_writes: list[str] = []
+        self.native_too_large: list[str] = []
 
     def start_native(self, skip_dir: Callable[[str], bool]) -> None:
         """Watch the project's directories; a refusal is stated, never raised."""
@@ -190,20 +217,19 @@ class NativeOpenCapture:
         watch = None
         try:
             watch = OpenWatch()
-            complete = self._watch_tree(watch, skip_dir)
+            left_out = self._watch_tree(watch, skip_dir)
         except OSError as exc:
             if watch is not None:
                 watch.close()
             self.native_state = f"unavailable ({exc.strerror or exc})"
             return
         self._watch = watch
-        self.native_state = (
-            "active" if complete else f"partial (first {MAX_DIRS} directories)"
-        )
+        self.native_state = f"partial ({left_out})" if left_out else "active"
 
-    def _watch_tree(self, watch: OpenWatch, skip_dir: Callable[[str], bool]) -> bool:
-        """Mark the root and its directories; False when some were left out."""
+    def _watch_tree(self, watch: OpenWatch, skip_dir: Callable[[str], bool]) -> str:
+        """Mark the root and its directories; says what was left out, if any."""
         watch.add(self.root)  # a refusal here is one for the whole project
+        tried, refused = 1, 0
         for parent, dirs, _ in os.walk(self.root):
             dirs[:] = sorted(
                 d
@@ -211,15 +237,18 @@ class NativeOpenCapture:
                 if not os.path.islink(p := os.path.join(parent, d)) and not skip_dir(p)
             )
             for name in dirs:
-                if len(watch) >= MAX_DIRS:
-                    return False
+                if tried >= MAX_DIRS:  # tried, not marked: the walk must end
+                    return f"first {MAX_DIRS} directories"
+                tried += 1
                 try:
                     watch.add(os.path.join(parent, name))
                 except OSError as exc:
-                    self._fail(f"watch {name}: {exc}")
-        return True
+                    if exc.errno == errno.ENOSPC:
+                        return f"first {len(watch)} directories: the user's limit"
+                    refused += 1
+        return f"{refused} directories cannot be watched" if refused else ""
 
-    def announce(self, raw) -> None:
+    def announce(self, raw, writes: bool = False) -> None:
         """Python is about to open ``raw``: that open is the audit hook's."""
         if self._watch is None or isinstance(raw, int) or os.getpid() != self.pid:
             return
@@ -231,6 +260,8 @@ class NativeOpenCapture:
             return
         self.drain_native()  # what is queued by now was opened by compiled code
         self._announced.add(real)
+        if writes:
+            self._python_writes.add(real)
 
     def _real_in_root(self, raw) -> str | None:
         key = os.path.abspath(os.fsdecode(raw))
@@ -240,13 +271,18 @@ class NativeOpenCapture:
             self._real_of[key] = real if inside else None
         return self._real_of[key]
 
-    def drain_native(self) -> None:
-        """Record what compiled code opened since the last call."""
+    def drain_native(self, wait: float = 0.0) -> bool:
+        """Record what compiled code opened since the last call.
+
+        False when another thread was still at it after ``wait`` seconds.
+        """
         from ._run import _tls
 
         # One thread at a time; the hashing below opens files itself.
-        if self._watch is None or not self._drain_lock.acquire(blocking=False):
-            return
+        if self._watch is None:
+            return True
+        if not self._drain_lock.acquire(blocking=wait > 0, timeout=wait or -1):
+            return False
         was_busy = getattr(_tls, "busy", False)
         _tls.busy = True
         try:
@@ -257,12 +293,15 @@ class NativeOpenCapture:
         finally:
             _tls.busy = was_busy
             self._drain_lock.release()
+        return True
 
     def _on_native(self, path: str, mask: int) -> None:
         # An announcement covers the open it was made for, not a later one by
         # compiled code (the file may have been hashed here before the run read it).
         announced = path in self._announced
         self._announced.discard(path)
+        if mask & _OPEN:
+            self._opened.add(path)
         name = os.path.basename(path)
         if name.endswith(_SIDE_FILES) or name.startswith(_TOOL_FILES):
             return
@@ -271,7 +310,10 @@ class NativeOpenCapture:
             return
         real = decision[0]
         if mask & _MODIFY:
-            if not announced and real not in self.writes:
+            # Python's own writes are the hook's; a file nobody opened during the
+            # run was open before it (``run.py > run.log``) and is no output.
+            ours = path in self._opened and path not in self._python_writes
+            if ours and real not in self.writes:
                 self._note_write(real)
                 self.native_writes.append(real)
             return
@@ -279,30 +321,54 @@ class NativeOpenCapture:
             return
         if real in self.tracker._inputs or real in self.tracker._outputs:
             return  # stx.io recorded it
-        if os.path.isfile(real):
-            self._hash_read(real)
-            self.native_reads.append(real)
+        if not os.path.isfile(real) or real in self.native_too_large:
+            return
+        if os.path.getsize(real) > MAX_BYTES:
+            self.native_too_large.append(real)
+            logger.warning(
+                "clew: %s was read by compiled code and is NOT recorded as an "
+                "input: it is larger than %d GiB. Record it with "
+                "clew.record_input if a claim rests on it",
+                real,
+                MAX_BYTES // 1024**3,
+            )
+            return
+        self._hash_read(real)
+        self.native_reads.append(real)
 
     def finish_native(self) -> None:
         """Take the last events and stop watching."""
-        self.drain_native()
         if self._watch is None:
             return
+        if not self.drain_native(wait=CLOSE_WAIT_S):
+            self.native_state = "incomplete (another thread was still hashing)"
+            logger.warning(
+                "clew: session %s closed while another thread was hashing — some "
+                "files read by compiled code may be missing from its record",
+                getattr(self.tracker, "session_id", "?"),
+            )
         if self._watch.overflowed:
             self.native_state = "incomplete (the kernel dropped events)"
             logger.warning(
-                "clew: session %s opened files faster than they could be noted — "
-                "some files read by compiled code may be missing from its record",
+                "clew: session %s — this and other programs opened more files in the "
+                "project at once than could be noted; some files read by compiled "
+                "code may be missing from the record",
                 getattr(self.tracker, "session_id", "?"),
             )
-        self._watch.close()
-        self._watch = None
+        self.stop_native()
+
+    def stop_native(self) -> None:
+        """Give the watch back to the system, without recording anything."""
+        watch, self._watch = self._watch, None
+        if watch is not None and os.getpid() == self.pid:
+            watch.close()
 
     def native_summary(self) -> dict:
         return {
             "state": self.native_state,
             "reads": sorted(self.native_reads),
             "writes": sorted(self.native_writes),
+            "too_large": sorted(self.native_too_large),
         }
 
 
