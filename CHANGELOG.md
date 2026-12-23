@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.69.0] — 2026-12-23
+
 ### Added
 - Files opened by compiled code are recorded on Linux 5.13 or later: Parquet,
   HDF5, SQLite, OpenCV, `soundfile`, `lxml` and `pyarrow.csv`. They open files
