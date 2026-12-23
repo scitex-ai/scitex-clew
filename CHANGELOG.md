@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.69.1] — 2026-12-24
+
 ### Fixed
 - `source-version.json`: the sentence for readers no longer says "including
   uncommitted changes" when every source file of the claims is as committed and only
