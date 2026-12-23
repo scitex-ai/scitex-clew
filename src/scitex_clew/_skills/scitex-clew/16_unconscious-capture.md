@@ -142,22 +142,11 @@ A run killed before close (SIGKILL, OOM, harness timeout) is replayed from
 its per-session journal at the next clew start: see
 [17_killed-runs-journal.md](17_killed-runs-journal.md).
 
-## Files opened by compiled code
-
-Parquet, HDF5, SQLite, OpenCV, `soundfile` and `lxml` open files in C, C++ or
-Rust, which Python does not announce. On Linux 5.13 or later the kernel tells
-clew about them (no privileges needed), so they are recorded like any other
-read or write. `metadata["capture"]["compiled_code"]` holds the `state`
-(`active`, `unavailable (...)`, `partial`, `incomplete`, `disabled`) and the
-files found this way. `SCITEX_CLEW_NATIVE_CAPTURE=0` turns it off.
-
 ## Not seen
 
-- Files opened by compiled code on another system, outside the project root,
-  or in a directory made during the run.
-- Reads of child processes ([31](31_child-processes.md)).
-
-Use `stx.io.load` / `clew.record_input` for these.
+Reads of child processes ([31](31_child-processes.md)). What compiled code
+opens (Parquet, HDF5) is recorded on Linux 5.13+
+([20](20_env-vars.md)). Else `clew.record_input`.
 
 ## scitex-session >= 0.3.6 close payload
 
