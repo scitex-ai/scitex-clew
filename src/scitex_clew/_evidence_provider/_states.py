@@ -16,6 +16,7 @@ import re
 from collections.abc import Iterable, Mapping
 
 from .._cli import _exit_codes as _codes
+from .._levels._vocabulary import SUPPORTS_ONLY
 
 __all__ = [
     "NOT_CHECKABLE",
@@ -104,8 +105,18 @@ def value_difference(details: Iterable[str]) -> tuple[str, str] | None:
 _CITED_PAGE = re.compile(r"is cited to page (\d+) of ")
 
 
+#: The only detail of a claim that has no source of its own and rests on others
+#: (``_claim._support_pass.apply_support_status``).
+_SUPPORTS_VERIFY = re.compile(r"All \d+ support\(s\) verify")
+
+
 def _specific_reason(outcome: str, details: Iterable[str]) -> str | None:
     """A sharper reason read from clew's details (it only rephrases them)."""
+    if outcome == "OK":
+        found = [str(d) for d in details]
+        if len(found) == 1 and _SUPPORTS_VERIFY.fullmatch(found[0]):
+            return SUPPORTS_ONLY[0]
+        return None
     if outcome == "VALUE_UNCHECKED":
         pages = {m[1] for d in details if (m := _CITED_PAGE.search(d))}
         if len(pages) == 1:

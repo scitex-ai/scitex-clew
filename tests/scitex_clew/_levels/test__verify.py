@@ -122,3 +122,40 @@ def test_level_outside_the_ladder_is_refused():
     # Assert
     with pytest.raises(ValueError):
         run()
+
+
+def _claim(**source):
+    return clew.Claim(
+        claim_id="c",
+        file_path="paper.tex",
+        line_number=1,
+        claim_type="text",
+        claim_value="Both arms agree.",
+        source_session=None,
+        source_file=source.get("source_file"),
+        source_hash=None,
+        source_references=source.get("source_references"),
+    )
+
+
+def test_a_sentence_resting_on_claims_is_not_said_to_be_judged_itself():
+    # Arrange
+    sentence = _claim()
+    # Act
+    reason = clew.verdict_of(sentence, "OK")["reason"]["en"]
+    # Assert
+    assert reason.endswith("the statement itself was not judged")
+
+
+@pytest.mark.parametrize(
+    "source",
+    [{"source_file": "fit.json"}, {"source_references": [{"source_file": "fit.json"}]}],
+    ids=["one-file", "references"],
+)
+def test_a_statement_with_its_own_source_keeps_the_link_reason(source):
+    # Arrange
+    claim = _claim(**source)
+    # Act
+    reason = clew.verdict_of(claim, "OK")["reason"]["en"]
+    # Assert
+    assert reason == "the link to the recorded source holds"

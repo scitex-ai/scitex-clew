@@ -12,6 +12,9 @@ versions follow [Semantic Versioning](https://semver.org/).
   記録一致 / Record match, 元資料一致 / Source match, 再計算一致 / Re-run match,
   隔離環境一致 / Clean-room match (`LEVELS[n]["title_en"]` / `["title_ja"]`).
   The numbers and the keys `link`, `value`, `rerun`, `rebuild` are unchanged.
+- A claim without a source of its own, such as a sentence that rests on other
+  claims, now gets the reason "the claims it rests on were verified; the
+  statement itself was not judged". It read like a check of the sentence.
 
 ## [0.67.0] — 2026-12-23
 

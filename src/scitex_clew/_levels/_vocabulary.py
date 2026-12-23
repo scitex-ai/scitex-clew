@@ -186,6 +186,13 @@ OUTCOME_VERDICTS: dict[str, tuple[str, int, str, str]] = {
     ),
 }
 
+#: "OK" for a claim without a source of its own, such as a sentence: only what
+#: it rests on was checked, and the reason must not sound like more.
+SUPPORTS_ONLY = (
+    "the claims it rests on were verified; the statement itself was not judged",
+    "根拠となる数値などを確認（文章そのものは判定していません）",
+)
+
 #: A re-run that reproduced different outputs.
 RERUN_CONTRADICTED = ("a re-run produced different outputs", "再実行で異なる結果が出た")
 
