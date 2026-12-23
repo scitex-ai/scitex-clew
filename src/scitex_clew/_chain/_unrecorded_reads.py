@@ -15,7 +15,8 @@ Not a finding:
 * a run declared a hand-made step (``clew declare-exception``): its reason is
   reported as ``EXCEPTION`` instead;
 * a run without the watch (another system, switched off, or recorded before it
-  existed): nothing is known, so nothing is claimed.
+  existed) or with a watch on a part of the project (``partial``): no missing
+  file is known, so nothing is claimed.
 """
 
 from __future__ import annotations

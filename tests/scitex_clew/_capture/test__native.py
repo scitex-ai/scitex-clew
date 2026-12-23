@@ -19,6 +19,7 @@ import uuid
 import pytest
 from scitex_clew import _capture
 from scitex_clew._capture._native import ENV_VAR, MAX_BYTES, OpenWatch
+from scitex_clew._chain import verify_chain
 from scitex_clew._db import get_db
 from scitex_clew._db._paths import project_root
 from scitex_clew._hash import hash_file
@@ -111,6 +112,26 @@ class TestReads:
         sid, _ = _run(watched, lambda: _query(path))
         # Assert
         assert get_db().get_file_hashes(sid, role="input")[str(path)] == hash_file(path)
+
+    @pytest.mark.parametrize("change", [False, True], ids=["untouched", "changed"])
+    def test_a_later_change_to_such_a_file_breaks_the_lineage(self, watched, change):
+        # Arrange
+        path, out = watched / "data" / "table.db", watched / "data" / "out.txt"
+
+        def body():
+            _query(path)
+            out.write_text("result")
+
+        _run(watched, body)
+        if change:
+            connection = sqlite3.connect(path)
+            connection.execute("insert into t values (1)")
+            connection.commit()
+            connection.close()
+        # Act
+        chain = verify_chain(str(out))
+        # Assert
+        assert chain.is_verified is not change
 
     def test_a_read_in_another_thread_is_an_input(self, watched):
         # Arrange
