@@ -7,6 +7,12 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- A passed check is labelled by what agreed instead of by its level's number:
+  記録一致 / Record match, 元資料一致 / Source match, 再計算一致 / Re-run match,
+  隔離環境一致 / Clean-room match (`LEVELS[n]["title_en"]` / `["title_ja"]`).
+  The numbers and the keys `link`, `value`, `rerun`, `rebuild` are unchanged.
+
 ## [0.67.0] — 2026-12-23
 
 ### Added
@@ -18,12 +24,6 @@ versions follow [Semantic Versioning](https://semver.org/).
   error.
 - `clew prune --timeout` stops after 600 seconds unless told otherwise; `0`
   means no limit.
-
-### Changed
-- A passed check is labelled by what agreed instead of by its level's number:
-  記録一致 / Record match, 元資料一致 / Source match, 再計算一致 / Re-run match,
-  隔離環境一致 / Clean-room match (`LEVELS[n]["title_en"]` / `["title_ja"]`).
-  The numbers and the keys `link`, `value`, `rerun`, `rebuild` are unchanged.
 
 ### Fixed
 - `clew prune` and `clew.prune()` stopped with "has no source_file to prune" on
