@@ -577,6 +577,29 @@ class TestWarnings:
             for w in record
         )
 
+    def test_in_a_batch_every_claim_of_a_file_warns(self, project, shared):
+        # Arrange: two claims from one result; its lineage is followed once
+        out = project / "results.json"
+        _start(project)
+        (shared / "raw.csv").read_text()
+        out.write_text("{}")
+        on_session_close()
+        # Act
+        with warnings.catch_warnings(record=True) as record, clew.claims_batch():
+            warnings.simplefilter("always")
+            for name in ("one", "two"):
+                clew.add_claim(
+                    str(project / "paper.tex"),
+                    "value",
+                    1,
+                    "2",
+                    source_file=str(out),
+                    claim_id=name,
+                )
+        # Assert
+        said = [str(w.message) for w in record if "outside the project" in str(w.message)]
+        assert [line.split("claim ")[1].split()[0] for line in said] == ["one", "two"]
+
     def test_in_project_only_run_does_not_warn(self, project, shared, caplog):
         # Arrange
         (project / "data" / "local.txt").write_text("x\n")
