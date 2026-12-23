@@ -124,12 +124,12 @@ unless the config sets their severity explicitly).
 | `18` | `STALE_LINEAGE`  | source has recorded lineage but it no longer holds — an upstream input/output/script changed or a run in it FAILED. Fires in default AND `--strict` mode |
 | `20` | `NO_CLAIMS`      | nothing registered — nothing to verify |
 | `21` | `VALUE_MISMATCH` | the value at a claim's `source_keys` disagrees with the claimed value beyond tolerance, or the claim text (`claim_value`) does not state its registered `value` |
-| `22` | `EXTERNAL_MISSING` | the claim's lineage reads a file from OUTSIDE the project that is absent on this machine (nothing else failed) — restore it at its recorded path; see 16_unconscious-capture |
-| `23` | `ENV_NOT_REPRODUCIBLE` | the lineage holds, but a distribution its runs imported is not reproducible from the record: installed from a local dir / archive / editable / VCS instead of an index, edited after installation, or the same version HERE has another content fingerprint. Warning by default, error under `--strict`. Each finding is listed per claim (`environment` in `--json`) and by `clew prune` |
-| `24` | `VALUE_UNCHECKED` | the claim states a value but has no `source_keys`, and a search of its structured source (json/yaml/csv/tsv/npy) did not find it at exactly one location. Warning by default; error under `--strict`. Declare `source_keys` |
+| `22` | `EXTERNAL_MISSING` | the lineage reads a file from OUTSIDE the project that is absent here (nothing else failed): restore it at its recorded path; see 16_unconscious-capture |
+| `23` | `ENV_NOT_REPRODUCIBLE` | a package its runs imported cannot be reproduced from the record: installed from a local dir / archive / editable / VCS, edited after installation, or the same version HERE has another content fingerprint. Warning; error under `--strict`. Each finding is listed per claim (`environment` in `--json`) and by `clew prune` |
+| `24` | `VALUE_UNCHECKED` | the claim states a value but has no `source_keys`, and its structured source (json/yaml/csv/tsv/npy) does not hold it at exactly one location. Warning; error under `--strict`. Declare `source_keys` |
 | `25` | `EXCEPTION` | lineage passes through a hand-declared step ([offline run](23_offline-runs.md)); warning, also under `--strict`; error with `--fail-on-exception` |
-| `31` | `CHILD_PROCESS_UNRECORDED` | a run in the lineage started another program whose reads were not recorded. Warning by default, error under `--strict`; how to settle it: [31](31_child-processes.md) |
-| `32` | `READ_UNRECORDED` | a run in the lineage read a file that was noticed and not recorded: compiled code opened a file above 10 GiB, or the system dropped events. Warning by default, error under `--strict`. Call `clew.record_input(path)` in the run and run again |
+| `31` | `CHILD_PROCESS_UNRECORDED` | a run started another program whose reads were not recorded. Warning; error under `--strict`. See [31](31_child-processes.md) |
+| `32` | `READ_UNRECORDED` | a run read a file that could not be recorded. Warning; error under `--strict`. See [16](16_unconscious-capture.md) |
 
 When several `error`-severity classes co-occur, the single returned code is
 the highest-severity one (tamper/missing > value-mismatch > verify-error > stale-lineage > external-missing > unverified > unsourced > read-unrecorded > child-process-unrecorded > env-not-reproducible > no-lineage > value-unchecked > exception > empty);

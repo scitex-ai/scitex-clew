@@ -104,6 +104,18 @@ def _run(root, body) -> tuple[str, dict]:
     return sid, capture.summary()
 
 
+def _derived(root):
+    """A database read by compiled code and the output made from it."""
+    path, out = root / "data" / "table.db", root / "data" / "out.txt"
+
+    def body():
+        _query(path)
+        out.write_text("result")
+
+    _run(root, body)
+    return path, out
+
+
 class TestReads:
     def test_a_file_read_by_compiled_code_is_an_input(self, watched):
         # Arrange
@@ -113,25 +125,25 @@ class TestReads:
         # Assert
         assert get_db().get_file_hashes(sid, role="input")[str(path)] == hash_file(path)
 
-    @pytest.mark.parametrize("change", [False, True], ids=["untouched", "changed"])
-    def test_a_later_change_to_such_a_file_breaks_the_lineage(self, watched, change):
+    def test_the_lineage_through_an_untouched_file_verifies(self, watched):
         # Arrange
-        path, out = watched / "data" / "table.db", watched / "data" / "out.txt"
-
-        def body():
-            _query(path)
-            out.write_text("result")
-
-        _run(watched, body)
-        if change:
-            connection = sqlite3.connect(path)
-            connection.execute("insert into t values (1)")
-            connection.commit()
-            connection.close()
+        _, out = _derived(watched)
         # Act
         chain = verify_chain(str(out))
         # Assert
-        assert chain.is_verified is not change
+        assert chain.is_verified
+
+    def test_a_later_change_to_such_a_file_breaks_the_lineage(self, watched):
+        # Arrange
+        path, out = _derived(watched)
+        connection = sqlite3.connect(path)
+        connection.execute("insert into t values (1)")
+        connection.commit()
+        connection.close()
+        # Act
+        chain = verify_chain(str(out))
+        # Assert
+        assert not chain.is_verified
 
     def test_a_read_in_another_thread_is_an_input(self, watched):
         # Arrange
