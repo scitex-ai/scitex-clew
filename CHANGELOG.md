@@ -7,6 +7,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- The release build runs on every CI runner. It needed Apptainer and the build image at
+  configured paths that exist on some runners only; it now also takes Apptainer from
+  `PATH` and the image from the runner's own store. The image's digest is checked as before.
+
 ## [0.71.0] — 2026-12-24
 
 ### Added
