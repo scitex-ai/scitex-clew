@@ -111,12 +111,16 @@ class VerificationQueryMixin:
 
     def stats(self) -> Dict[str, Any]:
         """Get database statistics."""
+        from .._chain._verify_ops import FAILED_RUN_STATUSES
+
         runs = self._runs.rows()
         file_hashes = self._file_hashes.rows()
         return {
             "total_runs": len(runs),
             "success_runs": sum(1 for r in runs if r.values.get("status") == "success"),
-            "failed_runs": sum(1 for r in runs if r.values.get("status") == "failed"),
+            "failed_runs": sum(
+                1 for r in runs if r.values.get("status") in FAILED_RUN_STATUSES
+            ),
             "total_file_records": len(file_hashes),
             "unique_files": len({r.values.get("file_path") for r in file_hashes}),
             # Was ``"db_path": str(self.db_path)``. There is no database file;

@@ -148,7 +148,8 @@ import scitex_clew as clew
 # 1. Check overall state
 summary = clew.status()
 print(f"verified {summary['verified_count']}, mismatch {summary['mismatch_count']}, "
-      f"missing {summary['missing_count']}, failed {summary['failed_count']}")
+      f"missing {summary['missing_count']}, failed {summary['failed_count']}, "
+      f"suspect {summary['suspect_count']}")
 
 # 2. List any problematic runs
 runs = clew.list_runs(limit=100)

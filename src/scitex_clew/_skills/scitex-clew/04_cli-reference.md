@@ -19,7 +19,7 @@ tags: [scitex-clew-cli-reference]
 | `clew verify <SESSION>`       | Re-hash one session's files and compare (fail-loud)|
 | `clew chain <PATH>`           | Trace + verify the provenance chain for a file     |
 | `clew prune <TARGET...>`      | Pruned provenance graph (only runs/files on a path to the target) |
-| `clew dag`                    | Verify the full DAG (or claims-DAG), hash-only     |
+| `clew dag` | Verify the whole project (exit ≠ 0 on failure), `--target`s or `--claims` |
 | `clew rerun-dag`              | Re-execute the DAG in a sandbox and compare        |
 | `clew rerun-claims`           | Re-execute every claim-backing session and compare |
 | `clew print-mermaid`          | Generate a Mermaid diagram of the DAG              |
