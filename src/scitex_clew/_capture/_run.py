@@ -20,6 +20,7 @@ from ._code import CodeExecCapture
 from ._config_reads import ConfigReadCapture
 from ._external import ExternalPolicy, external_info, is_package_metadata
 from ._frames import not_a_run_read
+from ._modules import attributes, is_unloaded
 from ._native import NativeOpenCapture
 
 logger = getLogger("scitex_clew._capture")
@@ -372,12 +373,12 @@ class RunCapture(
         """``{module_name: resolved_file}`` of imported project-local modules."""
         found: dict[str, str] = {}
         for name, module in list(sys.modules.items()):
-            # ``__dict__``, not getattr: a module-level ``__getattr__`` (lazy /
-            # deprecated-alias modules) must not fire for a provenance scan.
-            try:
-                file = vars(module).get("__file__")
-            except TypeError:
+            # Not getattr or vars: neither a module-level ``__getattr__`` nor a
+            # lazy import may fire for a provenance scan. Code that has not run
+            # is no input; the scan at close sees what was loaded later.
+            if is_unloaded(module):
                 continue
+            file = attributes(module).get("__file__")
             if not file or not str(file).endswith(".py"):
                 continue
             real = os.path.realpath(file)
