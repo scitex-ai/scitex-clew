@@ -176,22 +176,22 @@ def test_text_output_shows_the_sentence(register, args):
 @pytest.fixture
 def from_a_table(isolated_store, tmp_path):
     """Claim ``c1`` on a result that a recorded run computed from ``table.csv``."""
-    (tmp_path / ".git").mkdir(exist_ok=True)
-    table, script, out = (tmp_path / n for n in ("table.csv", "make.py", "out.json"))
-    table.write_text("0.91\n")
-    script.write_text("# make\n")
-    out.write_text(json.dumps({"auc": 0.91}))
-    tracker = SessionTracker("made", script_path=str(script))
-    tracker.record_input(table)
-    tracker.record_output(out)
-    tracker.finalize(status="success", exit_code=0)
-    paper = tmp_path / "paper.tex"
-    paper.write_text("AUC 0.91\n")
-    clew.add_claim(
-        str(paper), line_number=1, claim_id="c1", claim_type="value",
-        claim_value="0.91", source_file=str(out), **LOCATED,
-    )  # fmt: skip
     with contextlib.chdir(tmp_path):
+        (tmp_path / ".git").mkdir(exist_ok=True)
+        table, script, out = (tmp_path / n for n in ("table.csv", "make.py", "out.json"))
+        table.write_text("0.91\n")
+        script.write_text("# make\n")
+        out.write_text(json.dumps({"auc": 0.91}))
+        tracker = SessionTracker("made", script_path=str(script))
+        tracker.record_input(table)
+        tracker.record_output(out)
+        tracker.finalize(status="success", exit_code=0)
+        paper = tmp_path / "paper.tex"
+        paper.write_text("AUC 0.91\n")
+        clew.add_claim(
+            str(paper), line_number=1, claim_id="c1", claim_type="value",
+            claim_value="0.91", source_file=str(out), **LOCATED,
+        )  # fmt: skip
         yield table
 
 
