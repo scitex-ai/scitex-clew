@@ -106,6 +106,7 @@ class _Renamer:
                     n += 1
                     name = f"{self.text(key)} ({n})"
                 out[name] = value if key in _PLACES else self.rename(value)
+                # The "/" can go once Live Paper reads ``source_file_external``.
                 if node.get(f"{key}_external") is True and value != out[name]:
                     out[name] = f"/{out[name]}"
             return out

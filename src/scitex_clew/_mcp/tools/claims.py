@@ -120,11 +120,17 @@ def register_tools(mcp: FastMCP) -> None:
     ) -> str:
         """Verify a registered claim by id or 'file.tex:L42'.
 
-        Mirrors ``scitex_clew.verify_claim``.
+        Mirrors ``scitex_clew.verify_claim``, plus the verdict ``clew verify``
+        gives this claim: ``outcome`` (its name) and ``passes``. Judge by
+        these; ``details`` says what to do about a claim that does not pass.
         """
         from scitex_clew import verify_claim
+        from scitex_clew._claim._support_pass import single_verdict
 
-        return _json(verify_claim(claim_id_or_location))
+        result = verify_claim(claim_id_or_location)
+        if result.get("status") != "not_found":
+            result["passes"], result["outcome"] = single_verdict(result)
+        return _json(result)
 
     @mcp.tool()
     async def clew_origin(asked: str, document: Optional[str] = None) -> str:

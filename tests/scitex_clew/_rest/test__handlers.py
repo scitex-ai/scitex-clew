@@ -245,6 +245,35 @@ def test_strict_verify_says_value_and_record_apart(registered):
     assert (facts["value"], facts["record"]) == ("matches", "none known")
 
 
+def test_verify_asks_an_unchecked_value_for_its_registered_source(api):
+    # Arrange -- 0.91 stands twice in the file, so nothing checks the value.
+    from scitex_clew._sources import register_source
+
+    root, call = api
+    (root / "results.json").write_text(json.dumps({"auc": 0.91, "best": 0.91}))
+    (root / "paper.tex").write_text("AUC was 0.91.\n")
+    (root / "other.csv").write_text("other\n")
+    register_source(
+        [root / "other.csv"],
+        sources_path=root / ".scitex" / "clew" / "signed" / "sources.json",
+        root=root,
+    )
+    call(
+        "clew.claims.create",
+        claim_id="auc",
+        file_path="paper.tex",
+        claim_type="value",
+        line_number=1,
+        claim_value="0.91",
+        source_file="results.json",
+    )
+    # Act
+    _, body = call("clew.claims.validate", strict=False)
+    # Assert
+    claim = body["data"]["claims"][0]
+    assert (claim["outcome"], claim["severity"]) == ("UNSOURCED", "error")
+
+
 def test_the_strict_field_says_what_an_outsider_may_not_have():
     # Arrange
     from scitex_clew._rest import OPERATIONS

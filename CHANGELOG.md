@@ -18,6 +18,18 @@ versions follow [Semantic Versioning](https://semver.org/).
   service whose remote has a host name without a dot.
 
 ### Changed
+- With registered sources (`clew register-source`), `clew verify` now fails a claim that reaches
+  none of them also when nothing checked its value. Before, such a claim ended as
+  `VALUE_UNCHECKED`, a warning, and the question for its source was never asked: exit 0. Now it
+  is `UNSOURCED`, exit 17, and the unchecked value stays among the warnings; `clew claim verify`,
+  the Web API and the MCP tool `clew_verify_claim` (new: `outcome`, `passes`) say the same. **If a
+  project starts to fail here**, the message names the files to register, and how to give the
+  reason for a step done by hand. A project without registered sources sees no difference. In
+  general a finding that is only a warning, by default or by `verify.severity`, no longer ends
+  the check of its claim: `--fail-on-exception`, `--require-support` and `--strict` also reach
+  what stood behind it, an input withheld on this machine no longer hides that a run read files
+  nobody recorded, and `clew claim verify` asks for the supports that `verify.require_support`
+  demands. `clew verify` can therefore list more warnings than before.
 - The Web API describes what a strict check asks for that a caller may not have: a recorded run
   that made the claim's file.
 - Exit codes: `clew chain`, `clew dag` (also with `--target` and `--claims`), `clew rerun-dag`
