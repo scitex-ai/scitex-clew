@@ -106,7 +106,7 @@ graph LR
 What clew guarantees, each with its full statement in a skill page:
 
 - **Verification covers only what a claim rests on.** `clew.prune(target)` (CLI `clew prune`) keeps the runs and files on a path to the target; claim verification uses this pruned graph. The pre-0.40 `slice` names remain as deprecated aliases until 1.0.0. [Pruned graph](src/scitex_clew/_skills/scitex-clew/06_minimal-pruned-graph-and-claim-values.md)
-- **Caches never hide a change.** Every cache key is a SHA-256 of live file bytes; no mtime logic. [Python API](src/scitex_clew/_skills/scitex-clew/03_python-api.md)
+- **Caches never hide a change.** Each verification reads the recorded files again and compares their SHA-256; no earlier verdict is reused. [Python API](src/scitex_clew/_skills/scitex-clew/03_python-api.md)
 - **Capture is automatic inside the project root.** Files read from outside it are recorded as external inputs with their hash. [Unconscious capture](src/scitex_clew/_skills/scitex-clew/16_unconscious-capture.md)
 - **Killed runs keep their record.** A per-session journal is replayed on the next start. [Killed runs](src/scitex_clew/_skills/scitex-clew/17_killed-runs-journal.md)
 - **Recording can be turned off.** `SCITEX_CLEW_CAPTURE=0` disables all automatic recording. [Environment variables](src/scitex_clew/_skills/scitex-clew/20_env-vars.md)

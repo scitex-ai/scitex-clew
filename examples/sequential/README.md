@@ -120,16 +120,16 @@ data.to_csv("clean_C.csv", index=False)
 
 ```bash
 # List tracked runs
-scitex clew list
+clew list-runs
 
 # Check status (like git status)
-scitex clew status
+clew status
 
 # Verify specific run
-scitex clew run SESSION_ID
+clew verify SESSION_ID
 
 # Trace file dependencies
-scitex clew chain 08_analyze_out/report.json
+clew chain 08_analyze_out/report.json
 ```
 
 ## Programmatic API
@@ -147,7 +147,7 @@ runs = clew.list_runs(limit=10)
 # Verify a chain
 chain = clew.chain("08_analyze_out/report.json")
 print(f"Chain verified: {chain.is_verified}")
-print(f"Chain length: {chain.chain_length}")
+print(f"Chain length: {len(chain.runs)}")
 
 # Generate DAG visualization
 from scitex.clew import render_dag

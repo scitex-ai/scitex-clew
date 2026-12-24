@@ -8,26 +8,12 @@ Basic Installation
 
    pip install scitex-clew
 
-With CLI Support
-----------------
+With CLI, MCP Server and all optional parts
+-------------------------------------------
 
 .. code-block:: bash
 
-   pip install scitex-clew[cli]
-
-With MCP Server
----------------
-
-.. code-block:: bash
-
-   pip install scitex-clew[mcp]
-
-All Optional Dependencies
--------------------------
-
-.. code-block:: bash
-
-   pip install scitex-clew[all]
+   pip install 'scitex-clew[all]'
 
 Development Installation
 ------------------------
