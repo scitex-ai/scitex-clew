@@ -11,6 +11,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 - The release build runs on every CI runner. It needed Apptainer and the build image at
   configured paths that exist on some runners only; it now also takes Apptainer from
   `PATH` and the image from the runner's own store. The image's digest is checked as before.
+- `add_claim` with a source file that does not exist says so, and names the recorded files of
+  the same name. It asked whether the file had been written inside a session.
 
 ## [0.71.0] — 2026-12-24
 
