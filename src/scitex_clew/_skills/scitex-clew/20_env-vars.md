@@ -72,8 +72,17 @@ Within a scope, `config.yaml` is the base and any `config/*.yaml` files are
 deep-merged on top (sorted by name) — the `{config.yaml, config/}` shape.
 `$SCITEX_DIR` relocates the user-scope root.
 
-Currently consumed: **`verify.severity`** — per-pattern severity for
-`clew verify` (`error` fails the run / blocks DONE, `warning` is reported but
+Keys clew reads:
+
+| Key | Use |
+|---|---|
+| `verify.severity` | severity per pattern, below |
+| `verify.require_support` | claim types that need supports ([27](27_claim-supports.md)) |
+| `capture.external` | files read outside the project ([16](16_unconscious-capture.md)) |
+| `capture.child_processes` | programs to ignore ([31](31_child-processes.md)) |
+| `grouper` | graph grouping ([14](14_grouping.md)); read only from the nearest `config.yaml`, not from the user scope |
+
+`verify.severity` sets what each pattern does to `clew verify` (`error` fails the run / blocks DONE, `warning` is reported but
 tolerated, `ignore` is dropped):
 
 ```yaml

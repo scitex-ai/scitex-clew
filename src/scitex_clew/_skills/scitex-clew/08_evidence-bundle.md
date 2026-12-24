@@ -1,7 +1,7 @@
 ---
 description: |
   [TOPIC] Evidence bundle — clew's portable, signed exchange format
-  [DETAILS] `.scitex/clew/evidence-bundle.json` (scitex-clew.evidence-bundle 1.1.0) travels with the repo so a third party verifies and re-runs the evidence WITHOUT the host store; `clew bundle keygen|export|verify|rerun`; Ed25519 signature over canonical JSON; shipped JSON Schemas; store-free rerun report (scitex-clew.rerun-report 1.2.0; `--work-dir` keeps the replay; every cited DOI looked up again: present/absent/unavailable/exception/no_doi; `--strict` fails on absent, exit 30 CITATION_ABSENT).
+  [DETAILS] `.scitex/clew/evidence-bundle.json` (scitex-clew.evidence-bundle 1.1.0) travels with the repo so a third party verifies and re-runs the evidence WITHOUT the host store; `clew bundle keygen|export|verify|rerun`; Ed25519 signature over canonical JSON; shipped JSON Schemas; store-free rerun report (scitex-clew.rerun-report 1.3.0; `--work-dir` keeps the replay; every cited DOI looked up again: present/absent/unavailable/exception/no_doi; `--strict` fails on absent, exit 30 CITATION_ABSENT).
 tags: [scitex-clew-evidence-bundle]
 ---
 

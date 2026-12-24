@@ -17,7 +17,7 @@ clew's own tests validate every report against it.
 
 ## Connecting
 
-In process, live-paper discovers the entry point (no configuration needed
+In process, live-paper discovers the entry point (no configuration
 once both are installed):
 
 ```toml

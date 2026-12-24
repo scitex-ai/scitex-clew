@@ -28,7 +28,8 @@ verify_dag(targets, minimal=True, level=2)
 ```
 
 Level 0 = run-level closure; 1 = on-path (keeps every input of a kept
-run); 2 = honours per-output `derived_from` (`tracker.record_output(path,
+run, except config files recorded as loaded but never read; `sl.unread_config`
+lists them, `keep_unread_config=True` / `--keep-unread-config` keeps them); 2 = honours per-output `derived_from` (`tracker.record_output(path,
 derived_from=[inp])`), falling back to level 1 per undeclared run.
 
 Declarations arrive without clew calls: `stx.io.save(obj, path,

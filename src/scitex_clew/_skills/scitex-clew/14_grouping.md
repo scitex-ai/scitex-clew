@@ -74,7 +74,7 @@ grouper: {type: custom, import: mypkg.groupers:factory}
 
 ## Merkle roots
 
-Every `Group` carries `root_hash` = SHA-256 over sorted member hashes. A group renders as `✓` only if all members verify; `⚠` otherwise. Individual hashes are never discarded — `clew.dag(format="json")` always exports every file.
+Every `Group` carries `root_hash` = SHA-256 over sorted member hashes. A group renders as `✓` only if all members verify; `⚠` otherwise. Individual hashes are never discarded: `clew.render_dag("dag.json", claims=True)` writes every file of the graph with its hash.
 
 ## Related
 
