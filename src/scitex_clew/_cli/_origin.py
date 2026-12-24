@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""``scitex-clew origin``: where a number in the text comes from."""
+"""``scitex-clew show-origin``: where a number in the text comes from."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from ._claim import _json_mode
 from ._help_specs import CLI_HELP
 
 
-@click.command("origin", cls=SpecCommand, help_spec=CLI_HELP["origin"])
+@click.command("show-origin", cls=SpecCommand, help_spec=CLI_HELP["show-origin"])
 @click.argument("asked")
 @click.option("--document", default=None, help="Only claims placed in this file.")
 @click.option("--project-root", default=None, help="The project (default: this one).")

@@ -10,7 +10,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 ## [0.71.0] — 2026-12-24
 
 ### Added
-- `scitex_clew.origin("31.9")`, `scitex-clew origin 31.9` and the tool `clew_origin` say where
+- `scitex_clew.origin("31.9")`, `scitex-clew show-origin 31.9` and the tool `clew_origin` say where
   a number in the text comes from: each registered claim that holds it, its source file, the
   script that computed it and its state. A number that no claim holds is "not known".
 

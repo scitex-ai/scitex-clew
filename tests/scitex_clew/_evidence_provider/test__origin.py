@@ -106,10 +106,9 @@ def test_an_empty_question_is_refused(clew_project):
     # Arrange
     root = clew_project
     # Act
-    with pytest.raises(ValueError) as caught:
-        origin(" ", project_root=root)
     # Assert
-    assert "give a number" in str(caught.value)
+    with pytest.raises(ValueError, match="give a number"):
+        origin(" ", project_root=root)
 
 
 def test_the_text_says_not_known():
@@ -123,7 +122,7 @@ def test_the_text_says_not_known():
 
 def test_the_command_fails_when_the_number_is_not_known(clew_project):
     # Arrange
-    args = ["origin", "42", "--project-root", str(clew_project)]
+    args = ["show-origin", "42", "--project-root", str(clew_project)]
     # Act
     result = CliRunner().invoke(main, args)
     # Assert

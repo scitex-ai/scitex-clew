@@ -57,7 +57,7 @@ recorded computation behind it.
 
 | clew outcome (code) | state | reason |
 |---|---|---|
-| OK (0) | supported | value and sources check out against the recorded run; without a value read again (a figure): the source and the run behind it are as recorded |
+| OK (0) | supported | value and sources check out; for a figure: its source and run are as recorded |
 | VALUE_MISMATCH (21) | not_supported | value in source differs: `<src>` in source vs `<stated>` stated |
 | HASH_MISMATCH (12) | not_supported | source changed after the claim was registered |
 | STALE_LINEAGE (18) | not_supported | source changed after the run (an input, script or run changed) |

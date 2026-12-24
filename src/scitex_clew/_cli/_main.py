@@ -104,7 +104,7 @@ COMMAND_CATEGORIES = [
             "unregister-source",
             "gate-completeness",
             "grounding",
-            "origin",
+            "show-origin",
         ],
     ),
     ("Signing", ["keygen", "sign", "verify-signatures"]),

@@ -117,14 +117,14 @@ CLI_HELP = {
             Example("{prog} claim supersede --file-path-prefix /old/papers/ -y", ""),
         ),
     ),
-    "origin": CliHelp(
+    "show-origin": CliHelp(
         summary="Say where a number in the text comes from, or that it is not known.",
         description=(
             "ASKED is a claim id or the number as written. Shows every registered\nclaim that holds it: source file, script, and the state the Live Paper\nshows. Exits 1 when no registered claim holds it.",
         ),
         examples=(
-            Example("{prog} origin 31.9", ""),
-            Example("{prog} origin 31.9 --document paper/results.tex --json", ""),
+            Example("{prog} show-origin 31.9", ""),
+            Example("{prog} show-origin 31.9 --document paper/results.tex --json", ""),
         ),
     ),
     "claim_diff": CliHelp(
