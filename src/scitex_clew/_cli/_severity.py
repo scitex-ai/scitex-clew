@@ -22,6 +22,7 @@ from ._exit_codes import (
     EXCEPTION,
     EXTERNAL_MISSING,
     HASH_MISMATCH,
+    LINT_ERROR,
     NO_CLAIMS,
     NO_LINEAGE,
     OK,
@@ -89,6 +90,7 @@ KEY_BY_CODE: dict[int, str] = {
     CITATION_ABSENT: "citation_absent",
     CHILD_PROCESS_UNRECORDED: "child_process_unrecorded",
     READ_UNRECORDED: "read_unrecorded",
+    LINT_ERROR: "lint_error",
 }
 CODE_BY_KEY: dict[str, int] = {key: code for code, key in KEY_BY_CODE.items()}
 
@@ -136,6 +138,8 @@ DEFAULT_SEVERITY: dict[int, Severity] = {
     # under --strict (like ENV_NOT_REPRODUCIBLE).
     CHILD_PROCESS_UNRECORDED: Severity.WARNING,
     READ_UNRECORDED: Severity.WARNING,
+    # `clew verify --lint` only: about the scripts, not the recorded evidence.
+    LINT_ERROR: Severity.WARNING,
 }
 
 
@@ -176,6 +180,7 @@ def resolve_severity(
     start: Path | None = None,
     explicit: str | Path | None = None,
     strict: bool = False,
+    lint: bool = False,
 ) -> dict[int, Severity]:
     """Resolve per-pattern severity: defaults < ``.scitex/clew`` config < overrides.
 
@@ -185,6 +190,8 @@ def resolve_severity(
     :data:`READ_UNRECORDED` to ERROR
     unless the config or ``overrides`` set their severity explicitly (a
     project may accept, say, an editable sibling checkout as policy).
+    :data:`LINT_ERROR` is part of the result only with ``lint=True`` (``clew
+    verify --lint``), and is promoted like those.
     Raises on an unknown pattern key or an invalid severity value.
     """
     sev: dict[int, Severity] = dict(DEFAULT_SEVERITY)
@@ -206,9 +213,12 @@ def resolve_severity(
             CITATION_ABSENT,
             CHILD_PROCESS_UNRECORDED,
             READ_UNRECORDED,
+            LINT_ERROR,
         ):
             if KEY_BY_CODE[code] not in explicit_keys:
                 sev[code] = Severity.ERROR
+    if not lint:
+        del sev[LINT_ERROR]
     return sev
 
 
