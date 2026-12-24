@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://scitex.ai/schemas/scitex-live-paper/evidence-report/1.6.0",
+  "$id": "https://scitex.ai/schemas/scitex-live-paper/evidence-report/1.7.0",
   "title": "scitex-live-paper evidence report",
   "description": "What an evidence provider supplies to scitex-live-paper: one entry per REGISTERED claim with its evidence state, a one-line reason, its source and locator, and its minimal evidence graph. Text that is not a registered claim never appears. Versioned by schema_version (semver): a MINOR bump only adds optional fields; a MAJOR bump changes or removes fields. Paths (location.file, source.file, graph node labels, and any path inside a details string) name an in-project file relative to the project root and a file outside the root by its absolute path (marked external: true where the field has one). The report never needs to name the project root itself. See docs/evidence-provider-contract.md. 1.5.0 adds the optional top-level graphs map (graph id -> graph) and lets a claim's graph refer to one of its entries ({\"ref\": id, ...}) instead of carrying the whole graph inline; see $defs.graph_ref for how a reader resolves a reference. 1.6.0 lets a claim rest on other claims: a graph may hold several claim nodes (the claim itself and the claims it rests on, upstream ones too), joined by edges of kind supports from the supporting node to the supported one, and any node may carry its own state.",
   "type": "object",
@@ -43,6 +43,13 @@
       ],
       "deprecated": true,
       "description": "Deprecated in 1.3.0: providers SHOULD omit it. It is a build-host path and is shown to readers if present. Consumers never use it to locate files."
+    },
+    "checked_at": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Optional. The moment the provider compared the files with their record for this report, UTC, ISO-8601. A reader that does not have the files shows the numbers as of this day."
     },
     "project_name": {
       "type": [
@@ -128,6 +135,28 @@
         },
         "evidence_relation": {
           "type": "string"
+        },
+        "declared_exception": {
+          "type": "object",
+          "required": [
+            "reason"
+          ],
+          "description": "Added in 1.7.0. Present only when a step behind the value was declared by hand and not re-run. A reader must not list such a claim as supported by evidence without saying so; the claim's reason says it too, for readers of an older version.",
+          "properties": {
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Why the step was declared, in the author's words."
+            },
+            "steps": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "description": "Names of the hand-declared steps."
+            }
+          }
         },
         "stated_text": {
           "type": [

@@ -7,6 +7,21 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- When no store can be reached, a run says so once, in one line, with what to set. Before, every hook
+  of the run repeated the whole reason. Each failure is still kept, and files saved meanwhile
+  still count as unverified.
+
+### Added
+- Evidence report 1.7.0: a claim with a step declared by hand carries `declared_exception` with
+  the author's reason and the steps, and so does every claim that rests on it. Its `reason` says that the step was not re-run. Before,
+  it read "value and sources check out against the recorded run", which is more than was checked.
+
+### Fixed
+- The evidence report says when the script of a run is not known or lies outside the project
+  (`"script": {"file": null, "hash": null}`), so that Live Paper shows the number as not checked.
+  Before, the field was missing, and the run read as a step that never had a script.
+
 ## [0.74.0] — 2026-12-25
 
 ### Added

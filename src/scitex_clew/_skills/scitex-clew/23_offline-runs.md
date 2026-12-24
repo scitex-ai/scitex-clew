@@ -142,6 +142,10 @@ A claim whose lineage passes through the node: stored status `verified`,
 reader status **`exception`** ("matches its source, but a hand-declared step
 is not checked") — the lowest passing level, never green.
 
+In the evidence report (1.7.0) such a claim carries `declared_exception`:
+`{"reason": …, "steps": [scripts]}`; its `state` stays `supported` and its `reason`
+says that a step was declared by hand and not re-run. No such step: no key.
+
 `clew verify` prints, per such claim:
 
 ```

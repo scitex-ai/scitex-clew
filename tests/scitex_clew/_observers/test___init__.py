@@ -52,6 +52,7 @@ def isolated_state():
     _obs._registered_session_ids.clear()
     _obs._warned_peers.clear()
     _obs._warned_io_failures.clear()
+    _obs._store_down.forget_store_down()
     _obs._store_unavailable_until = 0.0
     yield
     set_tracker(None)
@@ -100,30 +101,6 @@ def test_on_io_save_logs_debug_when_no_tracker(tmp_path, caplog):
 # --- a store failure in the io seam is LOUD, never a DEBUG line --------------
 # A store that refuses writes (unreachable host, StoreProvisionError under
 # managed roles, a dropped connection) must not leave a run looking complete.
-
-
-@pytest.fixture
-def unreachable_store():
-    """THE store resolves to a real Postgres endpoint that refuses connections.
-
-    Port 9 (discard) on loopback: nothing listens, so libpq fails immediately
-    with a genuine connection error — no mock, no network beyond loopback.
-    """
-    from scitex_clew._db import reset_db
-
-    previous = os.environ.get("SCITEX_STORE_DSN")
-    os.environ["SCITEX_STORE_DSN"] = (
-        "postgresql://nobody@127.0.0.1:9/none?connect_timeout=2"
-    )
-    reset_db()
-    try:
-        yield
-    finally:
-        if previous is None:
-            os.environ.pop("SCITEX_STORE_DSN", None)
-        else:
-            os.environ["SCITEX_STORE_DSN"] = previous
-        reset_db()
 
 
 def _io_warnings(caplog):

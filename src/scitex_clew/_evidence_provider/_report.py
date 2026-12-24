@@ -43,7 +43,7 @@ from ._author import mark_registered, mark_relation, registered_sources, relatio
 from ._failures import mark_failures
 from ._graph import is_external, pruned_to_graph, relative_to_root
 from ._shared import share_graphs
-from ._states import SUPPORTED, classify_outcome
+from ._states import SUPPORTED, classify_outcome, with_declared_step
 from .._levels._verify import verdict_of
 from ._supports import add_support_nodes
 
@@ -57,7 +57,7 @@ __all__ = [
 
 #: Contract implemented (the vendored schema in this package pins it).
 SCHEMA_ID = "scitex-live-paper.evidence-report"
-SCHEMA_VERSION = "1.6.0"
+SCHEMA_VERSION = "1.7.0"
 PROVIDER_NAME = "clew"
 #: Prune level of the evidence graph: on-path (clew's default).
 PRUNE_LEVEL = 1
@@ -262,6 +262,33 @@ def _environment_block(row, root: Path) -> dict | None:
     return {"reproducible_from_index": False, "findings": portable, "notes": notes}
 
 
+def _declared_exception(claim_id: str, records: Mapping, rows: Mapping, root: Path) -> dict | None:
+    """The hand-declared steps behind a claim (contract 1.7.0), or None.
+
+    Its own and those of every claim it rests on, however far down: an
+    exception does not end where another number is computed from it.
+
+    ``{"reason", "steps"}``: the authors' reasons, each once, and the steps by
+    script (its path in the project), or by run id where no script is known.
+    """
+    found: list[dict] = []
+    seen, pending = {claim_id}, [claim_id]
+    while pending:
+        current = pending.pop(0)
+        found += getattr(rows.get(current), "exceptions", None) or []
+        for entry in getattr(records.get(current), "supports", None) or []:
+            if entry not in seen and not entry.startswith(("cite:", "file:")):
+                seen.add(entry)
+                pending.append(entry)
+    if not found:
+        return None
+    reasons = dict.fromkeys(str(e["reason"]) for e in found)
+    steps = dict.fromkeys(
+        portable_text(str(e.get("script_path") or e["session_id"]), root) for e in found
+    )
+    return {"reason": portable_text("; ".join(reasons), root), "steps": list(steps)}
+
+
 def _entry(
     row,
     record,
@@ -304,6 +331,13 @@ def _entry(
     linked = relation(record)
     if linked:
         entry["evidence_relation"] = linked
+    records = records if records is not None else {row.claim_id: record}
+    rows = rows if rows is not None else {row.claim_id: row}
+    declared = _declared_exception(row.claim_id, records, rows, root)
+    if declared is not None:
+        entry["declared_exception"] = declared
+        if state == SUPPORTED:  # said here too: an older reader shows only this
+            entry["reason"] = with_declared_step(entry["reason"], len(declared["steps"]))
     environment = _environment_block(row, root)
     if environment is not None:
         if state == SUPPORTED:
@@ -312,8 +346,6 @@ def _entry(
         entry["environment"] = environment
     if not with_graph:
         return entry  # key omitted: the consumer asks evidence_graph on demand
-    records = records if records is not None else {row.claim_id: record}
-    rows = rows if rows is not None else {row.claim_id: row}
     if not source_file:
         # A claim resting on other claims has a graph of claim nodes (1.6.0).
         entry["graph"] = mark_relation(

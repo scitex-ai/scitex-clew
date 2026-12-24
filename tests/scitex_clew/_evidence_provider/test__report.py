@@ -267,13 +267,13 @@ def test_shared_graphs_false_keeps_graphs_inline(clew_project):
     )
 
 
-def test_report_schema_version_is_1_6_0(report):
+def test_report_schema_version_is_1_7_0(report):
     # Arrange
     header = report["schema_version"]
     # Act
     pinned = SCHEMA_VERSION
     # Assert
-    assert (header, pinned) == ("1.6.0", "1.6.0")
+    assert (header, pinned) == ("1.7.0", "1.7.0")
 
 
 def test_evidence_graph_on_demand_matches_the_report_graph(clew_project, by_id):

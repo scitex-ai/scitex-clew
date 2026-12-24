@@ -6,6 +6,12 @@ project per module, see ``conftest.py``).
 
 from __future__ import annotations
 
+from pathlib import Path
+
+import pytest
+
+from scitex_clew._evidence_provider._graph import _script_of_run
+
 from ._clew_project import EXPECTED_REPORT, kinds, labelled_edges
 
 
@@ -81,3 +87,24 @@ def test_process_carries_its_recorded_project_script(by_id, clew_project):
     process = next(node for node in by_id["auc"]["graph"]["nodes"] if node["kind"] == "process")
     # Assert
     assert process["script"] == {"file": script, "hash": expected}
+
+
+@pytest.mark.parametrize(
+    ("run", "expected"),
+    [
+        ({}, {"file": None, "hash": None}),
+        ({"script_path": "/elsewhere/a.py", "script_hash": "ab"}, {"file": None, "hash": None}),
+        ({"script_path": "/project/../a.py", "script_hash": "ab"}, {"file": None, "hash": None}),
+        ({"script_path": "/project/a.py"}, {"file": "a.py", "hash": None}),
+        ({"script_path": "/project/a.py", "script_hash": "ab"}, {"file": "a.py", "hash": "ab"}),
+    ],
+)
+def test_a_run_says_which_script_is_known_of_it(run, expected):
+    # Arrange
+    # Act
+    script = _script_of_run(run, Path("/project"))
+    # Assert
+    assert script == expected
+
+
+# EOF

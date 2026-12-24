@@ -22,6 +22,7 @@ from typing import Any, Dict
 from scitex_clew._core import getLogger
 
 from ._session import on_session_close, on_session_start
+from ._store_down import is_store_down, say_store_down
 
 logger = getLogger(__name__)
 
@@ -129,6 +130,9 @@ def _record_io_failure(phase: str, path: Any, exc: BaseException) -> None:
         "error": error,
     }
     HOOK_FAILURES.append(failure)
+    if is_store_down(exc):
+        say_store_down(exc, path)
+        return
     logger.warning(
         "clew: %s hook failed for %s (%s) — its provenance was NOT recorded%s",
         phase,
