@@ -35,7 +35,7 @@ Manifest format (JSON)::
   ``_check_manifest_signature``.)
 
 Resolution tiers: tier1 explicit arg > tier2 ``$SCITEX_CLEW_SOURCES`` >
-tier3 ``<project_root>/.scitex/clew/sources.json``. (This used to be
+tier3 ``<project_root>/.scitex/clew/signed/sources.json``. (This used to be
 described as mirroring clew's store-path resolution; the store is no
 longer a file and has no path tiers, so these tiers now stand alone.)
 
@@ -59,6 +59,9 @@ from .._db._core import _find_project_root
 _log = getLogger(__name__)
 
 SOURCES_SCHEMA = "sources-1.0"
+
+#: Folders of ``.scitex/clew`` a manifest can lie in (besides itself).
+MANIFEST_FOLDERS = ("signed", "user_definitions")
 
 
 def full_sha256(path: Union[str, Path]) -> str:
@@ -99,10 +102,12 @@ class SourceEntry:
 class SourcesManifest:
     """A loaded, tamper-checked registered-source manifest.
 
-    ``active`` is the OPT-IN switch: the gate only fires when at least one
-    VALID entry is present. An absent manifest loads as ``None`` (see
-    :func:`load_sources_manifest`); a present-but-empty or all-invalid
-    manifest is ``active is False`` so the gate stays dormant.
+    ``active`` is the OPT-IN switch: the gate fires as soon as a source is
+    registered, a ``signing.pub`` is committed, or a manifest was asked for by
+    name. Only a project with none of these has no gate: its absent manifest
+    loads as ``None`` (see :func:`load_sources_manifest`), an empty one is
+    ``active is False``. A manifest that is asked for but cannot be used is
+    active and grounds nothing; ``problem`` says why.
     """
 
     schema: str
@@ -117,6 +122,8 @@ class SourcesManifest:
     # is trusted as before (opt-in — zero behavior change until a key is added).
     signing_enforced: bool = False
     signature_valid: Optional[bool] = None
+    #: False for a manifest that was asked for but does not exist.
+    found: bool = True
 
     @property
     def valid_entries(self) -> List[SourceEntry]:
@@ -132,19 +139,36 @@ class SourcesManifest:
         missing/invalid — an untrusted manifest anchors NOTHING (so a tampered
         or unsigned-under-an-enforcing-key manifest cannot ground any claim:
         "without the key it can't be run/edited")."""
+        if not self.found:
+            return False
         return not (self.signing_enforced and not self.signature_valid)
 
     @property
-    def active(self) -> bool:
-        """Gate FIRES iff signing is enforced (a committed signing.pub) OR >=1
-        VALID anchor exists.
+    def problem(self) -> str:
+        """Why this manifest can ground no claim at all (``""`` when it can)."""
+        if not self.found:
+            return f"the source manifest {self.path} does not exist"
+        if not self.trusted:
+            return (
+                f"the source manifest {self.path} has no valid signature for the "
+                "committed signing.pub: re-sign it with `clew sign`"
+            )
+        if self.entries and not self.valid_entries:
+            listed = ", ".join(f"{e.path} {e.reason}" for e in self.entries[:3])
+            more = ", ..." if len(self.entries) > 3 else ""
+            return (
+                f"none of the {len(self.entries)} source(s) registered in "
+                f"{self.path} can be used under {self.root}: {listed}{more}"
+            )
+        return ""
 
-        When signing is enforced the gate fires even for an UNTRUSTED manifest —
-        so is_grounded blocks ALL its claims (an unsigned or tampered manifest
-        must not silently pass by making the gate go dormant)."""
-        if self.signing_enforced:
-            return True
-        return bool(self.valid_entries)
+    @property
+    def active(self) -> bool:
+        """Gate FIRES iff signing is enforced (a committed signing.pub), a
+        source is registered (usable or not), or the manifest was asked for
+        and is not there. A manifest that cannot be used blocks its claims
+        instead of making the gate go dormant."""
+        return self.signing_enforced or bool(self.entries) or not self.found
 
     def anchor_paths(self) -> Set[str]:
         """Resolved absolute paths of the VALID anchors (for grounding); EMPTY
@@ -167,15 +191,37 @@ class SourcesManifest:
 def _project_root_for(sources_path: Path) -> Path:
     """Project root a manifest's relpaths resolve against.
 
-    The canonical layout is ``<root>/.scitex/clew/sources.json`` — when the
-    manifest sits there, the root is unambiguous (three parents up). For a
-    manifest resolved from an explicit/env path elsewhere, fall back to the
-    cwd-based project-root walk (same as the DB resolver).
+    A manifest in ``<root>/.scitex/clew/`` or one of its manifest folders
+    (:data:`MANIFEST_FOLDERS`) belongs to ``<root>``, from whatever directory
+    it is read. The path is taken as written first, so a linked ``.scitex/``
+    keeps its project. For a manifest elsewhere, fall back to the cwd-based
+    project-root walk (same as the DB resolver).
     """
-    p = sources_path.resolve()
-    if p.parent.name == "clew" and p.parent.parent.name == ".scitex":
-        return p.parent.parent.parent
+    for p in (Path(os.path.abspath(sources_path)), sources_path.resolve()):
+        folder = p.parent.parent if p.parent.name in MANIFEST_FOLDERS else p.parent
+        if folder.name == "clew" and folder.parent.name == ".scitex":
+            return folder.parent.parent
     return _find_project_root()
+
+
+def find_signing_pub(
+    sources_path: Path, root: Optional[Union[str, Path]] = None
+) -> Optional[Path]:
+    """The committed ``signing.pub`` that applies to a manifest, else ``None``.
+
+    The first of: the one of the manifest's project (``root``, or the project
+    it lies in), one beside the manifest, and, when no ``root`` is given, the
+    one of the current project.
+    """
+    owner = Path(root) if root is not None else _project_root_for(sources_path)
+    candidates = [_signing_pub_of(owner), sources_path.parent / "signing.pub"]
+    if root is None:
+        candidates.append(_signing_pub_of(_find_project_root()))
+    return next((p for p in candidates if p.exists()), None)
+
+
+def _signing_pub_of(root: Path) -> Path:
+    return root / ".scitex" / "clew" / "signed" / "signing.pub"
 
 
 def resolve_sources_path(
@@ -184,7 +230,7 @@ def resolve_sources_path(
     """Resolve the manifest path via the three-tier precedence.
 
     tier1 explicit arg > tier2 ``$SCITEX_CLEW_SOURCES`` > tier3
-    ``<project_root>/.scitex/clew/sources.json``. The store-path resolver
+    ``<project_root>/.scitex/clew/signed/sources.json``. The store-path resolver
     this once mirrored is gone — the store is not a file.
 
     Returns
@@ -242,12 +288,12 @@ def verify_signature(raw: dict, signature: Optional[str]) -> bool:
 
 
 def _check_manifest_signature(
-    raw: dict, root: Path
+    raw: dict, pubkey_path: Optional[Path]
 ) -> Tuple[bool, Optional[bool]]:
     """Determine signature-enforcement state for a manifest.
 
-    Enforcement is OPT-IN: it activates only when a public key is committed at
-    ``<root>/.scitex/clew/signed/signing.pub``. Returns
+    Enforcement is OPT-IN: it activates only when a public key is committed
+    (``pubkey_path``, see :func:`find_signing_pub`). Returns
     ``(signing_enforced, signature_valid)``:
 
     * no committed pubkey -> ``(False, None)`` — signing NOT enforced (zero
@@ -261,8 +307,7 @@ def _check_manifest_signature(
     ``(True, False)`` — an unverifiable manifest is untrusted, so signing cannot
     be bypassed by dropping the crypto dependency.
     """
-    pubkey_path = root / ".scitex" / "clew" / "signed" / "signing.pub"
-    if not pubkey_path.exists():
+    if pubkey_path is None:
         return False, None
 
     try:
@@ -299,6 +344,7 @@ def load_sources_manifest(
     sources_path: Optional[Union[str, Path]] = None,
     *,
     root: Optional[Union[str, Path]] = None,
+    required: bool = False,
 ) -> Optional[SourcesManifest]:
     """Load + tamper-check the registered-source manifest.
 
@@ -311,12 +357,17 @@ def load_sources_manifest(
         Project root the manifest relpaths resolve against. When ``None``,
         derived from the manifest location (canonical layout) or the cwd
         project-root walk.
+    required : bool, optional
+        The caller was asked for this very manifest: a missing file then
+        loads as an active manifest that grounds nothing, not as ``None``.
+        Always so for the file named by ``$SCITEX_CLEW_SOURCES``.
 
     Returns
     -------
     SourcesManifest or None
-        ``None`` when the manifest file does not exist — the gate is then
-        INACTIVE (opt-in: zero behavior change). A present manifest is parsed,
+        ``None`` when the manifest file does not exist, was not asked for by
+        name and no ``signing.pub`` is committed — the gate is then INACTIVE
+        (opt-in: zero behavior change). A present manifest is parsed,
         schema-validated, and every entry tamper-checked (recompute each
         file's sha256 vs the pinned value).
 
@@ -328,8 +379,22 @@ def load_sources_manifest(
     """
     resolved, _tier = resolve_sources_path(sources_path)
     resolved = Path(resolved)
+    root_path = Path(root) if root is not None else _project_root_for(resolved)
+    pubkey_path = find_signing_pub(resolved, root)
     if not resolved.exists():
-        return None  # opt-in: no manifest => gate inactive
+        named = os.environ.get("SCITEX_CLEW_SOURCES")
+        if not (required or pubkey_path or (named and Path(named) == resolved)):
+            return None  # opt-in: no manifest => gate inactive
+        missing = SourcesManifest(
+            schema=SOURCES_SCHEMA,
+            root=root_path,
+            path=resolved,
+            signing_enforced=pubkey_path is not None,
+            signature_valid=False if pubkey_path is not None else None,
+            found=False,
+        )
+        _warn_problem(missing)
+        return missing
 
     try:
         raw = json.loads(resolved.read_text())
@@ -356,8 +421,6 @@ def load_sources_manifest(
         )
 
     signature = raw.get("signature")
-
-    root_path = Path(root) if root is not None else _project_root_for(resolved)
 
     entries: List[SourceEntry] = []
     for i, item in enumerate(sources):
@@ -387,8 +450,8 @@ def load_sources_manifest(
             )
         )
 
-    signing_enforced, signature_valid = _check_manifest_signature(raw, root_path)
-    return SourcesManifest(
+    signing_enforced, signature_valid = _check_manifest_signature(raw, pubkey_path)
+    manifest = SourcesManifest(
         schema=schema,
         root=root_path,
         path=resolved,
@@ -397,6 +460,17 @@ def load_sources_manifest(
         signing_enforced=signing_enforced,
         signature_valid=signature_valid,
     )
+    if manifest.trusted:  # a signature problem was warned about above
+        _warn_problem(manifest)
+    return manifest
+
+
+def _warn_problem(manifest: SourcesManifest) -> None:
+    if manifest.problem:
+        _log.warning(
+            "clew: %s — every claim is unsourced until this is corrected.",
+            manifest.problem,
+        )
 
 
 # EOF

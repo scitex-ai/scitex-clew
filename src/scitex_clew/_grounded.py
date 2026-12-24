@@ -39,7 +39,7 @@ def grounded_claim_ids(
     ----------
     workdir : str | Path, optional
         Capsule/project dir. When given, the sources manifest is read from
-        ``<workdir>/.scitex/clew/sources.json`` (unless ``sources_path`` is
+        ``<workdir>/.scitex/clew/signed/sources.json`` (unless ``sources_path`` is
         set). Claims themselves come from the host store, not from
         ``workdir`` — see the note below.
     sources_path : str | Path, optional
@@ -61,19 +61,20 @@ def grounded_claim_ids(
     from ._claim._register import list_claims
     from ._db import get_db
     from ._sources import is_grounded, load_sources_manifest
+    from ._sources._manifest import _resolve_sources_tier3
 
     wd = Path(workdir) if workdir is not None else None
 
     if sources_path is not None:
         src: Optional[Path] = Path(sources_path)
     elif wd is not None:
-        src = wd / ".scitex" / "clew" / "sources.json"
+        src = _resolve_sources_tier3(wd / ".scitex" / "clew")[0]
     else:
         src = None
 
     out = set()
     db = get_db()
-    manifest = load_sources_manifest(src, root=wd)
+    manifest = load_sources_manifest(src, root=wd, required=sources_path is not None)
     gate_active = manifest is not None and manifest.active
     for claim in list_claims(limit=100_000):
         cid = getattr(claim, "claim_id", None)

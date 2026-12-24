@@ -31,7 +31,8 @@ green).
 }
 ```
 
-* `path` is relative to the project root; `sha256` is the full digest of the
+* `path` is relative to the root of the project the manifest lies in, from
+  whatever directory clew runs; `sha256` is the full digest of the
   file at registration time.
 * `signature` holds an Ed25519 signature (`null` = unsigned), see
   [Signing](#signing).
@@ -77,8 +78,10 @@ read `unsourced`.
 
 ## The verdict (precedence)
 
-When the gate is **active** (a manifest with ≥1 valid entry, or any manifest
-once `signing.pub` exists):
+The gate is **active** as soon as a source is registered, `signing.pub` exists,
+or `$SCITEX_CLEW_SOURCES` names a manifest. A manifest that is missing or has no
+usable source then grounds nothing; `clew verify` and `clew grounding` say why.
+While it is active:
 
 ```
 mismatch / missing  (red, hash failures)      # outrank everything
@@ -95,7 +98,7 @@ Key points:
 * Colour ≠ exit severity: the node is amber, but the gate still **fails**
   (`clew verify` returns `17`).
 
-When the gate is **inactive** (no manifest, or no valid entry), resolution is identical to the
+When the gate is **inactive** (none of these), resolution is identical to the
 pre-gate behavior — verified stays verified.
 
 ## Grounding (the laundering guard)

@@ -244,6 +244,10 @@ class VerifyPass:
             if not is_grounded(o.claim, manifest, self.db):
                 o.code = UNSOURCED
                 o.status = "unsourced"
+                if manifest.problem:
+                    o.result.setdefault("details", []).append(
+                        f"Unsourced: {manifest.problem}"
+                    )
 
     def _fails(self, code: int) -> bool:
         return (

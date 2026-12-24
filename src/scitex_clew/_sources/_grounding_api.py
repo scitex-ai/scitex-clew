@@ -34,6 +34,7 @@ from typing import Dict, Optional
 
 from .._claim._model import _ensure_claims_table, _resolve_claim
 from .._db import get_db
+from .._db._paths import project_root
 from ._gate import _hash_consistent, collect_chain_files, is_grounded
 from ._manifest import SourcesManifest, _resolve_sources_tier3, load_sources_manifest
 
@@ -78,6 +79,7 @@ def _verdict(
     claim_id: str,
     matched_source: Optional[Dict[str, str]],
     reason: str,
+    fix_hint: Optional[str] = None,
 ) -> Dict:
     """Build the canonical ``GroundingVerdict`` dict."""
     return {
@@ -85,7 +87,7 @@ def _verdict(
         "claim_id": claim_id,
         "matched_source": matched_source,
         "reason": reason,
-        "fix_hint": _FIX_HINTS[reason],
+        "fix_hint": fix_hint or _FIX_HINTS[reason],
     }
 
 
@@ -168,9 +170,9 @@ def is_claim_grounded(claim_location: str, *, workdir: str = ".") -> Dict:
     ``grounded`` NEVER disagrees with the aggregate ``verify_all_claims`` /
     ``export_claims_json`` gate on the same claim: when a manifest is
     present, ``grounded`` is the LITERAL return value of
-    :func:`~._gate.is_grounded` (including its defensive-True when the
-    manifest has no valid anchors at all — reason folds to ``"grounded"``,
-    there is no separate reason for that edge case); when no manifest exists
+    :func:`~._gate.is_grounded` (including its ``True`` when nothing is
+    registered in it — reason folds to ``"grounded"``, there is no separate
+    reason for that edge case); when no manifest exists
     at all, the aggregate gate is INACTIVE (it never demotes a claim), so
     ``grounded=True`` here too — reason ``"no_manifest"`` carries the
     "amber, not a failure" nuance the bool alone cannot express.
@@ -193,7 +195,8 @@ def is_claim_grounded(claim_location: str, *, workdir: str = ".") -> Dict:
         )
 
     sources_path = _resolve_sources_path_for_workdir(root)
-    manifest = load_sources_manifest(sources_path, root=root)
+    with project_root(root):  # the root a manifest elsewhere falls back to
+        manifest = load_sources_manifest(sources_path)
     if manifest is None:
         return _verdict(
             grounded=True,
@@ -204,7 +207,9 @@ def is_claim_grounded(claim_location: str, *, workdir: str = ".") -> Dict:
 
     grounded = is_grounded(claim, manifest, db)
     if not grounded:
-        reason = "manifest_untrusted" if not manifest.trusted else "no_chain_match"
+        # `problem`: no claim at all can be grounded (missing, not signed, or
+        # no usable source), as opposed to this claim's chain not matching.
+        reason = "manifest_untrusted" if manifest.problem else "no_chain_match"
         matched_source = None
     else:
         reason = "grounded"
@@ -220,6 +225,7 @@ def is_claim_grounded(claim_location: str, *, workdir: str = ".") -> Dict:
         claim_id=claim.claim_id,
         matched_source=matched_source,
         reason=reason,
+        fix_hint=manifest.problem if reason == "manifest_untrusted" else None,
     )
 
 
