@@ -147,7 +147,14 @@ class SourcesManifest:
     def problem(self) -> str:
         """Why this manifest can ground no claim at all (``""`` when it can)."""
         if not self.found:
-            return f"the source manifest {self.path} does not exist"
+            missing = f"the source manifest {self.path} does not exist"
+            if not self.signing_enforced:
+                return missing
+            return (
+                f"{missing}, but this project has a signing.pub, so a signed list "
+                "of its original data is expected: the author names the files with "
+                "`clew register-source FILE ...` and signs the list with `clew sign`"
+            )
         if not self.trusted:
             return (
                 f"the source manifest {self.path} has no valid signature for the "

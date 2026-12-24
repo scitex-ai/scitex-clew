@@ -11,6 +11,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 - When no store can be reached, a run says so once, in one line, with what to set. Before, every hook
   of the run repeated the whole reason. Each failure is still kept, and files saved meanwhile
   still count as unverified.
+- A project with a `signing.pub` but without a list of its original data is told why every claim is unsourced
+  and what the author does about it. Before, the warning only named a file that does not exist.
 
 ### Added
 - Evidence report 1.7.0: a claim with a step declared by hand carries `declared_exception` with
