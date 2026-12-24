@@ -8,54 +8,20 @@ altered one only. No mocks (see ``conftest.py``).
 
 from __future__ import annotations
 
-import hashlib
 import json
-import sys
 
 import pytest
 from scitex_clew._evidence_provider import EvidenceEntry
 
-from ._clew_project import _REGISTER, _spec, child_env, run_checked
-
-SCRIPT = """
-import scitex_io as sio
-from scitex_session import session
-
-
-@session(verbose=False)
-def main(a="", b="", dst=""):
-    sio.save({"total": sio.load(a)["n"] + sio.load(b)["n"]}, dst)
-    return 0
-
-
-if __name__ == "__main__":
-    main()
-"""
-
-
-def _sha(path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+from ._clew_project import add_same_named_external_inputs
 
 
 @pytest.fixture(scope="module")
 def external(clew_project, journal_dir):
     """``(outside directory, graph, {"a"/"b": recorded hash})``."""
-    root, outside = clew_project, clew_project.parent / "outside"
-    files = {}
-    for name, n in (("a", 1), ("b", 2)):
-        files[name] = outside / name / "summary.json"
-        files[name].parent.mkdir(parents=True)
-        files[name].write_text(json.dumps({"n": n}))
-    recorded = {name: _sha(path) for name, path in files.items()}
-    (root / "scripts" / "total.py").write_text(SCRIPT)
-    result = root / "results" / "total.json"
-    env = child_env(journal_dir)
-    argv = ["--a", str(files["a"]), "--b", str(files["b"]), "--dst", str(result)]
-    run_checked([sys.executable, "scripts/total.py", *argv], root, env)
-    spec = _spec(9, "total", "3 in total", result, 3, "/total")
-    run_checked([sys.executable, "-c", _REGISTER, str(root), json.dumps([spec])], root, env)
-    files["b"].write_text(json.dumps({"n": 5}))
-    return outside, EvidenceEntry.adapter.evidence_graph(str(root), "total", {}), recorded
+    outside, recorded = add_same_named_external_inputs(clew_project, journal_dir)
+    graph = EvidenceEntry.adapter.evidence_graph(str(clew_project), "total", {})
+    return outside, graph, recorded
 
 
 def test_graph_shows_no_directory_outside_the_project(external):
