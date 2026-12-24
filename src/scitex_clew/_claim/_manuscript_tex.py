@@ -15,6 +15,7 @@ sanitized to ``[a-zA-Z0-9]``, the transform the writer applies to
     \\definecolor{clewVerified|clewSuspect|clewUnverified|clewException}{HTML}{..}
     \\def\\clew@total{N}  \\def\\clew@verified{M}  \\def\\clew@allverified{0|1}
                                           (N, M: claims only, never citations)
+    \\def\\clew@exceptions{E}              (claims resting on a hand-declared step)
     \\def\\clew@citations{K}              (citations, counted on their own)
     \\def\\clew@citationschecked{M}       (of those, looked up and compared)
     \\def\\clewCitationSummary{...}        (the citation line, ._legend; empty if K=0)
@@ -25,12 +26,13 @@ sanitized to ``[a-zA-Z0-9]``, the transform the writer applies to
     \\def\\clewAttributionAddress{...}     (its short address, readable on paper)
     \\def\\clewAttributionIcon{clew.pdf} (Clew's mark, a vector PDF beside it)
     \\@namedef{clew@meaning@<status>}{...} (one line per status, ._legend)
-    \\@namedef{clew@val@<id>}{<value>}      (display-ready, verbatim)
+    \\@namedef{clew@val@<id>}{<value>}      (display-ready, verbatim;
+                                          escaped when claim_value_format=plain)
     \\@namedef{clew@hex@<id>}{<6hex>}
     \\@namedef{clew@status@<id>}{verified|suspect|failed|exception}
     \\@namedef{clew@link@<id>}{<source>}    (LaTeX-escaped; only when known)
 
-  Sentence claims (only when the manuscript has any; scitex-clew 0.50+):
+  Sentence claims (only when the manuscript has any; scitex-clew 0.71+):
 
     \\def\\clew@sentences{N}
     \\def\\clewSentenceLine{sentence --- linked to its evidence by the author; ...}
@@ -81,12 +83,14 @@ _COLOR_NAMES = {
 #: box. The manuscript is the subject; it says what a mark records and, as
 #: plainly, what it does not (provenance, not correctness).
 EXPLAINER_BODY = (
-    "Underlined values in this manuscript are claims registered with SciTeX "
-    "Clew. Each is linked to the analysis output it came from, and its colour "
+    "Underlined values and sentences in this manuscript are claims registered "
+    "with SciTeX Clew. Each value is linked to the analysis output it came from, and its colour "
     "shows whether the value still matches that output at compile time "
     "(hover over a value to see its source). A mark records provenance: where "
     "a value came from and that it is unchanged since. It does not show that "
-    "the analysis behind it is correct."
+    "the analysis behind it is correct. A mark on a sentence means that the "
+    "values and references it rests on passed their checks, not that the "
+    "sentence is true."
 )
 
 #: scitex-writer registers ``\\vclaim`` values in Clew wrapped in this JSON
@@ -134,6 +138,29 @@ def _display_value(value) -> str:
         if isinstance(payload, dict) and payload.get("schema") == _WRITER_ENVELOPE:
             return str(payload.get("display") or "")
     return str(value)
+
+
+#: ``metadata[PLAIN_VALUE_KEY] == "plain"``: the claim's ``claim_value`` is
+#: reader text (a sentence as a reader sees it), not a LaTeX-ready display
+#: string, so it is escaped before it is written into TeX.
+PLAIN_VALUE_KEY = "claim_value_format"
+
+
+def _tex_value(entry: dict) -> str:
+    """The claim's display value as TeX: verbatim, or escaped plain text.
+
+    The format is the feed entry's ``claim_value_format`` (what
+    :func:`build_manuscript_feed` carries); a host-built feed may instead
+    pass the claim's ``metadata``.
+    """
+    value = _display_value(entry.get("claim_value"))
+    value_format = entry.get(PLAIN_VALUE_KEY)
+    metadata = entry.get("metadata")
+    if value_format is None and isinstance(metadata, dict):
+        value_format = metadata.get(PLAIN_VALUE_KEY)
+    if value_format == "plain":
+        return latex_escape(value)
+    return value
 
 
 def _hex(value) -> str | None:
@@ -227,6 +254,12 @@ def render_manuscript_tex(
     verified = counts.get(
         "verified", sum(1 for e in claim_entries if e.get("status") == "verified")
     )
+    # Neither verified nor open: the value matches its source, and a step
+    # behind it was declared by hand. Counted apart so that a manuscript does
+    # not have to call it "unverified".
+    exceptions = counts.get(
+        "exception", sum(1 for e in claim_entries if e.get("status") == "exception")
+    )
     citation_counts = attestation.get("citation_counts") or {}
     citation_entries = [e for e in entries if e.get("claim_type") == "citation"]
     citations = citation_counts.get("total", len(citation_entries))
@@ -254,6 +287,7 @@ def render_manuscript_tex(
         "%% --- counts (from the last `clew verify`) ---",
         f"\\def\\clew@total{{{int(total)}}}",
         f"\\def\\clew@verified{{{int(verified)}}}",
+        f"\\def\\clew@exceptions{{{int(exceptions)}}}",
         f"\\def\\clew@allverified{{{allverified}}}",
         f"\\def\\clew@citations{{{int(citations)}}}",
         f"\\def\\clew@citationschecked{{{int(checked)}}}",
@@ -302,9 +336,7 @@ def render_manuscript_tex(
         status = str(entry.get("status") or "suspect")
         color = _hex(entry.get("display_color")) or palette.get(status)
         lines.append(f"%% {entry.get('claim_id')} [{status}]")
-        lines.append(
-            f"\\@namedef{{clew@val@{key}}}{{{_display_value(entry.get('claim_value'))}}}"
-        )
+        lines.append(f"\\@namedef{{clew@val@{key}}}{{{_tex_value(entry)}}}")
         if color:
             lines.append(f"\\@namedef{{clew@hex@{key}}}{{{color}}}")
         lines.append(f"\\@namedef{{clew@status@{key}}}{{{status}}}")

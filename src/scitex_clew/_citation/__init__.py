@@ -79,18 +79,29 @@ from ._model import (
 )
 from ._resolve import (
     ChainResolver,
+    CrossrefResolver,
+    DataCiteResolver,
     PackageResolver,
+    PubMedResolver,
     ResolverUnavailable,
     SnapshotResolver,
     default_resolver,
 )
+from ._title import normalize_title, plain_text, title_similarity, titles_match
 
 __all__ = [
     "CITATION_STATUSES",
     "OUTCOME_GROUP",
     "CitationCheck",
     "ChainResolver",
+    "CrossrefResolver",
+    "DataCiteResolver",
     "PackageResolver",
+    "PubMedResolver",
+    "normalize_title",
+    "plain_text",
+    "title_similarity",
+    "titles_match",
     "ResolverUnavailable",
     "SnapshotResolver",
     "check_citations",

@@ -29,6 +29,9 @@ class SceneNode:
     shape: str  # process | input | output | claim | database | figure | other
     style: str  # one of STATES
     failure: str | None = None  # e.g. "FAILED: CHANGED"
+    #: Grouping label for drawing sibling files as one box: the file's parent
+    #: directory ("data/raw/"). None for runs, claims and failing files.
+    stack: str | None = None
 
 
 @dataclass(frozen=True)
@@ -96,6 +99,12 @@ def _file_shape(label: str, figure: bool) -> tuple[str, str]:
     return "", ""
 
 
+def _parent_dir(label: str) -> str:
+    """``"data/raw/"`` for ``"data/raw/a.csv"``; ``"./"`` for a top-level file."""
+    parent = PurePosixPath(str(label)).parent
+    return f"{parent}/" if str(parent) not in {"", "."} else "./"
+
+
 def _sources_of(graph: Mapping[str, Any], targets: set[str]) -> set[str]:
     return {e["source"] for e in graph["edges"] if e["target"] in targets}
 
@@ -156,7 +165,12 @@ def build_scene(
             failure = failure if failure == "FAILED" else f"FAILED: {failure}"
         if style not in STATES:
             style = "registered"
-        nodes.append(SceneNode(n["id"], kind, text, shape, style, failure))
+        stack = _parent_dir(text) if role in {"input", "output"} else None
+        nodes.append(
+            SceneNode(
+                n["id"], kind, text, shape, style, failure, None if failure else stack
+            )
+        )
 
     edges = [
         SceneEdge(

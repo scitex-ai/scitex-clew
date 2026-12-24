@@ -44,19 +44,24 @@ scitex_clew.status(...)
 * [03_python-api.md](03_python-api.md) — public callables
 * [04_cli-reference.md](04_cli-reference.md) — `clew` subcommands
 * [05](05_verify-claim-contract.md) — `verify_claim` consumer contract: return shape, status vocabularies, palette + display collapse, DB precedence, re-verify recipe
-* [06](06_minimal-pruned-graph-and-claim-values.md) — pruned graph + claim value-vs-source; [07](07_evidence-provider.md) — live-paper evidence; [08](08_evidence-bundle.md) — signed bundle; [09](09_moving-records-between-stores.md) — move records between stores
+* [06](06_minimal-pruned-graph-and-claim-values.md) — pruned graph + claim value-vs-source; [07](07_evidence-provider.md) — live-paper evidence ([28](28_live-paper-supplement.md): supplement); [08](08_evidence-bundle.md) — signed bundle; [09](09_moving-records-between-stores.md) — move records between stores
 * [10_common-workflows.md](10_common-workflows.md), [12_mcp-tools-for-ai-agents.md](12_mcp-tools-for-ai-agents.md) — workflows + MCP access
 * [11](11_host-project-store.md) — a host's per-project store for a block: `clew.project_store(dsn, project_scope=...)`, `clew.store_target(name)`; per-thread, no env mutation
 * [13](13_registered-source-gate.md) — registered-source whitelist + amber `unsourced` verdict: `clew register-source`, hash-pinned manifest, grounding gate, exit `17`
 * [15_zero-dep-session.md](15_zero-dep-session.md) — the zero-dependency `clew.session()` provenance recorder: pure-stdlib `runs` + file-hash edges (fallback for `@stx.session`)
-* [16_unconscious-capture.md](16_unconscious-capture.md), [17_killed-runs-journal.md](17_killed-runs-journal.md) — capture, kills
+* [16_unconscious-capture.md](16_unconscious-capture.md), [17_killed-runs-journal.md](17_killed-runs-journal.md), [31](31_child-processes.md) — capture, kills, child processes
 * [18_moving-the-project-directory.md](18_moving-the-project-directory.md) — lineage follows a moved/copied/mounted project: root marker, auto re-key, `clew store list-roots` / `clew store rebase`
 * [19_manuscript-provenance-marks.md](19_manuscript-provenance-marks.md) — `clew export-tex` writes the manuscript's provenance marks (clew_rendered.tex, incl. the explanation); `clew store provision` creates every Clew store
 * [24_citation-claims.md](24_citation-claims.md) — citations as their own kind of claim: `register_citations` records the bib entry (file + hash) and a DOI resolution record (offline resolver, field-by-field match)
 * [20_env-vars.md](20_env-vars.md), [14_grouping.md](14_grouping.md) — env vars + DAG-node grouping
-* [21_agentic-reasoning.md](21_agentic-reasoning.md) — when-to-call discipline for AI agents using Clew as a reasoning substrate
-* [23_offline-runs.md](23_offline-runs.md) — computation on other machines: same store over a Postgres DSN, or `clew records import --rebase`; `clew declare-exception SESSION --reason`; `clew declare-withheld PATH --reason` (redacted copy); manifest fallback `clew offline-run write` / `validate` / `ingest`; the run becomes an `exception` node with its reason; `clew verify` reports exit `25 EXCEPTION` as a warning (`--fail-on-exception` to refuse)
-* [22_agentic-reasoning-examples.md](22_agentic-reasoning-examples.md) — rationale (cache/tamper/provenance), anti-patterns, and a worked five-step example for 21_agentic-reasoning
+* [21](21_agentic-reasoning.md) — when-to-call discipline for AI agents using Clew as a reasoning substrate
+* [23](23_offline-runs.md) — other machines: shared DSN or `clew records import --rebase`; `declare-exception` / `declare-withheld`; `offline-run write|validate|ingest`; exception nodes, exit `25` warning
+* [22](22_agentic-reasoning-examples.md) — rationale (cache/tamper/provenance), anti-patterns, a worked example
+* [25](25_source-references.md) — hash-pinned rectangles and time ranges within project artifacts
+* [26](26_many-claims.md) — `add_claims` / `claims_batch`: bulk, one export
+* [27](27_claim-supports.md) — `supports=`: claims on claims
+* [29](29_git-provenance.md) — git commits in records; `clew git verify`; Live Paper `source-version.json`; `write_source_version`
+* [30](30_verification-levels.md) — `clew verify --level N`; `verdict_of`
 
 ## Commands and tools
 

@@ -28,16 +28,15 @@ import warnings
 from pathlib import Path
 
 import pytest
-from scitex_clew._db._paths import project_root
-from click.testing import CliRunner
-
 import scitex_clew as clew
+from click.testing import CliRunner
 from scitex_clew import _capture
 from scitex_clew._capture import _external as _capture_external
 from scitex_clew._capture._external import ExternalPolicy
 from scitex_clew._claim._verify import verify_all_claims, verify_claim
 from scitex_clew._cli._exit_codes import EXTERNAL_MISSING, STALE_LINEAGE
 from scitex_clew._db import get_db
+from scitex_clew._db._paths import project_root
 from scitex_clew._hash import hash_file
 from scitex_clew._observers._session import on_session_close, on_session_start
 from scitex_clew._tracker import set_tracker
@@ -151,6 +150,17 @@ def _run_and_claim(project, shared):
 
 
 class TestExternalReadsAreRecorded:
+    def test_an_outside_file_emptied_on_opening_is_not_an_input(self, project, shared):
+        # Arrange
+        ext = shared / "raw.csv"
+        sid = _start(project)
+        # Act
+        with open(ext, "w+b") as handle:
+            handle.write(b"new")
+        on_session_close()
+        # Assert
+        assert str(ext.resolve()) not in _inputs(sid)
+
     def test_read_from_a_sibling_directory_is_an_external_input(self, project, shared):
         # Arrange
         ext = shared / "raw.csv"
@@ -340,6 +350,32 @@ class TestPrecision:
         # Assert
         assert excluded is True
 
+    def test_interpreter_under_a_temp_root_is_excluded(self, project):
+        # Arrange: the venv lives under a temp root ($TMPDIR under $HOME, a
+        # `uv run --with` / tox / CI scratch env). The temp rule must not
+        # override the interpreter exclusion.
+        prefix = os.path.realpath(sys.prefix)
+        policy = ExternalPolicy(
+            str(project), include=[], exclude=[], temp=[os.path.dirname(prefix)]
+        )
+        # Act
+        excluded = policy.builtin_excluded(prefix + "/x.dat")
+        # Assert
+        assert excluded is True
+
+    def test_fresh_temp_file_is_still_judged_by_the_temp_rule(self, project, tmp_path):
+        # Arrange: the interpreter exclusion is specific; the rest of a temp
+        # root is still judged by the temp rule (not excluded as a library).
+        scratch = tmp_path / "scratch"
+        scratch.mkdir()
+        policy = ExternalPolicy(
+            str(project), include=[], exclude=[], temp=[str(scratch)]
+        )
+        # Act
+        excluded = policy.builtin_excluded(str(scratch / "input.csv"))
+        # Assert
+        assert excluded is False
+
     def test_external_opt_out_keeps_in_project_capture(self, project, shared):
         # Arrange
         os.environ[_capture_external.ENV_EXTERNAL] = "0"
@@ -355,6 +391,74 @@ class TestPrecision:
             sorted(_inputs(sid)),
             _capture_meta(sid)["external"]["enabled"],
         ) == ([str(local.resolve())], False)
+
+
+def _write_metadata(base: Path) -> list[Path]:
+    """An editable install's ``.egg-info`` and a ``.dist-info``, as pip leaves them."""
+    egg = base / "src" / "mylib.egg-info"
+    dist = base / "mylib-1.0.dist-info"
+    egg.mkdir(parents=True)
+    dist.mkdir(parents=True)
+    pkg_info = egg / "PKG-INFO"
+    pkg_info.write_text("Metadata-Version: 2.1\nName: mylib\nVersion: 1.0\n")
+    top_level = egg / "top_level.txt"
+    top_level.write_text("mylib\n")
+    metadata = dist / "METADATA"
+    metadata.write_text("Metadata-Version: 2.1\nName: mylib\nVersion: 1.0\n")
+    return [pkg_info, top_level, metadata]
+
+
+class TestPackageMetadataIsEnvironment:
+    """Installed-package metadata is the software environment, never run data.
+
+    ``importlib.metadata`` reads ``PKG-INFO`` / ``METADATA`` / ``top_level.txt``
+    of every distribution a run asks about. For an editable install
+    (``pip install -e``) those files sit in the package's SOURCE tree, outside
+    ``site-packages``; recorded as inputs, they made every run on such a host
+    depend on files no project owns, and a Hub refused the whole store.
+    """
+
+    def test_metadata_outside_the_project_is_not_an_external_input(self, project):
+        # Arrange: an editable source tree outside the project; no temp rule
+        files = _write_metadata(project.parent / "editable")
+        data = project.parent / "shared" / "raw.csv"
+        policy = ExternalPolicy(str(project), include=[], exclude=[], temp=[])
+        # Act
+        accepted = [policy.accepts(str(p.resolve())) for p in [*files, data]]
+        # Assert
+        assert accepted == [False, False, False, True]
+
+    def test_metadata_read_inside_the_project_is_not_an_input(self, project):
+        # Arrange: the project's own package, installed editable from src/
+        import importlib.metadata as md
+
+        _write_metadata(project)
+        local = project / "data" / "local.txt"
+        local.write_text("local\n")
+        sid = _start(project)
+        # Act
+        for dist in md.distributions(path=[str(project / "src"), str(project)]):
+            dist.metadata["Name"]
+            dist.read_text("top_level.txt")
+        local.read_text()
+        on_session_close()
+        # Assert
+        assert sorted(_inputs(sid)) == [str(local.resolve())]
+
+    def test_metadata_predicate_matches_only_metadata_directories(self):
+        # Arrange
+        from scitex_clew._capture._external import is_package_metadata
+
+        paths = (
+            "/srv/lib/src/mylib.egg-info/PKG-INFO",
+            "/srv/venv/mylib-1.0.dist-info/METADATA",
+            "/data/egg-info-notes/raw.csv",
+            "/data/results.dist-info.csv",
+        )
+        # Act
+        decisions = [is_package_metadata(p) for p in paths]
+        # Assert
+        assert decisions == [True, True, False, False]
 
 
 class TestPrunedGraphRequiresButDoesNotBundle:
@@ -472,6 +576,29 @@ class TestWarnings:
             and "the pruned graph cannot bundle them" in str(w.message)
             for w in record
         )
+
+    def test_in_a_batch_every_claim_of_a_file_warns(self, project, shared):
+        # Arrange: two claims from one result; its lineage is followed once
+        out = project / "results.json"
+        _start(project)
+        (shared / "raw.csv").read_text()
+        out.write_text("{}")
+        on_session_close()
+        # Act
+        with warnings.catch_warnings(record=True) as record, clew.claims_batch():
+            warnings.simplefilter("always")
+            for name in ("one", "two"):
+                clew.add_claim(
+                    str(project / "paper.tex"),
+                    "value",
+                    1,
+                    "2",
+                    source_file=str(out),
+                    claim_id=name,
+                )
+        # Assert
+        said = [str(w.message) for w in record if "outside the project" in str(w.message)]
+        assert [line.split("claim ")[1].split()[0] for line in said] == ["one", "two"]
 
     def test_in_project_only_run_does_not_warn(self, project, shared, caplog):
         # Arrange

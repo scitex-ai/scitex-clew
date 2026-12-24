@@ -42,6 +42,7 @@ from __future__ import annotations
 
 import functools
 import socket
+import sys
 from contextlib import contextmanager
 from contextvars import ContextVar
 
@@ -159,6 +160,7 @@ _CLAIMS_SCHEMA = Schema.build(
         #   source_keys — {field | ".": locator} into source_file
         #   tolerance   — claim-level {"abs_tol", "rel_tol"}
         #   metadata    — free-form caller data, stored verbatim
+        #   source_references — hash-pinned locations inside project artifacts
         # See ``_claim/_locator.py`` for the locator/tolerance rules.
         **{
             name: FieldPolicy(
@@ -168,7 +170,7 @@ _CLAIMS_SCHEMA = Schema.build(
                 merge=MergeRule.LAST_WRITER_WINS,
                 indexed=False,
             )
-            for name in ("value", "source_keys", "tolerance", "metadata")
+            for name in ("value", "source_keys", "tolerance", "metadata", "source_references")
         },
         "registered_at": FieldPolicy(
             kind=FieldKind.TEXT,
@@ -251,6 +253,29 @@ class _Borrowed:
         return None
 
 
+class _FromBatch(_Borrowed):
+    """A batch's store, lent to one caller, who closes it in a ``finally``.
+
+    Closed while an error is on its way out, the store leaves the batch.
+    ``sys.exc_info()`` also sees an error that somebody further out is handling:
+    a batch run inside an ``except`` block opens its store for every claim again,
+    as slow as without a batch, and as right.
+    """
+
+    def __init__(self, store: ProjectScopedStore, key: tuple) -> None:
+        super().__init__(store)
+        self._key_in_batch = key
+
+    def close(self) -> None:
+        if sys.exc_info()[0] is not None:
+            from ._batch import drop_batch_store
+
+            drop_batch_store(self._key_in_batch)
+
+    def __exit__(self, *exc) -> None:
+        self.close()
+
+
 #: The claims store shared by every ``_open_store()`` inside a
 #: :func:`shared_claims_store` block (None outside one).
 _SHARED: ContextVar[_Borrowed | None] = ContextVar("clew_shared_claims", default=None)
@@ -310,11 +335,19 @@ def _open_store() -> Store:
     responsible for ``store.close()`` (wrap the call in ``try/finally``,
     exactly as before). Inside a :func:`shared_claims_store` block the
     block's one store is returned instead, and ``close()`` leaves it open.
+    Inside a ``claims_batch()`` the same holds for the batch's store of this
+    database and project, until an error passes through its user.
     """
     shared = _SHARED.get()
     if shared is not None:
         return shared
-    return _new_store()
+    from .._db._scope import resolve_project_scope
+    from ._batch import batch_store, in_batch
+
+    if not in_batch():
+        return _new_store()
+    key = (store_target("claims"), resolve_project_scope())
+    return _FromBatch(batch_store(key, _new_store), key)
 
 
 # EOF

@@ -43,7 +43,7 @@ def project_path(root: str, value: str) -> str:
     return str(ProjectAccess("selected", "Selected project", Path(root)).path(value))
 
 
-def execute(context: dict, operation: str, parameters: dict):
+def execute(context: dict, operation: str, parameters: dict, *, timeout: float = 30):
     """Separate process for Clew's environment, cwd and cached store state.
 
     Credentials use stdin. This is state isolation, not an OS file sandbox.
@@ -92,18 +92,31 @@ def execute(context: dict, operation: str, parameters: dict):
                     capture_output=True,
                     cwd=context["root"],
                     env=environment,
-                    timeout=30,
+                    timeout=timeout,
                     check=False,
                 )
                 result = json.loads(completed.stdout)
-                if not isinstance(result, dict) or type(result.get("success")) is not bool:
-                    raise ClewUnavailable("Private Clew store returned an invalid response")
+                if (
+                    not isinstance(result, dict)
+                    or type(result.get("success")) is not bool
+                ):
+                    raise ClewUnavailable(
+                        "Private Clew store returned an invalid response"
+                    )
             except (OSError, subprocess.TimeoutExpired, ValueError) as exc:
                 raise ClewUnavailable("Private Clew store is unavailable") from exc
             if completed.returncode != 0 or not result.get("success"):
                 if result.get("code") == "outside_project":
                     raise ClewRequestError(
-                        "Recorded files need an explicit project-path migration", 422
+                        "A recorded or requested file is outside this project "
+                        "folder, and Clew here only reads files inside it. "
+                        "Keep the files your scripts use in the project and "
+                        "run them again.",
+                        422,
+                    )
+                if result.get("code") == "invalid_request":
+                    raise ClewRequestError(
+                        str(result.get("message") or "Invalid claim"), 400
                     )
                 raise ClewUnavailable(
                     "Private Clew store failed its access or compatibility check"

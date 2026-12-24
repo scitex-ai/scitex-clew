@@ -29,18 +29,23 @@ A minted id PERSISTED INSIDE THE PROJECT, at
 1. ``$SCITEX_CLEW_PROJECT`` if set — an explicit override wins outright,
    matching ``host_store()``'s treatment of ``SCITEX_STORE_DSN``.
 2. Otherwise the persisted id, if the file is there.
-3. Otherwise, inside a LINKED git worktree (``git worktree add``), the main
-   worktree's id — minted there if it has none yet. See
-   :mod:`._worktree`.
-4. Otherwise mint one, write it, and use it.
+3. Otherwise a new one. Only the first record writes it to disk: looking at a
+   project must not write into it, so until then readers use it from memory.
 
-LINKED WORKTREES SHARE THE MAIN CHECKOUT'S SCOPE. They are one repository
-(``--git-dir`` differs from ``--git-common-dir``), and the gitignored id is
-simply absent there. Minting a fresh one split a project in two: a paper
-built from a worktree saw an empty claim store. A separate clone, a fork or a
-template copy is a different repository (or none) and still mints its own —
-the rule in the next paragraph is unchanged. A worktree that already holds
-its own id (minted by clew < 0.41) keeps it, with a warning naming both ids.
+EVERY CHECKOUT HAS ITS OWN SCOPE — A LINKED GIT WORKTREE INCLUDED. A
+worktree (``git worktree add``) has a different working tree, so its
+scripts write different output files; sharing the main checkout's scope let
+one checkout's session records be picked up when another registered its
+claims (two worktrees running the same pipeline concurrently). Provenance
+that silently mixes two working trees is wrong in exactly the way this
+package exists to prevent. So the gitignored id, absent in a fresh worktree,
+is minted there like anywhere else. clew 0.41-0.57 shared the main
+checkout's id instead; when a worktree mints its own id while the main
+checkout has one, a warning says so once, names both ids and how to share
+deliberately. SHARING IS ONLY EVER EXPLICIT (``$SCITEX_CLEW_PROJECT``, or the
+main checkout's id copied into the worktree's id file), and a linked
+worktree that resolves to its main checkout's id says so on every run (see
+:mod:`._worktree`).
 
 WHY NOT THE PROJECT PATH. Deriving the scope from the absolute path is the
 obvious move and it is wrong here. clew exists to keep a chain-verified
@@ -108,6 +113,7 @@ __all__ = [
     "PROJECT_ID_FILENAME",
     "PROJECT_SCOPE_ENV",
     "ProjectScopedStore",
+    "persist_project_scope",
     "project_id_path",
     "resolve_project_scope",
 ]
@@ -159,7 +165,67 @@ def _read_project_id(path: Path) -> str | None:
     return value or None
 
 
-def _mint_project_id(path: Path) -> str | None:
+def _new_project_id() -> str:
+    return f"clew-{uuid.uuid4().hex}"
+
+
+#: Ids chosen in this process for projects that have none on disk yet. Reading
+#: must not write into a project, so a reader works with the planned id, under
+#: which nothing can be recorded, and the first WRITE puts it on disk.
+_planned: dict[Path, str] = {}
+
+
+def _planned_path(scope: str) -> Path | None:
+    """Where ``scope`` will be written, when it is planned and not a real id."""
+    return next((path for path, planned in _planned.items() if planned == scope), None)
+
+
+def is_planned(scope: str) -> bool:
+    """True when ``scope`` was chosen by a reader and is not on disk yet."""
+    path = _planned_path(scope)
+    return path is not None and _read_project_id(path) is None
+
+
+def _can_create(path: Path) -> bool:
+    """Whether the id file could be made: its nearest existing folder is writable."""
+    folder = path.parent
+    while not folder.exists() and folder != folder.parent:
+        folder = folder.parent
+    return folder.is_dir() and os.access(folder, os.W_OK | os.X_OK)
+
+
+def _path_scope(path: Path, root: Path) -> str:
+    """The scope of a project whose id cannot be written: its absolute path."""
+    _warn_once(
+        f"unwritable:{path}",
+        f"clew: could not persist a project id at {path}, so this "
+        "project's scope falls back to its absolute path. Provenance "
+        "written now becomes invisible if the directory is ever moved. "
+        f"Set {PROJECT_SCOPE_ENV} to a stable value to pin it.",
+    )
+    return str(root)
+
+
+def _persist_planned(path: Path, planned: str) -> str:
+    """Put a planned id on disk before the first record is written under it.
+
+    Returns the id that counts: another process may have written its own first.
+    """
+    root = path.parents[2]
+    minted = _mint_project_id(path, planned)
+    if not minted:
+        return _path_scope(path, root)
+    if minted == planned:
+        # Forgotten, so a copy or a folder whose id was deleted gets a new one.
+        _planned.pop(path, None)
+        _warn_worktree_minted(root, minted)
+        from ._rebase_store import write_marker
+
+        write_marker(root, minted)
+    return minted
+
+
+def _mint_project_id(path: Path, minted: str | None = None) -> str | None:
     """Create the id exactly once, even against a concurrent writer.
 
     ``O_CREAT | O_EXCL`` is what makes this safe: two processes starting in
@@ -167,7 +233,7 @@ def _mint_project_id(path: Path) -> str | None:
     reads the winner's value rather than overwriting it with its own. A
     write-then-rename would let the loser silently re-stamp the project.
     """
-    minted = f"clew-{uuid.uuid4().hex}"
+    minted = minted or _new_project_id()
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)
@@ -260,36 +326,52 @@ def _warn_legacy(legacy: Path, path: Path, info: dict, persisted: str | None) ->
         )
 
 
-def _main_worktree_id_path(root: Path) -> Path | None:
-    """The main worktree's id file, when ``root`` is in a LINKED worktree.
-
-    Only when the main checkout's project directory exists: an id is never
-    minted into a directory clew would have to create first.
-    """
+def _main_worktree_id(root: Path) -> tuple[Path, str] | None:
+    """``(id file, id)`` of the main checkout, when ``root`` is in a LINKED
+    worktree and the main checkout has an id. Read only — never minted."""
     counterpart = main_worktree_counterpart(root)
-    if counterpart is None or not counterpart.is_dir():
+    if counterpart is None:
         return None
-    return project_id_path(counterpart)
-
-
-def _warn_worktree_split(path: Path, persisted: str, main_path: Path) -> None:
-    """A linked worktree already holds its OWN id — say so, change nothing.
-
-    clew < 0.41 minted one there. Records written under it are not visible
-    from the main checkout and vice versa. Adopting the main id silently
-    would hide the worktree's records, so the exact command is given instead.
-    """
+    main_path = project_id_path(counterpart)
     main_id = _read_project_id(main_path)
-    if not main_id or main_id == persisted:
+    return (main_path, main_id) if main_id else None
+
+
+def _warn_shared_with_main(root: Path, scope: str, how: str) -> None:
+    """A linked worktree resolved to its main checkout's id: say so, loudly.
+
+    Allowed — sharing is a deliberate choice somebody made — but never
+    silent: records written here and in the main checkout (and in any other
+    worktree sharing it) are one pool, so one checkout's runs can satisfy
+    another checkout's claims.
+    """
+    main = _main_worktree_id(root)
+    if main is None or main[1] != scope:
         return
     _warn_once(
-        f"worktree-split:{path}",
-        f"clew: this linked git worktree has its own provenance id "
-        f"{persisted!r} at {path}, but its main worktree uses {main_id!r} "
-        f"({main_path}). They are one repository, so they should share one "
-        "scope; records under either id are invisible from the other. "
-        "Nothing was changed. To share the main checkout's scope:\n\n"
-        f"    rm {shlex.quote(str(path))}\n",
+        f"worktree-shared:{root}:{scope}",
+        f"clew: this linked git worktree ({root}) SHARES the provenance "
+        f"scope {scope!r} of its main checkout ({main[0]}) via {how}. "
+        "Records written here and there are one pool: a run in either "
+        "checkout can satisfy a claim registered in the other. Unset it / "
+        "remove the copied id file to give this worktree its own scope.",
+    )
+
+
+def _warn_worktree_minted(root: Path, minted: str) -> None:
+    """A linked worktree just minted its own id although the main checkout
+    has one. clew 0.41-0.57 shared the main id instead; say what changed."""
+    main = _main_worktree_id(root)
+    if main is None:
+        return
+    _warn_once(
+        f"worktree-minted:{root}",
+        f"clew: this linked git worktree ({root}) now has its OWN provenance "
+        f"scope {minted!r}, separate from its main checkout's {main[1]!r} "
+        f"({main[0]}). Each checkout's records stay apart. Records an older "
+        "clew (0.41-0.57) wrote from this worktree are under the main "
+        "checkout's scope. To share that scope deliberately, run with "
+        f"{PROJECT_SCOPE_ENV}={main[1]}.",
     )
 
 
@@ -298,6 +380,10 @@ def resolve_project_scope() -> str:
 
     Inside a ``scitex_clew.project_store()`` block, the block's scope —
     before the environment and the project files are consulted at all.
+
+    Writes nothing. A project without an id gets a planned one, the same for
+    every call in this process, that :class:`ProjectScopedStore` puts on disk
+    with the first record (see :data:`_planned`).
     """
     from ._explicit import explicit_scope
 
@@ -320,6 +406,7 @@ def resolve_project_scope() -> str:
                 "belong to the override's scope, not this project's. The "
                 "persisted id is left untouched.",
             )
+        _warn_shared_with_main(root, override, f"${PROJECT_SCOPE_ENV}")
         return override
 
     persisted = _read_project_id(path)
@@ -328,29 +415,26 @@ def resolve_project_scope() -> str:
         _warn_legacy(legacy, path, info, persisted)
         if persisted is None:
             return _read_project_id(legacy)
-    main_path = _main_worktree_id_path(root)
     if persisted:
-        if main_path is not None:
-            _warn_worktree_split(path, persisted, main_path)
+        _warn_shared_with_main(root, persisted, f"the id file {path}")
         return persisted
 
-    if main_path is not None:
-        shared = _read_project_id(main_path) or _mint_project_id(main_path)
-        if shared:
-            return shared
+    return _scope_without_id(root)
 
-    minted = _mint_project_id(path)
-    if minted:
-        return minted
 
-    _warn_once(
-        f"unwritable:{path}",
-        f"clew: could not persist a project id at {path}, so this "
-        "project's scope falls back to its absolute path. Provenance "
-        "written now becomes invisible if the directory is ever moved. "
-        f"Set {PROJECT_SCOPE_ENV} to a stable value to pin it.",
-    )
-    return str(root)
+def _scope_without_id(root: Path) -> str:
+    """A planned id for ``root``, or its path when no id could be written there."""
+    path = project_id_path(root)
+    if not _can_create(path):
+        return _path_scope(path, root)
+    return _planned.setdefault(path, _new_project_id())
+
+
+def persist_project_scope() -> str:
+    """:func:`resolve_project_scope`, with a planned id put on disk now."""
+    scope = resolve_project_scope()
+    path = _planned_path(scope)
+    return scope if path is None else _persist_planned(path, scope)
 
 
 class ProjectScopedStore(DeferredWritesMixin):
@@ -365,6 +449,8 @@ class ProjectScopedStore(DeferredWritesMixin):
 
     The scope is captured at construction, so a store opened before the
     environment changes keeps answering for the project it was opened for.
+    One exception: a PLANNED id becomes the id on disk as soon as there is
+    one, and a write puts it there (:meth:`_scope_for_writing`).
 
     Writes may be QUEUED (:meth:`defer_put`, see :mod:`._deferred`); every
     other access flushes the queue first, so this process never reads past
@@ -373,13 +459,29 @@ class ProjectScopedStore(DeferredWritesMixin):
 
     def __init__(self, store, project: str | None = None) -> None:
         self._store = store
-        self._project = project if project is not None else resolve_project_scope()
+        self._scope = project if project is not None else resolve_project_scope()
+        self._plan = _planned_path(self._scope)
         self._init_deferred()
 
     # -- introspection ----------------------------------------------------
     @property
     def project(self) -> str:
         return self._project
+
+    @property
+    def _project(self) -> str:
+        if self._plan is not None:
+            persisted = _read_project_id(self._plan)
+            if persisted:
+                self._scope, self._plan = persisted, None
+        return self._scope
+
+    def _scope_for_writing(self) -> str:
+        """The scope to stamp on a record; a planned id is persisted first."""
+        if self._plan is not None:
+            self._scope = _persist_planned(self._plan, self._scope)
+            self._plan = None
+        return self._scope
 
     @property
     def target(self):
@@ -406,7 +508,7 @@ class ProjectScopedStore(DeferredWritesMixin):
         return (self._project, *tuple(key))
 
     def _values(self, values: Mapping[str, Any]) -> dict:
-        return {PROJECT_FIELD: self._project, **dict(values)}
+        return {PROJECT_FIELD: self._scope_for_writing(), **dict(values)}
 
     # -- reads ------------------------------------------------------------
     def rows(self, *, include_hidden: bool = False) -> list:

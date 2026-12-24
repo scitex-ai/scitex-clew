@@ -137,6 +137,9 @@ class Verdict(NamedTuple):
     source_id: Optional[str]
     link: Optional[str]
     reason: str
+    #: Clew's check outcome (``matched``, ``manual``, ...) when Clew checked
+    #: the entry itself; None otherwise.
+    outcome: Optional[str] = None
 
 
 # -- store schema -------------------------------------------------------

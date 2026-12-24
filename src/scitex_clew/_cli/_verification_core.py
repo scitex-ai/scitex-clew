@@ -71,6 +71,12 @@ def _echo_verify_all_human(result) -> None:
                 f"      environment: {f['distribution']}=={f['version']} "
                 f"[{f['kind']}] {f['message']}"
             )
+        for p in getattr(c, "child_processes", None) or []:
+            click.echo(f"      child process: {p['message']}")
+        for u in getattr(c, "unrecorded_reads", None) or []:
+            click.echo(f"      unrecorded read: {u['message']}")
+        if getattr(c, "source_change", None):
+            click.echo(f"      source changed: {c.source_change['message']}")
         for e in getattr(c, "exceptions", None) or []:
             click.echo(
                 f"      exception: {e['session_id']} (not re-run) — {e['reason']}"
@@ -164,6 +170,33 @@ def list_runs(ctx: click.Context, limit: int, status_filter, as_json: bool):
         "default, also under --strict, it is reported as a warning."
     ),
 )
+@click.option(
+    "--require-support",
+    "require_support",
+    multiple=True,
+    type=click.Choice(["statistic", "figure", "table", "text", "value"]),
+    help=(
+        "Claim-set mode only: claims of this type must rest on supports "
+        "(other claims, cite:, file:); one with none fails (exit 29 "
+        "UNSUPPORTED). Repeatable. Default: config verify.require_support, "
+        "else off."
+    ),
+)
+@click.option(
+    "--level",
+    "level",
+    type=click.IntRange(1, 4),
+    default=None,
+    help=(
+        "Claim-set mode only: verify up to LEVEL and report one honest verdict "
+        "per claim (verified / unverifiable / contradicted) with the level "
+        "reached: 1 link, 2 value re-read, 3 re-run (costly, premium), "
+        "4 isolated rebuild (premium; unavailable for now). Never more lenient "
+        "than plain `clew verify` with the same options: when that gate fails "
+        "its exit code is kept; else exit 0 only when every claim is "
+        "verified, else 1."
+    ),
+)
 @click.option("--json", "as_json", is_flag=True, help="Emit JSON output.")
 @click.pass_context
 def verify(
@@ -172,6 +205,8 @@ def verify(
     strict: bool,
     config,
     fail_on_exception: bool,
+    require_support: tuple,
+    level,
     as_json: bool,
 ):
     """Verify registered claims (no arg) or a specific run (SESSION_ID).
@@ -199,6 +234,15 @@ def verify(
       25  EXCEPTION       the lineage passes through a hand-declared step (an
                           offline run) — warning, also under --strict; an
                           error with --fail-on-exception
+      26  SUPPORT_FAILED  a claim this one rests on fails (named, with its path)
+      27  SUPPORT_MISSING a support names nothing registered
+      28  CLAIM_CYCLE     the claim's supports lead back to itself
+      29  UNSUPPORTED     --require-support TYPE: a claim of TYPE has no supports
+      31  CHILD_PROCESS_UNRECORDED a run behind the claim started another
+                          program and the files it read were not recorded
+                          (warning; error under --strict)
+      32  READ_UNRECORDED a run behind the claim read a file that could not be
+                          recorded (warning; error under --strict)
 
     A solver MUST run ``clew verify [--strict]`` before signalling DONE.
     DONE is legitimate ONLY on exit 0; any nonzero code means the agent
@@ -210,12 +254,28 @@ def verify(
         ctx.obj = ctx.obj or {}
         ctx.obj["json"] = True
 
+    if level is not None and session_id is None:
+        from ._verify_levels import emit_levels
+
+        ctx.exit(
+            emit_levels(
+                level,
+                strict=strict,
+                config=config,
+                severity_overrides={"exception": "error"} if fail_on_exception else None,
+                require_support=list(require_support) or None,
+                json_mode=_json_mode(ctx),
+            )
+        )
+        return
+
     # ----- Claim-set mode (no SESSION_ID): the DONE-gate ------------------
     if session_id is None:
         result = clew.verify_all_claims(
             strict=strict,
             config=config,
             severity_overrides={"exception": "error"} if fail_on_exception else None,
+            require_support=list(require_support) or None,
         )
 
         if _json_mode(ctx):

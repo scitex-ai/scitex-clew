@@ -16,6 +16,8 @@ Per-entry frozen schema (what writer joins/renders on)::
       "claim_type":   "value" | "citation" | "figure"  (render style),
       "status":       4-bucket "verified" | "suspect" | "failed" | "exception",
       "claim_value":  verbatim value (value; optional for citation/figure),
+      "claim_value_format": "plain" (reader text: escape before TeX) or
+                      null (display-ready, verbatim); value/figure only,
       "display_color": resolved 6-hex for the status (no '#'),
       "link":         href — citation: DOI url; value/figure: source path,
       ... extra provenance (raw_status / resolved_status / doi / …) — writer
@@ -66,15 +68,24 @@ def _claim_entry(claim, grounded=None, root: Path | None = None) -> dict:
     ``root`` (1.7-unified): in-project paths are written relative to it, see
     :mod:`._portable`; ``None`` keeps them as recorded.
     """
+    from ._manuscript_tex import PLAIN_VALUE_KEY
+
     has_exception, has_frozen = _resolve_chain_flags(claim)
     resolved = _resolve_status(claim.status, has_exception, has_frozen, grounded)
     group = _DISPLAY_GROUPS[resolved]
     claim_type = "figure" if claim.claim_type == "figure" else "value"
+    metadata = claim.metadata if isinstance(claim.metadata, dict) else {}
+    value_format = metadata.get(PLAIN_VALUE_KEY)
     entry = {
         "claim_id": claim.claim_id,
         "claim_type": claim_type,
         "status": group,
         "claim_value": claim.claim_value,
+        # How to read claim_value: "plain" = reader text a renderer must
+        # escape; None = a display-ready (LaTeX) string, written verbatim.
+        # Only this one key of the claim's metadata travels: the rest is the
+        # caller's free-form data, not render input.
+        PLAIN_VALUE_KEY: value_format if isinstance(value_format, str) else None,
         "display_color": _DISPLAY_PALETTE[group],
         # value -> its source; figure -> its recipe/data (both source_file).
         "link": claim.source_file,

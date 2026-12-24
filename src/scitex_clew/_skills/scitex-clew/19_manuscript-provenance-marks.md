@@ -37,6 +37,13 @@ The file defines (claim ids reduced to `[a-zA-Z0-9]`, as `\clewval{id}` does):
 | `\clewAttributionIcon` | file name of Clew's mark (`clew.pdf`, vector) that export-tex places beside the file; the line starts with it |
 | `\clew@val@<id>`, `\clew@hex@<id>`, `\clew@status@<id>`, `\clew@link@<id>` | per claim |
 
+`\clew@val@<id>` is the claim's value as a display-ready LaTeX string,
+written verbatim (`$p < 0.05$` stays math). A claim registered with
+`metadata={"claim_value_format": "plain"}` holds reader text instead (a
+sentence as the PDF shows it); its `% # & _ { } \ ~ ^ $` are escaped. The
+unified feed (`claims.json`, `--unified`) carries that flag per entry as
+`claim_value_format` (`"plain"` or `null`).
+
 Statuses are Clew's four reader buckets. Their wording is defined once
 (`scitex_clew._claim._legend.STATUS_MEANINGS`) and used both here and in the
 `legend.statuses` of `claims.json` (each entry has `meaning` and `label` =
@@ -44,7 +51,7 @@ Statuses are Clew's four reader buckets. Their wording is defined once
 
 | Status | Meaning |
 |---|---|
-| verified | matches its source; the analysis behind it still checks out. |
+| verified | matches its source; the runs that produced it are unchanged. |
 | suspect | not confirmed: never checked, or its analysis trail is broken. |
 | failed | differs from its source, or the source changed or is gone. |
 | exception | matches its source, but a hand-declared step is not checked. |

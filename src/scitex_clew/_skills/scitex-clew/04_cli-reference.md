@@ -29,15 +29,13 @@ tags: [scitex-clew-cli-reference]
 | `clew mcp start`              | Start the MCP server (stdio) for AI agents         |
 | `clew skills <list\|get>`     | List / retrieve embedded skill pages               |
 
-Every command accepts `--json` for machine-parsable output (also accepted at
-the top level, e.g. `clew --json status`).
+Every command accepts `--json`, also at the top level (`clew --json status`).
 
 ## Hash-only vs. re-execution
 
 - `chain` / `dag` re-hash recorded files — fast, the default check.
-- `rerun-dag` / `rerun-claims` actually re-execute scripts in a sandbox and
-  compare outputs (slow, the gold-standard reproducibility check). Originals
-  are never overwritten.
+- `rerun-dag` / `rerun-claims` re-execute scripts in a sandbox and compare
+  outputs (slow, the strongest check). Originals are never overwritten.
 
 ## Pruned graph — `clew prune` and `--minimal`
 
@@ -52,9 +50,10 @@ A run-level chain includes every input and output of every ancestor run. The
 | `2` | level 1 + per-output `derived_from` declarations (`record_output(path, derived_from=[...])`): an output only pulls the inputs it declares; undeclared runs fall back to level 1 |
 
 ```bash
-clew prune results/fig3.png                # level-1 pruned graph, per-run inputs/outputs
+clew prune results/fig3.png                # level 1, per-run inputs/outputs
 clew prune results/fig3.png --compare      # node/edge counts at levels 0, 1, 2
 clew prune auc_claim --level 2 --json
+clew prune --all-claims                    # one graph for all claims
 clew chain results/fig3.png --minimal      # verify only the pruned graph's files
 clew dag --claims --minimal
 clew print-mermaid --target results/fig3.png --minimal
@@ -101,9 +100,7 @@ leaf (e.g. a hand-edited `results.json`) even when its hash matches.
 
 A claim whose recorded lineage is **stale** (an upstream input changed after
 the pipeline ran, or a run in the lineage failed) exits `18 STALE_LINEAGE`
-in BOTH modes — a stale claim is never reported verified. (Through 0.21.0 the
-default mode passed such a claim on its source hash alone, and `--strict`
-mislabelled it `NO_LINEAGE`.)
+in BOTH modes — a stale claim is never reported verified.
 
 Per-pattern **severity** is configurable: each outcome can be `error` (fails
 the run), `warning` (reported, tolerated, exit `0`), or `ignore`, via
@@ -111,8 +108,9 @@ the run), `warning` (reported, tolerated, exit `0`), or `ignore`, via
 [20_env-vars.md](20_env-vars.md#config-files-scitexclew)). Pass an explicit
 file/dir with `clew verify --config PATH`. Defaults: every pattern is `error`
 except `no_lineage` and `value_unchecked` (`warning`, which `--strict`
-promotes to `error`) and `env_not_reproducible` (`warning`; `--strict`
-promotes it to `error` unless the config sets its severity explicitly).
+promotes to `error`), and `env_not_reproducible` and
+`child_process_unrecorded` (`warning`; `--strict` promotes them to `error`
+unless the config sets their severity explicitly).
 
 | Exit | Name             | Meaning                                                          |
 |------|------------------|------------------------------------------------------------------|
@@ -126,13 +124,15 @@ promotes it to `error` unless the config sets its severity explicitly).
 | `18` | `STALE_LINEAGE`  | source has recorded lineage but it no longer holds — an upstream input/output/script changed or a run in it FAILED. Fires in default AND `--strict` mode |
 | `20` | `NO_CLAIMS`      | nothing registered — nothing to verify |
 | `21` | `VALUE_MISMATCH` | the value at a claim's `source_keys` disagrees with the claimed value beyond tolerance, or the claim text (`claim_value`) does not state its registered `value` |
-| `22` | `EXTERNAL_MISSING` | the claim's lineage reads a file from OUTSIDE the project that is absent on this machine (nothing else failed) — restore it at its recorded path; see 16_unconscious-capture |
-| `23` | `ENV_NOT_REPRODUCIBLE` | the lineage holds, but a distribution its runs imported is not reproducible from the record: installed from a local dir / archive / editable / VCS instead of an index, edited after installation, or the same version HERE has another content fingerprint. Warning by default, error under `--strict`. Each finding is listed per claim (`environment` in `--json`) and by `clew prune` |
-| `24` | `VALUE_UNCHECKED` | the claim states a value but has no `source_keys`, and a search of its structured source (json/yaml/csv/tsv/npy) did not find it at exactly one location. Warning by default; error under `--strict`. Declare `source_keys` |
+| `22` | `EXTERNAL_MISSING` | the lineage reads a file from OUTSIDE the project that is absent here (nothing else failed): restore it at its recorded path; see 16_unconscious-capture |
+| `23` | `ENV_NOT_REPRODUCIBLE` | a package its runs imported cannot be reproduced from the record: installed from a local dir / archive / editable / VCS, edited after installation, or the same version HERE has another content fingerprint. Warning; error under `--strict`. Each finding is listed per claim (`environment` in `--json`) and by `clew prune` |
+| `24` | `VALUE_UNCHECKED` | the claim states a value but has no `source_keys`, and its structured source (json/yaml/csv/tsv/npy) does not hold it at exactly one location. Warning; error under `--strict`. Declare `source_keys` |
 | `25` | `EXCEPTION` | lineage passes through a hand-declared step ([offline run](23_offline-runs.md)); warning, also under `--strict`; error with `--fail-on-exception` |
+| `31` | `CHILD_PROCESS_UNRECORDED` | a run started another program whose reads were not recorded. Warning; error under `--strict`. See [31](31_child-processes.md) |
+| `32` | `READ_UNRECORDED` | a run read a file that could not be recorded. Warning; error under `--strict`. See [16](16_unconscious-capture.md) |
 
 When several `error`-severity classes co-occur, the single returned code is
-the highest-severity one (tamper/missing > value-mismatch > verify-error > stale-lineage > external-missing > unverified > unsourced > env-not-reproducible > no-lineage > value-unchecked > exception > empty);
+the highest-severity one (tamper/missing > value-mismatch > verify-error > stale-lineage > external-missing > unverified > unsourced > read-unrecorded > child-process-unrecorded > env-not-reproducible > no-lineage > value-unchecked > exception > empty);
 `warning`/`ignore` patterns never set the exit code (they surface under
 `warnings` in `--json`).
 `DONE` is legitimate **only on exit `0`**; on any nonzero exit the agent
@@ -153,8 +153,6 @@ clew verify 20261103_120000_abc12345       # verify one run (fail-loud)
 clew chain results/figure_3.png
 clew dag --claims
 clew rerun-dag --target results/figure_3.png --timeout 600
-clew claim register-intermediate --name n_sig_pathways --value 42 \
-    --supports chronic_r2_min_pvals --supports reactome_v2024
 clew mcp start                  # MCP over stdio for an AI agent
 ```
 

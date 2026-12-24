@@ -247,8 +247,13 @@ def relocate(tracker, old_prefix: str, new_prefix: str) -> int:
     )
 
 
-def record_input(path: str | Path, track: bool = True) -> str | None:
+def record_input(
+    path: str | Path, track: bool = True, read_by: str | None = None
+) -> str | None:
     """Record ``path`` as an input of the CURRENT clew session.
+
+    ``read_by`` names the child process that reads it (see
+    :meth:`SessionTracker.record_input`).
 
     Convenience over ``get_tracker().record_input`` for the module-level
     ``clew.record_input`` style. Raises if no session is active (start one with
@@ -261,7 +266,7 @@ def record_input(path: str | Path, track: bool = True) -> str | None:
         raise RuntimeError(
             "record_input requires an active clew.session()/start_tracking()"
         )
-    return tracker.record_input(path, track=track)
+    return tracker.record_input(path, track=track, read_by=read_by)
 
 
 def record_output(

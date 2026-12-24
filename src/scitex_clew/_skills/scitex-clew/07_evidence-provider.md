@@ -1,19 +1,17 @@
 ---
 description: |
   [TOPIC] clew as an evidence provider for scitex-live-paper
-  [DETAILS] Implements contract scitex-live-paper.evidence-report 1.4.0 (schema vendored; no host paths, project_name; pre-rendered graph SVG); entry points scitex.livepaper.renderers -> clew (port "evidence") and clew-graph (port "graph-render"); clew supplies claim-graph data, figrecipe draws it (figrecipe.diagram.render_graph); `clew export-evidence --out report.json`; outcome -> state/reason table; level-1 pruned graph -> graph nodes/edges.
+  [DETAILS] Implements contract scitex-live-paper.evidence-report 1.6.0 (schema vendored; no host paths, project_name; shared graphs map + per-claim ref; graph data only, SVG opt-in); entry points scitex.livepaper.renderers -> clew (port "evidence") and clew-graph (port "graph-render"); clew supplies claim-graph data, figrecipe draws it (figrecipe.diagram.render_graph); `clew export-evidence --out report.json`; outcome -> state/reason table; level-1 pruned graph -> graph nodes/edges.
 tags: [scitex-clew-evidence-provider]
 ---
 
-# Evidence provider (scitex-live-paper contract 1.4.0)
+# Evidence provider (scitex-live-paper contract 1.6.0)
 
 clew supplies the per-claim evidence that scitex-live-paper renders. The two
-are coupled **only** through live-paper's published, provider-neutral
-contract `scitex-live-paper.evidence-report` **1.4.0**. clew does not import
-live-paper, and live-paper does not import clew. The schema is vendored
-version-pinned at
-`src/scitex_clew/_evidence_provider/evidence-report.schema.1.4.0.json`, and
-clew's own tests validate every report against it.
+are coupled **only** through live-paper's contract
+`scitex-live-paper.evidence-report` **1.6.0**; neither imports the other. The
+schema is vendored at
+`src/scitex_clew/_evidence_provider/evidence-report.schema.1.6.0.json`.
 
 ## Connecting
 
@@ -37,23 +35,20 @@ clew export-evidence --project-root ../paper --claim auc --out -   # stdout
 scitex-live-paper render bundle/ --out site/ --evidence-report report.json --evidence-root ../paper
 ```
 
-The report names no host path, so `--evidence-root` tells live-paper where
-the manuscript text lives.
+`--evidence-root` tells live-paper where the manuscript text lives.
 
-`export-evidence` exits 0 when the report was written, whatever the claims'
-states. It is an export, not a gate (`clew verify --strict` is the gate).
+`export-evidence` exits 0 whatever the claims' states; `clew verify --strict`
+is the gate.
 
 Python: `scitex_clew._evidence_provider.build_evidence_report(root, claim_ids, options)`
-and `build_evidence_graph(root, claim_id, options)`. Option
-`with_graphs=False` omits each `graph` key, so the consumer fetches graphs on
-demand.
+and `build_evidence_graph(root, claim_id, options)`; `with_graphs=False` omits
+the graphs, to be fetched on demand.
 
 ## What the report holds
 
-It holds one entry per **registered** claim. Unregistered text never appears.
-Verification is always `verify_all_claims(strict=True)`, scoped to
-`project_root`. A value counts as supported only when its source also has a
-recorded computation behind it.
+One entry per **registered** claim; unregistered text never appears.
+Verification is always `verify_all_claims(strict=True)`: a value counts as
+supported only when its source also has a recorded computation behind it.
 
 | clew outcome (code) | state | reason |
 |---|---|---|
@@ -64,10 +59,12 @@ recorded computation behind it.
 | EXTERNAL_MISSING (22) | not_supported | an input from outside the project is absent here, … |
 | ENV_NOT_REPRODUCIBLE (23) | not_supported | the recorded software environment cannot be reproduced … |
 | SOURCE_MISSING (11) / VERIFY_ERROR (19) / UNSOURCED (17) | not_supported | plain reason |
-| VALUE_UNCHECKED (24) | not_checkable | no locator, value not checked |
+| VALUE_UNCHECKED (24) | not_checkable | no locator, value not checked; a PDF page: cites page `<n>`, value not read |
 | NO_LINEAGE (13) | no_evidence_graph | no evidence graph: the source has no recorded computation behind it |
 | UNVERIFIED (10) | no_evidence_graph | no evidence graph: no source is linked to the claim |
-| anything else | not_supported | clew reported `<NAME>` (never supported) |
+| CHILD_PROCESS_UNRECORDED (31) | not_checkable | a run started another program, and the files it read were not recorded |
+| READ_UNRECORDED (32) | not_checkable | a run read a file that could not be recorded |
+| anything else | not_supported | clew reported `<NAME>` |
 
 `provider_status` is `{name, code}` and `details` is clew's per-claim
 details list.
@@ -81,10 +78,9 @@ against the claim. A claim whose value, hashes and lineage check out stays
 re-installed from a package index as recorded", `details` lists one
 `environment: <dist>==<ver> (<kind>): …` line per finding, and the entry
 carries `environment: {reproducible_from_index: false, findings: [...]}`.
-`clew verify --strict` (the DONE gate) still fails with 23 unless the
-project config sets `env_not_reproducible` explicitly. The
-ENV_NOT_REPRODUCIBLE row above applies only to a caller that verifies with
-that pattern at ERROR.
+`clew verify --strict` still fails with 23 unless the project config sets
+`env_not_reproducible`. The ENV_NOT_REPRODUCIBLE row above applies only to a
+caller that verifies with that pattern at ERROR.
 
 **Paths (contract 1.3.0).** Live Paper readers see the report, so it never
 names where the project lives on the build host. `project_root` is omitted;
@@ -107,13 +103,15 @@ details say why), so a VALUE_MISMATCH shows the differing source value.
   carries its `hash`, and an input from outside the project has
   `external: true`.
 - The claim gets a `claim` node with `supports` edges from the pruned graph targets.
+- A sentence claim (`text`) has `evidence_relation: author_interpretation`, and so does
+  each edge into it: Clew checks what it rests on, the author links it to that.
+- `author_registered: true`: the recorded bytes match a source the author registered ([13](13_registered-source-gate.md)).
 - The summary reads `level-1 pruned graph: N run(s), M file(s)`.
 
 A claim with no source file has `graph: null` and a `graph_error`.
 
-**Where the evidence broke (contract 1.1.0 `node.failure`).** The graph
-marks the nodes clew's own verification failed on, as
-`failure: {kind, detail}`, so a reviewer sees the break on the graph page:
+**Where the evidence broke (contract 1.1.0 `node.failure`).** The nodes clew's
+verification failed on carry `failure: {kind, detail}`:
 
 | clew outcome | marked node | `failure.kind` |
 |---|---|---|
@@ -124,14 +122,11 @@ marks the nodes clew's own verification failed on, as
 | any other | nothing (no node broke: no locator, no lineage, environment) | — |
 
 When Clew has an in-project script path and hash for a producing run, the
-process node includes `script.file` and `script.hash`. The label remains the
-recorded run ID. A reader can use the metadata to locate and verify the
-script through its own authorized project file access.
-
+process node includes `script.file` and `script.hash`.
 
 ## Drawing the graph (contract 1.4.0): who does what
 
-One owner per job (operator decisions 2026-12-02 and 2026-12-03):
+One owner per job:
 
 | Job | Owner | Where |
 |---|---|---|
@@ -140,7 +135,6 @@ One owner per job (operator decisions 2026-12-02 and 2026-12-03):
 | Display slot | **live-paper** | `graph.rendering`, else its `graph-render` port, else a node list |
 | Hub | nothing | serves live-paper's pages; no graph engine |
 
-clew has no layout or drawing code and no Graphviz dependency.
 `scitex_clew.render_graph(graph, state=..., claim_type=...)` turns the graph
 into figrecipe's node/edge form and returns a contract `rendering`
 (`media_type` `image/svg+xml`, `data` = SVG text, `width`, `height`, `nodes` =
@@ -150,14 +144,15 @@ node id -> `[x, y, w, h]`, `engine`). Install the drawing with
 `rendering`, and live-paper lists the nodes. `renderer=` (or the report option
 `graph_renderer`) injects another callable in figrecipe's `render_graph` form.
 
-Every report graph carries `rendering` when figrecipe is installed, so
-`clew export-evidence` puts the drawing into the bundle. `render_graphs=False`
-omits it. A drawing that fails is logged and omitted, never failing the report.
+Graphs are data only by default (the reader draws). `render_graphs=True`
+(`--with-drawings`) adds `rendering` to each claim's own graph; a failed
+drawing is omitted, never failing the report. Shared graphs (1.5.0): `graphs`
+maps an id (`"g"` + 16 hex of sha256(canonical JSON)) to the graph minus its
+claim node and that node's edges; a claim's `graph` is `{"ref": id, "nodes":
+[claim node], "edges": [...], "summary"}`. `resolve_graph(graph, graphs)`
+gives the inline graph back; `shared_graphs=False` keeps them inline.
 
-clew also fills live-paper's `graph-render` port (entry point
-`clew-graph = "scitex_clew._evidence_provider:GraphRenderEntry"`), so a graph
-that arrives undrawn is drawn on demand by the same path.
-
+Supports (1.6.0): see 27_claim-supports.md.
 
 ## A whole bundle in one call
 
@@ -170,3 +165,7 @@ and `figz/` for figure claims, plus scitex-writer's sidecars of that PDF
 when its `pdf_sha256` is the bundled PDF's. It swaps the directory in whole. With
 `claims=False` (`--no-claims`) it writes the manuscript and an empty claim list
 and touches no store: the Hub uses that for a project without a claim store.
+A figure source in a format no reader shows (anything but `.svg`, `.png`,
+`.jpg`, `.jpeg`; `FIGURE_SUFFIXES`) is not copied; its claim is listed in
+`figures_missing` (as is a claim whose source is missing, a link or outside
+the project). `--strict` exits 1 when that list is not empty.

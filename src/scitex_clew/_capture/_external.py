@@ -24,6 +24,11 @@ excludes, by default (all paths compared after ``realpath``):
   user-site packages;
 * anything under a ``site-packages`` / ``dist-packages`` / ``__pycache__``
   directory, and Python sources/bytecode (``.py`` ``.pyc`` ``.pyo``);
+* installed-package metadata: anything under a ``*.dist-info`` or
+  ``*.egg-info`` directory (:func:`is_package_metadata`). ``importlib.metadata``
+  reads it for every distribution a run asks about, and an editable install
+  keeps it in the package's source tree, outside ``site-packages``. It is the
+  software environment, never data;
 * the directory of every imported top-level package (catches editable
   installs and package data such as matplotlib styles or bundled tables);
 * system trees: ``/proc`` ``/sys`` ``/dev`` ``/etc`` ``/usr`` ``/lib*``
@@ -104,12 +109,15 @@ import time
 from pathlib import Path
 from typing import Any
 
+from ._modules import attributes
+
 __all__ = [
     "ENV_EXTERNAL",
     "ENV_EXTERNAL_EXCLUDE",
     "ENV_EXTERNAL_INCLUDE",
     "ExternalPolicy",
     "external_capture_enabled",
+    "is_package_metadata",
     "is_under",
     "process_start_time",
     "temp_roots",
@@ -154,6 +162,20 @@ _SYSTEM_ROOTS = (
 )
 _LIBRARY_DIRS = frozenset({"site-packages", "dist-packages", "__pycache__"})
 _CODE_SUFFIXES = (".py", ".pyc", ".pyo")
+#: Directory suffixes of installed-package metadata (PEP 376 / setuptools).
+_METADATA_DIR_SUFFIXES = (".dist-info", ".egg-info")
+
+
+def is_package_metadata(path: str) -> bool:
+    """True when ``path`` lies in an installed package's metadata directory.
+
+    ``<name>.dist-info/`` and ``<name>.egg-info/`` hold ``METADATA`` /
+    ``PKG-INFO`` / ``RECORD`` / ``top_level.txt``: what is installed, not what
+    a run computed from. Only DIRECTORY components count, so a data file named
+    ``results.dist-info.csv`` is still data.
+    """
+    parts = str(path).replace(os.sep, "/").split("/")[:-1]
+    return any(part.endswith(_METADATA_DIR_SUFFIXES) for part in parts)
 
 
 def is_under(path: str, root: str) -> bool:
@@ -311,15 +333,20 @@ class ExternalPolicy:
             )
         ]
         home = _real(str(Path.home()))
-        builtin = set(_interpreter_prefixes())
-        builtin.add(
-            _real(os.environ.get("SCITEX_DIR") or os.path.join(home, ".scitex"))
-        )
-        builtin.add(os.path.join(home, "Library"))
-        builtin.update(_real(p) for p in _SYSTEM_ROOTS)
-        builtin.update(p for p in _SYSTEM_ROOTS)
+        # Trees that are never data WHEREVER they live: the running
+        # interpreter (a venv may sit under $TMPDIR -- `uv run --with`,
+        # tox/nox, pipx, CI scratch dirs, a TMPDIR under $HOME), SciTeX state
+        # and macOS ~/Library. Checked even under a temp root.
+        own = set(_interpreter_prefixes())
+        own.add(_real(os.environ.get("SCITEX_DIR") or os.path.join(home, ".scitex")))
+        own.add(os.path.join(home, "Library"))
+        # Coarse system roots: a temp root may lie BELOW one (/var/tmp under
+        # /var, macOS $TMPDIR under /private/var), so under a temp root the
+        # temp rule decides instead of these.
+        system = {_real(p) for p in _SYSTEM_ROOTS} | set(_SYSTEM_ROOTS)
         # Never let a degenerate prefix ("/" or $HOME itself) swallow everything.
-        self._builtin = sorted(p for p in builtin if p not in (os.sep, home))
+        self._own = sorted(p for p in own if p not in (os.sep, home))
+        self._system = sorted(p for p in system if p not in (os.sep, home))
         self._home = home
         self._package_dirs: list[str] = []
         self._modules_seen = -1
@@ -334,11 +361,7 @@ class ExternalPolicy:
         for name, module in list(sys.modules.items()):
             if "." in name or module is None:
                 continue
-            try:
-                attrs = vars(module)
-            except TypeError:
-                continue
-            paths = attrs.get("__path__")
+            paths = attributes(module).get("__path__")
             if paths is None:
                 continue  # a plain top-level module: its dir is a sys.path entry
             try:
@@ -384,13 +407,20 @@ class ExternalPolicy:
         system-tree prefixes (``/var/tmp`` is under ``/var``; macOS keeps
         ``$TMPDIR`` under ``/private/var``), and only names hidden BELOW the
         temp root count as hidden (``$TMPDIR`` may itself sit under a dot-dir).
+        The interpreter's own trees, SciTeX state and ``~/Library`` are
+        excluded everywhere, a temp root included: a venv under ``$TMPDIR``
+        is still the interpreter, not data.
         """
         if real.endswith((".pyc", ".pyo")) or (not code and real.endswith(".py")):
             return True
         if any(part in _LIBRARY_DIRS for part in real.split(os.sep)):
             return True
+        if is_package_metadata(real):
+            return True
+        if any(is_under(real, p) for p in self._own):
+            return True
         temp = self.temp_root_of(real)
-        if temp is None and any(is_under(real, p) for p in self._builtin):
+        if temp is None and any(is_under(real, p) for p in self._system):
             return True
         if self._hidden(real, temp):
             return True

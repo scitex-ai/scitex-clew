@@ -41,5 +41,34 @@ class TestLocator:
         with pytest.raises(SourceLocatorError):
             call()
 
+    def test_page_locator_is_accepted(self):
+        # Arrange
+        locator = {"page": 4}
+        # Act
+        normal = normalize_locator(locator)
+        # Assert
+        assert normal == {"page": 4}
+
+    @pytest.mark.parametrize(
+        "bad",
+        [
+            {"page": 0},
+            {"page": -1},
+            {"page": "4"},
+            {"page": True},
+            {"page": 1.0},
+            {"page": 4, "pointer": "/x"},
+            {"page": 4, "abs_tol": 0.1},
+        ],
+    )
+    def test_malformed_page_locator_is_rejected(self, bad):
+        # Arrange
+        message = "page"
+        # Act
+        call = lambda: normalize_locator(bad)
+        # Assert
+        with pytest.raises(SourceLocatorError, match=message):
+            call()
+
 
 # EOF

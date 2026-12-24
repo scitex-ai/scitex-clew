@@ -13,7 +13,11 @@ pieces of evidence for it:
 Outcomes (:data:`OUTCOME_GROUP` maps each to a reader state)::
 
     matched     verified  the DOI resolves and title, author and year match
-    no_doi      suspect   the entry has no DOI, so nothing can be looked up
+    manual      exception no DOI; an author declared it real by hand (reason shown)
+    no_doi      suspect   no DOI and no arXiv identifier, so nothing can be looked up
+
+An arXiv identifier (``eprint``, an arxiv.org link, ``arXiv:<id>``) is looked
+up as its DOI, ``10.48550/arXiv.<id>`` (:mod:`._identifier`).
     unchecked   suspect   no offline resolver could answer for this DOI
     incomplete  suspect   the DOI resolves but the title cannot be compared
     unresolved  failed    the DOI does not resolve to any record
@@ -21,27 +25,41 @@ Outcomes (:data:`OUTCOME_GROUP` maps each to a reader state)::
     missing     failed    the key is cited but the bibliography has no entry
     changed     failed    the entry changed after it was checked
 
+A real reference may have no DOI (a conference paper missing from Crossref,
+a book, a report). The author can then vouch for it in the bib entry::
+
+    manually_verified = {Checked against the proceedings page https://...}
+
+The reason is required and shown wherever the citation's state is shown; the
+check never invents metadata for it and never calls it resolved (outcome
+``manual``, not ``matched``). Such a citation is a declared EXCEPTION (the
+same reader state as a hand-declared analysis step), never "verified": only a
+lookup verifies, and a hand-written note is visibly the author's word. The field is part of the entry hash, so editing
+it, or anything else in the entry, re-opens the check. A DOI, when present,
+is always looked up instead: the manual flag never overrides a lookup.
+
 Everything here is pure (no store); :mod:`._claims` stores the results.
 """
 
 from __future__ import annotations
 
-import difflib
 import hashlib
 import json
 import re
-import unicodedata
 from collections.abc import Iterator
 from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from ._resolve import Resolver, ResolverUnavailable, normalize_doi
+from ._identifier import entry_doi
+from ._resolve import KIND_ONLINE, Resolver, ResolverUnavailable
+from ._title import fold, plain_text, titles_match
 
 #: Check outcome -> the reader state (display bucket) it is shown in.
 OUTCOME_GROUP: dict[str, str] = {
     "matched": "verified",
+    "manual": "exception",
     "no_doi": "suspect",
     "unchecked": "suspect",
     "incomplete": "suspect",
@@ -53,6 +71,10 @@ OUTCOME_GROUP: dict[str, str] = {
 
 #: Outcomes for which the DOI was actually looked up and compared.
 CHECKED_OUTCOMES = frozenset({"matched", "mismatch", "unresolved", "incomplete"})
+
+#: Bib field in which an author vouches for a reference with no DOI; its
+#: value is the (required) reason.
+MANUAL_FIELD = "manually_verified"
 
 #: Fields compared against the resolved record, in display order.
 COMPARED_FIELDS = ("title", "authors", "year")
@@ -206,54 +228,6 @@ def load_bib_entries(bib_files) -> dict[str, BibEntry]:
     return entries
 
 
-# -- LaTeX text -> plain text ---------------------------------------------------
-
-_ACCENT_CMD = re.compile(r"\\([`'^\"~=.uvHtcdbkr])\s*\{?\s*([A-Za-z])\s*\}?")
-#: LaTeX accent command -> Unicode combining mark (``M\\"{u}ller`` -> ``Müller``).
-_COMBINING = {
-    "`": "\u0300", "'": "\u0301", "^": "\u0302", "~": "\u0303", "=": "\u0304",
-    "u": "\u0306", ".": "\u0307", '"': "\u0308", "r": "\u030a", "H": "\u030b",
-    "v": "\u030c", "d": "\u0323", "c": "\u0327", "k": "\u0328", "b": "\u0331",
-    "t": "\u0361",
-}
-_NAMED = {
-    r"\&": "&",
-    r"\%": "%",
-    r"\$": "$",
-    r"\_": "_",
-    r"\#": "#",
-    r"\ss": "ss",
-    r"\o": "o",
-    r"\O": "O",
-    r"\ae": "ae",
-    r"\AE": "AE",
-    r"\aa": "a",
-    r"\AA": "A",
-    r"\l": "l",
-    r"\L": "L",
-    r"\i": "i",
-}
-
-
-def plain_text(value: str | None) -> str:
-    """LaTeX field text as plain Unicode text (accents kept, braces and commands removed)."""
-    text = str(value or "")
-    for cmd, repl in _NAMED.items():
-        text = text.replace(cmd + "{}", repl).replace(cmd, repl)
-    text = _ACCENT_CMD.sub(lambda m: m.group(2) + _COMBINING[m.group(1)], text)
-    text = re.sub(r"\\[A-Za-z]+\*?\s*", " ", text)  # remaining commands
-    text = text.replace("~", " ").replace("--", "–")
-    text = text.replace("{", "").replace("}", "").replace("\\", "")
-    return unicodedata.normalize("NFC", " ".join(text.split()))
-
-
-def _fold(text: str) -> str:
-    """Accent-free, lowercase, alphanumeric-only form for comparison."""
-    decomposed = unicodedata.normalize("NFKD", text)
-    stripped = "".join(ch for ch in decomposed if not unicodedata.combining(ch))
-    return re.sub(r"[^0-9a-z]+", " ", stripped.lower()).strip()
-
-
 def split_bib_authors(value: str | None) -> list[str]:
     """BibTeX ``author`` -> list of names (``and``-separated, ``others`` dropped)."""
     text = plain_text(value)
@@ -271,7 +245,7 @@ def family_name(name: str) -> str:
     else:
         parts = text.split()
         family = parts[-1] if parts else ""
-    return _fold(family)
+    return fold(family)
 
 
 def format_reference(fields: dict[str, str]) -> str:
@@ -300,17 +274,14 @@ def format_reference(fields: dict[str, str]) -> str:
 # -- comparison -------------------------------------------------------------------
 
 
-def _title_match(entry_title: str, source_title: str) -> bool:
-    a, b = _fold(entry_title), _fold(source_title)
-    if not a or not b:
-        return False
-    if a == b:
-        return True
-    short, long_ = sorted((a, b), key=len)
-    # A subtitle left out on one side ("Title" vs "Title: subtitle").
-    if long_.startswith(short) and len(short) >= 0.6 * len(long_):
-        return True
-    return difflib.SequenceMatcher(None, a, b).ratio() >= 0.9
+def _title_match(entry_title: str, record: dict[str, Any]) -> bool:
+    """The entry's title against the record's, with and without its subtitle."""
+    title = record.get("title")
+    candidates = [title]
+    subtitle = record.get("subtitle")
+    if subtitle:
+        candidates.append(f"{title}: {subtitle}")
+    return any(titles_match(entry_title, c) for c in candidates if c)
 
 
 def _year_of(value: Any) -> int | None:
@@ -333,7 +304,7 @@ def compare_fields(fields: dict[str, str], record: dict[str, Any]) -> dict[str, 
     out["title"] = {
         "entry": entry_title or None,
         "source": source_title or None,
-        "match": _title_match(entry_title, source_title)
+        "match": _title_match(entry_title, record)
         if entry_title and source_title
         else None,
     }
@@ -382,6 +353,10 @@ class CitationCheck:
     entry_type: str | None = None
     reference: str | None = None
     resolver: str | None = None
+    #: ``offline`` (a local corpus), ``online`` (a web registry or index) or
+    #: ``snapshot``: where the record came from, so a report never says an
+    #: offline corpus held a DOI that only a web service knew.
+    resolver_kind: str | None = None
     fields: dict[str, dict] = field(default_factory=dict)
     source: dict[str, Any] | None = None
     checked_at: str = ""
@@ -424,8 +399,17 @@ def check_entry(
         reference=format_reference(entry.fields) or None,
         checked_at=_now(),
     )
-    doi = normalize_doi(entry.fields.get("doi")) or None
+    doi = entry_doi(entry.fields)
     if not doi:
+        if MANUAL_FIELD in entry.fields:
+            why = plain_text(entry.fields.get(MANUAL_FIELD))
+            if why:
+                return CitationCheck(
+                    outcome="manual", reason=f"{reasons['manual']}: {why}", **base
+                )
+            return CitationCheck(
+                outcome="no_doi", reason=reasons["manual_no_reason"], **base
+            )
         return CitationCheck(outcome="no_doi", reason=reasons["no_doi"], **base)
     base["doi"] = doi
     if resolver is None:
@@ -440,6 +424,9 @@ def check_entry(
             **base,
         )
     base["resolver"] = (record or {}).get("resolver") or getattr(resolver, "name", None)
+    base["resolver_kind"] = (record or {}).get("resolver_kind") or getattr(
+        resolver, "kind", None
+    )
     if record is None:
         return CitationCheck(outcome="unresolved", reason=reasons["unresolved"], **base)
     compared = compare_fields(entry.fields, record)
@@ -451,6 +438,17 @@ def check_entry(
     else:
         outcome = "matched"
     reason = reasons[outcome]
+    superseded = record.get("superseded")
+    if outcome == "matched" and base["resolver_kind"] == KIND_ONLINE:
+        if superseded:
+            reason = f"{reason} (online: {base['resolver']}, the registry; used instead of {superseded})"
+        else:
+            reason = f"{reason} (online: {base['resolver']}; not in the offline corpus)"
+    if record.get("registration_confirmed") is False:
+        reason = (
+            f"{reason} (from {base['resolver']}, which is not a registry; "
+            "no registry could be asked to confirm the DOI)"
+        )
     if outcome == "mismatch":
         bad = [name for name, v in compared.items() if v["match"] is False]
         reason = f"{reason} ({', '.join(bad)})"
@@ -499,6 +497,7 @@ __all__ = [
     "CHECKED_OUTCOMES",
     "CHECK_SCHEMA",
     "COMPARED_FIELDS",
+    "MANUAL_FIELD",
     "OUTCOME_GROUP",
     "BibEntry",
     "CitationCheck",
@@ -511,6 +510,7 @@ __all__ = [
     "iter_bib_entries",
     "load_bib_entries",
     "plain_text",
+    "split_bib_authors",
 ]
 
 # EOF

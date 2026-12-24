@@ -18,7 +18,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-__all__ = ["is_external", "relative_to_root", "pruned_to_graph"]
+__all__ = ["is_external", "pruned_to_graph", "relative_to_root"]
 
 
 def relative_to_root(path: str | None, root: Path) -> str | None:
@@ -37,6 +37,18 @@ def is_external(path: str | None, root: Path) -> bool:
     from .._exchange._relpaths import portable_path
 
     return bool(path) and portable_path(path, root)[1]
+
+
+def _unique(edges: list[dict]) -> list[dict]:
+    """Edges without exact repeats (e.g. a run that read one file twice)."""
+    seen: set[tuple] = set()
+    out = []
+    for edge in edges:
+        key = (edge["source"], edge["target"], edge.get("kind"))
+        if key not in seen:
+            seen.add(key)
+            out.append(edge)
+    return out
 
 
 def pruned_to_graph(sl, claim_id: str, root: Path, *, run_lookup=None) -> dict:
@@ -69,7 +81,11 @@ def pruned_to_graph(sl, claim_id: str, root: Path, *, run_lookup=None) -> dict:
             path = Path(script_path)
             # Paths are identified by the recorded absolute path. Resolving
             # today could swap an original script identity for a new symlink.
-            if path.is_absolute() and path.is_relative_to(root) and ".." not in path.parts:
+            if (
+                path.is_absolute()
+                and path.is_relative_to(root)
+                and ".." not in path.parts
+            ):
                 process["script"] = {
                     "file": path.relative_to(root).as_posix(),
                     "hash": script_hash,
@@ -80,13 +96,15 @@ def pruned_to_graph(sl, claim_id: str, root: Path, *, run_lookup=None) -> dict:
         for path in sl.run_outputs.get(sid, []):
             edges.append({"source": pid, "target": file_node(path), "kind": "output"})
 
-    nodes.append({"id": "c", "kind": "claim", "label": claim_id})
     for target in sl.targets:
         edges.append({"source": file_node(target), "target": "c", "kind": "supports"})
+    # Last, so the graph equals the contract 1.5.0 resolution of its shared
+    # form (the shared nodes, then the claim's own); see ._shared.
+    nodes.append({"id": "c", "kind": "claim", "label": claim_id})
 
     return {
         "nodes": nodes,
-        "edges": edges,
+        "edges": _unique(edges),
         "summary": f"level-{sl.level} pruned graph: {len(sl.runs)} run(s), "
         f"{len(file_ids)} file(s)",
     }

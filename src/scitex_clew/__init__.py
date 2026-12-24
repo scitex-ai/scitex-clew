@@ -36,11 +36,21 @@ Public API::
     clew.verify_all_citations(entries) # fail-loud VerificationResult (same-run)
     clew.register_citations(keys, bibs) # citation claims: entry hash + DOI check
     clew.check_citations(keys, bibs)   # the same check, nothing stored
+    clew.title_similarity(a, b)        # the one citation-title normaliser + score
 
     # Stamping
     clew.stamp(...)                    # create temporal proof
     clew.list_stamps(...)              # list stamps
     clew.check_stamp(...)              # verify a stamp
+
+    # Verification levels + Live Paper building blocks (apps writing bundles)
+    clew.verify_levels(level)          # verified / unverifiable / contradicted
+    clew.verdict_of(claim, outcome)    # one claim outcome -> honest verdict
+    clew.write_source_version(dir, root, entries)  # source-version.json
+
+    # Git version (commit each run's files came from)
+    clew.git_state(...)                # repository root / HEAD / dirty / links
+    clew.verify_git(...)               # recommitted vs content_changed
 
     # Explicit store (a host serving many projects in one process)
     with clew.project_store(dsn, project_scope=scope):
@@ -118,6 +128,8 @@ __all__ = [
     "estimate",
     # Claims
     "add_claim",
+    "add_claims",
+    "claims_batch",
     "list_claims",
     "verify_claim",
     "verify_all_claims",
@@ -129,6 +141,8 @@ __all__ = [
     "register_intermediate",
     "remove_claim",
     "supersede_claim",
+    "confirm_source",
+    "claim_diff",
     # Citations (\cite -> scholar-verified source gate)
     "add_citation",
     "list_citations",
@@ -136,6 +150,8 @@ __all__ = [
     "verify_all_citations",
     "register_citations",
     "check_citations",
+    "title_similarity",
+    "normalize_title",
     # Registered-source gate (chain-walk grounding -> unsourced verdict)
     "register_source",
     "unregister_source",
@@ -145,11 +161,22 @@ __all__ = [
     "load_sources_manifest",
     "resolve_sources_path",
     "SourcesManifest",
+    # Verification levels + honest verdicts (verified/unverifiable/contradicted)
+    "verify_levels",
+    "claim_level_history",
+    "verdict_of",
+    # Live Paper bundle building block: which commit the sources were at
+    "write_source_version",
     # Stamping
     "stamp",
     "list_stamps",
     "check_stamp",
+    # Git version facts of runs / claims / stamps
+    "git_state",
+    "verify_git",
     # Hashing
+    "capture_source_references",
+    "verify_source_references",
     "hash_file",
     "hash_directory",
     # Visualization
@@ -169,6 +196,8 @@ __all__ = [
     # Lineage that moves with the project directory (rebase after a move)
     "rebase_store",
     "recorded_roots",
+    # A linked worktree's records adopted into the main checkout's scope
+    "adopt_worktree",
     # Offline runs: steps computed where no store was reachable (exception nodes)
     "declare_exception",
     "declare_withheld",
@@ -215,15 +244,23 @@ if TYPE_CHECKING:
         check_citations,
         format_citations,
         list_citations,
+        normalize_title,
         register_citations,
+        title_similarity,
         verify_all_citations,
         verify_citations,
     )
+    from ._git import git_state, verify_git  # noqa: F401
+    from ._levels import claim_level_history, verdict_of, verify_levels  # noqa: F401
     from ._claim import (  # noqa: F401
         Claim,
         ClaimVerification,
         VerificationResult,
         add_claim,
+        claim_diff,
+        confirm_source,
+        add_claims,
+        claims_batch,
         export_claims_json,
         export_manuscript_claims,
         export_manuscript_tex,
@@ -239,10 +276,15 @@ if TYPE_CHECKING:
         verify_claim,
         verify_claims_dag,
     )
+    from ._core._source_reference import (  # noqa: F401
+        capture_source_references,
+        verify_source_references,
+    )
     from ._cli._exit_codes import Severity  # noqa: F401
     from ._db import VerificationDB, get_db, reset_db  # noqa: F401
     from ._db._explicit import project_store, store_target
     from ._db._paths import project_root, project_root_info
+    from ._db._adopt_worktree import adopt_worktree
     from ._db._rebase_store import rebase_store, recorded_roots
     from ._estimate import (  # noqa: F401
         HEAVY_THRESHOLD_SECONDS,
@@ -253,6 +295,9 @@ if TYPE_CHECKING:
     from ._grounded import grounded_claim_ids  # noqa: F401
     from ._evidence_provider._live_paper_bundle import (  # noqa: F401
         export_live_paper_bundle,
+    )
+    from ._evidence_provider._live_paper_source_version import (  # noqa: F401
+        write_source_version,
     )
     from ._hash import (  # noqa: F401
         combine_hashes,

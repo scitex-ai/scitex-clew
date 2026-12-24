@@ -16,6 +16,7 @@ def register_all_tools(mcp: FastMCP) -> None:
     from . import (
         citations,
         claims,
+        git,
         hashing,
         offline,
         skills,
@@ -32,6 +33,7 @@ def register_all_tools(mcp: FastMCP) -> None:
     skills.register_tools(mcp)
     store.register_tools(mcp)
     offline.register_tools(mcp)
+    git.register_tools(mcp)
 
 
 __all__ = ["register_all_tools"]

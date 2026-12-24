@@ -300,12 +300,12 @@ class TestWording:
         # Assert
         assert text.startswith("1 citation,")
 
-    def test_three_citation_states_are_explained(self):
+    def test_four_citation_states_are_explained(self):
         # Arrange
         # Act
         states = sorted(CITATION_MEANINGS)
         # Assert
-        assert states == ["failed", "suspect", "verified"]
+        assert states == ["exception", "failed", "suspect", "verified"]
 
 
 # --- registered citation claims (real store) ---------------------------------------

@@ -109,7 +109,7 @@ def chain(target: str, minimal: bool = False, level: int = 1):
 
 
 @_supports_return_as
-def prune(target, level: int = 1):
+def prune(target, level: int = 1, keep_unread_config: bool = False):
     """Prune the provenance graph of a target file or claim to what it rests on.
 
     Returns only the file nodes and runs on paths that end at the target
@@ -126,6 +126,10 @@ def prune(target, level: int = 1):
         target, sibling outputs and their consumers; 2 = additionally use
         per-output ``derived_from`` declarations where a tool recorded them
         (falls back to level 1 per run otherwise).
+    keep_unread_config : bool, optional
+        Keep config files that a run's session loaded but the program never
+        read (the conservative graph). Default False: they are left out and
+        listed in ``.unread_config``.
 
     Returns
     -------
@@ -139,7 +143,9 @@ def prune(target, level: int = 1):
 
     targets = list(target) if isinstance(target, (list, tuple)) else [target]
     return build_pruned_graph(
-        [str(t) if isinstance(t, Path) else t for t in targets], level=level
+        [str(t) if isinstance(t, Path) else t for t in targets],
+        level=level,
+        keep_unread_config=keep_unread_config,
     )
 
 

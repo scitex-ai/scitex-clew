@@ -43,6 +43,8 @@ _LAZY_ATTRS: dict[str, tuple[str, str | None]] = {
     "PrunedGraph": ("._chain._prune", "PrunedGraph"),
     # _claim
     "add_claim": ("._claim", "add_claim"),
+    "add_claims": ("._claim", "add_claims"),
+    "claims_batch": ("._claim", "claims_batch"),
     "list_claims": ("._claim", "list_claims"),
     "verify_claim": ("._claim", "verify_claim"),
     "verify_all_claims": ("._claim", "verify_all_claims"),
@@ -59,11 +61,16 @@ _LAZY_ATTRS: dict[str, tuple[str, str | None]] = {
     "remove_claim": ("._claim", "remove_claim"),
     "remove_claims_by_prefix": ("._claim", "remove_claims_by_prefix"),
     "supersede_claim": ("._claim", "supersede_claim"),
+    "confirm_source": ("._claim", "confirm_source"),
+    "claim_diff": ("._claim", "claim_diff"),
     "supersede_claims_by_prefix": ("._claim", "supersede_claims_by_prefix"),
     "relocate_claims": ("._claim", "relocate_claims"),
+    "migrate_claim_supports": ("._claim._supports", "migrate_claim_supports"),
     # _db._rebase_store (lineage that moves with the project directory)
     "rebase_store": ("._db._rebase_store", "rebase_store"),
     "recorded_roots": ("._db._rebase_store", "recorded_roots"),
+    # _db._adopt_worktree (a worktree's scope adopted by its main checkout)
+    "adopt_worktree": ("._db._adopt_worktree", "adopt_worktree"),
     # _offline (steps computed where no store was reachable)
     "declare_exception": ("._offline", "declare_exception"),
     "declare_withheld": ("._offline", "declare_withheld"),
@@ -82,6 +89,8 @@ _LAZY_ATTRS: dict[str, tuple[str, str | None]] = {
     "format_citations": ("._citation", "format_citations"),
     "register_citations": ("._citation", "register_citations"),
     "check_citations": ("._citation", "check_citations"),
+    "title_similarity": ("._citation", "title_similarity"),
+    "normalize_title": ("._citation", "normalize_title"),
     "Citation": ("._citation", "Citation"),
     # _sources (registered-source gate)
     "register_source": ("._sources", "register_source"),
@@ -142,6 +151,14 @@ _LAZY_ATTRS: dict[str, tuple[str, str | None]] = {
     "init_examples": ("._examples", "init_examples"),
     # _hash
     "hash_directory": ("._hash", "hash_directory"),
+    "capture_source_references": (
+        "._core._source_reference",
+        "capture_source_references",
+    ),
+    "verify_source_references": (
+        "._core._source_reference",
+        "verify_source_references",
+    ),
     "hash_file": ("._hash", "hash_file"),
     "hash_files": ("._hash", "hash_files"),
     "combine_hashes": ("._hash", "combine_hashes"),
@@ -159,6 +176,18 @@ _LAZY_ATTRS: dict[str, tuple[str, str | None]] = {
     "check_stamp": ("._attest._stamp", "check_stamp"),
     "list_stamps": ("._attest._stamp", "list_stamps"),
     "stamp": ("._attest._stamp", "stamp"),
+    # _git
+    "git_state": ("._git", "git_state"),
+    "verify_git": ("._git", "verify_git"),
+    # _levels
+    "verify_levels": ("._levels", "verify_levels"),
+    "claim_level_history": ("._levels", "claim_level_history"),
+    "verdict_of": ("._levels", "verdict_of"),
+    # _evidence_provider: Live Paper bundle building blocks
+    "write_source_version": (
+        "._evidence_provider._live_paper_source_version",
+        "write_source_version",
+    ),
     # _tracker
     "SessionTracker": ("._tracker", "SessionTracker"),
     "get_tracker": ("._tracker", "get_tracker"),

@@ -37,7 +37,10 @@ from pathlib import Path
 
 #: Display bucket -> one plain line saying what it means to a reader.
 STATUS_MEANINGS: dict[str, str] = {
-    "verified": "matches its source; the analysis behind it still checks out.",
+    # Provenance only: the explainer says a mark does not show the analysis is
+    # correct, so this line must not claim it does (two reviews of the TSUBAME
+    # paper read the old "the analysis behind it still checks out" that way).
+    "verified": "matches its source; the runs that produced it are unchanged.",
     "suspect": "not confirmed: never checked, or its analysis trail is broken.",
     "failed": "differs from its source, or the source changed or is gone.",
     "exception": "matches its source, but a hand-declared step is not checked.",
@@ -48,23 +51,30 @@ STATUS_ORDER: tuple[str, ...] = ("verified", "suspect", "failed", "exception")
 
 
 #: Citations are their own kind of claim: the source is the cited work. They
-#: are shown in three of the four states (no hand-declared step exists for a
-#: citation), each with its own meaning.
-CITATION_STATUS_ORDER: tuple[str, ...] = ("verified", "suspect", "failed")
+#: are shown in the same four states, each with its own meaning; a citation is
+#: an exception when an author vouches for a reference no lookup can find.
+CITATION_STATUS_ORDER: tuple[str, ...] = ("verified", "suspect", "failed", "exception")
 
 #: Citation state -> one plain line saying what it means to a reader.
 CITATION_MEANINGS: dict[str, str] = {
     "verified": "its DOI resolves and the title, author and year match the record.",
     "suspect": "not checked against its source: no DOI, or no lookup was available.",
     "failed": "its DOI does not resolve, the record differs, or the entry is gone.",
+    "exception": "no DOI and no lookup finds it; an author declared it real by hand "
+    "(the reason is shown). The author's word, not a check.",
 }
 
 #: Citation check outcome (``scitex_clew._citation._check``) -> the reason a
 #: reader sees for that one citation.
 CITATION_OUTCOME_REASONS: dict[str, str] = {
     "matched": "The DOI resolves and the record's title, first author and year match the entry.",
-    "no_doi": "The entry has no DOI, so it could not be looked up.",
-    "unchecked": "Not checked: no offline lookup could answer for this DOI.",
+    "manual": "Declared exception: verified by hand (no DOI; not resolved by any lookup)",
+    "manual_no_reason": (
+        "The entry has no DOI and its manually_verified field gives no reason; "
+        "write why the reference is real, or add its DOI."
+    ),
+    "no_doi": "The entry has no DOI or arXiv identifier, so it could not be looked up.",
+    "unchecked": "Not checked: no lookup could answer for this DOI.",
     "incomplete": "The DOI resolves, but the title could not be compared.",
     "unresolved": "The DOI does not resolve to any record.",
     "mismatch": "The DOI resolves, but the record differs from the entry",
@@ -202,6 +212,23 @@ def claim_kind(claim_type, metadata=None) -> str | None:
     return None
 
 
+#: ``evidence_relation`` of a claim whose link to its evidence is the author's
+#: reading (evidence-report contract; Live Paper shows no check scope for it).
+AUTHOR_INTERPRETATION = "author_interpretation"
+
+
+def evidence_relation(claim_type, metadata=None) -> str | None:
+    """:data:`AUTHOR_INTERPRETATION` for a sentence, else what the caller declared.
+
+    ``metadata["evidence_relation"]`` lets the author say so for a claim of
+    another type, too. None: nothing to say beyond Clew's own checks.
+    """
+    if claim_kind(claim_type, metadata) == KIND_SENTENCE:
+        return AUTHOR_INTERPRETATION
+    declared = metadata.get("evidence_relation") if isinstance(metadata, dict) else None
+    return declared if isinstance(declared, str) and declared else None
+
+
 def kind_line(kind: str) -> str:
     """``"sentence — <meaning>"``: the one-line form a host shows as-is."""
     return f"{kind} — {KIND_MEANINGS[kind]}"
@@ -289,6 +316,7 @@ __all__ = [
     "AUTHOR_ICON_CREDIT",
     "AUTHOR_ICON_PDF",
     "AUTHOR_ICON_SVG",
+    "AUTHOR_INTERPRETATION",
     "CITATION_MEANINGS",
     "CITATION_OUTCOME_REASONS",
     "CITATION_STATUS_ORDER",
@@ -304,6 +332,7 @@ __all__ = [
     "attribution_text",
     "citation_summary_text",
     "claim_kind",
+    "evidence_relation",
     "icon_data_uri",
     "kind_line",
     "legend_attribution",

@@ -7,7 +7,7 @@ carries them WITH the repository snapshot, so anyone can verify and re-run
 the evidence from a checkout alone:
 
 * ``<project_root>/.scitex/clew/evidence-bundle.json`` — committed with the
-  repo (schema ``scitex-clew.evidence-bundle`` 1.0.0, JSON Schema shipped in
+  repo (schema ``scitex-clew.evidence-bundle`` 1.1.0, JSON Schema shipped in
   this package: :data:`BUNDLE_SCHEMA_PATH`);
 * :func:`export_bundle` — build it from the store (``clew bundle export``),
   optionally Ed25519-signed (:mod:`._signing`, pluggable Signer/Verifier);
@@ -111,12 +111,19 @@ def export_bundle(
     *,
     signer: Signer | None = None,
     all_runs: bool = False,
+    include_source_references: bool = False,
 ) -> tuple[Path, dict]:
     """Build (and sign, when ``signer`` is given) the bundle; write it to ``out``.
 
     ``out`` defaults to :func:`default_bundle_path`. Returns ``(path, document)``.
+    ``include_source_references`` adds recorded paths, hashes and selectors
+    for linked source files. The bundle does not embed those files.
     """
-    document = build_bundle(project_root, all_runs=all_runs)
+    document = build_bundle(
+        project_root,
+        all_runs=all_runs,
+        include_source_references=include_source_references,
+    )
     if signer is not None:
         document = sign_document(document, signer)
     target = Path(out) if out is not None else default_bundle_path(project_root)

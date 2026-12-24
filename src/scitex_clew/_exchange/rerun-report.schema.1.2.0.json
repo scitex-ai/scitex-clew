@@ -1,0 +1,144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://scitex.ai/schemas/scitex-clew/rerun-report/1.2.0",
+  "title": "scitex-clew rerun report 1.2.0",
+  "description": "The result of re-executing an evidence bundle's runs, store-free, in a temporary copy of the project ('clew bundle rerun'). Consumers MUST ignore keys they do not know. 1.1.0 (additive over 1.0.0): 'work_dir', per-run 'run_dir' and per-output 'resolved_path', so a verifier can hash exactly the replayed files when the work directory is kept ('--work-dir'). 1.2.0 (additive over 1.1.0): 'citations', 'citation_summary' and 'citation_resolver' -- every cited DOI looked up again (present / absent / unavailable / exception / no_doi). The re-check never changes 'executable'; 'strict', 'exit_code' and 'exit_name' record whether an 'absent' citation failed the rerun ('--strict').",
+  "type": "object",
+  "required": ["schema", "schema_version", "bundle_sha256", "executable", "runs", "claims"],
+  "properties": {
+    "schema": {"const": "scitex-clew.rerun-report"},
+    "schema_version": {"const": "1.2.0"},
+    "bundle_sha256": {
+      "description": "SHA-256 of the bundle file's bytes.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "executable": {"description": "True iff every run was executed and exited 0.", "type": "boolean"},
+    "interpreter": {
+      "type": "object",
+      "properties": {"name": {"type": "string"}, "version": {"type": ["string", "null"]}}
+    },
+    "runs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["run_id", "exit_code", "status", "outputs", "stderr_tail"],
+        "properties": {
+          "run_id": {"type": "string", "minLength": 1},
+          "exit_code": {"type": ["integer", "null"]},
+          "status": {"enum": ["reproduced", "differs", "failed", "skipped"]},
+          "reason": {"type": ["string", "null"]},
+          "outputs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["path", "resolved_path", "expected_sha256", "actual_sha256", "match"],
+              "properties": {
+                "path": {"type": "string", "minLength": 1},
+                "resolved_path": {
+                  "description": "The replayed file that was hashed, relative to work_dir (POSIX).",
+                  "type": "string",
+                  "minLength": 1
+                },
+                "expected_sha256": {"type": "string"},
+                "actual_sha256": {"type": ["string", "null"]},
+                "match": {"type": "boolean"}
+              }
+            }
+          },
+          "stderr_tail": {"type": "string"},
+          "run_dir": {
+            "description": "The replay's own session run directory that run-dir outputs were matched in, relative to work_dir; null when the run has none.",
+            "type": ["string", "null"]
+          }
+        }
+      }
+    },
+    "claims": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["claim_id", "status", "stated_value", "recomputed_value", "tolerance"],
+        "properties": {
+          "claim_id": {"type": "string", "minLength": 1},
+          "status": {"enum": ["reproduced", "differs", "not_checkable"]},
+          "stated_value": true,
+          "recomputed_value": true,
+          "tolerance": {
+            "description": "The claim's precision object from the bundle (basis, abs_tol, rel_tol[, fields]).",
+            "type": ["object", "null"]
+          },
+          "detail": {"type": "string"}
+        }
+      }
+    },
+    "work_dir": {
+      "description": "Absolute path of the kept replay directory ('--work-dir'); null when the temporary directory was removed.",
+      "type": ["string", "null"]
+    },
+    "citations": {
+      "description": "One entry per bundle citation; [] when the re-check was turned off or the bundle has none.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["cite_key", "doi", "state", "reason"],
+        "properties": {
+          "cite_key": {"type": ["string", "null"]},
+          "doi": {"type": ["string", "null"]},
+          "exported_outcome": {
+            "description": "The citation check's outcome recorded in the bundle.",
+            "type": ["string", "null"]
+          },
+          "state": {"enum": ["present", "absent", "unavailable", "exception", "no_doi"]},
+          "reason": {
+            "description": "Why (absent / unavailable), the declared reason (exception), else null.",
+            "type": ["string", "null"]
+          },
+          "resolver": {
+            "description": "The source that answered (or was asked); null when nothing was looked up.",
+            "type": ["string", "null"]
+          },
+          "checked_at": {"type": ["string", "null"]}
+        }
+      }
+    },
+    "citation_summary": {
+      "description": "Count per state; null when the re-check was turned off.",
+      "type": ["object", "null"],
+      "required": ["present", "absent", "unavailable", "exception", "no_doi"],
+      "properties": {
+        "present": {"type": "integer", "minimum": 0},
+        "absent": {"type": "integer", "minimum": 0},
+        "unavailable": {"type": "integer", "minimum": 0},
+        "exception": {"type": "integer", "minimum": 0},
+        "no_doi": {"type": "integer", "minimum": 0}
+      }
+    },
+    "citation_resolver": {
+      "description": "The sources the re-check asked, in order, with their version/date when the resolver can tell; [] when no lookup was needed; null when the re-check was turned off.",
+      "type": ["array", "null"],
+      "items": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+          "name": {"type": "string"},
+          "version": {"type": ["string", "null"]},
+          "date": {"type": ["string", "null"]},
+          "endpoint": {"type": ["string", "null"]}
+        }
+      }
+    },
+    "strict": {
+      "description": "True when the rerun ran with --strict (strict=True): an 'absent' citation then fails it.",
+      "type": "boolean"
+    },
+    "exit_code": {
+      "description": "The rerun's exit code: 0 OK, 1 NOT_REPRODUCED, 30 CITATION_ABSENT (strict only; 'unavailable', 'exception' and 'no_doi' never fail).",
+      "type": "integer"
+    },
+    "exit_name": {
+      "description": "The name of 'exit_code' (OK / NOT_REPRODUCED / CITATION_ABSENT).",
+      "type": "string"
+    }
+  }
+}

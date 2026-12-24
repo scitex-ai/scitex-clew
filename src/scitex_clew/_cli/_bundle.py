@@ -9,7 +9,8 @@ choice is a usage error (exit 2), never a guess. ``rerun`` EXECUTES the
 project's code — run it inside an isolated container.
 
 Exit codes: ``0`` = ok; ``1`` = the bundle did not verify / reproduce (the
-JSON output says why); ``2`` = usage error.
+JSON output says why); ``2`` = usage error; ``30`` (CITATION_ABSENT) =
+``rerun --strict`` only: it reproduced, but a cited reference is absent.
 """
 
 from __future__ import annotations
@@ -165,6 +166,11 @@ def keygen(ctx, out: str, dry_run: bool, yes: bool, as_json: bool) -> None:
 @click.option("--all-runs", "all_runs", is_flag=True,
               help="Export every recorded run, not only those that produced the files on disk.")  # fmt: skip
 @click.option(
+    "--include-source-references",
+    is_flag=True,
+    help="Include project-relative source evidence paths and selectors for explicit sharing.",
+)
+@click.option(
     "--dry-run",
     "dry_run",
     is_flag=True,
@@ -173,7 +179,9 @@ def keygen(ctx, out: str, dry_run: bool, yes: bool, as_json: bool) -> None:
 @_YES_OPTION
 @_JSON_OPTION
 @click.pass_context
-def export(ctx, project_root, out, sign_key, all_runs, dry_run, yes, as_json) -> None:
+def export(
+    ctx, project_root, out, sign_key, all_runs, include_source_references, dry_run, yes, as_json
+) -> None:
     """Export this project's runs and claims as a portable evidence bundle."""
     del yes
     from .._exchange import (
@@ -209,6 +217,8 @@ def export(ctx, project_root, out, sign_key, all_runs, dry_run, yes, as_json) ->
                    "project_root_source": where["project_root_source"],
                    "out": str(target) if target else "-", "signed": bool(sign_key),
                    "schema": BUNDLE_SCHEMA, "schema_version": BUNDLE_SCHEMA_VERSION}  # fmt: skip
+        if include_source_references:
+            payload["include_source_references"] = True
         _echo_json(payload) if json_mode else click.echo(
             f"DRY RUN — would write {BUNDLE_SCHEMA} {BUNDLE_SCHEMA_VERSION} -> "
             f"{payload['out']}\n  {_root_line(where)}"
@@ -218,7 +228,9 @@ def export(ctx, project_root, out, sign_key, all_runs, dry_run, yes, as_json) ->
         signer = load_signer(sign_key) if sign_key else None
     except SigningUnavailable as exc:
         raise click.ClickException(str(exc)) from exc
-    document = build_bundle(root, all_runs=all_runs)
+    document = build_bundle(
+        root, all_runs=all_runs, include_source_references=include_source_references
+    )
     if signer is not None:
         document = sign_document(document, signer)
     if target is None:
@@ -299,7 +311,11 @@ def verify(ctx, path, project_root, expect_key_id, allow_missing, as_json) -> No
         description=(
             (
                 "EXECUTES THE PROJECT'S CODE: run it only inside an isolated container. "
-                "The project root is copied, never written; no store is reachable from the runs."
+                "The project root is copied, never written; no store is reachable from the runs. "
+                "Every cited DOI in the bundle is looked up again (present / absent / "
+                "unavailable / exception / no_doi). Without --strict that is only "
+                "reported; with --strict an absent citation exits 30 "
+                "(CITATION_ABSENT; tune with verify.severity.citation_absent)."
             ),
         ),
         examples=(
@@ -308,6 +324,9 @@ def verify(ctx, path, project_root, expect_key_id, allow_missing, as_json) -> No
                 "{prog} bundle rerun bundle.json --project-root repo --timeout 1800 --out report.json"
             ),
             Example("{prog} bundle rerun bundle.json --dry-run"),
+            Example("{prog} bundle rerun bundle.json --resolver crossref-local"),
+            Example("{prog} bundle rerun bundle.json --no-recheck-citations"),
+            Example("{prog} bundle rerun bundle.json --strict --json"),
         ),
     ),
 )
@@ -322,6 +341,19 @@ def verify(ctx, path, project_root, expect_key_id, allow_missing, as_json) -> No
 @click.option("--work-dir", "work_dir", default=None, type=click.Path(file_okay=False),
               help="Replay into this directory (absent or empty) and KEEP it, so the "
                    "replayed files can be hashed afterwards (default: a temp dir, removed).")  # fmt: skip
+@click.option("--recheck-citations/--no-recheck-citations", "recheck", default=True,
+              show_default=True,
+              help="Look every cited DOI up again: is the cited work still there?")  # fmt: skip
+@click.option("--resolver", "resolver", default=None,
+              help="DOI resolver for the re-check: auto | offline | crossref-local,"
+                   "openalex-local,crossref,pubmed,datacite | <snapshot>.json (default: "
+                   "$SCITEX_CLEW_CITATION_RESOLVER, else auto).")  # fmt: skip
+@click.option("--strict", "strict", is_flag=True,
+              help="Fail (exit 30, CITATION_ABSENT) when a cited reference is absent: the "
+                   "resolver answered but the record is gone, moved to another DOI or "
+                   "changed. 'unavailable' (resolver unreachable) never fails: it is not "
+                   "evidence of absence; 'exception' and 'no_doi' never fail either. "
+                   "Lower it per project with verify.severity.citation_absent.")  # fmt: skip
 @click.option(
     "--dry-run",
     "dry_run",
@@ -332,11 +364,14 @@ def verify(ctx, path, project_root, expect_key_id, allow_missing, as_json) -> No
 @_JSON_OPTION
 @click.pass_context
 def rerun(
-    ctx, path, project_root, timeout, python, out, work_dir, dry_run, yes, as_json
-) -> None:
-    """Re-run an evidence bundle's runs and recompute its claims; exit 0 iff all reproduce."""
+    ctx, path, project_root, timeout, python, out, work_dir, recheck, resolver,
+    strict, dry_run, yes, as_json,
+) -> None:  # fmt: skip
+    """Re-run an evidence bundle's runs and recompute its claims; exit 0 iff all reproduce
+    (and, with --strict, no cited reference is absent)."""
     del yes
     from .._exchange import load_bundle, rerun_bundle
+    from .._exchange._citations import citation_line
     from .._exchange._rerun import topological_runs
 
     json_mode = _json_mode(ctx, as_json)
@@ -352,6 +387,9 @@ def rerun(
             "project_root_source": where["project_root_source"],
             "runs": plan,
             "claims": len(doc.get("claims") or []),
+            "citations": len(doc.get("citations") or []),
+            "recheck_citations": recheck,
+            "strict": strict,
         }
         if json_mode:
             _echo_json(payload)
@@ -369,6 +407,9 @@ def rerun(
             timeout=timeout,
             python=python,
             work_dir=work_dir,
+            recheck_citations=recheck,
+            resolver=resolver,
+            strict=strict,
         )
     except FileExistsError as exc:
         raise click.UsageError(str(exc)) from exc
@@ -376,25 +417,25 @@ def rerun(
         Path(out).write_text(
             _json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
         )
-    ok = (
-        report["executable"]
-        and all(r["status"] == "reproduced" for r in report["runs"])
-        and not any(c["status"] == "differs" for c in report["claims"])
-    )
     if json_mode:
         # The report's schema (rerun-report 1.x) has no root field: name the
         # replayed tree on stderr so it is never left implicit.
         click.echo(f"clew bundle rerun: {_root_line(where)}", err=True)
         _echo_json(report)
     else:
-        click.echo(f"[{'REPRODUCED' if ok else 'NOT REPRODUCED'}] {path}")
+        name = report["exit_name"]
+        status = {"OK": "REPRODUCED", "NOT_REPRODUCED": "NOT REPRODUCED"}.get(
+            name, f"REPRODUCED, {name} under --strict"
+        )
+        click.echo(f"[{status}] {path}")
         click.echo(f"  {_root_line(where)}")
         for run in report["runs"]:
             click.echo(f"  run {run['run_id']}: {run['status']}"
                        + (f" ({run['reason']})" if run.get("reason") else ""))  # fmt: skip
         for claim in report["claims"]:
             click.echo(f"  claim {claim['claim_id']}: {claim['status']}")
-    sys.exit(0 if ok else 1)
+        click.echo(f"  {citation_line(report)}")
+    sys.exit(report["exit_code"])
 
 
 # EOF
