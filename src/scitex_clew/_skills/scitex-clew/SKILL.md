@@ -56,7 +56,7 @@ scitex_clew.status(...)
 * [20_env-vars.md](20_env-vars.md), [14_grouping.md](14_grouping.md) — env vars + DAG-node grouping
 * [21](21_agentic-reasoning.md) — when-to-call discipline for AI agents using Clew as a reasoning substrate
 * [23](23_offline-runs.md) — other machines: shared DSN or `clew records import --rebase`; `declare-exception` / `declare-withheld`; `offline-run write|validate|ingest`; exception nodes, exit `25` warning
-* [22](22_agentic-reasoning-examples.md) — rationale (reuse/tamper/provenance), anti-patterns, a worked example
+* [22](22_agentic-reasoning-examples.md) — rationale, anti-patterns, a worked example
 * [25](25_source-references.md) — hash-pinned rectangles and time ranges within project artifacts
 * [26](26_many-claims.md) — `add_claims` / `claims_batch`: bulk, one export
 * [27](27_claim-supports.md) — `supports=`: claims on claims
