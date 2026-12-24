@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import warnings
@@ -173,9 +174,8 @@ def test_text_output_shows_the_sentence(register, args):
 
 
 @pytest.fixture
-def from_a_table(isolated_store, tmp_path, monkeypatch):
+def from_a_table(isolated_store, tmp_path):
     """Claim ``c1`` on a result that a recorded run computed from ``table.csv``."""
-    monkeypatch.chdir(tmp_path)
     (tmp_path / ".git").mkdir(exist_ok=True)
     table, script, out = (tmp_path / n for n in ("table.csv", "make.py", "out.json"))
     table.write_text("0.91\n")
@@ -191,7 +191,8 @@ def from_a_table(isolated_store, tmp_path, monkeypatch):
         str(paper), line_number=1, claim_id="c1", claim_type="value",
         claim_value="0.91", source_file=str(out), **LOCATED,
     )  # fmt: skip
-    return table
+    with contextlib.chdir(tmp_path):
+        yield table
 
 
 def test_a_changed_table_behind_a_number_is_named(from_a_table):
