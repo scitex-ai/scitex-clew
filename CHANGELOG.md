@@ -7,6 +7,14 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- `clew claim sync` (`scitex_clew.sync_claims`, MCP `clew_sync_claims`) makes a claims file
+  the current claim set of one registrar and document: it adds and updates the listed claims
+  and withdraws those that the same registrar no longer lists. Until now a claim removed from
+  the spec stayed in the store and in `claims.json`. A withdrawn claim keeps its row and
+  comes back when it is listed again; claims of others are never changed; an unchanged claim
+  keeps its verification status. `--dry-run` writes nothing.
+
 ### Fixed
 - The release build runs on every CI runner. It needed Apptainer and the build image at
   configured paths that exist on some runners only; it now also takes Apptainer from

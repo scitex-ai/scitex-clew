@@ -23,9 +23,9 @@ tags: [scitex-clew-cli-reference]
 | `clew rerun-dag`              | Re-execute the DAG in a sandbox and compare        |
 | `clew rerun-claims`           | Re-execute every claim-backing session and compare |
 | `clew print-mermaid`          | Generate a Mermaid diagram of the DAG              |
-| `clew show-stats`             | Show verification database statistics              |
-| `clew claim <add\|list\|verify\|register-intermediate>` | Manuscript-claim operations |
-| `clew records <export\|import>` | Move a project's records between stores via a JSON file ([09](09_moving-records-between-stores.md)) |
+| `clew show-stats`             | Show database statistics |
+| `clew claim <add\|list\|verify\|sync\|register-intermediate>` | Manuscript claims ([32](32_claim-sync.md)) |
+| `clew records <export\|import>` | Move records between stores via a JSON file ([09](09_moving-records-between-stores.md)) |
 | `clew mcp start`              | Start the MCP server (stdio) for AI agents         |
 | `clew skills <list\|get>`     | List / retrieve embedded skill pages               |
 

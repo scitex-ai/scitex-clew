@@ -96,7 +96,7 @@ source. Exactly one matching location justifies it (the report names it, so
 it can be pinned as `source_keys`); none, several, or an unsearchable source
 leave it `VALUE_UNCHECKED` (24): a warning, an error under `--strict`. `project_root=` is also accepted by `list_claims`, `verify_all_claims`,
 `verify_claims_dag`, `remove_claim(s_by_prefix)`, `supersede_claim(s_by_prefix)`.
-Re-adding a claim id after `remove_claim` makes it visible again.
+Re-adding a claim id after `remove_claim` makes it visible again. To withdraw claims that left a spec, use `sync_claims` ([32](32_claim-sync.md)).
 
 ## A claim whose value now comes from another script
 

@@ -65,6 +65,9 @@ _LAZY_ATTRS: dict[str, tuple[str, str | None]] = {
     "claim_diff": ("._claim", "claim_diff"),
     "origin": ("._evidence_provider._origin", "origin"),
     "supersede_claims_by_prefix": ("._claim", "supersede_claims_by_prefix"),
+    "sync_claims": ("._claim", "sync_claims"),
+    "ClaimSpec": ("._claim", "ClaimSpec"),
+    "SyncReport": ("._claim", "SyncReport"),
     "relocate_claims": ("._claim", "relocate_claims"),
     "migrate_claim_supports": ("._claim._supports", "migrate_claim_supports"),
     # _db._rebase_store (lineage that moves with the project directory)

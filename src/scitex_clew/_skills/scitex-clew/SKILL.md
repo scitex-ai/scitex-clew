@@ -53,6 +53,7 @@ scitex_clew.status(...)
 * [18_moving-the-project-directory.md](18_moving-the-project-directory.md) — lineage follows a moved/copied/mounted project: root marker, auto re-key, `clew store list-roots` / `clew store rebase`
 * [19_manuscript-provenance-marks.md](19_manuscript-provenance-marks.md) — `clew export-tex` writes the manuscript's provenance marks (clew_rendered.tex, incl. the explanation); `clew store provision` creates every Clew store
 * [24_citation-claims.md](24_citation-claims.md) — citations as their own kind of claim: `register_citations` records the bib entry (file + hash) and a DOI resolution record (offline resolver, field-by-field match)
+* [32_claim-sync.md](32_claim-sync.md) — `sync_claims` / `clew claim sync`: one registrar's current claim set; unlisted claims withdrawn
 * [20_env-vars.md](20_env-vars.md), [14_grouping.md](14_grouping.md) — env vars + DAG-node grouping
 * [21](21_agentic-reasoning.md) — when-to-call discipline for AI agents using Clew as a reasoning substrate
 * [23](23_offline-runs.md) — other machines: shared DSN or `clew records import --rebase`; `declare-exception` / `declare-withheld`; `offline-run write|validate|ingest`; exception nodes, exit `25` warning
