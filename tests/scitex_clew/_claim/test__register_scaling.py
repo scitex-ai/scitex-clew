@@ -5,28 +5,29 @@ Benchmark on a synthetic store of 1000 claims (real store, real files; no
 mocks). Before claims.json was updated incrementally, every add_claim
 re-enriched EVERY stored claim, so the per-claim time grew linearly with the
 store and registering a manuscript's claims was quadratic. The bound is
-loose on purpose (2x between claim 100 and claim 1000) so a busy CI runner
-does not fail it, while the old behaviour (about 10x) still does. Each point
-is the fastest call of its window, not the median: load on a shared runner
-only ever adds time, so the minimum is the call's own cost, while a median
-taken during a burst of load compared a loaded window with an idle one.
+loose on purpose (2x between a store of 100 and one of 1000), while the old
+behaviour (about 10x) still fails it.
+
+The two stores are filled first and then timed in turn, one call each, so that
+both see the same load. Timing claim 100 and later claim 1000 of one store
+failed twice on a runner that became busy in between. Each point is the fastest
+call of its window: load only ever adds time.
 """
 
 from __future__ import annotations
 
-import statistics
 import time
 import warnings
 
 import pytest
 import scitex_clew as clew
 
-#: Claims timed at each point of the comparison.
+#: Calls timed per store, alternating between the two.
 WINDOW = 50
 
 
-def _project(tmp_path):
-    root = tmp_path / "proj"
+def _project(tmp_path, name):
+    root = tmp_path / name
     (root / ".git").mkdir(parents=True)
     (root / "results.json").write_text('{"a": 1}')
     return root
@@ -43,49 +44,47 @@ def _row(i):
     }
 
 
-def _timed_adds(root, start):
-    """Fastest seconds of WINDOW single add_claim calls from claim ``start``."""
-    times = []
-    for i in range(start, start + WINDOW):
-        began = time.perf_counter()
-        clew.add_claim(**_row(i), project_root=root)
-        times.append(time.perf_counter() - began)
-    return min(times)
+def _fastest_calls(small, large):
+    """Fastest add_claim in the store of 100 and in the store of 1000 claims."""
+    times = {small: [], large: []}
+    for i in range(WINDOW):
+        for root, stored in ((small, 100), (large, 1000)):
+            began = time.perf_counter()
+            clew.add_claim(**_row(stored + i), project_root=root)
+            times[root].append(time.perf_counter() - began)
+    return min(times[small]), min(times[large])
 
 
-@pytest.mark.timeout(1800)
-def test_single_add_claim_time_stays_flat_from_100_to_1000_claims(tmp_path):
-    # Arrange: the store is filled in bulk; only the timed windows use add_claim
-    root = _project(tmp_path)
+@pytest.fixture
+def stores(tmp_path):
+    """A project with 100 registered claims and one with 1000."""
+    small, large = _project(tmp_path, "small"), _project(tmp_path, "large")
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", RuntimeWarning)
-        clew.add_claims([_row(i) for i in range(100)], project_root=root)
-        # Act
-        early = _timed_adds(root, 100)
-        clew.add_claims(
-            [_row(i) for i in range(100 + WINDOW, 1000 - WINDOW)], project_root=root
-        )
-        late = _timed_adds(root, 1000 - WINDOW)
-    # Assert
-    assert late < 2 * early, f"claim 100: {early:.3f} s, claim 1000: {late:.3f} s"
+        clew.add_claims([_row(i) for i in range(100)], project_root=small)
+        clew.add_claims([_row(i) for i in range(1000)], project_root=large)
+        yield small, large
 
 
 @pytest.mark.timeout(1800)
-def test_batched_add_claim_time_stays_flat_from_100_to_1000_claims(tmp_path):
+def test_a_single_add_claim_costs_the_same_with_100_and_1000_claims(stores):
     # Arrange
-    root = _project(tmp_path)
-    times = []
+    small, large = stores
     # Act
-    with warnings.catch_warnings(), clew.claims_batch():
-        warnings.simplefilter("ignore", RuntimeWarning)
-        for i in range(1000):
-            began = time.perf_counter()
-            clew.add_claim(**_row(i), project_root=root)
-            times.append(time.perf_counter() - began)
-    early = min(times[100 : 100 + WINDOW])
-    late = min(times[-WINDOW:])
+    few, many = _fastest_calls(small, large)
     # Assert
-    assert late < 2 * early, f"claim 100: {early:.3f} s, claim 1000: {late:.3f} s"
+    assert many < 2 * few, f"100 claims: {few:.3f} s, 1000 claims: {many:.3f} s"
+
+
+@pytest.mark.timeout(1800)
+def test_a_batched_add_claim_costs_the_same_with_100_and_1000_claims(stores):
+    # Arrange
+    small, large = stores
+    # Act
+    with clew.claims_batch():
+        few, many = _fastest_calls(small, large)
+    # Assert
+    assert many < 2 * few, f"100 claims: {few:.4f} s, 1000 claims: {many:.4f} s"
 
 
 # EOF
