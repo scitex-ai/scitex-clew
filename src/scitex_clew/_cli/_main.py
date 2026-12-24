@@ -45,6 +45,7 @@ from ._offline import declare_exception_cmd, declare_withheld_cmd, offline_run
 from ._records import records
 from ._recover import recover_journals, recover_quietly
 from ._signing import keygen_cmd, sign_cmd, verify_signatures_cmd
+from ._origin import origin_cmd
 from ._sources import (
     grounding_cmd,
     list_sources_cmd,
@@ -103,6 +104,7 @@ COMMAND_CATEGORIES = [
             "unregister-source",
             "gate-completeness",
             "grounding",
+            "origin",
         ],
     ),
     ("Signing", ["keygen", "sign", "verify-signatures"]),
@@ -306,6 +308,7 @@ main.add_command(list_sources_cmd)
 main.add_command(unregister_source_cmd)
 main.add_command(gate_completeness_cmd)
 main.add_command(grounding_cmd)
+main.add_command(origin_cmd)
 main.add_command(keygen_cmd)
 main.add_command(sign_cmd)
 main.add_command(verify_signatures_cmd)
