@@ -14,6 +14,13 @@ versions follow [Semantic Versioning](https://semver.org/).
   the spec stayed in the store and in `claims.json`. A withdrawn claim keeps its row and
   comes back when it is listed again; claims of others are never changed; an unchanged claim
   keeps its verification status. `--dry-run` writes nothing.
+- A reader can tell a sentence from a checked value. A sentence is linked to its evidence by
+  its author, so it carries the author's mark even when everything it rests on is verified:
+  `legend.kinds.sentence` in `claims.json`, `\clewAuthorMark` and `\clewSentenceLine` in
+  `clew_rendered.tex`, and `evidence_relation: author_interpretation` in
+  `clew export-evidence`, on the claim and on the edges into it.
+- `clew export-evidence` marks a file as `author_registered` when its recorded bytes match a
+  source the author registered with `clew register-source`.
 
 ### Fixed
 - The release build runs on every CI runner. It needed Apptainer and the build image at

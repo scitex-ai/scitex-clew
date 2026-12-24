@@ -104,6 +104,9 @@ details say why), so a VALUE_MISMATCH shows the differing source value.
   and is named by the in-project link it was read through, else
   `<external>/<file name>` (same names: plus the start of the hash).
 - The claim gets a `claim` node with `supports` edges from the pruned graph targets.
+- A sentence claim (`text`) has `evidence_relation: author_interpretation`, and so does
+  each edge into it: Clew checks what it rests on, the author links it to that.
+- `author_registered: true`: the recorded bytes match a source the author registered ([13](13_registered-source-gate.md)).
 - The summary reads `level-1 pruned graph: N run(s), M file(s)`.
 
 A claim with no source file has `graph: null` and a `graph_error`.
