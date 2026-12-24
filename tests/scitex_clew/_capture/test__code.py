@@ -13,6 +13,7 @@ import importlib.util
 import json
 import os
 import runpy
+import shutil
 import uuid
 from pathlib import Path
 
@@ -274,3 +275,81 @@ class TestSourceDigest:
         digest = source_digest(tree)
         # Assert
         assert digest is None
+
+
+def _outputs(sid):
+    return {
+        r["file_path"]: r
+        for r in get_db().get_file_records(sid)
+        if r["role"] == "output"
+    }
+
+
+class TestCopiedCodeIsRecorded:
+    def test_source_of_a_copy_is_an_input(self, project, helpers):
+        # Arrange
+        sid = _start(project)
+        # Act
+        shutil.copy(helpers, project / "staged.py")
+        on_session_close()
+        # Assert
+        assert _inputs(sid)[str(helpers.resolve())]["hash"] == hash_file(helpers)
+
+    def test_copy_is_an_output(self, project, helpers):
+        # Arrange
+        copy = project / "staged.py"
+        sid = _start(project)
+        # Act
+        shutil.copy2(helpers, copy)
+        on_session_close()
+        # Assert
+        assert _outputs(sid)[str(copy.resolve())]["hash"] == hash_file(helpers)
+
+    def test_every_python_file_of_a_copied_folder_is_an_input(self, project):
+        # Arrange
+        package = project / "package"
+        package.mkdir()
+        (package / "a.py").write_text("A = 1\n")
+        (package / "b.py").write_text("B = 2\n")
+        sid = _start(project)
+        # Act
+        shutil.copytree(package, project / "staged")
+        on_session_close()
+        # Assert
+        assert {str((package / n).resolve()) for n in ("a.py", "b.py")} <= set(
+            _inputs(sid)
+        )
+
+    def test_code_the_run_wrote_itself_is_no_input_when_copied(self, project):
+        # Arrange
+        first = project / "first.py"
+        sid = _start(project)
+        # Act
+        shutil.copy(project / "scripts" / "helpers.py", first)
+        shutil.copy(first, project / "second.py")
+        on_session_close()
+        # Assert
+        assert str(first.resolve()) not in _inputs(sid)
+
+    def test_a_session_snapshot_of_code_is_not_recorded(self, project, helpers):
+        # Arrange
+        snapshot = project / "scripts" / "run_out" / "RUNNING" / "s1"
+        snapshot.mkdir(parents=True)
+        sid = _start(project)
+        # Act
+        shutil.copy(helpers, snapshot / "helpers.py")
+        on_session_close()
+        # Assert
+        assert str(helpers.resolve()) not in _inputs(sid)
+
+    def test_a_python_file_only_opened_is_not_recorded(self, project, helpers):
+        # Arrange
+        sid = _start(project)
+        # Act
+        helpers.read_text()
+        on_session_close()
+        # Assert
+        assert str(helpers.resolve()) not in _inputs(sid)
+
+
+# EOF

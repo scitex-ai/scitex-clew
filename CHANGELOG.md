@@ -7,6 +7,17 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.69.1] — 2026-12-24
+
+### Fixed
+- `source-version.json`: the sentence for readers no longer says "including
+  uncommitted changes" when every source file of the claims is as committed and only
+  another tracked file differs, such as a recompiled PDF. It now says which of the two
+  is the case. The fields are unchanged.
+- A Python file that a run copies with `shutil` (`copy`, `copy2`, `copytree`) is
+  recorded: the source as an input, the copy as an output. Before, neither was, so
+  code staged for another program was missing from the claim graph.
+
 ## [0.69.0] — 2026-12-23
 
 ### Added

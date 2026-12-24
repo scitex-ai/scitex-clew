@@ -110,6 +110,24 @@ def test_uncommitted_source_is_named_with_explicit_url(tmp_path):
     ) == (["data/input.csv"], True)
 
 
+def test_a_change_outside_the_claim_sources_is_not_put_on_them(tmp_path):
+    # Arrange
+    root = make_repo(tmp_path)
+    pdf = _paper(root)
+    commit(root, "built paper", "paper/manuscript.pdf")
+    pdf.write_bytes(b"%PDF-1.4\n% compiled again\n")
+    # Act
+    version = clew.export_live_paper_bundle(
+        tmp_path / "bundle", manuscript=pdf, project_root=root
+    )["source_version"]
+    # Assert
+    assert (
+        version["dirty"],
+        version["uncommitted_sources"],
+        "数値の元資料はコミットのまま" in version["summary"]["ja"],
+    ) == (True, [], True)
+
+
 def test_claims_json_carries_claim_git_without_root(tmp_path):
     # Arrange
     root = make_repo(tmp_path)
