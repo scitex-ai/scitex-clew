@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.70.0] — 2026-12-24
+
 ### Added
 - `clew verify` says when the value of a claim comes from another script than before:
   "source changed: until <date> the value of this claim came from A (hash); since then it
