@@ -12,12 +12,14 @@ def _find_examples_dir(variant: str = "sequential") -> Optional[Path]:
     """Locate the bundled Clew examples directory.
 
     Tries (in order):
-    1. Source repo: ../../../examples/<variant>/   (editable install or git clone)
-    2. Docker mount: /scitex-python/examples/scitex/clew
+    1. Package data: _example_data/<variant>/   (installed wheel)
+    2. Source repo: ../../examples/<variant>/   (editable install or git clone)
+    3. Docker mount: /scitex-python/examples/scitex/clew
     """
     # __file__ = <repo>/src/scitex_clew/_examples.py — 3 parents up = <repo>.
     repo_root = Path(__file__).resolve().parents[2]
     candidates = [
+        Path(__file__).resolve().parent / "_example_data" / variant,
         repo_root / "examples" / variant,
         Path("/scitex-python/examples/scitex/clew") / variant,
     ]
@@ -73,8 +75,8 @@ def init_examples(
     if src_dir is None:
         raise FileNotFoundError(
             f"Clew example variant {variant!r} not found. "
-            "Examples live at ~/proj/scitex-clew/examples/<variant>/ — "
-            "install editably (`pip install -e .`) or clone the repo."
+            "The wheel ships them as scitex_clew/_example_data/<variant>/ and a "
+            "checkout has them in examples/<variant>/: reinstall scitex-clew."
         )
 
     dest = Path(dest)

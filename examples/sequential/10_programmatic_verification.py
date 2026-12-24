@@ -10,7 +10,7 @@ try:
     import scitex as stx
 except ImportError:
     stx = None
-from scitex import verify
+import scitex_clew as clew
 
 SCRIPT_DIR = Path(__file__).parent
 
@@ -30,14 +30,14 @@ def main(
     """
     # 1. Database statistics
     logger.info("=== Database Statistics ===")
-    stats = verify.stats()
+    stats = clew.stats()
     logger.info(f"Total runs: {stats['total_runs']}")
     logger.info(f"Success runs: {stats['success_runs']}")
     logger.info(f"Failed runs: {stats['failed_runs']}")
 
     # 2. List recent runs
     logger.info("\n=== Recent Runs ===")
-    runs = verify.list_runs(limit=5)
+    runs = clew.list_runs(limit=5)
     for run in runs[:5]:
         sid = run["session_id"]
         script = Path(run.get("script_path", "unknown")).name
@@ -48,7 +48,7 @@ def main(
     logger.info("\n=== Chain Verification ===")
     target = str(SCRIPT_DIR / "08_analyze_out" / "report.json")
     if Path(target).exists():
-        chain_result = verify.chain(target)
+        chain_result = clew.chain(target)
         logger.info(f"Target: {Path(target).name}")
         logger.info(f"Chain length: {len(chain_result.runs)}")
         logger.info(f"Overall status: {chain_result.status.value}")
