@@ -16,6 +16,10 @@ versions follow [Semantic Versioning](https://semver.org/).
   compared with their record. A reader that does not have the files can then say as of which
   day a number was unchanged.
 
+### Fixed
+- On Python 3.10, 13 modules could not be imported, among them the evidence report, the
+  citation check and the export: they used a name that came with Python 3.11.
+
 ## [0.73.0] — 2026-12-25
 
 ### Added

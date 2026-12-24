@@ -32,7 +32,7 @@ its path (:mod:`._graph`).
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -404,7 +404,7 @@ def build_evidence_report(
     renderer = _render_option(options)
     wanted = set(claim_ids) if claim_ids is not None else None
     # The start of the comparison: a file changed while it runs is newer than this.
-    checked_at = datetime.now(UTC).isoformat(timespec="seconds")
+    checked_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
     with project_root_cm(root):
         result = verify_all_claims(strict=True, severity_overrides=ENVIRONMENT_AS_NOTE)
         records = {c.claim_id: c for c in list_claims(limit=_CLAIM_LIMIT)}

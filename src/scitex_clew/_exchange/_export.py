@@ -283,7 +283,7 @@ def build_bundle(
     return {
         "schema": BUNDLE_SCHEMA,
         "schema_version": BUNDLE_SCHEMA_VERSION,
-        "exported_at": _dt.datetime.now(_dt.UTC).isoformat(timespec="seconds"),
+        "exported_at": _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="seconds"),
         "clew_version": _clew_version(),
         "project": {"project_id": project_id, "root_name": root.name},
         "runs": entries,

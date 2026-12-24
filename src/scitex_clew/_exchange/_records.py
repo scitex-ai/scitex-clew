@@ -210,7 +210,7 @@ def build_records(project: str | None = None) -> dict:
         "schema": RECORDS_SCHEMA,
         "schema_version": RECORDS_SCHEMA_VERSION,
         "clew_version": _clew_version(),
-        "exported_at": _dt.datetime.now(_dt.UTC).isoformat(timespec="seconds"),
+        "exported_at": _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="seconds"),
         "source": {"project": scope},
         "counts": {name: len(t["rows"]) for name, t in tables.items()},
         "tables": tables,
