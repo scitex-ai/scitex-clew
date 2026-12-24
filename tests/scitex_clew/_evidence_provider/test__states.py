@@ -7,7 +7,7 @@ from scitex_clew._evidence_provider import OUTCOME_STATES, classify_outcome
 
 #: The full outcome table: name -> (state, reason, code).
 OUTCOME_TABLE = {
-    "OK": ("supported", "value and sources check out against the recorded run", 0),
+    "OK": ("supported", "the source and the run behind it are as recorded", 0),
     "VALUE_MISMATCH": (
         "not_supported",
         "value in source differs from the stated value",
@@ -141,4 +141,22 @@ def test_a_claim_with_its_own_source_keeps_the_general_reason():
     # Act
     _state, reason, _status = classify_outcome("OK", details)
     # Assert
+    assert reason == "the source and the run behind it are as recorded"
+
+
+def test_a_value_read_from_its_source_again_is_said_to_check_out():
+    # Arrange
+    details = ["Source hash matches", "value[AUC]: claimed '0.8' vs source 0.8 (exact match)"]
+    # Act
+    _state, reason, _status = classify_outcome("OK", details)
+    # Assert
     assert reason == "value and sources check out against the recorded run"
+
+
+def test_a_text_that_states_its_registered_value_is_not_a_value_read_again():
+    # Arrange
+    details = ["value[text]: claim text '0.8' states the registered value 0.8 (as 0.8)"]
+    # Act
+    _state, reason, _status = classify_outcome("OK", details)
+    # Assert
+    assert reason == "the source and the run behind it are as recorded"
