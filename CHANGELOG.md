@@ -7,6 +7,10 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- `add_claim` with a source file that does not exist says so, and names the recorded files of
+  the same name. It asked whether the file had been written inside a session.
+
 ## [0.71.0] — 2026-12-24
 
 ### Added

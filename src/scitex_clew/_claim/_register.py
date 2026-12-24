@@ -299,11 +299,10 @@ def _register(
     ):
         import warnings as _w
 
+        from ._no_producer import no_producer_message
+
         _w.warn(
-            f"clew.add_claim: source_file '{source_file}' has no owning "
-            f"@stx.session run — was it written with stx.io.save() INSIDE an "
-            f"@stx.session (not raw open()/json.dump())? This claim will be "
-            f"registered as NO_LINEAGE and rejected by `clew verify --strict`.",
+            no_producer_message(db, source_file),
             RuntimeWarning,
             stacklevel=2,
         )
