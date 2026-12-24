@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""clew as an evidence provider (contract ``scitex-live-paper.evidence-report`` 1.6.0).
+"""clew as an evidence provider (contract ``scitex-live-paper.evidence-report`` 1.7.0).
 
 Coupling is only through the published, provider-neutral contract: clew does
 not import scitex-live-paper, and scitex-live-paper does not import clew. It
@@ -24,9 +24,9 @@ a rendering, clew draws it, and live-paper only displays the result::
     clew-graph = "scitex_clew._evidence_provider:GraphRenderEntry"
 
 The schema this package implements is vendored, version-pinned, as
-``evidence-report.schema.1.6.0.json`` (the same file as scitex-live-paper's
+``evidence-report.schema.1.7.0.json`` (the same file as scitex-live-paper's
 ``src/scitex_live_paper/evidence/evidence-report.schema.json``, schema
-``$id`` ``.../evidence-report/1.6.0``). Bump it only together with
+``$id`` ``.../evidence-report/1.7.0``). Bump it only together with
 :data:`SCHEMA_VERSION`.
 """
 

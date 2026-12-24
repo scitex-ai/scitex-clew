@@ -4,7 +4,7 @@ A REAL clew project (see :mod:`._clew_project`) plus one claim whose source
 lies OUTSIDE the project root (a shared file beside it). The serialized
 report must hold no absolute path under the root, name the project only by
 its basename, keep the out-of-root source absolute and flag it external, and
-validate against the vendored 1.6.0 schema. No mocks: real sessions and a
+validate against the vendored 1.7.0 schema. No mocks: real sessions and a
 real PostgreSQL store (one schema per module, see ``conftest.py``).
 """
 
@@ -101,4 +101,4 @@ def test_report_validates_against_the_1_5_0_schema(paths_report):
     # Act
     result = (SCHEMA_VERSION, [e.message for e in validator.iter_errors(paths_report)])
     # Assert
-    assert result == ("1.6.0", [])
+    assert result == ("1.7.0", [])

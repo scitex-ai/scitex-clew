@@ -75,6 +75,26 @@ def _unique(edges: list[dict]) -> list[dict]:
     return out
 
 
+def _script_of_run(run: dict, root: Path) -> dict:
+    """The recorded script of a run, ``{file, hash}``, relative to the project.
+
+    A script that is not known, or that lies outside the project, is
+    ``{"file": None, "hash": None}``: a reader then says "not checked". Without
+    the field the run would read as a step that never had a script.
+    """
+    script_path = run.get("script_path")
+    if script_path:
+        path = Path(script_path)
+        # Paths are identified by the recorded absolute path. Resolving
+        # today could swap an original script identity for a new symlink.
+        if path.is_absolute() and path.is_relative_to(root) and ".." not in path.parts:
+            return {
+                "file": path.relative_to(root).as_posix(),
+                "hash": run.get("script_hash") or None,
+            }
+    return {"file": None, "hash": None}
+
+
 def pruned_to_graph(
     sl,
     claim_id: str,
@@ -117,20 +137,7 @@ def pruned_to_graph(
         pid = f"p{index}"
         process = {"id": pid, "kind": "process", "label": str(sid)}
         run = (run_lookup(sid) or {}) if run_lookup is not None else {}
-        script_path, script_hash = run.get("script_path"), run.get("script_hash")
-        if script_path and script_hash:
-            path = Path(script_path)
-            # Paths are identified by the recorded absolute path. Resolving
-            # today could swap an original script identity for a new symlink.
-            if (
-                path.is_absolute()
-                and path.is_relative_to(root)
-                and ".." not in path.parts
-            ):
-                process["script"] = {
-                    "file": path.relative_to(root).as_posix(),
-                    "hash": script_hash,
-                }
+        process["script"] = _script_of_run(run, root)
         nodes.append(process)
         for path in sl.run_inputs.get(sid, []):
             edges.append({"source": file_node(path), "target": pid, "kind": "input"})

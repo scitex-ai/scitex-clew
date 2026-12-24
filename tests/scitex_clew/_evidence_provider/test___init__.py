@@ -39,6 +39,9 @@ MASTER_SCHEMA_SHA256 = {
     # before live-paper published it: the graphs description gave a provider's
     # own example ("clew: ...") in a provider-neutral contract; now "e.g.".
     "1.6.0": "6061fcf05129d2f697b69fb80be9447af99a91df629628c907431a63c00fdda4",
+    # 1.7.0: a claim's declared_exception (steps declared by hand, not re-run).
+    # Written on live-paper's side; this file is its master, copied verbatim.
+    "1.7.0": "846ca6b723dba561bb40a0ba2ed5c673d03e899761d3862ce03a98521fb02660",
 }
 
 

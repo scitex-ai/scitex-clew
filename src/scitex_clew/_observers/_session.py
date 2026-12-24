@@ -43,6 +43,7 @@ from typing import Dict, List, Optional
 
 from .._core import getLogger
 from .._tracker import get_tracker, start_tracking, stop_tracking
+from ._store_down import forget_store_down, is_store_down, say_store_down
 
 logger = getLogger(__name__)
 
@@ -58,6 +59,10 @@ def _record_hook_failure(phase: str, session_id: str | None, exc: BaseException)
         "error": f"{type(exc).__name__}: {exc}",
     }
     HOOK_FAILURES.append(failure)
+    if is_store_down(exc):
+        # Nothing to attach it to: the store is what is missing.
+        say_store_down(exc, f"session {session_id}" if session_id else "this session")
+        return failure
     logger.warning(
         "clew: session-%s hook failed for %s (%s) — provenance for this "
         "session is INCOMPLETE",
@@ -114,6 +119,7 @@ def on_session_start(
     if not recording_enabled():
         warn_recording_off()
         return
+    forget_store_down()
     try:
         # BEFORE the run record opens: the store scope (project id) is
         # resolved when the DB instance is built, and must be the session's.

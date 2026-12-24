@@ -365,4 +365,26 @@ def test_tier3_signed_wins_over_legacy_when_both_exist(tmp_path):
     assert path == signed
 
 
+def test_a_key_without_a_list_says_that_the_author_has_to_name_the_original_data(
+    tmp_path,
+):
+    # Arrange
+    signed = tmp_path / ".scitex" / "clew" / "signed"
+    signed.mkdir(parents=True)
+    (signed / "signing.pub").write_text("a public key")
+    # Act
+    manifest = load_sources_manifest(signed / "sources.json", root=tmp_path)
+    # Assert
+    assert "has a signing.pub, so a signed list" in manifest.problem
+
+
+def test_a_list_that_was_asked_for_by_name_is_only_called_missing(tmp_path):
+    # Arrange
+    path = tmp_path / "gone.json"
+    # Act
+    manifest = load_sources_manifest(path, root=tmp_path, required=True)
+    # Assert
+    assert manifest.problem == f"the source manifest {path} does not exist"
+
+
 # EOF

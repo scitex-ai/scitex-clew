@@ -1,17 +1,17 @@
 ---
 description: |
   [TOPIC] clew as an evidence provider for scitex-live-paper
-  [DETAILS] Implements contract scitex-live-paper.evidence-report 1.6.0 (schema vendored; no host paths, project_name; shared graphs map + per-claim ref; graph data only, SVG opt-in); entry points scitex.livepaper.renderers -> clew (port "evidence") and clew-graph (port "graph-render"); clew supplies claim-graph data, figrecipe draws it (figrecipe.diagram.render_graph); `clew export-evidence --out report.json`; outcome -> state/reason table; level-1 pruned graph -> graph nodes/edges.
+  [DETAILS] Implements contract scitex-live-paper.evidence-report 1.7.0 (schema vendored; no host paths, project_name; shared graphs map + per-claim ref; graph data only, SVG opt-in); entry points scitex.livepaper.renderers -> clew (port "evidence") and clew-graph (port "graph-render"); clew supplies claim-graph data, figrecipe draws it (figrecipe.diagram.render_graph); `clew export-evidence --out report.json`; outcome -> state/reason table; level-1 pruned graph -> graph nodes/edges.
 tags: [scitex-clew-evidence-provider]
 ---
 
-# Evidence provider (scitex-live-paper contract 1.6.0)
+# Evidence provider (scitex-live-paper contract 1.7.0)
 
 clew supplies the per-claim evidence that scitex-live-paper renders. The two
 are coupled **only** through live-paper's contract
-`scitex-live-paper.evidence-report` **1.6.0**; neither imports the other. The
+`scitex-live-paper.evidence-report` **1.7.0**; neither imports the other. The
 schema is vendored at
-`src/scitex_clew/_evidence_provider/evidence-report.schema.1.6.0.json`.
+`src/scitex_clew/_evidence_provider/evidence-report.schema.1.7.0.json`.
 
 ## Connecting
 

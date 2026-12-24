@@ -154,4 +154,12 @@ def classify_outcome(
     return state, _specific_reason(outcome, details) or reason, status
 
 
+
+def with_declared_step(reason: str, steps: int) -> str:
+    """*reason* of a supported claim, saying that *steps* behind it were not re-run."""
+    matched = "value matches" if reason == VALUE_READ else reason
+    many = "one step was" if steps == 1 else f"{steps} steps were"
+    return f"{matched}; {many} declared by hand and not re-run"
+
+
 # EOF
