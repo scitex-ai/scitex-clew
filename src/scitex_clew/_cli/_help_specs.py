@@ -339,11 +339,11 @@ CLI_HELP = {
     "skills_group": CliHelp(
         summary="Agent-facing skills bundled with scitex-clew.",
         examples=(
-            Example("{prog} skills list", ""),
-            Example("{prog} skills get 01_installation", ""),
-            Example("{prog} skills install", "→ ~/.scitex/dev/skills/scitex-clew/"),
+            Example("{prog} dev skills list", ""),
+            Example("{prog} dev skills get 01_installation", ""),
+            Example("{prog} dev skills install", "→ ~/.scitex/dev/skills/scitex-clew/"),
             Example(
-                "{prog} skills install --claude-symlink",
+                "{prog} dev skills install --claude-symlink",
                 "also expose to ~/.claude/skills/scitex/",
             ),
         ),
@@ -351,15 +351,15 @@ CLI_HELP = {
     "skills_list": CliHelp(
         summary="List skill files bundled with this package.",
         examples=(
-            Example("{prog} skills list", ""),
-            Example("{prog} skills list --json", ""),
+            Example("{prog} dev skills list", ""),
+            Example("{prog} dev skills list --json", ""),
         ),
     ),
     "skills_get": CliHelp(
         summary="Print the contents of a skill file by NAME (e.g. `01_installation`).",
         examples=(
-            Example("{prog} skills get 01_installation", ""),
-            Example("{prog} skills get 02_quick-start --json", ""),
+            Example("{prog} dev skills get 01_installation", ""),
+            Example("{prog} dev skills get 02_quick-start --json", ""),
         ),
     ),
     "skills_install": CliHelp(
@@ -368,10 +368,10 @@ CLI_HELP = {
             "\x08\nDefault: symlink the entire `_skills/scitex-clew/` dir to\n~/.scitex/dev/skills/scitex-clew/ so add/rename/delete in\nsource propagates immediately.",
         ),
         examples=(
-            Example("{prog} skills install", ""),
-            Example("{prog} skills install --claude-symlink", ""),
+            Example("{prog} dev skills install", ""),
+            Example("{prog} dev skills install --claude-symlink", ""),
             Example(
-                "{prog} skills install --no-link --dest /tmp/scitex-clew-skills", ""
+                "{prog} dev skills install --no-link --dest /tmp/scitex-clew-skills", ""
             ),
         ),
     ),
@@ -477,8 +477,12 @@ CLI_HELP = {
         ),
     ),
     "dag": CliHelp(
-        summary="Verify the DAG for one or more targets (or every claim).",
+        summary="Verify the DAG for one or more targets, every claim, or the whole project.",
+        description=(
+            "Without --target and --claims, every output recorded in the project is\nchecked, and a failure (or nothing recorded) exits non-zero.",
+        ),
         examples=(
+            Example("{prog} dag", "the whole project"),
             Example("{prog} dag --target results/foo.csv --json", ""),
             Example("{prog} dag --claims --strict --json", ""),
         ),

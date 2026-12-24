@@ -1,4 +1,4 @@
-"""`scitex-clew skills` — list / get / install agent-facing skills.
+"""`scitex-clew dev skills` — list / get / install agent-facing skills.
 
 Self-contained. No scitex-dev runtime dep — walks the package's own
 `_skills/scitex-clew/` directory directly.
@@ -39,10 +39,10 @@ def skills_group(ctx) -> None:
 
     \b
     Examples:
-      $ scitex-clew skills list
-      $ scitex-clew skills get 01_installation
-      $ scitex-clew skills install                  # → ~/.scitex/dev/skills/scitex-clew/
-      $ scitex-clew skills install --claude-symlink # also expose to ~/.claude/skills/scitex/
+      $ scitex-clew dev skills list
+      $ scitex-clew dev skills get 01_installation
+      $ scitex-clew dev skills install                  # → ~/.scitex/dev/skills/scitex-clew/
+      $ scitex-clew dev skills install --claude-symlink # also expose to ~/.claude/skills/scitex/
     """
     if ctx.invoked_subcommand is None:
         click.echo(ctx.get_help())
@@ -55,8 +55,8 @@ def skills_list(as_json: bool) -> None:
 
     \b
     Example:
-      $ scitex-clew skills list
-      $ scitex-clew skills list --json
+      $ scitex-clew dev skills list
+      $ scitex-clew dev skills list --json
     """
     root = _skills_root()
     files = _list_skill_files(root)
@@ -86,8 +86,8 @@ def skills_get(name: str, as_json: bool) -> None:
 
     \b
     Example:
-      $ scitex-clew skills get 01_installation
-      $ scitex-clew skills get 02_quick-start --json
+      $ scitex-clew dev skills get 01_installation
+      $ scitex-clew dev skills get 02_quick-start --json
     """
     root = _skills_root()
     target_stem = name[:-3] if name.endswith(".md") else name
@@ -150,9 +150,9 @@ def skills_install(
 
     \b
     Example:
-      $ scitex-clew skills install
-      $ scitex-clew skills install --claude-symlink
-      $ scitex-clew skills install --no-link --dest /tmp/scitex-clew-skills
+      $ scitex-clew dev skills install
+      $ scitex-clew dev skills install --claude-symlink
+      $ scitex-clew dev skills install --no-link --dest /tmp/scitex-clew-skills
     """
     del yes  # accepted for §2 compliance; install is non-interactive
     src = _skills_root().resolve()
