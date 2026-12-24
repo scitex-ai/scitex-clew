@@ -7,6 +7,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- A citation used in the main text and in the supplement stays while one of them cites it.
+  Only the document compiled last was remembered, so compiling the supplement alone after
+  it dropped the reference hid the citation of the main text until that was compiled again.
+
 ## [0.70.1] — 2026-12-24
 
 ### Fixed
