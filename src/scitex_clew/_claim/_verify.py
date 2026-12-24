@@ -210,7 +210,11 @@ def _verify_own(claim, db, hash_cache, chain_cache, env_cache, records) -> dict:
                 if chain_cache is not None:
                     chain_cache[chain_key] = chain
             result["chain_verified"] = chain.is_verified
-            from .._chain._types import missing_external_paths, only_external_missing
+            from .._chain._types import (
+                changed_files,
+                missing_external_paths,
+                only_external_missing,
+            )
 
             missing_external = missing_external_paths(chain.runs)
             if missing_external:
@@ -265,6 +269,9 @@ def _verify_own(claim, db, hash_cache, chain_cache, env_cache, records) -> dict:
                 result["details"].append(
                     f"Chain verification failed ({len(chain.failed_runs)} failed runs)"
                 )
+                changed = changed_files(chain.runs, _find_project_root().resolve())
+                if changed:
+                    result["changed_files"] = changed
         except Exception as e:
             # Never OK: a claim whose lineage could not be checked is not a
             # verified claim (it classifies as VERIFY_ERROR in both modes).
@@ -484,6 +491,7 @@ def verify_all_claims(
                 exceptions=result.get("exceptions") or [],
                 child_processes=result.get("child_processes") or [],
                 unrecorded_reads=result.get("unrecorded_reads") or [],
+                changed_files=result.get("changed_files") or [],
                 source_change=result.get("source_change"),
                 source_references=result.get("source_references", []),
                 supports=result.get("supports", []),

@@ -71,6 +71,8 @@ def _echo_verify_all_human(result) -> None:
         for detail in c.details:
             if detail.startswith(("Unsourced: ", "Unsupported: ")):
                 click.echo(f"      {detail}")
+        for f in getattr(c, "changed_files", None) or []:
+            click.echo(f"      {f['change']} since the record: {f['path']}")
         for f in getattr(c, "environment", None) or []:
             click.echo(
                 f"      environment: {f['distribution']}=={f['version']} "

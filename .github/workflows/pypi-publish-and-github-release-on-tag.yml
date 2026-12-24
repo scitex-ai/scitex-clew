@@ -1,6 +1,8 @@
 name: release
 
-# Tag tests: Docker runner, Python 3.11/3.12/3.13 and private ephemeral PG16.
+# Tag tests: the machines set for checks (CI_CHECKS_RUNS_ON, by default GitHub's),
+# Python 3.11/3.12/3.13 and private ephemeral PG16. The test job gets no secret and
+# hands nothing on: `build` starts from the tagged commit, without a cache.
 # Build/publish: digest-verified SIF on scitex-org-cpu, with job-owned state.
 # Tests gate build, OIDC publish and release. No automatic branch promotion.
 
@@ -24,11 +26,13 @@ env:
 
 jobs:
   test:
-    # Disposable PostgreSQL on the Docker runner; no managed store fallback.
+    # Disposable PostgreSQL in a service container; no managed store fallback.
     # Same bound as pr-ci.yml / release-ci.yml (2x the slowest green leg),
     # instead of GitHub's 6 h default.
     timeout-minutes: 150
-    runs-on: [self-hosted, Linux, X64, scitex-docker]
+    runs-on: ${{ fromJSON(vars.CI_CHECKS_RUNS_ON || '["ubuntu-latest"]') }}
+    permissions:
+      contents: read
     services:
       postgres:
         image: postgres:16@sha256:1a6ab3f5345eb6dbe04a1349529caabdb0ab09293a09590fad07b2246bfa4b54

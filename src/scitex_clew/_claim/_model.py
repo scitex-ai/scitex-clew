@@ -300,6 +300,9 @@ class ClaimVerification:
     #: Files the lineage's runs read that could not be recorded
     #: (``session_id``, ``script_path``, ``path``, ``message`` each).
     unrecorded_reads: list[dict] = field(default_factory=list)
+    #: Files behind the claim that differ from their record (``path``, ``role``,
+    #: ``change``: ``changed`` or ``missing``, each).
+    changed_files: list[dict] = field(default_factory=list)
     source_references: list[dict] = field(default_factory=list)
     #: One finding per support entry (``entry``, ``kind``, ``outcome``,
     #: ``path`` to the failing upstream, ``detail``).
@@ -333,6 +336,7 @@ class ClaimVerification:
             "exceptions": self.exceptions,
             "child_processes": self.child_processes,
             "unrecorded_reads": self.unrecorded_reads,
+            **({"changed_files": self.changed_files} if self.changed_files else {}),
             **({"source_change": self.source_change} if self.source_change else {}),
             **({"source_references": self.source_references} if self.source_references else {}),
             **({"supports": self.supports} if self.supports else {}),

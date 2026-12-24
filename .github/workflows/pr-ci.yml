@@ -69,9 +69,11 @@ jobs:
         run: .github/ci/native-job.sh .venv/bin/python -c "import scitex_clew; print(scitex_clew.__name__)"
 
   tests:
-    # Disposable PostgreSQL on the Docker runner; no managed store fallback.
+    # Disposable PostgreSQL in a service container; no managed store fallback.
     name: pytest-matrix-on-ubuntu-py${{ matrix.python-version }}
-    runs-on: [self-hosted, Linux, X64, scitex-docker]
+    # CI_CHECKS_RUNS_ON names the machines for the checks of public repositories.
+    # The fallback has Docker too, which this job needs.
+    runs-on: ${{ fromJSON(vars.CI_CHECKS_RUNS_ON || '["ubuntu-latest"]') }}
     # Bound a hung leg instead of letting it run to GitHub's 6 h default.
     # Measured 2026-12-03 over 88 successful pytest-matrix legs (30 runs of
     # pr-ci.yml + release-ci.yml, 2026-11-27..12-03, started_at->completed_at):
