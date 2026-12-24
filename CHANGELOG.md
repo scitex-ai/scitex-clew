@@ -7,6 +7,14 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- `clew.init_examples` and "Add examples" in the browser work from an installed wheel:
+  the example scripts are now part of it (#240).
+- In `clew export-evidence`, a graph node for a file outside the project no longer shows
+  where the file lies on the build machine. It is named by the link inside the project it
+  was read through, else `<external>/<file name>`; its hash is unchanged and the store
+  keeps the full path (#277).
+
 ## [0.70.1] — 2026-12-24
 
 ### Fixed

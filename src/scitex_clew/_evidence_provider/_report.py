@@ -23,8 +23,10 @@ The report is shown to Live Paper readers, so it never names where the
 project lives on the build host (contract 1.3.0): ``project_root`` is
 omitted and ``project_name`` (the root's basename) names the project; every
 path, including those inside ``details``, ``reason``, ``graph_error`` and a
-node's ``failure.detail``, is project-relative, and a path outside the root
-stays absolute and is flagged ``external``.
+node's ``failure.detail``, is project-relative. A ``source`` or ``location``
+file outside the root stays absolute and is flagged ``external``, as the
+contract says; a graph node outside the root is flagged too, and named without
+its path (:mod:`._graph`).
 """
 
 from __future__ import annotations
@@ -155,11 +157,13 @@ def _claim_graph(
     from .._db import get_db
 
     db = get_db()
+    file_ids: dict[str, str] = {}
     graph = pruned_to_graph(
         build_pruned_graph([claim_id], level=PRUNE_LEVEL, db=db),
         claim_id,
         root,
         run_lookup=db.get_run,
+        file_ids=file_ids,
     )
     graph = mark_failures(
         graph,
@@ -168,6 +172,7 @@ def _claim_graph(
         details=details,
         source_file=source_file,
         root=root,
+        file_ids=file_ids,
     )
     for node in graph["nodes"]:
         failure = node.get("failure")
