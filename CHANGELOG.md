@@ -7,6 +7,12 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- `scitex-clew verify --lint` (`scitex_clew.lint_project`) runs the SciTeX linter over the whole
+  project next to the claims. Errors in files behind a claim are listed with the claims that
+  depend on them, the rest as counts. With `--strict` such an error, or a project that could
+  not be checked, exits with the new code 33 `LINT_ERROR` (`verify.severity.lint_error`).
+
 ## [0.71.0] — 2026-12-24
 
 ### Added
