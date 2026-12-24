@@ -20,6 +20,7 @@ __all__ = [
     "portable_text",
     "relative_argv",
     "relative_or_none",
+    "text_without_host_paths",
 ]
 
 #: Prefix of the portable name of an external file read by absolute path.
@@ -104,6 +105,41 @@ def portable_text(text: str | None, root: Path) -> str | None:
         return rel + token[len(core) :]
 
     return _path_tokens(root).sub(swap, text)
+
+
+#: ``file:///home/u/pkg`` or ``/home/u/pkg``: a path of this machine in prose.
+_HOST_PATH = re.compile(rf"(file://|{_LEFT})(/[^{_STOP}]+)")
+_TOP_FOLDERS = frozenset(
+    "Users Volumes home media mnt opt private root scratch srv tmp usr var".split()
+)
+
+
+def _is_host_path(path: str) -> bool:
+    """A path of a machine, not a place inside a file (``/test/auc``)."""
+    top = path.split("/")[1]
+    return top in _TOP_FOLDERS or (bool(top) and Path("/", top).exists())
+
+
+def text_without_host_paths(text: str | None, root: Path) -> str | None:
+    """``text`` for a reader who is not on this machine.
+
+    In-project paths become project-relative (:func:`portable_text`); any other
+    absolute path, also as a ``file://`` address, keeps only its last name
+    (``<external>/<name>``). The folders of the machine are no reader's business.
+    """
+    if not text:
+        return text
+
+    def swap(match: re.Match[str]) -> str:
+        path = match.group(2)
+        if not match.group(1) and not _is_host_path(path):
+            return match.group(0)
+        core = path.rstrip("./")
+        rel, external = portable_path(core or "/", root)
+        shown = rel if not external else EXTERNAL_PREFIX + Path(core).name
+        return shown + ("." if path.endswith(".") else "")
+
+    return _HOST_PATH.sub(swap, portable_text(text, root))
 
 
 def external_name(path: str, via: str | None, root: Path) -> str:

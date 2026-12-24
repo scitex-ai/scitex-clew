@@ -346,4 +346,31 @@ class TestProjectRoot:
         assert (inside, os.getcwd()) == (str(root.resolve()), cwd)
 
 
-# EOF
+def test_one_place_alone_is_the_place_of_the_whole_value(tmp_path, results_json):
+    # Arrange
+    place = {"pointer": "/test/auc"}
+    # Act
+    claim = _claim(tmp_path, "0.81", results_json, source_keys=place)
+    # Assert
+    assert claim.source_keys == {".": place}
+
+
+def test_a_value_with_a_field_called_pointer_keeps_its_map(tmp_path, results_json):
+    # Arrange
+    value = {"pointer": 0.81}
+    # Act
+    claim = _claim(
+        tmp_path, "0.81", results_json, value=value, source_keys={"pointer": "/test/auc"}
+    )
+    # Assert
+    assert claim.source_keys == {"pointer": {"pointer": "/test/auc"}}
+
+
+def test_a_place_for_a_field_the_value_does_not_have_is_refused(tmp_path, results_json):
+    # Arrange
+    keys = {"auc": "/test/auc"}
+    # Act
+    call = lambda: _claim(tmp_path, "0.81", results_json, source_keys=keys)
+    # Assert
+    with pytest.raises(ValueError, match="no such field"):
+        call()

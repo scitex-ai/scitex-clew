@@ -14,6 +14,13 @@ versions follow [Semantic Versioning](https://semver.org/).
 - The evidence report says "value and sources check out" only of a claim whose value was
   read from its source again. It said so of figures too, where only the files are checked;
   the reason is now "the source and the run behind it are as recorded".
+- `source_keys={"pointer": "/auc"}`, as the documentation shows it, is accepted from Python and
+  the web API too, not only on the command line: one place alone is the place of the whole
+  value. A field that the value does not have is refused at registration; it was stored and
+  failed at every check.
+- The web API's claim check gives the same verdict as the evidence report. It called a
+  claim unsupported when a package on the server was installed from a folder. Files
+  outside the project are named without their folders.
 
 ## [0.70.1] — 2026-12-24
 
