@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.70.1] — 2026-12-24
+
 ### Fixed
 - Looking at a project writes nothing into it. Listing the claims or runs of a project that
   never used clew created `.scitex/clew/project-id` and a note of the project's location in
