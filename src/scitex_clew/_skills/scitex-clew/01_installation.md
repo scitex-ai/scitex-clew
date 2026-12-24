@@ -38,16 +38,16 @@ python -c "import scitex_clew; print(scitex_clew.__version__)"
 
 ## Store location
 
-clew has **no database file**. Its four stores (`runs`, `file_hashes`,
-`claims`, `citations`, …) resolve through
+clew has **no database file**. Its stores (`runs`, `file_hashes`, `claims`,
+`citations`, …) resolve through
 `scitex_dev.store.host_store()`: `SCITEX_STORE_DSN` if set, otherwise the
 per-user local PostgreSQL over a private UNIX socket (no TCP, no remote host). See
 [20_env-vars.md](20_env-vars.md) for details.
 
 Storage is per-HOST; records stay per-project. Every project on one machine
 shares the one database, and a `project` identity column keeps their
-records apart — `SCITEX_CLEW_PROJECT` overrides it, defaulting to the
-project-root path. `SCITEX_CLEW_DB_PATH` is retired and has no effect.
+records apart. Its value is the id in `<root>/.scitex/clew/project-id`, made with
+the first record; `SCITEX_CLEW_PROJECT` overrides it. `SCITEX_CLEW_DB_PATH` is retired and has no effect.
 
 A run's package provenance (scitex-session `package_provenance`: install
 source, fingerprint and edited files per distribution) is stored ONCE per
