@@ -33,6 +33,18 @@ Outcome → verdict table: `OUTCOME_VERDICTS` in `_levels/_vocabulary.py`
 `VALUE_MISMATCH` → `contradicted`; `OK` / `VALUE_UNCHECKED` / `EXCEPTION`
 → `verified`).
 
+## What no level shows: the right value from the wrong script
+
+A claim bound to another script that gives the same value is `verified` at every level,
+because its evidence holds. Only the author knows which script was meant. Two things help:
+
+- `clew verify` prints `source changed: ...` when a claim comes from another script than
+  before. It cannot notice a script that was wrong from the first registration.
+- `clew claim diff <claim_id>` shows what differs between the earlier claim graph and
+  today's.
+
+Details: page 06.
+
 ## Use
 
 ```python
