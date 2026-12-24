@@ -160,7 +160,7 @@ def _run(workdir, config):
     the provenance it carried. Provenance now lives in the host store and a
     capsule carries none, so the run/claim half of this gate is answered by
     the store of the host running the gate. The manifest half is still read
-    from the capsule (``<workdir>/.scitex/clew/sources.json``), so which
+    from the capsule (``<workdir>/.scitex/clew/signed/sources.json``), so which
     sources are registered is still per-capsule.
     """
     from scitex_dev.gate import GateResult
@@ -170,6 +170,7 @@ def _run(workdir, config):
     from ._cli._exit_codes import OK
     from ._db import get_db
     from ._sources import is_grounded, load_sources_manifest
+    from ._sources._manifest import _resolve_sources_tier3
 
     workdir = Path(workdir)
 
@@ -177,7 +178,7 @@ def _run(workdir, config):
 
     # The manifest is loaded explicitly from the capsule so the gate matches
     # THIS capsule's registered sources.
-    sources_path = workdir / ".scitex" / "clew" / "sources.json"
+    sources_path = _resolve_sources_tier3(workdir / ".scitex" / "clew")[0]
     db = get_db()
     if _count_runs(db) == 0:
         findings.append(

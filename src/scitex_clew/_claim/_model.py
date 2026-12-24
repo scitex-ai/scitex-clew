@@ -42,6 +42,7 @@ _CLAIM_PALETTE: dict[str, str] = {
     "exception": "8250df",  # violet
     "frozen": "0072b2",  # blue (CUD/Okabe-Ito)
     "unsourced": "b26a00",  # burnt amber — ungrounded (no registered source)
+    "unrecorded": "fae17d",  # pale yellow — source saved without a record
 }
 _PALETTE_FALLBACK = "6e7781"  # grey — used for any unknown/future status
 
@@ -81,6 +82,9 @@ _DISPLAY_GROUPS: dict[str, str] = {
     # `unsourced` (b26a00) distinct for author tooling + DAG fidelity; only the
     # 4-bucket reader display + legend fold.
     "unsourced": "suspect",
+    # Additive: the source was saved while the store was unavailable, so no
+    # record backs it ("not confirmed", like suspect).
+    "unrecorded": "suspect",
 }
 
 
@@ -94,7 +98,7 @@ def _resolve_status(
 
     Precedence (schema v1.4, operator-approved):
     ``mismatch/missing > unsourced > [verified claims only: exception >
-    frozen] > suspect > verified > registered``.
+    frozen] > unrecorded / suspect > verified > registered``.
 
     Chain-provenance overrides (exception violet / frozen blue) apply ONLY
     to claims that have PASSED verification (``status == "verified"``). A
@@ -123,7 +127,7 @@ def _resolve_status(
     ----------
     status : str
         The claim's stored status (verified, suspect, mismatch, missing,
-        registered; legacy "partial" is normalized to "suspect" upstream).
+        unrecorded, registered; legacy "partial" is normalized to "suspect" upstream).
     has_exception : bool
         True if the claim's provenance chain contains an exception node.
     has_frozen : bool
@@ -135,8 +139,8 @@ def _resolve_status(
     Returns
     -------
     str
-        One of the full-8 statuses: "verified", "suspect", "mismatch",
-        "missing", "registered", "exception", "frozen", "unsourced".
+        One of: "verified", "suspect", "mismatch", "missing", "registered",
+        "exception", "frozen", "unsourced", "unrecorded".
     """
     if status in ("mismatch", "missing"):
         return status
@@ -150,8 +154,8 @@ def _resolve_status(
         if has_frozen:
             return "frozen"
         return "verified"
-    if status == "suspect":
-        return "suspect"
+    if status in ("suspect", "unrecorded"):
+        return status
     return "registered"
 
 

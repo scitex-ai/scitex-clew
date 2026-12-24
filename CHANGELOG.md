@@ -40,6 +40,24 @@ versions follow [Semantic Versioning](https://semver.org/).
   where the file lies on the build machine. It is named by the link inside the project it
   was read through, else `<external>/<file name>`; its hash is unchanged and the store
   keeps the full path (#277).
+- The source manifest is found from any directory: its sources and `signing.pub` belong to the
+  project the manifest lies in, also in `signed/`. `scitex_clew.grounded_claim_ids` and the
+  submission gate read `signed/sources.json` too, and `clew register-source` stores the paths
+  relative to that project.
+- A source manifest that is asked for but cannot be used (missing, or none of its sources can be
+  read) grounds no claim, and `clew verify`, `clew grounding` and `clew list-sources` say why.
+- `resolved_status` in claims.json keeps `unrecorded` (the source was saved while the store was
+  unavailable); it was exported as `registered`. It has its own entry in `palette` and is in the
+  reader bucket `suspect`.
+- `clew.dag()` and `clew dag` without a target check the whole project, as documented: the runs
+  behind every recorded output. They looked at nothing. The command exits non-zero when that
+  check fails or nothing is recorded; `clew dag --claims` says when no claim leads to a run.
+- `clew.status()` counts every run once: new are `suspect_count` and `unknown_count`, with the
+  lists `suspect` and `unknown`.
+- `failed_runs` of `clew.stats()` and `list_runs(status="failed")` include runs recorded as
+  `error`, `killed` or `incomplete`.
+- The `grouper` setting is read from the user scope and `config/*.yaml` too, like every other key.
+- The examples print existing keys and commands, and `clew dev skills --help` names itself.
 
 ### Docs
 - The skill pages, the README files and the Sphinx pages describe the calls, commands, return values and defaults of 0.71.0. New: how to sign the source manifest and how to ask why a claim is not grounded.

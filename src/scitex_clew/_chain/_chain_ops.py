@@ -161,7 +161,8 @@ def get_status(
     Returns
     -------
     dict
-        Summary of verification status
+        Summary of verification status. Every run is in exactly one of the
+        ``*_count`` numbers.
     """
     db = pass_records(db_factory())
     runs = db.list_runs(limit=1_000)
@@ -170,6 +171,8 @@ def get_status(
     mismatched = []
     missing = []
     failed = []
+    suspect = []
+    unknown = []
 
     # Share a single hash cache across all runs in this status pass so files
     # referenced by multiple sessions are hashed from disk only once.
@@ -201,15 +204,24 @@ def get_status(
                     "files": [f.path for f in verification.missing_files],
                 }
             )
+        elif verification.status == VerificationStatus.SUSPECT:
+            # Its own files match; a run it depends on did not verify.
+            suspect.append(session_id)
+        else:
+            unknown.append(session_id)
 
     return {
         "verified_count": len(verified),
         "mismatch_count": len(mismatched),
         "missing_count": len(missing),
         "failed_count": len(failed),
+        "suspect_count": len(suspect),
+        "unknown_count": len(unknown),
         "mismatched": mismatched,
         "missing": missing,
         "failed": failed,
+        "suspect": suspect,
+        "unknown": unknown,
     }
 
 

@@ -60,8 +60,8 @@ import scitex_clew as clew
 # Like git status
 result = clew.status()
 print(result["verified_count"], result["mismatch_count"],
-      result["missing_count"], result["failed_count"])
-# result["mismatched"], result["missing"] and result["failed"] list the runs
+      result["missing_count"], result["failed_count"], result["suspect_count"])
+# result["mismatched"], ["missing"], ["failed"] and ["suspect"] list the runs
 ```
 
 ## Verify a session run

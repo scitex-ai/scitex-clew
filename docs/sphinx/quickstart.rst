@@ -70,7 +70,7 @@ Three Verification Modes
    * - **Project**
      - Entire pipeline
      - ``clew.dag()``
-     - Verifies every session recorded in the database in topological order. A navigation map for ongoing project monitoring. *"Is the whole project intact?"*
+     - Verifies the runs behind every recorded output in topological order. A navigation map for ongoing project monitoring. *"Is the whole project intact?"*
    * - **Files**
      - Specific outputs
      - ``clew.dag(["output.csv"])``

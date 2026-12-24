@@ -11,6 +11,7 @@ optional 'cryptography' dependency is absent.
 """
 
 import json
+from contextlib import chdir
 
 import pytest
 
@@ -103,6 +104,53 @@ def test_unsigned_manifest_under_pubkey_anchors_nothing(tmp_path):
     manifest = load_sources_manifest(manifest_path, root=tmp_path)
     # Assert — untrusted -> no trusted anchors.
     assert manifest.anchor_paths() == set()
+
+
+def test_key_is_found_from_another_directory(tmp_path):
+    # Arrange — key and manifest both in signed/, the check runs elsewhere.
+    _commit_pubkey(tmp_path)
+    src = tmp_path / "data.csv"
+    src.write_text("x\n1\n")
+    path = tmp_path / ".scitex" / "clew" / "signed" / "sources.json"
+    register_source([src], sources_path=path, root=tmp_path)
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    # Act
+    with chdir(elsewhere):
+        manifest = load_sources_manifest(path)
+    # Assert
+    assert manifest.signing_enforced is True
+
+
+def test_key_beside_a_manifest_in_an_own_folder_is_found(tmp_path):
+    # Arrange — not the standard layout: key and manifest share a folder.
+    folder = tmp_path / "trust"
+    folder.mkdir()
+    (folder / "signing.pub").write_bytes(generate_keypair()[1])
+    src = tmp_path / "data.csv"
+    src.write_text("x\n1\n")
+    register_source([src], sources_path=folder / "sources.json", root=tmp_path)
+    # Act
+    manifest = load_sources_manifest(folder / "sources.json", root=tmp_path)
+    # Assert
+    assert manifest.signing_enforced is True
+
+
+def test_key_of_the_project_applies_to_a_manifest_kept_elsewhere(tmp_path):
+    # Arrange — the project has a key; its manifest is kept in another project.
+    project, other = tmp_path / "project", tmp_path / "other"
+    project.mkdir()
+    (project / "pyproject.toml").write_text("")
+    _commit_pubkey(project)
+    path = _manifest_path(other)
+    src = other / "data.csv"
+    src.write_text("x\n1\n")
+    register_source([src], sources_path=path, root=other)
+    # Act
+    with chdir(project):
+        manifest = load_sources_manifest(path)
+    # Assert
+    assert manifest.signing_enforced is True
 
 
 # --- end-to-end grounding (the actual enforcement) --------------------------

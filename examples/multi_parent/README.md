@@ -41,8 +41,8 @@ Multi-parent nodes:
 
 ```bash
 # After running the pipeline
-scitex clew status
-scitex clew dag 08_make_figures_out/figure1.png 08_make_figures_out/figure2.png
-scitex clew render dag.html -f 08_make_figures_out/figure1.png -f 08_make_figures_out/figure2.png
-scitex clew dag --claims
+clew status
+clew dag --target 08_make_figures_out/figure1.png --target 08_make_figures_out/figure2.png
+clew print-mermaid -f png -o dag.png --target 08_make_figures_out/figure1.png --target 08_make_figures_out/figure2.png
+clew dag --claims
 ```

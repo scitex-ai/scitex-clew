@@ -72,8 +72,18 @@ def _topological_sort(adjacency: dict[str, list[str]]) -> list[str]:
     return result
 
 
+def recorded_outputs(db) -> list[str]:
+    """Every output file recorded in the project, newest run first."""
+    outputs: dict[str, None] = {}
+    for run in db.list_runs(limit=10_000):
+        outputs.update(
+            dict.fromkeys(db.get_file_hashes(run["session_id"], role="output"))
+        )
+    return list(outputs)
+
+
 def verify_dag(
-    targets: list[str | Path],
+    targets: list[str | Path] | None,
     *,
     minimal: bool = False,
     level: int = 1,
@@ -85,8 +95,9 @@ def verify_dag(
 
     Parameters
     ----------
-    targets : list of str or Path
-        Target files to trace back to sources
+    targets : list of str or Path, or None
+        Target files to trace back to sources. ``None`` is the whole project:
+        every output recorded in it.
     minimal : bool, optional
         Verify only the file-level pruned graph of the targets (see
         :mod:`scitex_clew._chain._prune`). Default False: run-level closure.
@@ -102,6 +113,8 @@ def verify_dag(
 
     # One read cache for the pass: each run's rows are read once (._pass_cache).
     db = pass_records(get_db())
+    if targets is None:
+        targets = recorded_outputs(db)
 
     # Resolve targets to leaf session IDs
     leaf_sessions = []
@@ -253,7 +266,8 @@ def verify_dag_strict(
     Parameters
     ----------
     targets : list of str or Path, optional
-        Target files (mutually exclusive with claims).
+        Target files (mutually exclusive with claims). ``None``: every
+        output recorded in the project.
     claims : bool, optional
         If True, build the DAG from every registered claim.
 
@@ -279,7 +293,7 @@ def verify_dag_strict(
     if claims:
         result = verify_claims_dag()
     else:
-        result = verify_dag([str(t) for t in (targets or [])])
+        result = verify_dag(None if targets is None else [str(t) for t in targets])
 
     # Map session_id → RunVerification.
     by_sid: dict[str, RunVerification] = {r.session_id: r for r in result.runs}

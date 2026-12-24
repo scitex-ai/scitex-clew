@@ -83,7 +83,8 @@ def _add_claim(tmp_path, src, sid=None):
 
 class TestGateOptIn:
     def test_no_manifest_verified_claim_stays_ok(self, sandbox, tmp_path):
-        # Arrange — no manifest => gate inactive => unchanged behavior.
+        # Arrange — no manifest asked for => gate inactive.
+        os.environ.pop("SCITEX_CLEW_SOURCES")
         src, sid = _seed_tracked_source(sandbox, tmp_path)
         _add_claim(tmp_path, src, sid)
         # Act
@@ -100,6 +101,45 @@ class TestGateOptIn:
         summary = clew.verify_all_claims()
         # Assert
         assert summary.exit_code == codes.OK
+
+
+    def test_named_but_missing_manifest_is_unsourced(self, sandbox, tmp_path):
+        # Arrange — $SCITEX_CLEW_SOURCES names a file that is not there.
+        src, sid = _seed_tracked_source(sandbox, tmp_path)
+        _add_claim(tmp_path, src, sid)
+        # Act
+        summary = clew.verify_all_claims()
+        # Assert
+        assert summary.exit_code == codes.UNSOURCED
+
+    def test_named_but_missing_manifest_is_named_in_the_details(
+        self, sandbox, tmp_path
+    ):
+        # Arrange
+        src, sid = _seed_tracked_source(sandbox, tmp_path)
+        _add_claim(tmp_path, src, sid)
+        # Act
+        details = clew.verify_all_claims().claims[0].details
+        # Assert
+        assert any(os.environ["SCITEX_CLEW_SOURCES"] in line for line in details)
+
+    def test_verify_from_another_directory_reads_the_signed_folder(
+        self, sandbox, tmp_path
+    ):
+        # Arrange — an unrelated source is registered in signed/.
+        src, sid = _seed_tracked_source(sandbox, tmp_path)
+        _add_claim(tmp_path, src, sid)
+        unrelated = tmp_path / "unrelated.csv"
+        unrelated.write_text("z\n")
+        flat = _write_manifest(tmp_path, [unrelated])
+        path = flat.parent / "signed" / "sources.json"
+        path.parent.mkdir()
+        flat.rename(path)
+        os.environ["SCITEX_CLEW_SOURCES"] = str(path)
+        # Act
+        summary = clew.verify_all_claims()
+        # Assert
+        assert summary.exit_code == codes.UNSOURCED
 
 
 class TestUnsourcedVerdict:
@@ -190,6 +230,30 @@ class TestCliRoundTrip:
         # Assert
         payload = json.loads(listed.output)
         assert reg.exit_code == 0 and payload["sources"][0]["reason"] == "OK"
+
+    def test_register_source_from_another_directory_then_list_shows_ok(
+        self, sandbox, tmp_path
+    ):
+        # Arrange
+        src = tmp_path / "raw.csv"
+        src.write_text("a\n")
+        os.environ["SCITEX_CLEW_SOURCES"] = str(
+            tmp_path / ".scitex" / "clew" / "signed" / "sources.json"
+        )
+        runner = CliRunner()
+        runner.invoke(main, ["register-source", str(src)])
+        # Act
+        listed = json.loads(runner.invoke(main, ["list-sources", "--json"]).output)
+        # Assert
+        assert [s["path"] for s in listed["sources"]] == ["raw.csv"]
+
+    def test_list_sources_says_when_the_manifest_is_missing(self, sandbox):
+        # Arrange
+        runner = CliRunner()
+        # Act
+        result = runner.invoke(main, ["list-sources"])
+        # Assert
+        assert "gate inactive" not in result.output
 
     def test_register_source_dry_run_does_not_write(self, sandbox, tmp_path):
         # Arrange

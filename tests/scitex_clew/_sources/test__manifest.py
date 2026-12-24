@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import os
+from contextlib import chdir, contextmanager
 
 import pytest
 
@@ -20,6 +21,35 @@ from scitex_clew._sources._manifest import (
     load_sources_manifest,
     resolve_sources_path,
 )
+
+
+@contextmanager
+def _sources_env(path):
+    """``$SCITEX_CLEW_SOURCES`` set to ``path`` for the block."""
+    prev = os.environ.get("SCITEX_CLEW_SOURCES")
+    os.environ["SCITEX_CLEW_SOURCES"] = str(path)
+    try:
+        yield
+    finally:
+        if prev is None:
+            os.environ.pop("SCITEX_CLEW_SOURCES", None)
+        else:
+            os.environ["SCITEX_CLEW_SOURCES"] = prev
+
+
+def _project_with_manifest(tmp_path, folder):
+    """A project whose manifest lies in ``.scitex/clew/<folder>``, and another
+    directory to look at it from. Returns ``(manifest path, elsewhere)``."""
+    project, elsewhere = tmp_path / "project", tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    src = _write_source(project, "raw.csv")
+    path = project / ".scitex" / "clew" / folder / "sources.json"
+    path.parent.mkdir(parents=True)
+    entry = {"path": "raw.csv", "sha256": full_sha256(src)}
+    path.write_text(
+        json.dumps({"schema": SOURCES_SCHEMA, "sources": [entry], "signature": None})
+    )
+    return path, elsewhere
 
 
 def _canonical_manifest_path(root):
@@ -120,7 +150,7 @@ class TestLoadManifest:
             _canonical_manifest_path(tmp_path), root=tmp_path
         )
         # Assert — a changed file is not a trust anchor (surfaced as TAMPERED).
-        assert manifest.entries[0].reason == "TAMPERED" and not manifest.active
+        assert manifest.entries[0].reason == "TAMPERED"
 
     def test_missing_file_entry_is_invalid(self, tmp_path):
         # Arrange — pin a file that does not exist.
@@ -190,6 +220,94 @@ class TestLoadManifest:
         )
         # Assert — loads fine; the signature is carried through, not enforced.
         assert manifest.signature == "not-a-real-signature" and manifest.active
+
+
+# --- the manifest is found from any directory --------------------------------
+
+
+@pytest.mark.parametrize("folder", ["signed", "user_definitions", "."])
+def test_entries_are_found_from_another_directory(tmp_path, folder):
+    # Arrange
+    path, elsewhere = _project_with_manifest(tmp_path, folder)
+    # Act
+    with chdir(elsewhere), _sources_env(path):
+        manifest = load_sources_manifest()
+    # Assert
+    assert [e.reason for e in manifest.entries] == ["OK"]
+
+
+def test_project_root_is_kept_when_the_state_folder_is_a_link(tmp_path):
+    # Arrange — .scitex/ lies on another disk and is linked into the project.
+    path, _elsewhere = _project_with_manifest(tmp_path, "signed")
+    project = tmp_path / "project"
+    (project / ".scitex").rename(tmp_path / "state")
+    (project / ".scitex").symlink_to(tmp_path / "state")
+    # Act
+    manifest = load_sources_manifest(path)
+    # Assert
+    assert manifest.root == project
+
+
+# --- a manifest that was asked for but cannot be used -----------------------
+
+
+def test_named_but_missing_manifest_keeps_the_gate_active(tmp_path):
+    # Arrange
+    with _sources_env(tmp_path / "gone.json"):
+        # Act
+        manifest = load_sources_manifest()
+    # Assert
+    assert manifest is not None and manifest.active
+
+
+def test_named_but_missing_manifest_says_which_file(tmp_path):
+    # Arrange
+    with _sources_env(tmp_path / "gone.json"):
+        # Act
+        manifest = load_sources_manifest()
+    # Assert
+    assert str(tmp_path / "gone.json") in manifest.problem
+
+
+def test_required_manifest_that_is_missing_keeps_the_gate_active(tmp_path):
+    # Arrange
+    path = tmp_path / "gone.json"
+    # Act
+    manifest = load_sources_manifest(path, required=True)
+    # Assert
+    assert manifest is not None and manifest.active
+
+
+def test_key_without_a_manifest_keeps_the_gate_active(tmp_path):
+    # Arrange — signing.pub is committed, the manifest is not there.
+    signed = tmp_path / ".scitex" / "clew" / "signed"
+    signed.mkdir(parents=True)
+    (signed / "signing.pub").write_text("key")
+    # Act
+    manifest = load_sources_manifest(signed / "sources.json")
+    # Assert
+    assert manifest is not None and manifest.active
+
+
+@pytest.mark.parametrize("content", [None, "CHANGED\n"], ids=["missing", "changed"])
+def test_registered_but_unusable_sources_keep_the_gate_active(tmp_path, content):
+    # Arrange — the only registered file is gone, or no longer the pinned one.
+    src = _write_source(tmp_path, "raw.csv")
+    _write_manifest(tmp_path, [{"path": "raw.csv", "sha256": full_sha256(src)}])
+    src.unlink() if content is None else src.write_text(content)
+    # Act
+    manifest = load_sources_manifest(_canonical_manifest_path(tmp_path))
+    # Assert
+    assert manifest.active is True
+
+
+def test_unusable_sources_are_named_in_the_problem(tmp_path):
+    # Arrange
+    _write_manifest(tmp_path, [{"path": "ghost.csv", "sha256": "0" * 64}])
+    # Act
+    manifest = load_sources_manifest(_canonical_manifest_path(tmp_path))
+    # Assert
+    assert "ghost.csv MISSING" in manifest.problem
 
 
 # --- tier-3 manifest precedence: signed/ > user_definitions/ > legacy --------

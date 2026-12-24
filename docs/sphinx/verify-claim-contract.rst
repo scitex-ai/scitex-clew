@@ -140,7 +140,7 @@ claims.json enrichment and precedence
 ``display_group``, ``display_color``, ``exception_reasons``.
 
 ``resolved_status`` follows the precedence
-``mismatch``/``missing`` > ``unsourced`` > [**verified claims only**: ``exception`` >
+``mismatch``/``missing`` > ``unsourced`` > ``unrecorded`` > [**verified claims only**: ``exception`` >
 ``frozen``] > ``suspect`` > ``verified`` > ``registered``. Chain
 overrides never promote an unverified claim — no false-green.
 
@@ -180,9 +180,12 @@ Canonical palette (``_CLAIM_PALETTE``, bare hex):
    * - ``unsourced``
      - ``b26a00``
      - burnt amber
+   * - ``unrecorded``
+     - ``fae17d``
+     - pale yellow
 
 4-bucket display collapse: ``verified``\ +\ ``frozen`` → **verified**;
-``suspect``\ +\ ``registered``\ +\ ``unsourced`` → **suspect**;
+``suspect``\ +\ ``registered``\ +\ ``unsourced``\ +\ ``unrecorded`` → **suspect**;
 ``mismatch``\ +\ ``missing`` → **failed**; ``exception`` →
 **exception**. Do not hardcode these tables: read ``palette`` /
 ``display_palette`` / ``display_groups`` from the exported claims.json.

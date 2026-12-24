@@ -97,6 +97,7 @@ _CLAIM_SEVERITY: Dict[str, str] = {
     "mismatch": "error",
     "missing": "error",
     "suspect": "warning",
+    "unrecorded": "warning",
     "registered": "warning",
     "unsourced": "advice",
     "exception": "advice",
@@ -106,6 +107,10 @@ _CLAIM_MESSAGE: Dict[str, str] = {
     "mismatch": "Claim value does not match its recorded source (hash mismatch).",
     "missing": "Claim's source file is missing.",
     "suspect": "Claim's provenance chain is broken or unconfirmed.",
+    "unrecorded": (
+        "Claim's source was saved while the store was unavailable, so no "
+        "record backs it. Save it again."
+    ),
     "registered": "Claim has been registered but not yet verified.",
     "unsourced": "Claim does not trace to any registered source.",
     "exception": "Claim's provenance chain contains a declared exception.",

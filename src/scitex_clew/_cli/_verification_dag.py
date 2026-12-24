@@ -83,6 +83,18 @@ def _echo_external(f) -> None:
     click.echo(f"       EXTERNAL input ({state}, not bundled): {f.path}")
 
 
+def _exit_whole_project(ctx: click.Context, verified: bool, num_runs: int) -> None:
+    """Exit non-zero when the whole-project check failed or looked at no run."""
+    from ._exit_codes import UNVERIFIED
+
+    if num_runs == 0:
+        click.echo(
+            "nothing was checked: no output is recorded in this project", err=True
+        )
+    if num_runs == 0 or not verified:
+        ctx.exit(UNVERIFIED)
+
+
 # ---------------------------------------------------------------------------
 # Commands
 # ---------------------------------------------------------------------------
@@ -128,10 +140,14 @@ def dag(
     level: int,
     as_json: bool,
 ):
-    """Verify the DAG for one or more targets (or every claim).
+    """Verify the DAG for one or more targets, every claim, or the whole project.
+
+    Without --target and --claims, every output recorded in the project is
+    checked, and a failure (or nothing recorded) exits non-zero.
 
     \b
     Examples:
+      clew dag
       clew dag --target results/foo.csv --json
       clew dag --claims --strict --json
     """
@@ -151,21 +167,26 @@ def dag(
         # Compact JSON when --json explicit, else indent=2 for readability.
         indent = None if _json_mode(ctx) else 2
         click.echo(json.dumps(payload, indent=indent, default=str))
+        if not targets and not claims:
+            _exit_whole_project(
+                ctx, payload["is_verified"], len(payload["topological_order"])
+            )
         return
 
     # Non-strict: existing DAGVerification surface.
     if claims:
         result = verify_claims_dag(minimal=minimal, level=level)
     else:
-        result = verify_dag(list(targets), minimal=minimal, level=level)
-
-    payload = _dag_payload(result)
+        result = verify_dag(list(targets) or None, minimal=minimal, level=level)
 
     if _json_mode(ctx):
-        click.echo(json.dumps(payload, indent=2, default=str))
-        return
-
-    _echo_dag_human(result, label="DAG")
+        click.echo(json.dumps(_dag_payload(result), indent=2, default=str))
+    else:
+        _echo_dag_human(result, label="DAG")
+        if claims and not result.runs:
+            click.echo("nothing was checked: no claim leads to a recorded run")
+    if not targets and not claims:
+        _exit_whole_project(ctx, result.is_verified, len(result.runs))
 
 
 @click.command(cls=SpecCommand, help_spec=CLI_HELP["chain"])

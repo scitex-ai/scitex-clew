@@ -160,12 +160,13 @@ def stats():
 
 @_supports_return_as
 def dag(targets=None, claims=False, strict=False, minimal=False, level=1):
-    """Verify the DAG for multiple targets or all claims.
+    """Verify the DAG for multiple targets, all claims or the whole project.
 
     Parameters
     ----------
     targets : list of str or Path, optional
-        Target files to verify (mutually exclusive with ``claims``).
+        Target files to verify (mutually exclusive with ``claims``). Left
+        out: the whole project, i.e. every recorded output.
     claims : bool, optional
         If True, build the DAG from every registered claim.
     strict : bool, optional
@@ -187,7 +188,7 @@ def dag(targets=None, claims=False, strict=False, minimal=False, level=1):
         return verify_claims_dag(minimal=minimal, level=level)
     from .._chain import verify_dag
 
-    return verify_dag(targets or [], minimal=minimal, level=level)
+    return verify_dag(targets, minimal=minimal, level=level)
 
 
 @_supports_return_as

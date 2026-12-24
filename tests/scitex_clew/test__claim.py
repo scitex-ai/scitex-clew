@@ -743,6 +743,7 @@ def test_v11_palette_keys_in_exported_json(v11_sandbox, env_sandbox):
         "exception",
         "frozen",
         "unsourced",
+        "unrecorded",
     }
 
 
@@ -2216,6 +2217,7 @@ def test_v13_palette_full7_hexes_match_locked_convention(tmp_path, env_sandbox):
         "exception": "8250df",
         "frozen": "0072b2",
         "unsourced": "b26a00",
+        "unrecorded": "fae17d",
     }
 
 
@@ -2236,6 +2238,7 @@ def test_v13_display_groups_full7_collapse_map(tmp_path, env_sandbox):
         "exception": "exception",
         "frozen": "verified",
         "unsourced": "suspect",
+        "unrecorded": "suspect",
     }
 
 

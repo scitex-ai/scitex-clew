@@ -114,6 +114,26 @@ class TestGroundedReason:
         assert verdict["claim_id"] == claim.claim_id and verdict["grounded"] is True
 
 
+class TestUnusableManifest:
+    def test_hint_names_the_source_that_cannot_be_used(self, isolated_env, tmp_path):
+        # Arrange — the only registered source changed after registration.
+        src = _mk(tmp_path, "raw.csv")
+        _write_manifest(tmp_path, [src])
+        src.write_text("changed\n")
+        paper = _mk(tmp_path, "p.tex", "v\n")
+        claim = add_claim(
+            file_path=str(paper),
+            claim_type="value",
+            line_number=1,
+            claim_value="1",
+            source_file=str(src),
+        )
+        # Act
+        verdict = is_claim_grounded(claim.claim_id, workdir=str(tmp_path))
+        # Assert
+        assert "raw.csv TAMPERED" in verdict["fix_hint"]
+
+
 class TestNoChainMatch:
     def test_ungrounded_claim_reports_no_chain_match(self, isolated_env, tmp_path):
         # Arrange — manifest active via an UNRELATED source; the claim's own
