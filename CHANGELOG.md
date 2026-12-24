@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.72.0] — 2026-12-25
+
 ### Added
 - `clew claim sync` (`scitex_clew.sync_claims`, MCP `clew_sync_claims`) makes a claims file
   the current claim set of one registrar and document: it adds and updates the listed claims
@@ -60,7 +62,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 - The examples print existing keys and commands, and `clew dev skills --help` names itself.
 
 ### Docs
-- The skill pages, the README files and the Sphinx pages describe the calls, commands, return values and defaults of 0.71.0. New: how to sign the source manifest and how to ask why a claim is not grounded.
+- The skill pages, the README files and the Sphinx pages describe the calls, commands, return values and defaults of this version. New: how to sign the source manifest and how to ask why a claim is not grounded.
 
 ## [0.71.0] — 2026-12-24
 
