@@ -166,6 +166,8 @@ __all__ = [
     "verify_levels",
     "claim_level_history",
     "verdict_of",
+    # The SciTeX linter over the project, claims in view
+    "lint_project",
     # Live Paper bundle building block: which commit the sources were at
     "write_source_version",
     # Stamping
@@ -252,6 +254,7 @@ if TYPE_CHECKING:
         verify_citations,
     )
     from ._git import git_state, verify_git  # noqa: F401
+    from ._lint import lint_project
     from ._levels import claim_level_history, verdict_of, verify_levels  # noqa: F401
     from ._claim import (  # noqa: F401
         Claim,

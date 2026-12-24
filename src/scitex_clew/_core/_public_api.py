@@ -177,6 +177,8 @@ _LAZY_ATTRS: dict[str, tuple[str, str | None]] = {
     "check_stamp": ("._attest._stamp", "check_stamp"),
     "list_stamps": ("._attest._stamp", "list_stamps"),
     "stamp": ("._attest._stamp", "stamp"),
+    # _lint
+    "lint_project": ("._lint", "lint_project"),
     # _git
     "git_state": ("._git", "git_state"),
     "verify_git": ("._git", "verify_git"),
