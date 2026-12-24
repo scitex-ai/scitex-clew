@@ -31,9 +31,15 @@ def main(
 
     logger.info("=== Verification Status ===")
     status = clew.status()
-    logger.info(f"Total runs: {status.get('total_runs', 0)}")
-    logger.info(f"Verified runs: {status.get('verified_runs', 0)}")
-    logger.info(f"Failed runs: {status.get('failed_runs', 0)}")
+    summary = [
+        f"Verified runs: {status['verified_count']}",
+        f"Changed files in: {status['mismatch_count']}",
+        f"Missing files in: {status['missing_count']}",
+        f"Failed runs: {status['failed_count']}",
+        f"Suspect runs: {status['suspect_count']}",
+    ]
+    for line in summary:
+        logger.info(line)
 
     logger.info("=== Recent Runs (limit=5) ===")
     runs = clew.list_runs(limit=5)
@@ -51,16 +57,14 @@ def main(
 
     logger.info("=== Database Statistics ===")
     stats = clew.stats()
-    logger.info(f"Total sessions: {stats.get('total_runs', 0)}")
-    logger.info(f"Total files: {stats.get('total_files', 0)}")
-    logger.info(f"Database location: {stats.get('db_path', 'unknown')}")
+    logger.info(f"Total sessions: {stats['total_runs']}")
+    logger.info(f"Total files: {stats['unique_files']}")
+    logger.info(f"Store: {stats['store']}")
 
     report_path = OUT / "status_report.txt"
     with open(report_path, "w") as f:
         f.write("=== Verification Status ===\n")
-        f.write(f"Total runs: {status.get('total_runs', 0)}\n")
-        f.write(f"Verified runs: {status.get('verified_runs', 0)}\n")
-        f.write(f"Failed runs: {status.get('failed_runs', 0)}\n")
+        f.write("\n".join(summary) + "\n")
     logger.info(f"Report saved to: {report_path}")
 
     return 0
