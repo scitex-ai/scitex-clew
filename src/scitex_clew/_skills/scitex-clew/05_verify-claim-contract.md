@@ -54,7 +54,7 @@ Resolved claim — these four keys are always present:
 More keys appear when they apply: `value_checks`, `value_verified`,
 `chain_status`, `environment_findings`, `supports`, `source_references`,
 `source_change`, `exceptions`, `external_missing`, `child_processes`,
-`unrecorded_reads`, `provenance_gap` and others. Ignore keys you do not know.
+`unrecorded_reads`, `changed_files`, `provenance_gap` and others. Ignore keys you do not know.
 
 `result["claim"]` fields, and more when set (`_claim/_model.py::Claim.to_dict`): `claim_id`,
 `file_path`, `line_number`, `claim_type`, `claim_value`, `source_session`,
