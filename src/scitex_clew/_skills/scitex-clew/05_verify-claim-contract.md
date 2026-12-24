@@ -1,7 +1,7 @@
 ---
 description: |
   [TOPIC] verify_claim consumer contract
-  [DETAILS] Exact call/return contract of verify_claim for downstream consumers (scitex-live-paper, scitex-writer) — signature, return shape, the two status vocabularies, DB selection precedence, the 8-status palette + 4-bucket display collapse, and what clew does NOT do (git checkout).
+  [DETAILS] Exact call/return contract of verify_claim for downstream consumers (scitex-live-paper, scitex-writer) — signature, return shape, the two status vocabularies, DB selection precedence, the 9-status palette + 4-bucket display collapse, and what clew does NOT do (git checkout).
 tags: [scitex-clew-verify-claim-contract]
 ---
 
@@ -116,7 +116,7 @@ confirmed". Old stored `"partial"` rows are read as `"suspect"`.
 each claim with:
 
 - `resolved_status` — the single status after precedence:
-  `mismatch`/`missing` > `unsourced` > [**verified claims only**: `exception` >
+  `mismatch`/`missing` > `unsourced` > `unrecorded` > [**verified claims only**: `exception` >
   `frozen`] > `suspect` > `verified` > `registered`. Chain overrides
   (exception/frozen) NEVER promote an unverified claim — no false-green.
 - `color` — bare 6-hex (no `#`) for the resolved status (§5).
@@ -128,11 +128,11 @@ each claim with:
 - (1.5) `file_path` / `source_file`: project-relative inside the root, else absolute with `<field>_external: true`.
 - (1.6) figure claims with a `source_file` (the figure itself): `figure_path` (= exported `source_file`) and `figure_id` (its stem); bundles copy it to `figz/<figure_id>.<ext>`, which live-paper reads as `extras.figure_id`. Build bundles with `clew export-live-paper` (or `export_live_paper_bundle`): it names each blob from that same `figure_id` and copies the claim's source, never the manuscript's renamed media copy (e.g. writer's `01_concept.png`). A hand-built bundle that copies the media files instead leaves every figure claim without an image; `scitex-live-paper validate` flags it.
 
-Top-level: `schema_version` (`"1.7"`), `palette` (8 statuses),
+Top-level: `schema_version` (`"1.7"`), `palette` (9 statuses),
 `display_palette`, `display_groups` (collapse map), `paths`, `attestation`, `legend`, `exceptions`,
 `claims_count`, `claims`, `citations_count`, `citations`. `1.7-unified` applies the same rule (+ `link`, citation `manuscript_file`).
 
-## 5. Canonical palette (8 statuses)
+## 5. Canonical palette (9 statuses)
 
 Source of truth: `_CLAIM_PALETTE` in `src/scitex_clew/_claim/_model.py`.
 Bare 6-hex, no `#`, no light/dark variants:
@@ -147,10 +147,11 @@ Bare 6-hex, no `#`, no light/dark variants:
 | `exception` | `8250df` | violet |
 | `frozen` | `0072b2` | blue (Okabe-Ito) |
 | `unsourced` | `b26a00` | burnt amber ([13](13_registered-source-gate.md)) |
+| `unrecorded` | `fae17d` | pale yellow |
 
 4-bucket display collapse (`_DISPLAY_GROUPS` / `_DISPLAY_PALETTE`):
 `verified`+`frozen` → **verified** `2da44e`;
-`suspect`+`registered`+`unsourced` → **suspect** `d29922`; `mismatch`+`missing` → **failed** `cf222e`;
+`suspect`+`registered`+`unsourced`+`unrecorded` → **suspect** `d29922`; `mismatch`+`missing` → **failed** `cf222e`;
 `exception` → **exception** `8250df`.
 
 Do not hardcode these tables: read `palette` / `display_palette` /

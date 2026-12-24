@@ -254,6 +254,7 @@ class TestUnifiedExportTopLevel:
             "exception": "8250df",
             "frozen": "0072b2",
             "unsourced": "b26a00",
+            "unrecorded": "fae17d",
         }
 
     def test_toplevel_display_groups_collapse_map(self, isolated_db, tmp_path):
