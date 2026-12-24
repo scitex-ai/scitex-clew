@@ -20,6 +20,7 @@ from pathlib import Path
 
 from .._claim._store import with_shared_claims_store
 from .._db._paths import _find_project_root, with_project_root
+from ._waivers import configuration_waivers, hidden_findings
 
 __all__ = ["lint_project"]
 
@@ -41,7 +42,10 @@ def lint_project() -> dict:
         ``warnings``; ``errors`` lists the errors behind claims with the
         ``claims`` that depend on the file. ``unreadable``, ``left_out``,
         ``claims_without_script`` and ``skipped_rules`` name what was not
-        checked. Paths are relative to ``project_root``; ``command`` lists the
+        checked, and ``waived`` what the project told the linter to ignore:
+        the ``# stx-allow`` comments that hide a finding (listed behind
+        claims, counted elsewhere) and its configuration. A waiver is no
+        error. Paths are relative to ``project_root``; ``command`` lists the
         findings of all files.
     """
     root = _find_project_root().resolve()
@@ -74,6 +78,7 @@ def _empty_findings() -> dict:
         "behind_claims": {"files": 0, "errors": 0, "warnings": 0},
         "other_files": {"files": 0, "errors": 0, "warnings": 0},
         "errors": [],
+        "waived": {"behind_claims": [], "other_files": 0, "configuration": {}},
     }
 
 
@@ -88,6 +93,8 @@ def _check(root: Path, report: dict) -> None:
     report["scitex_dev"] = __version__
     report["rule_packages"] = _rule_packages()
     config = load_config(start_path=str(root))
+    waived = report["waived"]
+    waived["configuration"] = configuration_waivers(config)
     files = collect_files(root, config=config)
     if not files:
         report["reason"] = f"no Python file or notebook to check in {root}"
@@ -112,7 +119,15 @@ def _check(root: Path, report: dict) -> None:
             if not some_cells_only:
                 continue
         group["files"] += 1
-        for issue in lint_file(str(file), config=config):
+        issues = lint_file(str(file), config=config)
+        hidden = hidden_findings(file, issues, config)
+        if claims:
+            waived["behind_claims"] += [
+                {"file": shown, **entry, "claims": claims} for entry in hidden
+            ]
+        else:
+            waived["other_files"] += len(hidden)
+        for issue in issues:
             if issue.rule.severity == "warning":
                 group["warnings"] += 1
             elif issue.rule.severity == "error":

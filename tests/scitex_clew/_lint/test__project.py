@@ -11,8 +11,10 @@ import json
 import os
 import subprocess
 import sys
+from pathlib import Path
 
 import scitex_clew as clew
+import scitex_dev
 
 from .conftest import CLEAN, ERROR, WARNING
 
@@ -24,6 +26,23 @@ def _notebook(*cells):
     return json.dumps(
         {"cells": [{"cell_type": "code", "source": cell} for cell in cells]}
     )
+
+
+def _lint_in_child(project, first_on_path):
+    """The report of a Python process that imports from ``first_on_path`` first."""
+    paths = [str(first_on_path), *(p for p in sys.path if p)]
+    code = (
+        "import json, sys, scitex_clew as clew; "
+        "print(json.dumps(clew.lint_project(project_root=sys.argv[1])))"
+    )
+    done = subprocess.run(
+        [sys.executable, "-c", code, str(project.root)],
+        env={**os.environ, "PYTHONPATH": os.pathsep.join(paths)},
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+    return json.loads(done.stdout.splitlines()[-1])
 
 
 def test_clean_project_is_ok(project):
@@ -210,6 +229,23 @@ def test_unusable_linter_configuration_is_not_checked(project):
     )
 
 
+def test_linter_that_cannot_be_imported_is_not_checked(project, tmp_path):
+    # Arrange: the installed scitex_dev as a tree of links, without its linter
+    project.write(SCRIPT, CLEAN)
+    package = tmp_path / "site" / "scitex_dev"
+    package.mkdir(parents=True)
+    for entry in Path(scitex_dev.__file__).parent.iterdir():
+        if entry.name not in ("linter", "__pycache__"):
+            (package / entry.name).symlink_to(entry)
+    # Act
+    report = _lint_in_child(project, tmp_path / "site")
+    # Assert
+    assert (report["status"], report["reason"]) == (
+        "not_checked",
+        "ModuleNotFoundError: No module named 'scitex_dev.linter'",
+    )
+
+
 def test_missing_rule_package_is_not_checked(project, tmp_path):
     # Arrange: an installed distribution announces rules that it does not ship
     project.write(SCRIPT, CLEAN)
@@ -219,20 +255,8 @@ def test_missing_rule_package_is_not_checked(project, tmp_path):
     (dist / "entry_points.txt").write_text(
         "[scitex_dev.linter.plugins]\ngone = gone_rules._linter_plugin:get_plugin\n"
     )
-    paths = [str(tmp_path / "site"), *(p for p in sys.path if p)]
-    code = (
-        "import json, sys, scitex_clew as clew; "
-        "print(json.dumps(clew.lint_project(project_root=sys.argv[1])))"
-    )
     # Act
-    done = subprocess.run(
-        [sys.executable, "-c", code, str(project.root)],
-        env={**os.environ, "PYTHONPATH": os.pathsep.join(paths)},
-        capture_output=True,
-        text=True,
-        timeout=120,
-    )
-    report = json.loads(done.stdout.splitlines()[-1])
+    report = _lint_in_child(project, tmp_path / "site")
     # Assert
     assert (report["status"], "gone_rules" in report["reason"]) == ("not_checked", True)
 

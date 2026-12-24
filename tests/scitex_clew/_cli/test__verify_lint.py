@@ -154,6 +154,49 @@ def test_other_files_are_a_count_and_a_command(clean):
     ]
 
 
+def _waived(project, comment):  # noqa: F811
+    project.write(SCRIPT, ERROR.replace(".close()", f".close()  # {comment}"))
+    project.claim(SCRIPT)
+    return _verify(project, "--strict", "--lint")
+
+
+def test_strict_passes_a_waived_error(project):  # noqa: F811
+    # Arrange
+    expected = codes.OK
+    # Act
+    result = _waived(project, "stx-allow: STX-PA002")
+    # Assert
+    assert result.exit_code == expected
+
+
+@pytest.mark.parametrize(
+    "comment, shown",
+    [
+        ("stx-allow: STX-PA002  (reason: a lock file)", "a lock file"),
+        ("stx-allow: STX-PA002", "NO REASON GIVEN"),
+    ],
+)
+def test_section_shows_a_waiver_with_its_reason(project, comment, shown):  # noqa: F811
+    # Arrange
+    line = f"  [ex] {SCRIPT}:14 STX-PA002 waived: {shown} (claim count)"
+    # Act
+    result = _waived(project, comment)
+    # Assert
+    assert line in result.stdout.splitlines()
+
+
+def test_section_shows_rules_switched_off(clean):
+    # Arrange
+    clean.write("pyproject.toml", '[tool.scitex-dev.linter]\ndisable = ["STX-PA002"]\n')
+    # Act
+    result = _verify(clean, "--strict", "--lint")
+    # Assert
+    assert (
+        "  [ex] by configuration: 1 rule(s) switched off (STX-PA002)"
+        in result.stdout.splitlines()
+    )
+
+
 def test_lint_adds_its_section_after_unchanged_claims(clean):
     # Arrange
     plain = _verify(clean).stdout

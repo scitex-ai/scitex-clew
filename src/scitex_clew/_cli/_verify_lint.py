@@ -40,6 +40,7 @@ def echo_lint(report: dict) -> None:
     """Print the linter's section: both groups, then the errors behind claims."""
     if report["status"] == "not_checked":
         click.echo(f"lint: NOT CHECKED - {report['reason']}")
+        _echo_configuration(report["waived"]["configuration"])
         return
     note = f" - INCOMPLETE: {report['reason']}" if report["reason"] else ""
     click.echo(f"lint (scitex-dev {report['scitex_dev']}){note}")
@@ -54,6 +55,17 @@ def echo_lint(report: dict) -> None:
             f"  [!!] {e['file']}:{e['line']} {e['rule']} {e['message']} "
             f"({_claims(e['claims'])})"
         )
+    waived = report["waived"]
+    for w in waived["behind_claims"]:
+        scope = " in the whole file" if w["whole_file"] else ""
+        many = f", {w['findings']} findings" if w["findings"] > 1 else ""
+        click.echo(
+            f"  [ex] {w['file']}:{w['line']} {w['rule']} waived{scope}{many}: "
+            f"{w['reason'] or 'NO REASON GIVEN'} ({_claims(w['claims'])})"
+        )
+    if waived["other_files"]:
+        click.echo(f"  [ex] waived in other files: {waived['other_files']}")
+    _echo_configuration(waived["configuration"])
     for u in report["unreadable"]:
         used = f" ({_claims(u['claims'])})" if u["claims"] else ""
         click.echo(f"  [??] not checked: {u['file']}: {u['reason']}{used}")
@@ -67,6 +79,19 @@ def echo_lint(report: dict) -> None:
     for rule in report["skipped_rules"]:
         click.echo(f"  [--] not all rules ran: {rule['reason']}. Fix: {rule['remedy']}")
     click.echo(f"  all findings: {report['command']}")
+
+
+def _echo_configuration(waived: dict) -> None:
+    """One line for what the project's configuration takes out of the check."""
+    parts = []
+    for key, what in (("rules_off", "switched off"), ("rules_lowered", "lowered")):
+        if waived.get(key):
+            parts.append(f"{len(waived[key])} rule(s) {what} ({', '.join(waived[key])})")
+    for key, what in (("excluded", "excluded"), ("not_scripts", "not held to script rules")):
+        if waived.get(key):
+            parts.append(f"{what}: {', '.join(waived[key])}")
+    if parts:
+        click.echo(f"  [ex] by configuration: {'; '.join(parts)}")
 
 
 def _claims(ids: list[str]) -> str:
