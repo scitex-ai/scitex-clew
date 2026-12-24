@@ -1321,12 +1321,12 @@ class TestMcpDoctor:
     """clew mcp doctor checks MCP server dependencies.
 
     Two branches:
-    1. fastmcp NOT installed  -> shows install hint, exits 0.
+    1. fastmcp NOT installed  -> shows install hint, exits 10.
     2. fastmcp IS installed   -> checks server and reports OK, exits 0.
     """
 
     def test_exit_code_without_fastmcp(self, runner):
-        """When fastmcp is absent the command exits 0 (not a crash)."""
+        """When fastmcp is absent the server cannot start: exit 10."""
         # Arrange
         import builtins
 
@@ -1341,7 +1341,7 @@ class TestMcpDoctor:
         with _swap_attr(builtins, "__import__", fake_import):
             result = runner.invoke(main, ["mcp", "doctor"])
         # Assert
-        assert result.exit_code == 0
+        assert result.exit_code == 10
 
     def test_shows_checking_message(self, runner):
         """Regardless of fastmcp availability the initial message is shown."""

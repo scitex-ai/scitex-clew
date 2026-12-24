@@ -549,14 +549,14 @@ class TestWholeProjectExitCode:
         # Assert
         assert result.exit_code != 0
 
-    def test_failure_of_a_named_target_keeps_exit_0(self, tmp_path):
+    def test_failure_of_a_named_target_exits_unverified(self, tmp_path):
         # Arrange
         first, _second = _two_unrelated_runs(tmp_path)
         first.write_text("changed\n")
         # Act
         result = CliRunner().invoke(main, ["dag", "--target", str(first)])
         # Assert
-        assert result.exit_code == 0
+        assert result.exit_code == codes.UNVERIFIED
 
 
 # ---------------------------------------------------------------------------

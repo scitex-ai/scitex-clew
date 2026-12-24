@@ -47,6 +47,10 @@ Resolved claim — these four keys are always present:
 | `chain_verified` | bool | upstream `@stx.session` provenance chain verifies (`verify_chain`) |
 | `details` | list[str] | human-readable notes (hash match/mismatch, chain run counts, errors) |
 
+`facts` (also always) says two things apart: `value` = `matches` / `differs` /
+`not checked`, `record` = `found` / `none known` (a run that made the file), and
+`sentence`: what holds and what to do. It changes no outcome.
+
 More keys appear when they apply: `value_checks`, `value_verified`,
 `chain_status`, `environment_findings`, `supports`, `source_references`,
 `source_change`, `exceptions`, `external_missing`, `child_processes`,
@@ -180,12 +184,7 @@ status = result.get("status")                  # only "not_found" appears here
 claim_status = result.get("claim", {}).get("status")  # the real per-claim status
 ```
 
-> **Note — a capability this recipe lost.** Before the Postgres migration a
-> bundle carried its OWN `clew.db`, so a host could re-verify a bundle
-> produced elsewhere by pointing clew at the bundle's file. Provenance now
-> lives in the host store and a bundle carries none, so the claims being
-> re-verified are the ones recorded on the host doing the verifying. The
-> file re-hashing above is unaffected.
+A bundle carries no store: the claims re-verified are the ones recorded on this host.
 
 ## 7. Keep these vocabularies apart
 

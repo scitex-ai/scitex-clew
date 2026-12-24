@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any, List, Optional, Tuple
 
@@ -115,6 +115,8 @@ class RunVerification:
     level: VerificationLevel = VerificationLevel.CACHE
     provenance: str = "tracked"
     exception_reason: str | None = None
+    #: Why a re-execution did not take place or did not end well (else None).
+    reason: str | None = None
 
     @property
     def is_verified(self) -> bool:
@@ -239,6 +241,9 @@ class DAGVerification:
     topological_order: list[str]
     #: The pruned graph the DAG was verified over (``minimal=True``).
     pruned: Any = None
+    #: ``{older session: later session}`` of the runs a whole-project check
+    #: left out (see :mod:`._superseded`).
+    superseded: dict[str, str] = field(default_factory=dict)
 
     @property
     def slice(self) -> Any:

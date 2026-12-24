@@ -39,7 +39,7 @@ def git_state(path: str | Path | None = None) -> dict | None:
     return {
         **state,
         "short": head[:7] if head else None,
-        **web_links(state.get("remote_url"), head),
+        **web_links(state.get("remote_url"), head, start=state.get("root")),
     }
 
 

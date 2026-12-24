@@ -193,6 +193,9 @@ def export_live_paper_bundle(
         version = _write_source_version(
             staging, _root(project_root), claims, repository_url
         )
+        from ._live_paper_paths import without_machine_paths
+
+        without_machine_paths(staging, _root(project_root))
         _swap(staging, out)
     except BaseException:
         shutil.rmtree(staging, ignore_errors=True)

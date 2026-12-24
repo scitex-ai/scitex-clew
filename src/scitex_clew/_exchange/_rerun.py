@@ -32,7 +32,8 @@ What it does, for the bundle at ``bundle_path`` and the checkout at
    present / absent / unavailable / exception / no_doi). This never changes
    ``executable``; ``recheck_citations=False`` skips it.
 6. Decide the exit (``exit_code`` / ``exit_name``): ``1`` NOT_REPRODUCED
-   when a run did not reproduce or a claim differs; else, with
+   when a run did not reproduce or a claim differs; ``10`` UNVERIFIED
+   when the bundle holds no run (nothing was run); else, with
    ``strict=True``, ``30`` CITATION_ABSENT when a citation is ``absent``
    (severity ``citation_absent`` in ``verify.severity`` of the project's
    ``.scitex/clew`` config can lower it); else ``0`` OK. ``unavailable``,
@@ -342,7 +343,7 @@ def rerun_bundle(
 
 def rerun_exit(report: dict, root: Path, *, strict: bool) -> tuple[int, str]:
     """``(exit code, name)`` of a rerun report (see module doc, step 6)."""
-    from .._cli._exit_codes import CITATION_ABSENT, name_of
+    from .._cli._exit_codes import CITATION_ABSENT, UNVERIFIED, name_of
     from .._cli._severity import classify_exit, resolve_severity
 
     reproduced = (
@@ -352,6 +353,8 @@ def rerun_exit(report: dict, root: Path, *, strict: bool) -> tuple[int, str]:
     )
     if not reproduced:
         return 1, "NOT_REPRODUCED"
+    if not report["runs"]:
+        return UNVERIFIED, name_of(UNVERIFIED)
     absent = any(c["state"] == "absent" for c in report["citations"])
     if not (strict and absent):
         return 0, name_of(0)

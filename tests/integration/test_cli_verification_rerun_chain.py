@@ -5,7 +5,7 @@
 - Drive each subcommand in-process via ``click.testing.CliRunner``.
 - The autouse ``isolated_store`` fixture (tests/conftest.py) gives each test
   its own throwaway PostgreSQL schema, so nothing leaks between tests.
-- Empty-store happy paths exercise the wiring (JSON shape, exit code) without
+- Empty-store paths exercise the wiring (JSON shape, exit code) without
   re-executing any user scripts; error paths cover the obvious failure.
 """
 
@@ -66,14 +66,14 @@ class TestChain:
         # Assert
         assert "not found" in result.output.lower()
 
-    def test_untracked_file_exits_zero(self, runner, tmp_path):
+    def test_untracked_file_exits_unverified(self, runner, tmp_path):
         # Arrange
         target = tmp_path / "fig.png"
         target.write_bytes(b"\x89PNG")
         # Act
         result = runner.invoke(main, ["chain", str(target), "--json"])
         # Assert
-        assert result.exit_code == 0
+        assert result.exit_code == 10
 
     def test_untracked_file_json_has_chain_keys(self, runner, tmp_path):
         # Arrange
@@ -93,13 +93,13 @@ class TestChain:
 
 
 class TestRerunDag:
-    def test_empty_db_exits_zero(self, runner):
+    def test_empty_db_exits_unverified(self, runner):
         # Arrange
         argv = ["rerun-dag", "--json"]
         # Act
         result = runner.invoke(main, argv)
         # Assert
-        assert result.exit_code == 0
+        assert result.exit_code == 10
 
     def test_empty_db_reports_zero_runs(self, runner):
         # Arrange

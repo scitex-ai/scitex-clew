@@ -15,6 +15,7 @@ from pathlib import Path, PurePosixPath
 
 __all__ = [
     "external_name",
+    "is_host_path",
     "is_portable",
     "portable_path",
     "portable_text",
@@ -114,7 +115,7 @@ _TOP_FOLDERS = frozenset(
 )
 
 
-def _is_host_path(path: str) -> bool:
+def is_host_path(path: str) -> bool:
     """A path of a machine, not a place inside a file (``/test/auc``)."""
     top = path.split("/")[1]
     return top in _TOP_FOLDERS or (bool(top) and Path("/", top).exists())
@@ -132,7 +133,7 @@ def text_without_host_paths(text: str | None, root: Path) -> str | None:
 
     def swap(match: re.Match[str]) -> str:
         path = match.group(2)
-        if not match.group(1) and not _is_host_path(path):
+        if not match.group(1) and not is_host_path(path):
             return match.group(0)
         core = path.rstrip("./")
         rel, external = portable_path(core or "/", root)

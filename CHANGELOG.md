@@ -7,6 +7,80 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.73.0] — 2026-12-25
+
+### Added
+- A claim check says apart whether the value is right and whether anyone knows how its file was
+  made. `facts` in `--json` of `clew verify` and `clew claim verify`, in the Web API, the Python
+  results and the MCP tools has `value` (`matches`, `differs`, `not checked`), `record`
+  (`found`, `none known`) and one `sentence` saying what holds and what to do; the text output
+  shows the sentence. A right value whose file came from no recorded run ended as `NO_LINEAGE`
+  and read as wrong. No outcome, severity or exit code changed.
+- The setting `git.public_url` in `.scitex/clew/config.yaml` names the public address of a Git
+  service whose remote has a host name without a dot.
+
+### Changed
+- With registered sources (`clew register-source`), `clew verify` now fails a claim that reaches
+  none of them also when nothing checked its value. Before, such a claim ended as
+  `VALUE_UNCHECKED`, a warning, and the question for its source was never asked: exit 0. Now it
+  is `UNSOURCED`, exit 17, and the unchecked value stays among the warnings; `clew claim verify`,
+  the Web API and the MCP tool `clew_verify_claim` (new: `outcome`, `passes`) say the same. **If a
+  project starts to fail here**, the message names the files to register, and how to give the
+  reason for a step done by hand. A project without registered sources sees no difference. In
+  general a finding that is only a warning, by default or by `verify.severity`, no longer ends
+  the check of its claim: `--fail-on-exception`, `--require-support` and `--strict` also reach
+  what stood behind it, an input withheld on this machine no longer hides that a run read files
+  nobody recorded, and `clew claim verify` asks for the supports that `verify.require_support`
+  demands. `clew verify` can therefore list more warnings than before.
+- The Web API describes what a strict check asks for that a caller may not have: a recorded run
+  that made the claim's file.
+- Exit codes: `clew chain`, `clew dag` (also with `--target` and `--claims`), `clew rerun-dag`
+  and `clew rerun-claims` exit 0 only when the check passed. Except for `clew dag` alone, they
+  exited 0 whatever they found.
+  Now 10 (`UNVERIFIED`) means that the check failed, or that nothing was checked or run (no
+  recorded run wrote the file), and 20 (`NO_CLAIMS`) that `dag --claims` or `rerun-claims` found
+  no claim. **A script that relied on 0** must read the code: under `set -e` add `|| code=$?` and
+  test it, or read `is_verified` and `message` from `--json`, which is printed complete before
+  the exit. A file that does not exist keeps exit 1 in `clew chain`.
+- Exit codes: these exited 0 and now exit 10 as well. `clew claim verify` when `clew verify`
+  would fail the claim (its source changed or is missing, its lineage is stale, ...);
+  `clew check-stamp` when the runs are no longer as stamped; `clew git verify` without a run or
+  without a git record; `clew bundle verify` and `clew bundle rerun` on a bundle that holds no
+  run (the latter said `REPRODUCED`); `clew gate-completeness` with neither an answer nor a
+  grounded claim; `clew mcp doctor` when a dependency is missing or the server does not load.
+  **A script that relied on 0** must read the code, as above. Failures that already exited 1
+  still do. `grounding`, `list-sources` and `prune` are queries and stay at 0; their help
+  names the command that checks. All codes per command are in the skill page `34_exit-codes`.
+- `--json` of `git verify`, `bundle verify`, `bundle rerun` and `gate-completeness` has
+  `message` (a sentence when nothing was checked or run, else `null`), of `claim verify`
+  `outcome`, of `dag` and `rerun-dag` `superseded`.
+- `--json` of these commands has `message`, a sentence when something was not checked or run
+  (else `null`), and `reason` for a run that could not be re-run or whose script failed (not in
+  `chain`). No key was removed. The Python API and the MCP tools return results as before.
+- A `--target` that no recorded run wrote fails `clew dag` and `clew rerun-dag` also when the
+  other targets pass; it was left out in silence.
+
+### Fixed
+- An exported bundle names files relative to the project. A file outside the project appears by
+  its name and is marked as outside (`external`, `<field>_external`); its folder on the machine
+  that made the bundle no longer appears, neither in the reasons and details nor in a claim's
+  metadata. The store keeps the full path, and a bundle made earlier opens as before.
+- No web link for a remote whose host has no dot, such as `http://gitea:3000/...` or `localhost`,
+  also with a port; only `https` without a port was left out. Nobody outside that network
+  could open these links.
+- A script that was changed and run again no longer fails the whole project for ever because of
+  its older run. `clew rerun-dag` without `--target` leaves out the files that only the older
+  run wrote, `clew dag` does so when they are gone, and both name it. It counts as older only
+  when the later run ended well, had the same arguments and working directory, and used another
+  version of the script; runs of one unchanged script (an array job) all count.
+- `clew dag --claims` and `clew rerun-claims` cover every claim; they stopped after 100.
+- `clew rerun-claims` without a matching claim runs nothing; it re-ran the whole project.
+- A re-run leaves the project's links as they were. For a script that saves with
+  `symlink_from_cwd=True` or `symlink_to=`, `clew rerun`, `rerun-dag` and `rerun-claims` left
+  the link pointing into the removed sandbox.
+- A run that saves outside its `<script>_out/` is still not re-run, because that would write
+  over the original; the command now names the files and how to repair it.
+
 ## [0.72.0] — 2026-12-25
 
 ### Added

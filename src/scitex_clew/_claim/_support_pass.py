@@ -27,6 +27,7 @@ from .._cli._exit_codes import (
     CHILD_PROCESS_UNRECORDED,
     READ_UNRECORDED,
     CLAIM_CYCLE,
+    CODE_BY_KEY,
     ENV_NOT_REPRODUCIBLE,
     EXCEPTION,
     OK,
@@ -34,11 +35,13 @@ from .._cli._exit_codes import (
     SUPPORT_MISSING,
     UNSOURCED,
     UNSUPPORTED,
+    VALUE_UNCHECKED,
     Severity,
     name_of,
     resolve_severity,
     worst_code,
 )
+from ._classify import _classify_own
 from ._model import CLAIM_TYPES, Claim
 from ._supports import CITE_PREFIX, FILE_PREFIX, legacy_name, resolve_file
 
@@ -48,6 +51,15 @@ __all__ = [
     "apply_support_status",
     "resolve_require_support",
 ]
+
+
+#: Findings a claim reports besides its outcome, in the order they are asked.
+_REPORTED = (
+    ("child_processes", CHILD_PROCESS_UNRECORDED),
+    ("unrecorded_reads", READ_UNRECORDED),
+    ("environment_findings", ENV_NOT_REPRODUCIBLE),
+    ("exceptions", EXCEPTION),
+)
 
 
 @dataclass
@@ -98,6 +110,22 @@ def _finding(entry, kind, outcome, detail, path=(), upstream=None, cause=None) -
     }
 
 
+def single_verdict(result: dict) -> tuple[bool, str]:
+    """``(passes, outcome name)`` of one finished ``verify_claim`` result.
+
+    The verdict ``clew verify`` gives this claim: same classification, gates
+    and severities.
+    """
+    from ._classify import _classify_claim
+    from ._model import _resolve_claim
+
+    verify_pass = VerifyPass()
+    claim = _resolve_claim(result["claim"]["claim_id"], verify_pass.db)
+    o = ClaimOutcome(claim, result, _classify_claim(result, strict=False))
+    verify_pass._apply_gates(o)
+    return not verify_pass._fails(o.code), name_of(o.code)
+
+
 class VerifyPass:
     """Verify claims and their supports once each (see the module docstring)."""
 
@@ -106,7 +134,7 @@ class VerifyPass:
         *,
         strict: bool = False,
         severities=None,
-        require_support=frozenset(),
+        require_support=None,
         hash_cache: dict | None = None,
         env_cache: dict | None = None,
     ) -> None:
@@ -116,7 +144,7 @@ class VerifyPass:
 
         self.strict = strict
         self.severities = severities or resolve_severity(strict=strict)
-        self.require_support = frozenset(require_support)
+        self.require_support = resolve_require_support(require_support)
         self.db = get_db()
         self.hash_cache = hash_cache if hash_cache is not None else new_hash_cache()
         self.chain_cache: dict = {}
@@ -199,11 +227,6 @@ class VerifyPass:
         code = _classify_claim(result, strict=self.strict)
         o = ClaimOutcome(claim=claim, result=result, code=code)
         self._apply_gates(o)
-        if claim.claim_type in self.require_support and not claim.supports:
-            o.code = worst_code([o.code, UNSUPPORTED])
-            result.setdefault("details", []).append(
-                f"Unsupported: a {claim.claim_type} claim must rest on supports"
-            )
         failing = [f for f in result.get("supports") or [] if f["outcome"] != "OK"]
         if failing:
             o.path, o.cause = failing[0]["path"], failing[0]["cause"]
@@ -213,41 +236,75 @@ class VerifyPass:
         return o
 
     def _apply_gates(self, o: ClaimOutcome) -> None:
-        """Child-process, environment, exception and registered-source gates
-        (claim-set mode)."""
-        sev = self.severities
-        if o.code == OK and o.result.get("child_processes"):
-            if sev[CHILD_PROCESS_UNRECORDED] == Severity.ERROR:
-                o.code = CHILD_PROCESS_UNRECORDED
-            else:
-                o.warnings.append(CHILD_PROCESS_UNRECORDED)
-        if o.code == OK and o.result.get("unrecorded_reads"):
-            if sev[READ_UNRECORDED] == Severity.ERROR:
-                o.code = READ_UNRECORDED
-            else:
-                o.warnings.append(READ_UNRECORDED)
-        if o.code == OK and o.result.get("environment_findings"):
-            if sev[ENV_NOT_REPRODUCIBLE] == Severity.ERROR:
-                o.code = ENV_NOT_REPRODUCIBLE
-            else:
-                o.warnings.append(ENV_NOT_REPRODUCIBLE)
-        if o.code == OK and o.result.get("exceptions"):
-            o.status = "exception"
-            if sev[EXCEPTION] == Severity.ERROR:
-                o.code = EXCEPTION
-            else:
-                o.warnings.append(EXCEPTION)
-        manifest = self._gate()
-        if manifest is not None and o.code == OK:
-            from .._sources import is_grounded
+        """The checks after the classification: what it left out, then the
+        child-process, unrecorded-read, environment, exception and
+        registered-source gates and the required supports (claim-set mode).
 
-            if not is_grounded(o.claim, manifest, self.db):
-                o.code = UNSOURCED
-                o.status = "unsourced"
-                if manifest.problem:
-                    o.result.setdefault("details", []).append(
-                        f"Unsourced: {manifest.problem}"
-                    )
+        A tolerated finding ends nothing: only one that fails the claim makes
+        the weaker checks after it needless. A claim whose value nothing
+        checked is thus still asked for its registered source.
+        """
+        result = o.result
+        # The classification names ONE outcome; where that one is tolerated,
+        # the others it found still count.
+        others = [_classify_own(result, strict=self.strict)]
+        others += [
+            CODE_BY_KEY[f["outcome"].lower()]
+            for f in result.get("supports") or []
+            if f["outcome"] != "OK"
+        ]
+        if result.get("value_unchecked"):
+            others.append(VALUE_UNCHECKED)
+        for code in others:
+            self._found(o, code)
+        for key, code in _REPORTED:
+            if self._fails(o.code):
+                break
+            if result.get(key):
+                if code == EXCEPTION and (o.code == OK or self._fails(code)):
+                    o.status = "exception"
+                self._found(o, code)
+        if not self._fails(o.code):
+            self._source_gate(o)
+        if o.claim.claim_type in self.require_support and not o.claim.supports:
+            if self._fails(o.code):
+                o.code = worst_code([o.code, UNSUPPORTED])
+            else:
+                self._found(o, UNSUPPORTED)
+            result.setdefault("details", []).append(
+                f"Unsupported: a {o.claim.claim_type} claim must rest on supports"
+            )
+
+    def _found(self, o: ClaimOutcome, code: int) -> None:
+        """Count one more finding: a failing one replaces a tolerated outcome,
+        a tolerated one is added to the warnings."""
+        if code in (OK, o.code) or self._fails(o.code):
+            return
+        if self._fails(code):
+            o.warnings.extend([] if o.code == OK else [o.code])
+            o.code = code
+        elif code not in o.warnings:
+            o.warnings.append(code)
+
+    def _source_gate(self, o: ClaimOutcome) -> None:
+        """The registered-source gate: UNSOURCED unless the claim is grounded."""
+        manifest = self._gate()
+        if manifest is None:
+            return
+        from .._sources import is_grounded
+        from .._sources._gate import unsourced_message
+
+        if is_grounded(o.claim, manifest, self.db):
+            return
+        if o.code == OK or self._fails(UNSOURCED):
+            o.status = "unsourced"
+        if o.code == OK:
+            o.code = UNSOURCED
+        else:
+            self._found(o, UNSOURCED)
+        o.result.setdefault("details", []).append(
+            unsourced_message(o.claim, manifest, self.db)
+        )
 
     def _fails(self, code: int) -> bool:
         return (
