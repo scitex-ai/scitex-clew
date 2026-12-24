@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.71.0] — 2026-12-24
+
 ### Added
 - `scitex_clew.origin("31.9")`, `scitex-clew origin 31.9` and the tool `clew_origin` say where
   a number in the text comes from: each registered claim that holds it, its source file, the
