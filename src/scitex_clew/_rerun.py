@@ -130,20 +130,12 @@ def _verify_single(
     if not plan.can_sandbox:
         # Outputs saved outside <stem>_out/ would be overwritten in place by a
         # replay: refuse rather than touch the originals.
-        logger.warning(
-            "clew rerun: %s not re-run — %d output(s) outside %s cannot be "
-            "sandboxed: %s",
-            session_id,
-            len(plan.outside_outputs),
-            plan.out_root,
-            plan.outside_outputs[:5],
-        )
+        logger.warning("clew rerun: %s: %s", session_id, plan.outside_reason)
         return dataclasses.replace(
             _unknown_result(
                 session_id,
                 script_path,
-                f"not re-run: {len(plan.outside_outputs)} output(s) outside "
-                f"{plan.out_root}",
+                plan.outside_reason,
             ),
             files=[
                 FileVerification(

@@ -9,7 +9,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Changed
 - Exit codes: `clew chain`, `clew dag` (also with `--target` and `--claims`), `clew rerun-dag`
-  and `clew rerun-claims` exit 0 only when the check passed. Except for `clew dag` alone, they exited 0 whatever they found.
+  and `clew rerun-claims` exit 0 only when the check passed. Except for `clew dag` alone, they
+  exited 0 whatever they found.
   Now 10 (`UNVERIFIED`) means that the check failed, or that nothing was checked or run (no
   recorded run wrote the file), and 20 (`NO_CLAIMS`) that `dag --claims` or `rerun-claims` found
   no claim. **A script that relied on 0** must read the code: under `set -e` add `|| code=$?` and
@@ -24,6 +25,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 ### Fixed
 - `clew dag --claims` and `clew rerun-claims` cover every claim; they stopped after 100.
 - `clew rerun-claims` without a matching claim runs nothing; it re-ran the whole project.
+- A re-run leaves the project's links as they were. For a script that saves with
+  `symlink_from_cwd=True` or `symlink_to=`, `clew rerun`, `rerun-dag` and `rerun-claims` left
+  the link pointing into the removed sandbox.
+- A run that saves outside its `<script>_out/` is still not re-run, because that would write
+  over the original; the command now names the files and how to repair it.
 
 ## [0.72.0] — 2026-12-25
 

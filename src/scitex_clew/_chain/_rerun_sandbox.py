@@ -13,8 +13,14 @@ Contract
   working; its own ``<stem>_out/`` is not), so the caller-anchored
   ``stx.io.save`` writes to ``<sandbox>/<stem>_out/…`` and the session tree
   lands under ``SCITEX_SESSION_OUT_DIR=<sandbox>``. A run whose recorded
-  outputs lie OUTSIDE ``<stem>_out/`` (absolute-path saves) cannot be
-  sandboxed this way and is refused, not re-run.
+  outputs lie OUTSIDE ``<stem>_out/`` is refused, not re-run: an absolute
+  path, a path relative to the recorded ``cwd`` and a file beside the script
+  (a symlink in the sandbox) all lead to the original, which the replay would
+  write over. :attr:`SandboxPlan.outside_reason` names them and the repair.
+* **Leave the project's links alone.** ``stx.io.save(symlink_from_cwd=True)``
+  and ``symlink_to=`` re-create a link in the project that then leads into the
+  sandbox. After the replay such a link gets its old text back; one that was
+  not there before is removed (:func:`_restore_links`).
 * **Compare by full relative path + hash.** Original output
   ``<stem>_out/fig/a.png`` is compared with ``<sandbox>/<stem>_out/fig/a.png``
   only — never with another file that merely shares its basename.
@@ -75,6 +81,19 @@ class SandboxPlan:
     @property
     def can_sandbox(self) -> bool:
         return not self.outside_outputs and self.refusal is None
+
+    @property
+    def outside_reason(self) -> str:
+        """Which outputs keep the run from being replayed, and the repair."""
+        shown = ", ".join(self.outside_outputs[:5])
+        more = len(self.outside_outputs) - 5
+        return (
+            f"not re-run: it saves outside {self.out_root}, where a re-run would "
+            f"write over the original: {shown}{f' and {more} more' if more > 0 else ''}. "
+            "To repair, save with a relative path through stx.io.save, which writes "
+            f"under {self.out_root.name}/ (symlink_from_cwd=True keeps a link at the "
+            "relative path), and run the script once more"
+        )
 
 
 def _metadata(run_info: dict) -> dict:
@@ -229,6 +248,40 @@ def relative_outputs(
     return out
 
 
+def _links(plan: SandboxPlan, sandbox: Path):
+    """``(path, text)`` of every symlink below the recorded cwd and script dir."""
+    roots = {plan.cwd.resolve()}
+    if plan.script is not None:
+        roots.add(plan.script.parent.resolve())
+    for root in roots:
+        if any(other in root.parents for other in roots):
+            continue
+        stack = [str(root)]
+        while stack:
+            try:
+                entries = list(os.scandir(stack.pop()))
+            except OSError:  # unreadable or gone: no link of ours to find there
+                continue
+            for entry in entries:
+                if entry.is_symlink():
+                    yield entry.path, os.readlink(entry.path)
+                elif entry.is_dir() and entry.name != ".git" and (
+                    entry.path != os.path.realpath(sandbox)
+                ):
+                    stack.append(entry.path)
+
+
+def _restore_links(plan: SandboxPlan, sandbox: Path, before: dict[str, str]) -> None:
+    """Undo the links a replay moved into ``sandbox`` (see module doc)."""
+    inside = os.path.realpath(sandbox) + os.sep
+    for path, _text in list(_links(plan, sandbox)):
+        if not os.path.realpath(path).startswith(inside):
+            continue
+        os.unlink(path)
+        if path in before:
+            os.symlink(before[path], path)
+
+
 def _mirror_cwd(plan: SandboxPlan, sandbox: Path) -> None:
     """Symlink the recorded cwd's entries into ``sandbox`` (not the out root)."""
     for entry in plan.cwd.iterdir():
@@ -293,6 +346,7 @@ def run_in_sandbox(plan: SandboxPlan, db, timeout: int) -> SandboxRun:
     from .._db._scope import PROJECT_SCOPE_ENV
 
     env[PROJECT_SCOPE_ENV] = db._runs.project
+    links = dict(_links(plan, sandbox))
     try:
         proc = subprocess.run(
             cmd,
@@ -304,6 +358,8 @@ def run_in_sandbox(plan: SandboxPlan, db, timeout: int) -> SandboxRun:
         )
     except subprocess.TimeoutExpired:
         return SandboxRun(None, sandbox, script_copy, None, {}, timed_out=True)
+    finally:
+        _restore_links(plan, sandbox, links)
 
     new_sid = _find_sandbox_session(db, script_copy, sandbox)
     new_outputs = {}

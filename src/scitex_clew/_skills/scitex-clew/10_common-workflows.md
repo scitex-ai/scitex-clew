@@ -91,6 +91,14 @@ dag_result = clew.rerun_dag(
 )
 ```
 
+A script that saves outside its own `<script>_out/` folder is not re-run: a
+re-run would write over the original (checked for absolute paths, paths relative
+to the working directory, and files beside the script). The `reason` of that run
+names the files. Repair: save with a relative path through `stx.io.save`, which
+writes under `<script>_out/` (`symlink_from_cwd=True` keeps a link at the
+relative path), and run the script once more. Until then `clew dag --target FILE`
+checks its files without running it.
+
 ## Rerun all claim-backing sessions
 
 ```python
