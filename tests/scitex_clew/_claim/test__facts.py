@@ -172,4 +172,51 @@ def test_text_output_shows_the_sentence(register, args):
     assert RIGHT_BUT_UNRECORDED in result.output
 
 
+@pytest.fixture
+def from_a_table(isolated_store, tmp_path, monkeypatch):
+    """Claim ``c1`` on a result that a recorded run computed from ``table.csv``."""
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / ".git").mkdir(exist_ok=True)
+    table, script, out = (tmp_path / n for n in ("table.csv", "make.py", "out.json"))
+    table.write_text("0.91\n")
+    script.write_text("# make\n")
+    out.write_text(json.dumps({"auc": 0.91}))
+    tracker = SessionTracker("made", script_path=str(script))
+    tracker.record_input(table)
+    tracker.record_output(out)
+    tracker.finalize(status="success", exit_code=0)
+    paper = tmp_path / "paper.tex"
+    paper.write_text("AUC 0.91\n")
+    clew.add_claim(
+        str(paper), line_number=1, claim_id="c1", claim_type="value",
+        claim_value="0.91", source_file=str(out), **LOCATED,
+    )  # fmt: skip
+    return table
+
+
+def test_a_changed_table_behind_a_number_is_named(from_a_table):
+    # Arrange
+    from_a_table.write_text("0.19\n")
+    # Act
+    result = CliRunner().invoke(main, ["verify"])
+    # Assert
+    assert "changed since the record: table.csv\n" in result.output
+
+
+def test_a_removed_table_behind_a_number_is_named(from_a_table):
+    # Arrange
+    from_a_table.unlink()
+    # Act
+    found = clew.verify_all_claims().to_dict()["claims"][0]["changed_files"]
+    # Assert
+    assert found == [{"path": "table.csv", "role": "input", "change": "missing"}]
+
+
+def test_an_unchanged_history_names_no_file(from_a_table):
+    # Arrange
+    # Act
+    claim = clew.verify_all_claims().to_dict()["claims"][0]
+    # Assert
+    assert (claim["outcome"], "changed_files" in claim) == ("OK", False)
+
 # EOF

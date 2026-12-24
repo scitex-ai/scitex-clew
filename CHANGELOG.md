@@ -7,6 +7,12 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- `clew verify` names the files that changed: `changed since the record: data/heights.csv`.
+  Before, a claim whose raw data or script had changed was refused with "a file or script
+  changed", and the author had to search for it. `changed_files` in `--json` and in the Python
+  result holds the same (`path`, `role`, `change`).
+
 ## [0.73.0] — 2026-12-25
 
 ### Added

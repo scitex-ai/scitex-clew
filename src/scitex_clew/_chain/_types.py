@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from enum import Enum
+from pathlib import Path
 from typing import Any, List, Optional, Tuple
 
 from .._core._deprecation import warn_renamed
@@ -202,6 +203,33 @@ def only_external_missing(runs) -> bool:
                 continue
             return False
     return found
+
+
+def changed_files(runs, root: Path | None) -> list[dict]:
+    """The files of ``runs`` that differ from their record, each once.
+
+    Each: ``path``, ``role`` and ``change`` (``changed`` or ``missing``). A path is
+    given relative to ``root``; of a file elsewhere only the name, because the
+    answer may be shown to someone who should not see the folders of this machine.
+    """
+    found: dict[str, dict] = {}
+    for run in runs:
+        for files, change in (
+            (run.mismatched_files, "changed"),
+            (run.missing_files, "missing"),
+        ):
+            for file in files:
+                path = Path(file.path)
+                inside = root is not None and path.is_relative_to(root)
+                found.setdefault(
+                    file.path,
+                    {
+                        "path": path.relative_to(root).as_posix() if inside else path.name,
+                        "role": file.role,
+                        "change": change,
+                    },
+                )
+    return sorted(found.values(), key=lambda f: (f["path"], f["change"]))
 
 
 @dataclass
