@@ -103,7 +103,7 @@ def source_version(root: Path, entries: list, repository_url: str | None = None)
     if version is None:
         return None
     if repository_url:
-        version.update(web_links(repository_url, version["commit"]))
+        version.update(web_links(repository_url, version["commit"], start=root))
     version["uncommitted_sources"] = _uncommitted(root, state["root"], entries)
     version["summary"] = _summary(version)
     return {

@@ -49,7 +49,9 @@ CLI: `clew git state [PATH] [--json]`, `clew git verify [SESSION_ID...] [--limit
 writes `source-version.json` (`scitex-clew.source-version` 1.0.0): `commit`,
 `short`, `committed_at`, `branch`, `dirty`, `uncommitted_sources`,
 `repository_url` / `commit_url` / `history_url` (Gitea, GitHub and GitLab
-URL shapes; none for an ssh alias or a local path) and
+URL shapes; none for an ssh alias, a local path, or a host without a dot
+such as `http://gitea:3000`, unless `git.public_url: https://git.example.org`
+in `.scitex/clew/config.yaml` names its public address) and
 `summary.ja` = 「この記事は 2026-12-17 版（コミット abc1234、2026-12-17 01:38）の資料から作成」.
 `claims.json` entries carry `git` (without the host's absolute `root`).
 

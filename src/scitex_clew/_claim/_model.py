@@ -307,6 +307,9 @@ class ClaimVerification:
     #: The open notice of a source that changed to another script, with its
     #: ``message``; it changes no outcome.
     source_change: dict | None = None
+    #: ``{"value", "record", "sentence"}``: does the value match its file, and
+    #: is a run known that made the file (see :mod:`._facts`).
+    facts: dict | None = None
 
     @property
     def is_verified(self) -> bool:
@@ -324,6 +327,7 @@ class ClaimVerification:
             "chain_verified": self.chain_verified,
             "outcome": self.outcome,
             "severity": self.severity,
+            "facts": self.facts,
             "details": self.details,
             "environment": self.environment,
             "exceptions": self.exceptions,

@@ -7,7 +7,19 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- A claim check says apart whether the value is right and whether anyone knows how its file was
+  made. `facts` in `--json` of `clew verify` and `clew claim verify`, in the Web API, the Python
+  results and the MCP tools has `value` (`matches`, `differs`, `not checked`), `record`
+  (`found`, `none known`) and one `sentence` saying what holds and what to do; the text output
+  shows the sentence. A right value whose file came from no recorded run ended as `NO_LINEAGE`
+  and read as wrong. No outcome, severity or exit code changed.
+- The setting `git.public_url` in `.scitex/clew/config.yaml` names the public address of a Git
+  service whose remote has a host name without a dot.
+
 ### Changed
+- The Web API describes what a strict check asks for that a caller may not have: a recorded run
+  that made the claim's file.
 - Exit codes: `clew chain`, `clew dag` (also with `--target` and `--claims`), `clew rerun-dag`
   and `clew rerun-claims` exit 0 only when the check passed. Except for `clew dag` alone, they
   exited 0 whatever they found.
@@ -35,6 +47,9 @@ versions follow [Semantic Versioning](https://semver.org/).
   other targets pass; it was left out in silence.
 
 ### Fixed
+- No web link for a remote whose host has no dot, such as `http://gitea:3000/...` or `localhost`,
+  also with a port; only `https` without a port was left out. Nobody outside that network
+  could open these links.
 - A script that was changed and run again no longer fails the whole project for ever because of
   its older run. `clew rerun-dag` without `--target` leaves out the files that only the older
   run wrote, `clew dag` does so when they are gone, and both name it. It counts as older only

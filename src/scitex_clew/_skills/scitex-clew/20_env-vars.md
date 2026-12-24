@@ -80,6 +80,7 @@ Keys clew reads:
 | `verify.require_support` | claim types that need supports ([27](27_claim-supports.md)) |
 | `capture.external` | files read outside the project ([16](16_unconscious-capture.md)) |
 | `capture.child_processes` | programs to ignore ([31](31_child-processes.md)) |
+| `git.public_url` | web address of a Git service whose remote has a host without a dot ([29](29_git-provenance.md)) |
 | `grouper` | graph grouping ([14](14_grouping.md)); taken whole from the highest scope that has it |
 
 `verify.severity` sets what each pattern does to `clew verify` (`error` fails the run / blocks DONE, `warning` is reported but

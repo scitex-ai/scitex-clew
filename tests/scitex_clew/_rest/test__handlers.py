@@ -235,6 +235,27 @@ def test_strict_verify_without_a_recorded_run_has_no_evidence_graph(registered):
     assert (claim["outcome"], claim["state"]) == ("NO_LINEAGE", "no_evidence_graph")
 
 
+def test_strict_verify_says_value_and_record_apart(registered):
+    # Arrange
+    _, call, _, _ = registered
+    # Act
+    _, body = call("clew.claims.validate")
+    facts = body["data"]["claims"][0]["facts"]
+    # Assert
+    assert (facts["value"], facts["record"]) == ("matches", "none known")
+
+
+def test_the_strict_field_says_what_an_outsider_may_not_have():
+    # Arrange
+    from scitex_clew._rest import OPERATIONS
+
+    op = next(o for o in OPERATIONS if o.operation_id == "clew.claims.validate")
+    # Act
+    help_text = str(next(f for f in op.params if f.name == "strict"))
+    # Assert
+    assert "recorded run" in help_text
+
+
 def test_a_read_scope_cannot_register(api):
     # Arrange
     _, call = api

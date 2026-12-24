@@ -21,7 +21,9 @@ clew_claims_validate  POST /api/v1/clew/claims/validate                 clew:cla
 ``validate`` (Clew's verify) re-checks every matching claim (strict by default), stores each
 outcome, and answers per claim with Clew's outcome and code plus the
 provider-neutral ``state`` Live Paper shows (``supported``,
-``not_supported``, ``not_checkable``, ``no_evidence_graph``). Every path is
+``not_supported``, ``not_checkable``, ``no_evidence_graph``), and ``facts``:
+``value`` (matches / differs / not checked), ``record`` (found / none known) and
+one ``sentence`` saying what holds and what to do. Every path is
 project-relative; a path or link that resolves outside the project is refused.
 """
 
@@ -179,7 +181,11 @@ OPERATIONS = (
                 "strict",
                 "boolean",
                 False,
-                "Also check the recorded lineage (default true)",
+                "Also require that a recorded run made the claim's file "
+                "(default true). A file that was not written in a recorded run "
+                "then ends as NO_LINEAGE with severity error, also when the "
+                "value is right: read facts.value and facts.record, or send "
+                "false to check the value and the file only",
             ),
         ),
         item=False,

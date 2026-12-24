@@ -175,6 +175,7 @@ def _claim_entry(claim, cv, level: int, timeout: int, rerun_cache: dict) -> dict
         "label": label(verdict, achieved, en, ja),
         # the severity ``clew verify`` (same strict/config) gives this outcome
         "gate_severity": cv.severity,
+        "facts": cv.facts,
         "steps": steps,
     }
 

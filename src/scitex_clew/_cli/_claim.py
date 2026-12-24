@@ -384,6 +384,7 @@ def claim_verify(
     else:
         c = result.get("claim", {})
         click.echo(f"[{'OK' if passes else 'FAIL'}] {result['outcome']}")
+        click.echo(result["facts"]["sentence"])
         click.echo(f"claim_id:        {c.get('claim_id')}")
         click.echo(f"status:          {c.get('status')}")
         click.echo(f"source_verified: {result.get('source_verified')}")
