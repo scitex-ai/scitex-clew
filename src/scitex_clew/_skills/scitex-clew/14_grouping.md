@@ -35,7 +35,7 @@ grouper:
 
 ## Project config
 
-Place at `<project_root>/.scitex/clew/config.yaml`. `clew.mermaid()` walks up from CWD to find it. Absent → `auto()` is used.
+Place at `<project_root>/.scitex/clew/config.yaml`. Without one there, `~/.scitex/clew/config.yaml` is used; without both, `auto()`.
 
 ## Python API
 

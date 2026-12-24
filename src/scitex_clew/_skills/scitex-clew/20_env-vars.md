@@ -80,7 +80,7 @@ Keys clew reads:
 | `verify.require_support` | claim types that need supports ([27](27_claim-supports.md)) |
 | `capture.external` | files read outside the project ([16](16_unconscious-capture.md)) |
 | `capture.child_processes` | programs to ignore ([31](31_child-processes.md)) |
-| `grouper` | graph grouping ([14](14_grouping.md)); read only from the nearest `config.yaml`, not from the user scope |
+| `grouper` | graph grouping ([14](14_grouping.md)); taken whole from the highest scope that has it |
 
 `verify.severity` sets what each pattern does to `clew verify` (`error` fails the run / blocks DONE, `warning` is reported but
 tolerated, `ignore` is dropped):
