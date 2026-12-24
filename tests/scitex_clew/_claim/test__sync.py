@@ -286,4 +286,25 @@ def test_load_claim_specs_reads_a_claims_mapping(tmp_path):
     assert [s["claim_id"] for s in specs] == ["a"]
 
 
+@pytest.mark.parametrize("text", ["", "# nothing\n", "claim:\n  - a\n", "claims:\n"])
+def test_load_claim_specs_refuses_a_file_without_a_list(tmp_path, text):
+    # Arrange
+    spec = tmp_path / "claims.yaml"
+    spec.write_text(text, encoding="utf-8")
+    # Act
+    # Assert
+    with pytest.raises(ValueError, match="no claims list found"):
+        load_claim_specs(spec)
+
+
+def test_load_claim_specs_reads_a_written_empty_list(tmp_path):
+    # Arrange
+    spec = tmp_path / "claims.yaml"
+    spec.write_text("claims: []\n", encoding="utf-8")
+    # Act
+    specs = load_claim_specs(spec)
+    # Assert
+    assert specs == []
+
+
 # EOF

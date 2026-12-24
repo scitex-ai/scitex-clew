@@ -58,6 +58,8 @@ entry takes `add_claim`'s keys: `file_path`, `claim_type`, `claim_id`,
   `Claim.registrar` / `Claim.document`). `sync_claims` writes both; an
   `add_claim` caller may set them too.
 - A claim registered without a registrar is never withdrawn by any sync.
+- A spec file without a `claims` list is refused. To withdraw the whole set, write
+  `claims: []`.
 - **Withdrawn** = status `withdrawn` and the row hidden. The row and its
   history stay in the store; it is excluded from `list_claims`, `claims.json`,
   the manuscript feed and every total. Syncing it again restores it.

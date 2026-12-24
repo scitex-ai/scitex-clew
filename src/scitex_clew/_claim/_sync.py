@@ -341,7 +341,9 @@ def load_claim_specs(path: str | Path) -> list[dict]:
     """Read claim specs from a YAML or JSON file.
 
     The file holds a list of claim mappings, or a mapping with a ``claims``
-    list (other top-level keys are ignored).
+    list (other top-level keys are ignored). A file without any list raises:
+    an empty set withdraws every claim, so it has to be written as
+    ``claims: []`` and cannot come from a truncated or misspelt file.
     """
     import yaml
 
@@ -349,7 +351,9 @@ def load_claim_specs(path: str | Path) -> list[dict]:
     if isinstance(data, Mapping):
         data = data.get("claims")
     if data is None:
-        return []
+        raise ValueError(
+            f"{path}: no claims list found; write 'claims: []' to withdraw them all"
+        )
     if not isinstance(data, list):
         raise ValueError(f"{path}: expected a list of claims or a 'claims' list")
     return data
