@@ -39,7 +39,7 @@ from scitex_clew import (
 )
 
 result = verify_run("20261103_120000_abc12345")
-ok = verify_file("results/figure_3.png")
+check = verify_file("results/figure_3.png", expected_hash)  # hash recorded for the file; check.is_verified
 
 # Fail-loud claim-set verification (the `clew verify` DONE gate).
 # Returns a VerificationResult dataclass (.to_dict() gives the JSON shape):
@@ -75,12 +75,14 @@ See [02_quick-start.md](02_quick-start.md) for usage examples and
 Operator invariant (neurovista, 2026-06-30): dev-speed caching is fine; a
 correctness-breaking cache is not. A "false green" — a cached `VERIFIED` for
 content that has since changed — must never occur; no mechanism below can
-produce one. Audited against the source at **v0.6.0**; paths are current.
+produce one. Checked against the source of 0.71.0.
 
-> **Summary.** Every clew cache is keyed by content hash — SHA-256 of the
-> live file bytes, first 32 hex chars (`_hash.py`). No mtime-based logic
-> exists anywhere in the package: `rg -n "mtime" src/ -g '*.py'` → zero
-> matches (re-verified at v0.6.0; only this document mentions "mtime").
+> **Summary.** Each verification pass reads the recorded files again and
+> compares their full SHA-256 (64 hex characters, `_hash.py`). A file's
+> modification time never replaces this. It is used elsewhere: while a run
+> records, a hash is reused as long as size, mtime and inode are unchanged
+> (`_capture/_run.py`), and installed packages are re-hashed only when size
+> or mtime suggests an edit (`_chain/_env_requirements.py`).
 
 ### Verification levels at a glance
 
@@ -99,7 +101,7 @@ RERUN`, so a strict hook can require full re-execution via that property.
 `verify_run()` in `src/scitex_clew/_chain/_verify_ops.py` calls `hash_file()`
 from `src/scitex_clew/_hash.py` for every input, output, and script file
 recorded in the session. `hash_file` reads the file in 8 KiB chunks through
-`hashlib.sha256` and returns the first 32 hex characters. Unless a per-pass
+`hashlib.sha256` and returns the full digest. Unless a per-pass
 cache is explicitly threaded in (see (b)), every invocation reads the bytes
 fresh from disk — no module-global state, no mtime/size shortcut.
 
@@ -112,8 +114,8 @@ single `hash_file` call.
 `HashCache = Dict[str, str]` maps `str(Path(p).resolve())` → content hash.
 `new_hash_cache()` returns a fresh empty dict at each top-level verify entry
 point (`verify_chain` and the status pass in `_chain/_chain_ops.py`,
-`verify_dag` in `_chain/_dag.py`, `verify_all_claims` in
-`_claim/_verify.py`, `rerun_dag(skip_unchanged=True)` in `_rerun.py`) and is
+`verify_dag` in `_chain/_dag.py`, `verify_all_claims` through
+`_claim/_support_pass.py`, `rerun_dag(skip_unchanged=True)` in `_rerun.py`) and is
 threaded down the call stack — never persisted, never a module-global, never
 a mutable default argument.
 
@@ -149,7 +151,7 @@ freshness check re-reads actual file bytes.
 - Determinism is assumed: scripts that fetch live data or use unseeded
   randomness should not use `skip_unchanged=True`.
 
-### (d) Per-pass chain memo — `src/scitex_clew/_claim/_verify.py`
+### (d) Per-pass chain memo — `src/scitex_clew/_claim/_support_pass.py`
 
 `verify_all_claims()` also keeps a per-pass `chain_cache`
 (`{resolved source_file: ChainVerification}`) so N claims sharing one source
@@ -159,7 +161,8 @@ computed from live bytes within the same pass.
 
 ### (e) `frozen` flag — the one explicit hash-trust opt-out
 
-Not a cache, but the only mechanism that skips re-reading bytes: a file
+Not a cache, but it skips re-reading bytes (so does an offline-run input
+recorded by size only, page [23](23_offline-runs.md)): a file
 recorded with `frozen=1` (`file_hashes.frozen`,
 `src/scitex_clew/_db/_file_hashes.py`) is trusted at its recorded hash
 during verification (`src/scitex_clew/_chain/_verify_ops.py`). It is
@@ -172,15 +175,11 @@ cache.
 
 ### (f) Persistent verdict cache — NOT implemented (design record)
 
-A persistent L2/L3 verdict cache was planned for v0.2.20, but v0.2.20
-shipped claim CRUD instead; as of v0.6.0 there is **no persistent verdict
-cache in `src/`**. The `verification_results` table
-(`src/scitex_clew/_db/_core.py`) is an append-only history log keyed by
-`session_id`; its only reader is the Mermaid view
-(`src/scitex_clew/_viz/_mermaid_dag.py`), which still performs a live L1
-pass and uses the log solely to annotate the level badge when a past
-rerun-verified exists — a stored verdict never skips or overrides live
-hashing.
+There is **no persistent verdict cache**. The `verification_results` store is
+an append-only log with entries per run and per claim. Two things read it: the
+Mermaid view (`src/scitex_clew/_viz/_mermaid_dag.py`), which still hashes live
+and uses the log only to mark a past re-run, and `clew.claim_level_history`. A
+stored verdict never skips or overrides live hashing.
 
 The recorded design, kept for when it is built:
 

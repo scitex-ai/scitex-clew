@@ -15,7 +15,7 @@ schema is vendored at
 
 ## Connecting
 
-In process, live-paper discovers the entry point (no configuration needed
+In process, live-paper discovers the entry point (no configuration
 once both are installed):
 
 ```toml

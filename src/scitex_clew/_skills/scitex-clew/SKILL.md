@@ -47,7 +47,7 @@ scitex_clew.status(...)
 * [06](06_minimal-pruned-graph-and-claim-values.md) — pruned graph + claim value-vs-source; [07](07_evidence-provider.md) — live-paper evidence ([28](28_live-paper-supplement.md): supplement); [08](08_evidence-bundle.md) — signed bundle; [09](09_moving-records-between-stores.md) — move records between stores
 * [10_common-workflows.md](10_common-workflows.md), [12_mcp-tools-for-ai-agents.md](12_mcp-tools-for-ai-agents.md) — workflows + MCP access
 * [11](11_host-project-store.md) — a host's per-project store for a block: `clew.project_store(dsn, project_scope=...)`, `clew.store_target(name)`; per-thread, no env mutation
-* [13](13_registered-source-gate.md) — registered-source whitelist + amber `unsourced` verdict: `clew register-source`, hash-pinned manifest, grounding gate, exit `17`
+* [13](13_registered-source-gate.md) — registered-source whitelist + amber `unsourced` verdict: `clew register-source`, hash-pinned manifest, signing, `clew grounding`, exit `17`
 * [15_zero-dep-session.md](15_zero-dep-session.md) — the zero-dependency `clew.session()` provenance recorder: pure-stdlib `runs` + file-hash edges (fallback for `@stx.session`)
 * [16_unconscious-capture.md](16_unconscious-capture.md), [17_killed-runs-journal.md](17_killed-runs-journal.md), [31](31_child-processes.md) — capture, kills, child processes
 * [18_moving-the-project-directory.md](18_moving-the-project-directory.md) — lineage follows a moved/copied/mounted project: root marker, auto re-key, `clew store list-roots` / `clew store rebase`
@@ -57,7 +57,7 @@ scitex_clew.status(...)
 * [20_env-vars.md](20_env-vars.md), [14_grouping.md](14_grouping.md) — env vars + DAG-node grouping
 * [21](21_agentic-reasoning.md) — when-to-call discipline for AI agents using Clew as a reasoning substrate
 * [23](23_offline-runs.md) — other machines: shared DSN or `clew records import --rebase`; `declare-exception` / `declare-withheld`; `offline-run write|validate|ingest`; exception nodes, exit `25` warning
-* [22](22_agentic-reasoning-examples.md) — rationale (cache/tamper/provenance), anti-patterns, a worked example
+* [22](22_agentic-reasoning-examples.md) — rationale, anti-patterns, a worked example
 * [25](25_source-references.md) — hash-pinned rectangles and time ranges within project artifacts
 * [26](26_many-claims.md) — `add_claims` / `claims_batch`: bulk, one export
 * [27](27_claim-supports.md) — `supports=`: claims on claims

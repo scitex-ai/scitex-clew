@@ -1,7 +1,7 @@
 ---
 description: |
   [TOPIC] Registered-source gate + the `unsourced` verdict
-  [DETAILS] Opt-in, hash-pinned source whitelist: a claim is green only if its provenance chain traces to a human-registered source, else it gets the amber `unsourced` verdict (exit 17). Covers the manifest, `clew register-source`, the chain-walk grounding gate, and opt-in + monotonic semantics.
+  [DETAILS] Opt-in, hash-pinned source whitelist: a claim is green only if its provenance chain traces to a human-registered source, else it gets the amber `unsourced` verdict (exit 17). Covers the manifest, `clew register-source`, `clew grounding`, signing (`clew keygen` / `sign` / `verify-signatures`), and opt-in + monotonic semantics.
 tags: [scitex-clew-registered-source-gate]
 ---
 
@@ -21,7 +21,7 @@ green).
 
 ## The manifest (host-side, hash-pinned)
 
-`<project_root>/.scitex/clew/sources.json`:
+`<project_root>/.scitex/clew/signed/sources.json`:
 
 ```json
 {
@@ -33,12 +33,13 @@ green).
 
 * `path` is relative to the project root; `sha256` is the full digest of the
   file at registration time.
-* `signature` is **reserved** (default `null`): accepted-but-not-enforced
-  now; a follow-on will gpg-sign the manifest and reject an unsigned one.
-* Resolution tiers (mirrors the DB path): explicit arg > `$SCITEX_CLEW_SOURCES`
-  > `<project_root>/.scitex/clew/sources.json`.
-* The manifest is **read** by verify/export and **written only** by
-  `clew register-source` (human-run). Verify/export never write it.
+* `signature` holds an Ed25519 signature (`null` = unsigned), see
+  [Signing](#signing).
+* The manifest used is the first of: explicit argument, `$SCITEX_CLEW_SOURCES`,
+  then under `<project_root>/.scitex/clew/`: `signed/sources.json`,
+  `user_definitions/sources.json`, `sources.json` (the last two are old places).
+* The manifest is **read** by verify/export and **written only** by commands a
+  human runs: `clew register-source`, `unregister-source` and `sign`.
 
 Every entry is **tamper-checked on load**: the file's current sha256 is
 recomputed and compared to the pin. A changed file (`TAMPERED`) or an absent
@@ -51,13 +52,33 @@ clew register-source data/raw.csv       # pin a trusted source (idempotent)
 clew register-source a.csv b.csv        # register several at once
 clew list-sources                       # show entries + OK/TAMPERED/MISSING
 clew unregister-source data/raw.csv     # remove an entry
+clew grounding auc                      # why claim `auc` is grounded or not
 ```
 
-`register-source` is the one sanctioned WRITE path.
+`clew grounding` takes a claim id or `paper.tex:L42` and prints the reason
+(`grounded`, `no_chain_match`, `no_manifest`, `manifest_untrusted`,
+`claim_not_found`), the matched source and a hint to fix it.
+
+## Signing
+
+Optional. Once `.scitex/clew/signed/signing.pub` exists, only a correctly
+signed manifest counts; with an unsigned or changed one every claim is
+`unsourced`.
+
+```bash
+clew keygen               # private key: ~/.scitex/clew/signing.key; public key: signed/signing.pub
+clew sign                 # sign the manifest; repeat after every change of the manifest
+clew verify-signatures    # exit 0 = signed and valid
+```
+
+Commit `signing.pub` and `sources.json`; never commit the private key. Needs
+`pip install 'scitex-clew[sign]'`: without it a signed project's claims all
+read `unsourced`.
 
 ## The verdict (precedence)
 
-When the gate is **active** (a non-empty manifest with ≥1 valid entry):
+When the gate is **active** (a manifest with ≥1 valid entry, or any manifest
+once `signing.pub` exists):
 
 ```
 mismatch / missing  (red, hash failures)      # outrank everything
@@ -74,7 +95,7 @@ Key points:
 * Colour ≠ exit severity: the node is amber, but the gate still **fails**
   (`clew verify` returns `17`).
 
-When the gate is **inactive** (no manifest), resolution is identical to the
+When the gate is **inactive** (no manifest, or no valid entry), resolution is identical to the
 pre-gate behavior — verified stays verified.
 
 ## Grounding (the laundering guard)
@@ -89,14 +110,13 @@ claim's own source) matches a **valid** registered-source entry by
 * a chain grounded only by a **tampered** entry is **unsourced** (the tampered
   entry is not a valid anchor).
 
-`is_grounded` is a pure function — the compute-time follow-on (a session-exit
-observer) will call the identical logic.
+A claim with only `supports` is grounded when every claim it rests on is.
 
 ## Schema (additive, backward-compatible)
 
 * Per-claim `claims.json` → `1.4`: adds `unsourced` to the palette, a
-  per-claim `grounded` bool (`null` when the gate is inactive), an
-  `unsourced` legend entry, and `attestation.unsourced_count`.
+  per-claim `grounded` bool (`null` when the gate is inactive) and
+  `attestation.unsourced_count`.
 * Unified render feed → `1.6-unified`: adds the `unsourced` bucket to
   `attestation.counts`; an ungrounded claim makes the badge `partial`.
 * Consumers that ignore the new fields are unaffected.
@@ -105,8 +125,8 @@ observer) will call the identical logic.
 
 ## Palette
 
-`unsourced` = burnt amber `#b26a00` — its own reader bucket (not verified,
-not failed-red). The hue clears the palette's colour-universal-design ΔE
+`unsourced` = burnt amber `#b26a00` in the status palette. Readers see it in
+the `suspect` bucket (`display_group`, `#d29922`). The hue clears the palette's colour-universal-design ΔE
 floor (CIE76 ≥ 12) against all 7 other states across normal / protanopia /
 deuteranopia / tritanopia (Machado-2009, severity 1.0).
 
@@ -117,5 +137,5 @@ import scitex_clew as clew
 clew.register_source("data/raw.csv")        # write the manifest (human path)
 clew.list_sources()                          # entries + validity
 clew.load_sources_manifest()                 # SourcesManifest | None
-clew.is_grounded(claim, manifest, db)        # the pure gate function
+clew.is_claim_grounded("auc")                # {"grounded", "reason", "matched_source", "fix_hint", ...}
 ```

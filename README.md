@@ -19,7 +19,7 @@
   <a href="https://scitex-clew.readthedocs.io/"><img src="https://img.shields.io/readthedocs/scitex-clew?label=docs" alt="docs"></a>
 </p>
 <p align="center">
-  <a href="https://github.com/scitex-ai/scitex-clew/actions/workflows/pytest-matrix-on-ubuntu-py3-11-3-12-3-13.yml"><img src="https://img.shields.io/github/actions/workflow/status/ywatanabe1989/scitex-clew/pytest-matrix-on-ubuntu-py3-11-3-12-3-13.yml?branch=develop&label=tests" alt="tests"></a>
+  <a href="https://github.com/scitex-ai/scitex-clew/actions/workflows/release-ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/scitex-ai/scitex-clew/release-ci.yml?branch=develop&label=tests" alt="tests"></a>
   <a href="https://codecov.io/gh/scitex-ai/scitex-clew"><img src="https://img.shields.io/codecov/c/github/scitex-ai/scitex-clew/develop?label=cov" alt="cov"></a>
 </p>
 <!-- scitex-badges:end -->
@@ -106,7 +106,7 @@ graph LR
 What clew guarantees, each with its full statement in a skill page:
 
 - **Verification covers only what a claim rests on.** `clew.prune(target)` (CLI `clew prune`) keeps the runs and files on a path to the target; claim verification uses this pruned graph. The pre-0.40 `slice` names remain as deprecated aliases until 1.0.0. [Pruned graph](src/scitex_clew/_skills/scitex-clew/06_minimal-pruned-graph-and-claim-values.md)
-- **Caches never hide a change.** Every cache key is a SHA-256 of live file bytes; no mtime logic. [Python API](src/scitex_clew/_skills/scitex-clew/03_python-api.md)
+- **Caches never hide a change.** Each verification reads the recorded files again and compares their SHA-256; no earlier verdict is reused. [Python API](src/scitex_clew/_skills/scitex-clew/03_python-api.md)
 - **Capture is automatic inside the project root.** Files read from outside it are recorded as external inputs with their hash. [Unconscious capture](src/scitex_clew/_skills/scitex-clew/16_unconscious-capture.md)
 - **Killed runs keep their record.** A per-session journal is replayed on the next start. [Killed runs](src/scitex_clew/_skills/scitex-clew/17_killed-runs-journal.md)
 - **Recording can be turned off.** `SCITEX_CLEW_CAPTURE=0` disables all automatic recording. [Environment variables](src/scitex_clew/_skills/scitex-clew/20_env-vars.md)
@@ -120,8 +120,10 @@ What clew guarantees, each with its full statement in a skill page:
 <br>
 
 ```python
-clew.add_claim("Fig 1 shows p<0.05", source_files=["fig1.png"])
-clew.verify_claim("Fig 1")
+clew.add_claim("paper.tex", "statistic", line_number=42,
+               claim_value="p = 0.003", source_file="results/stats.csv",
+               claim_id="fig1_p")
+clew.verify_claim("fig1_p")        # or "paper.tex:L42"
 clew.mermaid(claims=True)          # Mermaid DAG diagram
 ```
 
@@ -143,7 +145,7 @@ clew export-evidence --out report.json
 clew --help-recursive                # every command
 ```
 
-**[Full CLI reference](https://scitex-clew.readthedocs.io/en/latest/quickstart.html)**
+**[Full CLI reference](https://scitex-clew.readthedocs.io/en/latest/cli.html)**
 
 </details>
 
@@ -156,7 +158,7 @@ Agents verify runs, trace provenance and manage claims with the same
 operations as the Python API. `clew mcp list-tools -vv` lists every tool with
 its arguments.
 
-**[Full MCP specification](https://scitex-clew.readthedocs.io/en/latest/api/scitex_clew._mcp.html)**
+**[MCP guide](https://scitex-clew.readthedocs.io/en/latest/mcp.html)**
 
 </details>
 
@@ -182,7 +184,7 @@ flowchart LR
     session["scitex-session"] -->|run hooks| clew["<b>scitex-clew</b>"]
     io["scitex-io"] -->|load/save hooks| clew
     scholar["scitex-scholar"] -->|resolved citations| clew
-    clew -->|evidence-report 1.3.0<br/>entry point, no import| lp["scitex-live-paper"]
+    clew -->|evidence-report<br/>entry point, no import| lp["scitex-live-paper"]
     lp -->|PDF viewer| rp["scitex-rich-pdf"]
 ```
 
@@ -190,7 +192,7 @@ flowchart LR
 
 - **scitex-session** and **scitex-io** own running scripts and file I/O; clew subscribes to their hooks and records what they open and write.
 - **scitex-scholar** resolves `\cite` keys; clew keeps the citation ledger and checks manuscript citations against it.
-- **scitex-live-paper** renders the paper and per-claim state. It never imports clew: clew owns the evidence-provider adapter and reports through the `scitex-live-paper.evidence-report` 1.3.0 contract, found by the `scitex.livepaper.renderers` entry point. [Evidence provider](src/scitex_clew/_skills/scitex-clew/07_evidence-provider.md)
+- **scitex-live-paper** renders the paper and per-claim state. It never imports clew: clew owns the evidence-provider adapter and reports through the `scitex-live-paper.evidence-report` contract, found by the `scitex.livepaper.renderers` entry point. [Evidence provider](src/scitex_clew/_skills/scitex-clew/07_evidence-provider.md)
 - **scitex-rich-pdf** is the PDF viewer live-paper uses; clew does not touch it.
 
 With the umbrella, one decorator records a whole run:

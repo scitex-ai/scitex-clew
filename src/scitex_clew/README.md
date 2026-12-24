@@ -18,7 +18,7 @@ dependency DAG, and lets you verify the entire pipeline at any time.
 
 *DAG states: green (verified), red (mismatch), grey (unknown)*
 
-## Public API (19 functions)
+## Public API (most used functions)
 
 ```python
 import scitex as stx
@@ -105,15 +105,17 @@ stx.clew.rerun_claims(file_path="paper.tex")
 ## CLI Commands
 
 ```bash
-scitex clew list                         # List runs
-scitex clew status                       # git-status-like summary
-scitex clew run SESSION_ID               # Verify specific run
-scitex clew run SESSION_ID --from-scratch # Rerun verification
-scitex clew chain FILE_PATH              # Trace dependencies
-scitex clew stats                        # Database statistics
+clew list-runs                           # List runs
+clew status                              # git-status-like summary
+clew verify SESSION_ID                   # Verify specific run
+clew rerun-dag --target FILE_PATH        # Rerun in a sandbox and compare
+clew chain FILE_PATH                     # Trace dependencies
+clew show-stats                          # Database statistics
 ```
 
-## MCP Tools (9 tools)
+## MCP Tools
+
+The main tools; `clew mcp list-tools -vv` lists all of them.
 
 | Tool | Python API |
 |------|------------|
@@ -121,7 +123,7 @@ scitex clew stats                        # Database statistics
 | `clew_run` | `stx.clew.run()` |
 | `clew_chain` | `stx.clew.chain()` |
 | `clew_dag` | `stx.clew.dag()` |
-| `clew_list` | `stx.clew.list_runs()` |
+| `clew_list_runs` | `stx.clew.list_runs()` |
 | `clew_stats` | `stx.clew.stats()` |
 | `clew_mermaid` | `stx.clew.mermaid()` |
 | `clew_rerun_dag` | `stx.clew.rerun_dag()` |
@@ -148,7 +150,7 @@ scitex_clew/
 
 ## Examples
 
-See [`examples/scitex/clew/`](../../../../examples/scitex/clew/) for complete working pipelines:
+See [`examples/`](../../examples/) for complete working pipelines:
 - **Sequential**: 3-branch pipeline merging into final analysis
 - **Multi-parent**: Diamond DAG with multi-parent nodes and claims
 

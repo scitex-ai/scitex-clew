@@ -89,13 +89,13 @@ CLI
    clew status
 
    # List runs
-   clew list --limit 10
+   clew list-runs --limit 10
 
    # Verify a session
    clew verify SESSION_ID
 
-   # Generate Mermaid diagram
-   clew mermaid
+   # Generate Mermaid diagram of all claims
+   clew print-mermaid --claims
 
    # List Python APIs
    clew list-python-apis -v

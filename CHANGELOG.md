@@ -35,6 +35,9 @@ versions follow [Semantic Versioning](https://semver.org/).
   was read through, else `<external>/<file name>`; its hash is unchanged and the store
   keeps the full path (#277).
 
+### Docs
+- The skill pages, the README files and the Sphinx pages describe the calls, commands, return values and defaults of 0.71.0. New: how to sign the source manifest and how to ask why a claim is not grounded.
+
 ## [0.71.0] — 2026-12-24
 
 ### Added

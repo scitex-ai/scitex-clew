@@ -1,7 +1,7 @@
 ---
 description: |
   [TOPIC] clew CLI Reference
-  [DETAILS] Top-level subcommands of the `clew` CLI — status, list-runs, verify, chain, prune, dag, rerun-dag, rerun-claims, show-stats, print-mermaid, claim, mcp, skills.
+  [DETAILS] Top-level subcommands of the `clew` CLI — status, list-runs, verify, chain, prune, dag, rerun-dag, rerun-claims, show-stats, print-mermaid, claim, mcp, dev skills.
 tags: [scitex-clew-cli-reference]
 ---
 
@@ -14,7 +14,7 @@ tags: [scitex-clew-cli-reference]
 | Command                       | Purpose                                            |
 |-------------------------------|----------------------------------------------------|
 | `clew status`                 | Git-status-like overview of verification state     |
-| `clew list-runs`              | List tracked runs (filter by status)               |
+| `clew list-runs` | List tracked runs (filter by status) |
 | `clew verify`                 | Verify EVERY registered claim; fail-loud exit code |
 | `clew verify <SESSION>`       | Re-hash one session's files and compare (fail-loud)|
 | `clew chain <PATH>`           | Trace + verify the provenance chain for a file     |
@@ -27,7 +27,7 @@ tags: [scitex-clew-cli-reference]
 | `clew claim <add\|list\|verify\|sync\|register-intermediate>` | Manuscript claims ([32](32_claim-sync.md)) |
 | `clew records <export\|import>` | Move records between stores via a JSON file ([09](09_moving-records-between-stores.md)) |
 | `clew mcp start`              | Start the MCP server (stdio) for AI agents         |
-| `clew skills <list\|get>`     | List / retrieve embedded skill pages               |
+| `clew dev skills <list\|get\|install>` | Embedded skill pages |
 
 Every command accepts `--json`, also at the top level (`clew --json status`).
 
@@ -46,7 +46,7 @@ A run-level chain includes every input and output of every ancestor run. The
 | Level | Meaning |
 |-------|---------|
 | `0` | run-level closure — the historical `chain` view |
-| `1` | on-path (default): drops sibling outputs, their consumers, and runs/files on no path to the target. All inputs of a KEPT run stay (Clew cannot see inside a run) |
+| `1` | on-path (default): drops sibling outputs, their consumers, and runs/files on no path to the target. All inputs of a KEPT run stay, except config it never read (`--keep-unread-config` keeps it) |
 | `2` | level 1 + per-output `derived_from` declarations (`record_output(path, derived_from=[...])`): an output only pulls the inputs it declares; undeclared runs fall back to level 1 |
 
 ```bash

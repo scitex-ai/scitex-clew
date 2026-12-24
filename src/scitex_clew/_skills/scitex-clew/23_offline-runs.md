@@ -39,7 +39,7 @@ clew declare-exception 2026Y-12M-01D-10h00m00s_GPU1 \
 Python: `scitex_clew.declare_exception(session_id, reason)`. A reason is
 required. The run becomes `provenance = exception`; its files present here
 are still hash-checked (a changed one fails), files not on this host stand as
-declared, `clew rerun` never executes it, and claims downstream read
+declared, `clew rerun-dag` never executes it, and claims downstream read
 `exception` with the reason. (A run marked `exception` by other means, without
 this declaration, keeps the strict rule: a missing file fails it.)
 
@@ -135,7 +135,7 @@ clew offline-run ingest run_manifest            # --dry-run to preview, --json
 | declared file present here, changed | the run fails -> downstream claims `STALE_LINEAGE` |
 | declared file not on this host (raw data, 400 GB of outputs, a scratch dir) | taken as declared, listed, not failed |
 | script present here and edited since | fails, like a tracked run |
-| `clew rerun` / `rerun-dag` | never executes it; hash-checks instead |
+| `clew rerun-dag` / `clew rerun-claims` | never executes it; hash-checks instead |
 
 A claim whose lineage passes through the node: stored status `verified`,
 reader status **`exception`** ("matches its source, but a hand-declared step

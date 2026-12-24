@@ -9,7 +9,7 @@ Installation
 
 .. code-block:: bash
 
-   pip install scitex-clew[mcp]
+   pip install 'scitex-clew[all]'
 
 Starting the Server
 -------------------
@@ -37,7 +37,7 @@ Add to your MCP client configuration (e.g., Claude Desktop, Cursor):
 Available Tools
 ---------------
 
-.. list-table:: **Table 3.** Nine MCP tools for AI-assisted verification. All tools accept JSON parameters and return JSON results.
+.. list-table:: **Table 3.** The main verification tools. ``clew mcp list-tools -vv`` lists every tool with its arguments. All tools return JSON.
    :header-rows: 1
    :widths: 25 75
 
@@ -51,7 +51,7 @@ Available Tools
      - Trace file provenance chain
    * - ``clew_dag``
      - Verify full DAG
-   * - ``clew_list``
+   * - ``clew_list_runs``
      - List tracked runs
    * - ``clew_stats``
      - Database statistics

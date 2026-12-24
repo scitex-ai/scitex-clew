@@ -94,8 +94,9 @@ Merkle roots
 
 Every :class:`scitex_clew.groupers.Group` carries ``root_hash`` = SHA-256
 over sorted member hashes. A group renders ``✓`` only if **all** members
-verify; ``⚠`` otherwise. Individual hashes are never discarded —
-``clew.dag(format="json")`` always exports every file.
+verify; ``⚠`` otherwise. Individual hashes are never discarded:
+``clew.render_dag("dag.json", claims=True)`` writes every file of the graph with
+its hash.
 
 Grouping invariants
 -------------------
