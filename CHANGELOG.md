@@ -7,6 +7,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- The evidence report says when the script of a run is not known or lies outside the project
+  (`"script": {"file": null, "hash": null}`), so that Live Paper shows the number as not checked.
+  Before, the field was missing, and the run read as a step that never had a script.
+
 ## [0.74.0] — 2026-12-25
 
 ### Added
