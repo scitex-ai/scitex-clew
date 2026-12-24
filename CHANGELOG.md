@@ -21,6 +21,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   the one of today, for example since the first submission of a paper. It compares
   recorded hashes and runs nothing.
 
+## [0.69.1] — 2026-12-24
+
 ### Fixed
 - `source-version.json`: the sentence for readers no longer says "including
   uncommitted changes" when every source file of the claims is as committed and only
