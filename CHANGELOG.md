@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.75.0] — 2026-12-25
+
 ### Changed
 - When no store can be reached, a run says so once, in one line, with what to set. Before, every hook
   of the run repeated the whole reason. Each failure is still kept, and files saved meanwhile
