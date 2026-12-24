@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.74.0] — 2026-12-25
+
 ### Added
 - `clew verify` names the files that changed: `changed since the record: data/heights.csv`.
   Before, a claim whose raw data or script had changed was refused with "a file or script
