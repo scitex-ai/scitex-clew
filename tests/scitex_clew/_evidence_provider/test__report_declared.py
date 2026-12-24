@@ -74,12 +74,12 @@ def test_the_claim_carries_the_reason_and_the_step(declared):
 def test_the_state_stays_for_an_older_reader(declared):
     # Arrange
     claim = _claim(declared, "auc")
-    # Act
-    said = (claim["state"], claim["reason"])
+    # Act: on some machines a note on the software environment follows.
+    said = (claim["state"], claim["reason"].split("; ")[:2])
     # Assert
     assert said == (
         "supported",
-        "value matches; one step was declared by hand and not re-run",
+        ["value matches", "one step was declared by hand and not re-run"],
     )
 
 
