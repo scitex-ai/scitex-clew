@@ -262,7 +262,7 @@ class TestCliRoundTrip:
         runner = CliRunner()
         # Act
         result = runner.invoke(main, ["register-source", str(src), "--dry-run"])
-        listed = json.loads(runner.invoke(main, ["list-sources", "--json"]).output)
+        listed = json.loads(runner.invoke(main, ["list-sources", "--json"]).stdout)
         # Assert — dry-run reports but writes nothing.
         assert result.exit_code == 0 and listed["count"] == 0
 
