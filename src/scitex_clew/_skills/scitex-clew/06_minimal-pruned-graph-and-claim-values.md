@@ -76,6 +76,9 @@ scitex_clew.verify_claim("auc", project_root="/abs/path/to/my-paper")
 # -> {"value_verified": True, "value_checks": [...], ...}
 ```
 
+For a PDF source, `{"page": 4}` (1-based) records where a reader finds the value.
+Nothing is read from the page, so the claim is `VALUE_UNCHECKED` (24), never verified.
+
 `source_keys` is scitex-writer's shape (`{field | ".": locator}`, per-locator
 `abs_tol`/`rel_tol`). A contradicting value is `VALUE_MISMATCH` (21); an
 unreadable locator or a raising lineage walk is `VERIFY_ERROR` (19) — never
@@ -93,4 +96,16 @@ source. Exactly one matching location justifies it (the report names it, so
 it can be pinned as `source_keys`); none, several, or an unsearchable source
 leave it `VALUE_UNCHECKED` (24): a warning, an error under `--strict`. `project_root=` is also accepted by `list_claims`, `verify_all_claims`,
 `verify_claims_dag`, `remove_claim(s_by_prefix)`, `supersede_claim(s_by_prefix)`.
-Re-adding a claim id after `remove_claim` makes it visible again. To keep a spec's claims in step with the store (removed spec entries withdrawn), use `sync_claims` ([25](25_claim-sync.md)).
+Re-adding a claim id after `remove_claim` makes it visible again. To withdraw claims that left a spec, use `sync_claims` ([32](32_claim-sync.md)).
+
+## A claim whose value now comes from another script
+
+Registering a claim again replaces its source. When the producing script is another one,
+`clew verify` adds `source changed: until <date> the value of this claim came from
+A (hash); since then it comes from B (hash)`. The outcome does not change, because the evidence holds. Which script is
+right is the author's decision: report the notice, and run
+`clew claim confirm-source <claim_id>` (`scitex_clew.confirm_source`) only on the author's word.
+
+`clew claim diff <claim_id>` lists the scripts and files that differ between the two graphs
+(`-` removed, `+` added, `~` changed); `--against <claims.json>` compares with an earlier
+version of the paper. It compares recorded hashes and runs nothing.

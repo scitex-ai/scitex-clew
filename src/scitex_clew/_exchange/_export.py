@@ -12,6 +12,11 @@ Claims come from clew's evidence-provider report (the same strict verdict,
 4-state vocabulary and minimal graph ``clew export-evidence`` emits), plus
 the claim's :func:`~._precision.precision_of` and the bundle runs that
 produced it. Every path is made repo-relative (:mod:`._relpaths`).
+
+Cited references (1.1.0, ``citations``) come from the project's citation
+store (:func:`._citations.bundle_citations`): key, DOI, check outcome and
+group, when and by which resolver it was checked, and the resolved record,
+so ``clew bundle rerun`` can ask whether each work is still there.
 """
 
 from __future__ import annotations
@@ -21,13 +26,14 @@ import json
 from pathlib import Path
 
 from ._canonical import sha256_file
+from ._citations import bundle_citations
 from ._precision import precision_of
 from ._relpaths import external_name, relative_argv, relative_or_none
 
 __all__ = ["BUNDLE_SCHEMA", "BUNDLE_SCHEMA_VERSION", "build_bundle"]
 
 BUNDLE_SCHEMA = "scitex-clew.evidence-bundle"
-BUNDLE_SCHEMA_VERSION = "1.0.0"
+BUNDLE_SCHEMA_VERSION = "1.1.0"
 _RUN_PAGE = 1_000
 
 
@@ -189,11 +195,22 @@ def _portable_graph(graph: dict | None, root: Path) -> dict | None:
     return {**graph, "nodes": nodes}
 
 
-def _claims(root: Path, entries: list[dict]) -> list[dict]:
+def _claims(
+    root: Path, entries: list[dict], *, include_source_references: bool
+) -> list[dict]:
     from .._claim import list_claims
+    from .._core._source_reference import normalize_source_reference
     from .._evidence_provider import build_evidence_report
 
-    report = build_evidence_report(root, None, {"with_graphs": True})
+    # The bundle is a verification record: it needs each claim's graph, not
+    # the pre-rendered SVG drawing of it (a reader draws its own). Drawing
+    # every graph made one paper's bundle 161 MB and its export minutes long.
+    # Graphs stay inline: the bundle schema carries each claim's own graph.
+    report = build_evidence_report(
+        root,
+        None,
+        {"with_graphs": True, "render_graphs": False, "shared_graphs": False},
+    )
     records = {c.claim_id: c for c in list_claims(limit=10_000)}
     by_output: dict[str, list[str]] = {}
     for e in entries:
@@ -206,7 +223,7 @@ def _claims(root: Path, entries: list[dict]) -> list[dict]:
         src_file = source.get("file")
         if src_file and Path(src_file).is_absolute():
             source["file"] = external_name(src_file, None, root)
-        claims.append({
+        entry = {
             "claim_id": c["claim_id"],
             "claim_type": c.get("claim_type"),
             "location": c["location"],
@@ -222,7 +239,13 @@ def _claims(root: Path, entries: list[dict]) -> list[dict]:
             "reason": c["reason"],
             "producing_runs": sorted(by_output.get(src_file or "", [])),
             "graph": _portable_graph(c.get("graph"), root),
-        })  # fmt: skip
+        }  # fmt: skip
+        if include_source_references and record and record.source_references:
+            entry["source_references"] = [
+                normalize_source_reference(reference)
+                for reference in record.source_references
+            ]
+        claims.append(entry)
     return claims
 
 
@@ -232,8 +255,13 @@ def _clew_version() -> str | None:
     return __version__
 
 
-def build_bundle(project_root: str | Path, *, all_runs: bool = False) -> dict:
-    """The (unsigned) evidence bundle of the clew project at ``project_root``."""
+def build_bundle(
+    project_root: str | Path,
+    *,
+    all_runs: bool = False,
+    include_source_references: bool = False,
+) -> dict:
+    """Build an unsigned bundle, optionally including recorded source references."""
     from .._db import get_db
     from .._db._paths import project_root as project_root_cm
 
@@ -247,7 +275,10 @@ def build_bundle(project_root: str | Path, *, all_runs: bool = False) -> dict:
             entries = _select_current(entries, root)
         entries.sort(key=lambda e: (e["started_at"] or "", e["run_id"]))
         edges = _edges(db, entries)
-        claims = _claims(root, entries)
+        claims = _claims(
+            root, entries, include_source_references=include_source_references
+        )
+        citations = bundle_citations(root)
         project_id = db._runs.project
     return {
         "schema": BUNDLE_SCHEMA,
@@ -258,6 +289,7 @@ def build_bundle(project_root: str | Path, *, all_runs: bool = False) -> dict:
         "runs": entries,
         "edges": edges,
         "claims": claims,
+        "citations": citations,
     }
 
 

@@ -15,9 +15,13 @@ from typing import Any
 
 from .._core import getLogger
 from .._links import absolute, link_entries, merge_link_entries
+from ._children import ChildProcessCapture
 from ._code import CodeExecCapture
-from ._external import ExternalPolicy, external_info
+from ._config_reads import ConfigReadCapture
+from ._external import ExternalPolicy, external_info, is_package_metadata
 from ._frames import not_a_run_read
+from ._modules import attributes, is_unloaded
+from ._native import NativeOpenCapture
 
 logger = getLogger("scitex_clew._capture")
 
@@ -47,6 +51,21 @@ _MAX_LISTED = 1_000
 
 _ACCMODE = getattr(os, "O_ACCMODE", 3)
 
+
+def _reads(flags: int) -> bool:
+    """Can this open read bytes that were in the file before it?
+
+    ``"w+b"`` may read, but it empties the file first: the old bytes are gone
+    and only the run's own output can be read back, so it is a write. Pillow's
+    ``Image.save`` opens its target this way. ``"r+b"`` and ``"a+b"`` keep the
+    old bytes, so they are reads.
+    """
+    access = flags & _ACCMODE
+    if access == os.O_WRONLY:
+        return False
+    return access == os.O_RDONLY or not flags & os.O_TRUNC
+
+
 _tls = threading.local()
 
 
@@ -63,7 +82,9 @@ def _under(path: str, root: str) -> bool:
     return path == root or path.startswith(root + os.sep)
 
 
-class RunCapture(CodeExecCapture):
+class RunCapture(
+    ChildProcessCapture, ConfigReadCapture, CodeExecCapture, NativeOpenCapture
+):
     """File-access and code capture for ONE tracked session (see module doc)."""
 
     def __init__(
@@ -110,6 +131,9 @@ class RunCapture(CodeExecCapture):
         self.audit = audit
         self.audit_state = "active" if audit else f"disabled ({ENV_VAR}=0)"
         self._init_code_exec()
+        self._init_children()
+        self._init_config_reads()
+        self._init_native()
 
     # ----------------------------------------------------------------- filter
 
@@ -150,6 +174,8 @@ class RunCapture(CodeExecCapture):
             return None
         if not code and real.endswith(_EXCLUDED_SUFFIXES):
             return None
+        if is_package_metadata(real[len(self.root) :]):
+            return None  # the project's own editable install: environment
         parts = real[len(self.root) + 1 :].split(os.sep)
         for i, part in enumerate(parts[:-1]):
             if part in _EXCLUDED_DIRS:
@@ -163,6 +189,10 @@ class RunCapture(CodeExecCapture):
         if any(_under(real, p) for p in self._exclude):
             return None
         return real, False, None
+
+    def skip_dir(self, path: str) -> bool:
+        """True for a directory that never holds this run's data (see scope)."""
+        return self.scope(os.path.join(path, "any-file")) is None
 
     def external_for(self, path: str | Path) -> dict | None:
         """``external`` payload for an EXPLICITLY recorded input, else None.
@@ -216,22 +246,28 @@ class RunCapture(CodeExecCapture):
         try:
             if os.getpid() != self.pid:
                 return  # forked child: never write through the parent's tracker
+            if isinstance(args[0], int):
+                self._on_descriptor_open()
+                return
             flags = args[2] if len(args) > 2 and isinstance(args[2], int) else 0
-            if flags & _ACCMODE != os.O_WRONLY:
+            reads = _reads(flags)
+            if reads:
                 self._note_code_read(args[0])
             decision = self._decide(args[0])
             if decision is None:
                 return
             real, external, via = decision
             access = flags & _ACCMODE
+            if reads:
+                self._note_config_read(real)
             if external:
-                if access != os.O_WRONLY and real not in self._read_set:
+                if reads and real not in self._read_set:
                     if real not in self._external_writes:
                         self._record_read(real, via=via, external=True)
                 if access != os.O_RDONLY:
                     self._external_writes.add(real)
                 return
-            if access != os.O_WRONLY and real not in self._read_set:
+            if reads and real not in self._read_set:
                 if real not in self.writes:
                     self._record_read(real)
             if access != os.O_RDONLY:
@@ -262,6 +298,11 @@ class RunCapture(CodeExecCapture):
             return  # missing (the open will fail) or not a regular file
         if not_a_run_read() is not None:
             return  # a saver's check of its target / clew's own verification
+        self._hash_read(real, via=via, external=external)
+
+    def _hash_read(
+        self, real: str, *, via: str | None = None, external: bool = False
+    ) -> None:
         with self._lock:
             if real in self._read_set:
                 return
@@ -332,12 +373,12 @@ class RunCapture(CodeExecCapture):
         """``{module_name: resolved_file}`` of imported project-local modules."""
         found: dict[str, str] = {}
         for name, module in list(sys.modules.items()):
-            # ``__dict__``, not getattr: a module-level ``__getattr__`` (lazy /
-            # deprecated-alias modules) must not fire for a provenance scan.
-            try:
-                file = vars(module).get("__file__")
-            except TypeError:
+            # Not getattr or vars: neither a module-level ``__getattr__`` nor a
+            # lazy import may fire for a provenance scan. Code that has not run
+            # is no input; the scan at close sees what was loaded later.
+            if is_unloaded(module):
                 continue
+            file = attributes(module).get("__file__")
             if not file or not str(file).endswith(".py"):
                 continue
             real = os.path.realpath(file)
@@ -405,6 +446,7 @@ class RunCapture(CodeExecCapture):
         """Record captured writes + late imports; return the metadata summary."""
         from .._hash import hash_file
 
+        self.finish_native()
         _tls.busy = True
         try:
             self._check_code_unchanged()
@@ -470,6 +512,11 @@ class RunCapture(CodeExecCapture):
             "links": sorted(self.links),
             "errors": list(self.errors),
         }
+        summary["compiled_code"] = self.native_summary()
+        if self.audit:
+            # Absent without the hook: unknown, not "none".
+            summary["child_processes"] = self.children_summary()
+            summary["config_read_directly"] = sorted(self.config_read_directly)
         if reads_more:
             summary["open_reads_truncated"] = reads_more
         if writes_more:

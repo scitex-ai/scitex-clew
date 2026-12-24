@@ -7,12 +7,16 @@ namespace and opens Clew's records there through an unprivileged tenant login
 scope a project's records carry, are Clew's decisions, so they are published
 here instead of being re-typed by the host:
 
-* :func:`tenant_schemas` — the stores the hosted Clew app reads. The request
-  worker checks exactly these before answering, so a host that provisions
-  this tuple provisions what the worker needs.
+* :func:`tenant_schemas` — every store Clew opens (runs, lineage and the
+  manuscript ledgers). The request worker checks exactly these before
+  answering, so a host that provisions this tuple provisions what the worker
+  and every tenant-side writer (a hosted Writer compile) need.
 * :func:`provision_tenant` — create those stores in a tenant namespace through
   a separate migration connection. Idempotent: a store that is already
-  provisioned and passes the worker's catalogue check is left alone.
+  provisioned and passes the worker's catalogue check is only migrated to the
+  fields this Clew declares (``scitex_dev.store.migrate_store``, as the owner),
+  and a store an older Clew did not provision is created. Re-running it for an
+  existing tenant is how a host backfills a store added in a later Clew.
 * :func:`project_scope_for` — the scope a project's records carry: the id
   persisted at ``<root>/.scitex/clew/project-id``, the same file a Clew run
   inside that project reads, minted once if absent.
@@ -42,22 +46,17 @@ class TenantProvisionError(RuntimeError):
 
 
 def tenant_schemas() -> tuple[Schema, ...]:
-    """The stores the hosted Clew app reads, in the order it checks them."""
-    from .._claim._store import _CLAIMS_SCHEMA
-    from .._db._schema import (
-        FILE_HASHES_SCHEMA,
-        RUNS_SCHEMA,
-        SESSION_PARENTS_SCHEMA,
-        VERIFICATION_RESULTS_SCHEMA,
-    )
+    """Every store Clew opens, in the order the worker checks them.
 
-    return (
-        RUNS_SCHEMA,
-        FILE_HASHES_SCHEMA,
-        VERIFICATION_RESULTS_SCHEMA,
-        SESSION_PARENTS_SCHEMA,
-        _CLAIMS_SCHEMA,
-    )
+    A tenant login may not create tables, so a store missing here is one the
+    tenant can never write: a hosted Writer compile registering citations
+    failed with "permission denied for schema scitex_u_..." until the
+    manuscript ledgers (citations, stamps) and the environments store were
+    provisioned with the rest. This is therefore exactly Clew's own store list.
+    """
+    from .._db._stores import store_schemas
+
+    return store_schemas()
 
 
 def _ready(tenant_dsn: str, schema: Schema, scope: TenantScope, owner_role: str):
@@ -95,6 +94,15 @@ def provision_tenant(
     owner_role : str
         The NOLOGIN, NOBYPASSRLS owner of tenant namespaces.
 
+    Existing stores are brought up to the fields this Clew declares (for
+    example ``claims_rows.source_references``, added in 0.55) through
+    ``scitex_dev.store.migrate_store`` as ``owner_role``. The tenant login
+    cannot alter the owner's tables, so without this step every open of an
+    older store raises ``scitex_dev.store.StoreSchemaOutdatedError``. To
+    migrate every tenant at deploy time instead of per project, run
+    ``scitex-dev store migrate --dsn <owner DSN> --schema
+    scitex_clew.tenant:tenant_schemas --owner-role <owner> --all-namespaces``.
+
     Returns
     -------
     tuple of str
@@ -108,7 +116,11 @@ def provision_tenant(
     scitex_dev.store.StoreProvisionError
         The tenant login or owner role is missing or privileged.
     """
-    from scitex_dev.store import StoreProvisionError, provision_tenant_store
+    from scitex_dev.store import (
+        StoreProvisionError,
+        migrate_store,
+        provision_tenant_store,
+    )
 
     created = []
     for schema in tenant_schemas():
@@ -126,6 +138,15 @@ def provision_tenant(
             except Exception:  # noqa: BLE001 - re-raise the cause, not this
                 raise refused from None
             if status.ready:
+                # Already provisioned, perhaps by an older Clew: add the
+                # fields this Clew declares, as the owner. Runtime opens by
+                # the tenant login never alter the owner's tables.
+                migrate_store(
+                    migration_target,
+                    schema,
+                    namespace=scope.namespace,
+                    owner_role=owner_role,
+                )
                 continue
             raise TenantProvisionError(
                 f"store {schema.name!r} of tenant {scope.tenant_id} was refused "

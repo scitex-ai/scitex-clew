@@ -6,7 +6,9 @@ respects the top-level ``--json`` flag (set on ``ctx.obj['json']``) and
 emits human-readable text by default.
 
 Mutation commands (``remove`` / ``supersede``) live in ``_claim_mutate.py``
-and are registered here via ``register_mutate_commands``.
+and are registered here via ``register_mutate_commands``;
+``register-intermediate`` / ``migrate-supports`` live in
+``_claim_intermediate.py``.
 """
 
 from __future__ import annotations
@@ -151,6 +153,20 @@ def claim() -> None:
     help="JSON object stored verbatim with the claim.",
 )
 @click.option(
+    "--source-references",
+    default=None,
+    help="JSON array of project artifact references with spatial or temporal selectors.",
+)
+@click.option(
+    "--supports",
+    "supports",
+    multiple=True,
+    help=(
+        "What this claim rests on: a value/statistic/figure/table claim id, "
+        "cite:<key> or file:<path> (code/config). Repeat for multiple."
+    ),
+)
+@click.option(
     "--project-root",
     "project_root",
     default=None,
@@ -171,6 +187,8 @@ def claim_add(
     source_keys,
     tolerance,
     metadata,
+    source_references,
+    supports,
     project_root,
     dry_run: bool,
     yes: bool,
@@ -189,6 +207,11 @@ def claim_add(
                 ("metadata", metadata),
             )
         }
+        if source_references is not None:
+            references = _json.loads(source_references)
+            if not isinstance(references, list):
+                raise click.BadParameter("--source-references must be a JSON array")
+            parsed["source_references"] = references
     except _json.JSONDecodeError as exc:
         raise click.BadParameter(f"not valid JSON: {exc}") from exc
     if parsed["source_keys"] is not None and not isinstance(
@@ -200,6 +223,8 @@ def claim_add(
     ):
         # A single locator applies to the whole claimed value.
         parsed["source_keys"] = {".": parsed["source_keys"]}
+    if supports:
+        parsed["supports"] = list(supports)
     if dry_run:
         preview = {
             "file_path": file_path,
@@ -362,120 +387,6 @@ def claim_verify(
             click.echo(f"  - {d}")
 
 
-@claim.command(
-    "register-intermediate",
-    cls=SpecCommand,
-    help_spec=CLI_HELP["claim_register_intermediate"],
-)
-@click.option(
-    "--name",
-    required=True,
-    help="Descriptive identifier for the intermediate (e.g. 'n_sig_pathways').",
-)
-@click.option(
-    "--value",
-    "value",
-    required=True,
-    help="The computed value (stored as its repr for hashing).",
-)
-@click.option(
-    "--supports",
-    "supports",
-    multiple=True,
-    help="Upstream claim/session id this value depends on. Repeat for multiple.",
-)
-@click.option(
-    "--session-id",
-    "session_id",
-    default=None,
-    help="Session ID this value belongs to (defaults to $SCITEX_SESSION_ID).",
-)
-@click.option(
-    "--type",
-    "claim_type",
-    default="value",
-    type=click.Choice(["statistic", "figure", "table", "text", "value"]),
-    help="Claim type (default: value).",
-)
-@click.option(
-    "--dry-run",
-    is_flag=True,
-    help="Validate inputs and print the claim that would be registered; do not write.",
-)
-@click.option(
-    "-y",
-    "--yes",
-    "yes",
-    is_flag=True,
-    help="Confirmation flag retained for §2 audit-cli compliance (no-op here).",
-)
-@click.option(
-    "--json",
-    "as_json",
-    is_flag=True,
-    help="Emit JSON (also accepted at top level).",
-)
-@click.pass_context
-def claim_register_intermediate(
-    ctx: click.Context,
-    name: str,
-    value: str,
-    supports,
-    session_id,
-    claim_type: str,
-    dry_run: bool,
-    yes: bool,
-    as_json: bool,
-) -> None:
-    """Register a computed intermediate value as a claim in the DAG."""
-    from scitex_clew import register_intermediate
-
-    del yes  # accepted for §2 compliance
-    if as_json:
-        ctx.obj = ctx.obj or {}
-        ctx.obj["json"] = True
-
-    if dry_run:
-        preview = {
-            "name": name,
-            "value": value,
-            "supports": list(supports),
-            "session_id": session_id,
-            "claim_type": claim_type,
-        }
-        if _json_mode(ctx):
-            click.echo(_json.dumps({"dry_run": True, "claim": preview}, indent=2))
-        else:
-            click.echo("DRY RUN — would register intermediate:")
-            for k, v in preview.items():
-                click.echo(f"  {k}: {v if v not in (None, []) else '(none)'}")
-        return
-
-    try:
-        c = register_intermediate(
-            name=name,
-            value=value,
-            supports=list(supports) or None,
-            session_id=session_id,
-            claim_type=claim_type,
-        )
-    except ValueError as exc:
-        if _json_mode(ctx):
-            click.echo(_json.dumps({"error": str(exc), "claim": None}, indent=2))
-        else:
-            click.echo(f"ERROR: {exc}", err=True)
-        ctx.exit(1)
-
-    payload = c.to_dict()
-    human = (
-        f"[REGISTERED] intermediate '{name}' as claim {c.claim_id}\n"
-        f"  type:     {c.claim_type}\n"
-        f"  supports: {', '.join(supports) if supports else '(none)'}\n"
-        f"  session:  {session_id or '$SCITEX_SESSION_ID'}"
-    )
-    _emit(ctx, payload, human)
-
-
 # ---------------------------------------------------------------------------
 # Register mutation subcommands (remove / supersede) from _claim_mutate.py
 # ---------------------------------------------------------------------------
@@ -488,6 +399,9 @@ from ._claim_sync import register_sync_command as _reg_sync
 
 _reg_sync(claim)
 del _reg_sync
+from ._claim_intermediate import register_intermediate_commands
+
+register_intermediate_commands(claim)
 
 
 # EOF

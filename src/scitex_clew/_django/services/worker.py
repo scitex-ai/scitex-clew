@@ -20,6 +20,10 @@ class OutsideProject(Exception):
     pass
 
 
+class InvalidRequest(Exception):
+    """A caller error Clew itself named (for example an unknown claim type)."""
+
+
 def _json_default(value):
     if isinstance(value, Enum):
         return value.value
@@ -89,18 +93,81 @@ def execute(payload: dict):
                 "claims": [claim.to_dict() for claim in claims],
                 "count": len(claims),
             }
+        if operation == "claim_get":
+            from scitex_clew._claim._model import _resolve_claim
+
+            claim = _resolve_claim(parameters["claim_id"], db)
+            return {"claim": claim.to_dict() if claim is not None else None}
+
+        from scitex_clew._capture._external import is_package_metadata
 
         def checked(path):
             if path and not (root / path).resolve().is_relative_to(root):
                 raise OutsideProject
 
         for row in db._file_hashes.rows():
-            checked(row.values.get("file_path"))
+            values = row.values
+            if (
+                values.get("external")
+                and values.get("role") == "input"
+                and is_package_metadata(values.get("file_path") or "")
+            ):
+                # Installed-package metadata an older capture recorded as an
+                # input (an editable install's ``*.egg-info/PKG-INFO``): the
+                # software environment, never project data. Every other
+                # path outside the project still fails closed.
+                continue
+            checked(values.get("file_path"))
         for row in db._runs.rows():
             checked(row.values.get("script_path"))
         for claim in clew.list_claims(limit=1_000_000, include_superseded=True):
             checked(claim.file_path)
             checked(claim.source_file)
+        if operation == "claim_add":
+            # The caller names project-relative paths only; every path the
+            # claim will hash (its manuscript, its source, its file supports)
+            # must resolve inside the project, links included.
+            for name in ("file_path", "source_file"):
+                checked(parameters.get(name))
+            for entry in parameters.get("supports") or ():
+                if isinstance(entry, str) and entry.startswith("file:"):
+                    checked(entry[len("file:") :])
+            try:
+                claim = clew.add_claim(**parameters, project_root=root)
+            except ValueError as exc:
+                raise InvalidRequest(str(exc)) from None
+            return {"claim": claim.to_dict()}
+        if operation == "verify":
+            from scitex_clew._evidence_provider._states import classify_outcome
+
+            result = clew.verify_all_claims(**parameters)
+            summary = result.to_dict()
+            prefix = f"{root}/"
+
+            def shown(text):
+                # Callers see project-relative paths, never the host layout.
+                return text.replace(prefix, "") if isinstance(text, str) else text
+
+            claims = []
+            for row in result.claims:
+                state, reason, provider_status = classify_outcome(
+                    row.outcome, row.details
+                )
+                claims.append(
+                    {
+                        "claim_id": row.claim_id,
+                        "location": shown(row.location),
+                        "claim_value": row.claim_value,
+                        "outcome": row.outcome,
+                        "code": provider_status["code"],
+                        "state": state,
+                        "reason": shown(reason),
+                        "severity": row.severity,
+                        "details": [shown(detail) for detail in row.details],
+                    }
+                )
+            summary["claims"] = claims
+            return summary
         if operation == "status":
             return clew.status()
         if operation == "run":
@@ -134,6 +201,9 @@ def main() -> int:
         result, code = {"success": True, "data": data}, 0
     except OutsideProject:
         result, code = {"success": False, "code": "outside_project"}, 1
+    except InvalidRequest as exc:
+        result = {"success": False, "code": "invalid_request", "message": str(exc)}
+        code = 1
     except Exception:  # noqa: BLE001 — sanitize errors at the HTTP/process boundary
         result, code = {"success": False, "code": "store_unavailable"}, 1
     json.dump(result, output, default=_json_default)

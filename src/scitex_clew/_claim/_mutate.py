@@ -4,7 +4,6 @@
 
 from __future__ import annotations
 
-import os
 from datetime import datetime
 from pathlib import Path
 
@@ -18,7 +17,10 @@ from ._store import _open_store
 
 def _auto_export(context: str) -> None:
     """Re-emit claims.json after a mutation (best-effort, never fatal)."""
-    if os.environ.get("SCITEX_CLEW_AUTO_EXPORT_CLAIMS", "1") == "0":
+    from ._batch import defer_export
+    from ._export_refresh import auto_export_mode
+
+    if auto_export_mode() == "off" or defer_export():
         return
     try:
         from ._export import export_claims_json

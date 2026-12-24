@@ -72,8 +72,8 @@ class TestBehavior:
         out = _run(
             fn(name="n_sig", value="42", supports="a,b", session_id=_FAKE_SESSION)
         )
-        # Assert
-        assert json.loads(out)["claim_id"].startswith("claim_")
+        # Assert: the name is the claim id, so other claims can rest on it
+        assert json.loads(out)["claim_id"] == "n_sig"
 
     def test_missing_session_returns_error(self, mcp_with_all_tools, no_session_env):
         # Arrange

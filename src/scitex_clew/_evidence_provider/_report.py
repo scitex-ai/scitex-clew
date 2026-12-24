@@ -11,7 +11,10 @@ Per registered claim of the project at ``project_root``:
   (:func:`build_pruned_graph`), converted by :mod:`._graph`, with the nodes where
   verification failed marked ``failure`` (contract 1.1.0) by
   :mod:`._failures`. A claim clew cannot prune (no source file) gets
-  ``graph: null`` and a ``graph_error``.
+  ``graph: null`` and a ``graph_error``. The part of the graph that is not
+  the claim node is stored once per report in ``graphs`` and referenced
+  (contract 1.5.0, :mod:`._shared`); graphs carry data only unless drawings
+  are asked for (``render_graphs``).
 
 Every clew call runs inside a :func:`project_root` block, so the project
 scope resolves from ``project_root`` and not from the working directory.
@@ -35,7 +38,10 @@ import scitex_logging as slogging
 from .._exchange._relpaths import portable_text
 from ._failures import mark_failures
 from ._graph import is_external, pruned_to_graph, relative_to_root
+from ._shared import share_graphs
 from ._states import SUPPORTED, classify_outcome
+from .._levels._verify import verdict_of
+from ._supports import add_support_nodes
 
 __all__ = [
     "PROVIDER_NAME",
@@ -47,7 +53,7 @@ __all__ = [
 
 #: Contract implemented (the vendored schema in this package pins it).
 SCHEMA_ID = "scitex-live-paper.evidence-report"
-SCHEMA_VERSION = "1.4.0"
+SCHEMA_VERSION = "1.6.0"
 PROVIDER_NAME = "clew"
 #: Prune level of the evidence graph: on-path (clew's default).
 PRUNE_LEVEL = 1
@@ -59,37 +65,65 @@ logger = slogging.getLogger(__name__)
 _NO_RENDER = object()
 
 
-def _render_option(options: Mapping[str, Any] | None):
-    """How to pre-render graphs: ``None`` = figrecipe, a callable, or no drawing.
+#: Default ``max_drawn_boxes``: a drawing that still has more boxes than this
+#: after stacking is left out (the reader lists the graph's nodes instead).
+MAX_DRAWN_BOXES = 300
 
-    ``render_graphs`` (bool, default True); ``graph_renderer`` (a callable in
-    ``figrecipe.diagram.render_graph`` form, default figrecipe's own).
+
+class _DrawPlan:
+    """How one report (or one graph request) draws its graphs.
+
+    ``memo`` is shared by every graph of the report, so each distinct graph
+    is drawn once (see :func:`scitex_clew._viz._graph_render.render_graph`).
+    """
+
+    def __init__(self, renderer, max_boxes):
+        self.renderer = renderer
+        self.max_boxes = max_boxes
+        self.memo: dict = {}
+
+
+def _render_option(options: Mapping[str, Any] | None):
+    """How to pre-render graphs: a :class:`_DrawPlan`, or no drawing.
+
+    ``render_graphs`` (bool, default False: the reader draws the graph data
+    itself; True is for offline viewers that cannot draw); ``graph_renderer``
+    (a callable in ``figrecipe.diagram.render_graph`` form, default
+    figrecipe's own); ``max_drawn_boxes`` (int, default
+    :data:`MAX_DRAWN_BOXES`; ``None`` for no limit).
     """
     opts = options or {}
-    if not opts.get("render_graphs", True):
+    if not opts.get("render_graphs", False):
         return _NO_RENDER
-    return opts.get("graph_renderer")
+    return _DrawPlan(
+        opts.get("graph_renderer"), opts.get("max_drawn_boxes", MAX_DRAWN_BOXES)
+    )
 
 
-def _attach_rendering(
-    graph: dict | None, renderer, *, state, claim_type
-) -> dict | None:
+def _attach_rendering(graph: dict | None, plan, *, state, claim_type) -> dict | None:
     """Add the contract 1.4.0 ``rendering`` to *graph* (in place).
 
     figrecipe draws (clew only supplies the data). Without figrecipe, or when
     a drawing fails, the graph has no ``rendering``: the graph data is the
     evidence, the drawing a view of it that a consumer can still request.
     """
-    if graph is None or renderer is _NO_RENDER:
+    if graph is None or plan is _NO_RENDER:
         return graph
-    from .._viz._graph_render import GraphRendererMissing, render_graph
+    from .._viz._graph_render import GraphRendererMissing, GraphTooLarge, render_graph
 
     try:
         graph["rendering"] = render_graph(
-            graph, state=state, claim_type=claim_type, renderer=renderer
+            graph,
+            state=state,
+            claim_type=claim_type,
+            renderer=plan.renderer,
+            memo=plan.memo,
+            max_boxes=plan.max_boxes,
         )
     except GraphRendererMissing as exc:
         logger.debug("evidence graph left undrawn: %s", exc)
+    except GraphTooLarge as exc:
+        logger.info("evidence graph left undrawn: %s", exc)
     except Exception as exc:  # noqa: BLE001 - the report must not fail on a drawing
         logger.warning("could not render the evidence graph: %s", exc)
     return graph
@@ -221,7 +255,15 @@ def _environment_block(row, root: Path) -> dict | None:
     return {"reproducible_from_index": False, "findings": portable, "notes": notes}
 
 
-def _entry(row, record, root: Path, with_graph: bool, renderer=_NO_RENDER) -> dict:
+def _entry(
+    row,
+    record,
+    root: Path,
+    with_graph: bool,
+    renderer=_NO_RENDER,
+    records: Mapping | None = None,
+    rows: Mapping | None = None,
+) -> dict:
     details = [str(d) for d in (row.details or [])]
     state, reason, status = classify_outcome(row.outcome, details)
     manuscript = record.file_path if record else None
@@ -248,6 +290,8 @@ def _entry(row, record, root: Path, with_graph: bool, renderer=_NO_RENDER) -> di
         "source": _source_block(record, source_file, root),
         "details": [portable_text(d, root) for d in details],
         "provider_status": status,
+        # honest verdict + level reached (scitex_clew._levels): additive
+        "verification": verdict_of(record, row.outcome),
     }
     environment = _environment_block(row, root)
     if environment is not None:
@@ -257,18 +301,36 @@ def _entry(row, record, root: Path, with_graph: bool, renderer=_NO_RENDER) -> di
         entry["environment"] = environment
     if not with_graph:
         return entry  # key omitted: the consumer asks evidence_graph on demand
+    records = records if records is not None else {row.claim_id: record}
+    rows = rows if rows is not None else {row.claim_id: row}
     if not source_file:
-        entry["graph"] = None
-        entry["graph_error"] = "the claim has no source file, so it has no pruned graph"
+        # A claim resting on other claims has a graph of claim nodes (1.6.0).
+        entry["graph"] = add_support_nodes(
+            None, row.claim_id, records, rows, state=state
+        )
+        if entry["graph"] is None:
+            entry["graph_error"] = (
+                "the claim has no source file, so it has no pruned graph"
+            )
+            return entry
+        _attach_rendering(
+            entry["graph"], renderer, state=state, claim_type=entry["claim_type"]
+        )
         return entry
     try:
-        entry["graph"] = _claim_graph(
+        entry["graph"] = add_support_nodes(
+            _claim_graph(
+                row.claim_id,
+                root,
+                outcome=row.outcome,
+                reason=reason,
+                details=details,
+                source_file=source_file,
+            ),
             row.claim_id,
-            root,
-            outcome=row.outcome,
-            reason=reason,
-            details=details,
-            source_file=source_file,
+            records,
+            rows,
+            state=state,
         )
     except Exception as exc:  # noqa: BLE001 - surfaced per claim as graph_error
         entry["graph"] = None
@@ -298,9 +360,18 @@ def build_evidence_report(
     options
         ``with_graphs`` (bool, default True): False omits each ``graph`` key,
         so a consumer fetches graphs through :func:`build_evidence_graph`.
-        ``render_graphs`` (bool, default True): each graph carries a
-        pre-rendered SVG ``rendering`` (contract 1.4.0) drawn by figrecipe
-        when installed (or by ``graph_renderer``, a callable).
+        ``shared_graphs`` (bool, default True): the provenance common to
+        several claims is stored once in the top-level ``graphs`` map and
+        each claim's ``graph`` refers to it (contract 1.5.0, see
+        :mod:`._shared`); False keeps every graph inline (the 1.4.0 form).
+        ``render_graphs`` (bool, default False): each claim's graph also
+        carries a pre-rendered SVG ``rendering`` (contract 1.4.0), for
+        offline viewers that cannot draw, drawn by figrecipe when installed
+        (or by ``graph_renderer``, a callable). Each distinct graph is drawn
+        once per report; sibling files are stacked; a drawing with more
+        than ``max_drawn_boxes`` boxes after stacking (default
+        :data:`MAX_DRAWN_BOXES`, ``None`` for no limit) is left out and the
+        reader lists the graph's nodes.
         Other keys are a consumer's own and are ignored.
 
     Verification is always strict: ``supported`` requires the source to have
@@ -319,18 +390,30 @@ def build_evidence_report(
     with project_root_cm(root):
         result = verify_all_claims(strict=True, severity_overrides=ENVIRONMENT_AS_NOTE)
         records = {c.claim_id: c for c in list_claims(limit=_CLAIM_LIMIT)}
+        rows = {row.claim_id: row for row in result.claims}
         claims = [
-            _entry(row, records.get(row.claim_id), root, with_graphs, renderer)
+            _entry(
+                row,
+                records.get(row.claim_id),
+                root,
+                with_graphs,
+                renderer,
+                records=records,
+                rows=rows,
+            )
             for row in result.claims
             if wanted is None or row.claim_id in wanted
         ]
-    return {
+    report: dict[str, Any] = {
         "schema": SCHEMA_ID,
         "schema_version": SCHEMA_VERSION,
         "provider": {"name": PROVIDER_NAME, "version": _version()},
         "project_name": root.name,
-        "claims": claims,
     }
+    if with_graphs and (options or {}).get("shared_graphs", True):
+        report["graphs"] = share_graphs(claims)
+    report["claims"] = claims
+    return report
 
 
 def build_evidence_graph(
@@ -338,7 +421,7 @@ def build_evidence_graph(
     claim_id: str,
     options: Mapping[str, Any] | None = None,
 ) -> dict | None:
-    """One claim's evidence graph; ``None`` when it has no source to prune.
+    """One claim's evidence graph; ``None`` when it has no source and no supports.
 
     Raises :class:`KeyError` when ``claim_id`` is not a registered claim.
     *options* takes the report's ``render_graphs`` / ``graph_renderer``; the
@@ -353,26 +436,31 @@ def build_evidence_graph(
         if claim_id not in records:
             raise KeyError(f"{claim_id!r} is not a registered clew claim")
         record = records[claim_id]
-        if not record.source_file:
+        if not (record.source_file or record.supports):
             return None
         # The same strict verdict the report uses, so the failing nodes of an
-        # on-demand graph equal the report's (scoped to this claim's file).
+        # on-demand graph equal the report's (scoped to this claim's file;
+        # every claim when it rests on others, whose states the graph shows).
         result = verify_all_claims(
-            file_path=record.file_path,
+            file_path=None if record.supports else record.file_path,
             strict=True,
             severity_overrides=ENVIRONMENT_AS_NOTE,
         )
-        row = next(r for r in result.claims if r.claim_id == claim_id)
+        rows = {r.claim_id: r for r in result.claims}
+        row = rows[claim_id]
         details = [str(d) for d in (row.details or [])]
         state, reason, _status = classify_outcome(row.outcome, details)
-        graph = _claim_graph(
-            claim_id,
-            root,
-            outcome=row.outcome,
-            reason=reason,
-            details=details,
-            source_file=record.source_file or row.source_file,
-        )
+        graph = None
+        if record.source_file:
+            graph = _claim_graph(
+                claim_id,
+                root,
+                outcome=row.outcome,
+                reason=reason,
+                details=details,
+                source_file=record.source_file or row.source_file,
+            )
+        graph = add_support_nodes(graph, claim_id, records, rows, state=state)
     return _attach_rendering(
         graph, _render_option(options), state=state, claim_type=record.claim_type
     )

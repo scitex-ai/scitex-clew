@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -80,6 +81,53 @@ def test_changed_value_is_reported_as_updated(project):
     _sync(project, [_spec("a", "1.0")])
     # Act
     report = _sync(project, [_spec("a", "2.0")])
+    # Assert
+    assert report.updated == ["a"]
+
+
+@pytest.fixture
+def evidence(project):
+    """A git project and one claim with a source and a code file as support."""
+    (project / "result.json").write_text('{"n": 1.0}')
+    (project / "method.py").write_text("n = 1\n")
+    for args in (
+        ["init", "-q"],
+        ["add", "."],
+        ["-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "-qm", "x"],
+    ):
+        subprocess.run(["git", *args], cwd=project, check=True)
+    spec = {
+        **_spec("a"),
+        "source_file": "result.json",
+        "source_keys": {".": {"pointer": "/n"}},
+        "supports": ["file:method.py"],
+    }
+    _sync(project, [spec])
+    return spec
+
+
+def test_unchanged_claim_keeps_its_verification_status(project, evidence):
+    # Arrange
+    clew.verify_all_claims(project_root=project)
+    before = clew.list_claims(limit=10, project_root=project)[0]
+    # Act
+    report = _sync(project, [evidence])
+    after = clew.list_claims(limit=10, project_root=project)[0]
+    # Assert
+    assert (report.unchanged, after.status, after.verified_at) == (
+        ["a"],
+        before.status,
+        before.verified_at,
+    )
+
+
+@pytest.mark.parametrize("name", ["result.json", "method.py"])
+def test_changed_source_or_support_file_is_an_update(project, evidence, name):
+    # Arrange
+    path = project / name
+    path.write_text(path.read_text() + "\n")
+    # Act
+    report = _sync(project, [evidence])
     # Assert
     assert report.updated == ["a"]
 

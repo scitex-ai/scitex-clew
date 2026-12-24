@@ -47,13 +47,21 @@ from datetime import datetime
 from pathlib import Path
 
 from .._core._logging import getLogger
-from ._relocate import relocated
+from ._rebase_conflicts import (
+    RebaseConflictError,
+    apply_rebind,
+    find_conflicts,
+    format_conflicts,
+    plan_rebind,
+)
+from ._relocate import relocated, relocated_json, relocated_tree
 
 logger = getLogger(__name__)
 
 __all__ = [
     "MARKER_SCHEMA",
     "ProjectRebaseError",
+    "RebaseConflictError",
     "adopt_moved_root",
     "marker_path",
     "read_marker",
@@ -157,10 +165,14 @@ def adopt_moved_root(project: str, *, db=None) -> dict | None:
     """
     from ._explicit import explicit_scope
     from ._paths import project_root_info
+    from ._scope import is_planned
 
     if explicit_scope() is not None:
         # A host-pinned store (scitex_clew.project_store): the host owns the
         # paths of the records it serves.
+        return None
+    if is_planned(project):
+        # Nothing is recorded under it, and looking must not write a marker.
         return None
     root = Path(project_root_info()["project_root"]).resolve()
     key = (_store_key(), project, str(root))
@@ -226,6 +238,8 @@ def rebase_store(
     project: str | None = None,
     db=None,
     dry_run: bool = False,
+    rebind_by_disk: bool = False,
+    resolve_by_disk_bytes: bool = False,
 ) -> dict:
     """Point a project's records under ``old_root`` at ``new_root``.
 
@@ -241,11 +255,25 @@ def rebase_store(
     it usually no longer exists). ``project`` pins the scope (default: this
     project's); ``db`` is an open ``VerificationDB`` of that scope to reuse.
 
+    Rows moved next to rows already at ``new_root`` for the same path (other
+    runs, other bytes) are history and are kept side by side. Only an
+    identity clash is refused — the same ``(session, path, role)`` already at
+    ``new_root`` with other bytes (see :mod:`._rebase_conflicts`); ``dry_run``
+    lists clashes without raising. No row is hidden or dropped. With
+    ``rebind_by_disk`` each claim on a moved path is bound to the run whose
+    recorded hash is the bytes now on disk (``rebound``; claims no run
+    recorded the bytes for are listed in ``not_rebound``).
+    ``resolve_by_disk_bytes`` is the 0.60.0 name of ``rebind_by_disk``.
+
     Returns ``{"from", "to", "project", "dry_run", "runs", "file_hashes",
-    "claims", "citations", "total", "external", "external_examples"}``.
+    "claims", "citations", "total", "external", "external_examples",
+    "conflicts", "rebound", "not_rebound", "dropped"}`` (``dropped`` is
+    always empty: nothing is dropped).
 
     Raises
     ------
+    RebaseConflictError
+        An identity clash; nothing is written. ``conflicts`` lists them.
     ProjectRebaseError
         A root is the filesystem root, or ``new_root`` lies inside
         ``old_root``. ``old_root`` inside ``new_root`` is allowed: a nested
@@ -281,7 +309,12 @@ def rebase_store(
         "file_hashes": 0,
         "claims": 0,
         "citations": 0,
+        "conflicts": [],
+        "rebound": [],
+        "not_rebound": [],
+        "dropped": [],
     }
+    rebind = rebind_by_disk or resolve_by_disk_bytes
     owned = db is None
     if owned:
         from ._core import VerificationDB
@@ -290,8 +323,22 @@ def rebase_store(
     try:
         external = _external_paths(db, old, new)
         if old != new:
+            report["conflicts"] = find_conflicts(db, old, new)
+            if report["conflicts"] and not dry_run:
+                raise RebaseConflictError(
+                    f"rebasing {old} onto {new} would overwrite "
+                    f"{len(report['conflicts'])} recorded row(s) of the same "
+                    "session with other bytes; nothing was changed.\n"
+                    + "\n".join(format_conflicts(report["conflicts"])),
+                    report["conflicts"],
+                )
+            if rebind:
+                plan = _rebind_plan(db, scope, old, new)
+                report["rebound"], report["not_rebound"] = plan
             report.update(db.relocate_project_paths(old, new, dry_run=dry_run))
             report["claims"] = _rebase_claims(scope, old, new, dry_run)
+            if not dry_run:
+                apply_rebind(scope, report["rebound"])
             report["citations"] = _rebase_citations(scope, old, new, dry_run)
     finally:
         if owned:
@@ -304,6 +351,35 @@ def rebase_store(
     if not dry_run and _same_directory(new, Path(_find_project_root()).resolve()):
         write_marker(new, scope)
     return report
+
+
+def _rebind_plan(db, scope: str, old: str, new: str):
+    """Claims on moved output paths, matched to the producers after the move."""
+    from .._claim._store import _new_store
+
+    producers: dict[str, list[dict]] = {}
+    moved_paths = set()
+    for row in db._file_hashes.rows():
+        values = row.values
+        if values.get("role") != "output":
+            continue
+        target = relocated(values.get("file_path"), old, new)
+        if target is not None:
+            moved_paths.add(target)
+        path = target or values.get("file_path")
+        producers.setdefault(path, []).append(values)
+    producers = {p: rows for p, rows in producers.items() if p in moved_paths}
+    store = _new_store(project=scope)
+    try:
+        claims = []
+        for row in store.rows():
+            values = dict(row.values)
+            source = values.get("source_file")
+            values["source_file"] = relocated(source, old, new) or source
+            claims.append(values)
+    finally:
+        store.close()
+    return plan_rebind(claims, producers)
 
 
 def _external_paths(db, old: str, new: str) -> set[str]:
@@ -332,6 +408,30 @@ def _rebase_claims(scope: str, old: str, new: str, dry_run: bool) -> int:
         store.close()
 
 
+def relocated_citation_row(values, old: str, new: str) -> dict | None:
+    """The changed fields of a ``citations`` row moved, or None if unchanged.
+
+    Two paths of a citation lie in the project: ``manuscript_file`` (where the
+    key is cited) and the bib file inside ``check_json`` (the entry Clew
+    checked, re-read by its hash on every verify). Both move; a path outside
+    ``old`` is kept as recorded.
+    """
+    payload = {"cite_key": values["cite_key"]}
+    moved = relocated(values.get("manuscript_file"), old, new)
+    if moved is not None:
+        payload["manuscript_file"] = moved
+    check = values.get("check_json")
+    if isinstance(check, str):
+        relocated_check = relocated_json(check, old, new)
+    elif isinstance(check, dict):
+        relocated_check = relocated_tree(check, old, new)
+    else:
+        relocated_check = check
+    if relocated_check != check:
+        payload["check_json"] = relocated_check
+    return payload if len(payload) > 1 else None
+
+
 def _rebase_citations(scope: str, old: str, new: str, dry_run: bool) -> int:
     from scitex_dev.store import ANY_REVISION
 
@@ -342,15 +442,12 @@ def _rebase_citations(scope: str, old: str, new: str, dry_run: bool) -> int:
     try:
         with store.batch():
             for row in store.rows():
-                moved = relocated(row.values.get("manuscript_file"), old, new)
-                if moved is None:
+                payload = relocated_citation_row(row.values, old, new)
+                if payload is None:
                     continue
                 changed += 1
                 if not dry_run:
-                    store.put(
-                        {"cite_key": row.values["cite_key"], "manuscript_file": moved},
-                        expected_revision=ANY_REVISION,
-                    )
+                    store.put(payload, expected_revision=ANY_REVISION)
     finally:
         store.close()
     return changed

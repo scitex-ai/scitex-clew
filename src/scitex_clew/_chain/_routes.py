@@ -130,8 +130,17 @@ def bind_input(
     -------
     str or None
         The newest qualifying producer, or ``None`` when no producer recorded
-        these bytes before the load.
+        these bytes before the load, or when the consumer itself wrote them
+        before reading them back (see :func:`self_produced`).
     """
+    producers = list(producers)
+    if self_produced(
+        producers,
+        consumer_session=consumer_session,
+        input_hash=input_hash,
+        input_recorded_at=input_recorded_at,
+    ):
+        return None
     t_in = _parse_time(input_recorded_at)
     for rec in producers:
         sid = rec.get("session_id")
@@ -144,6 +153,39 @@ def bind_input(
             continue
         return sid
     return None
+
+
+def self_produced(
+    producers: Iterable[dict[str, str | None]],
+    *,
+    consumer_session: str,
+    input_hash: str | None,
+    input_recorded_at: str | None,
+) -> bool:
+    """True when the consumer wrote these exact bytes before reading them.
+
+    A run that saves a file and reads it back (a figure composed from panels
+    it just drew) has no upstream producer for that input. Binding it to an
+    older run that happened to write the same bytes made that run a parent,
+    so re-running a script made its previous run part of the lineage, and
+    the chain failed once the previous run's other outputs were overwritten.
+
+    Both record times must be known and the write must not be later than
+    the read: a run that reads a parent's file and then rewrites identical
+    bytes keeps that parent.
+    """
+    t_in = _parse_time(input_recorded_at)
+    if t_in is None:
+        return False
+    for rec in producers:
+        if rec.get("session_id") != consumer_session:
+            continue
+        if not hashes_match(rec.get("hash"), input_hash):
+            continue
+        t_out = _parse_time(rec.get("recorded_at"))
+        if t_out is not None and t_out <= t_in:
+            return True
+    return False
 
 
 def _session_bindings(
@@ -159,11 +201,15 @@ def _session_bindings(
     unbound: list[UnboundInput] = []
     for rec in inputs:
         path = rec["file_path"]
-        producers = [
-            p
-            for p in producers_by_path.get(path, [])
-            if p.get("session_id") != session_id
-        ]
+        recorded = producers_by_path.get(path, [])
+        if self_produced(
+            recorded,
+            consumer_session=session_id,
+            input_hash=rec.get("hash"),
+            input_recorded_at=rec.get("recorded_at"),
+        ):
+            continue  # the run read back what it wrote: no upstream producer
+        producers = [p for p in recorded if p.get("session_id") != session_id]
         parent = bind_input(
             producers,
             consumer_session=session_id,

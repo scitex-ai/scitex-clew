@@ -15,13 +15,14 @@ This package was split out of the former single-file ``_claim.py`` (which grew
 past the 512-line limit) into focused modules — ``_model`` (dataclasses +
 palette + table + id), ``_register`` (add/list/format), ``_export`` (enriched
 claims.json), ``_verify`` (verify_claim / verify_all_claims / dag), ``_mutate``
-(remove / supersede), _sync (sync_claims: one registrar's claim set). This ``__init__`` re-exports the full public surface so
+(remove / supersede), ``_sync`` (one registrar's claim set). This ``__init__`` re-exports the full public surface so
 ``from scitex_clew._claim import X`` and the top-level lazy-attr map keep
 resolving unchanged.
 """
 
 from __future__ import annotations
 
+from ._batch import add_claims, claims_batch
 from ._export import export_claims_json
 from ._hints import export_manuscript_hints
 from ._manuscript import build_manuscript_feed, export_manuscript_claims
@@ -39,6 +40,8 @@ from ._mutate import (
     supersede_claim,
     supersede_claims_by_prefix,
 )
+from ._diff import claim_diff, format_claim_diff
+from ._source_change import confirm_source
 from ._register import add_claim, format_claims, list_claims
 from ._relocate import relocate_claims
 from ._sync import ClaimSpec, SyncReport, load_claim_specs, sync_claims
@@ -51,6 +54,8 @@ __all__ = [
     "ClaimVerification",
     "VerificationResult",
     "add_claim",
+    "add_claims",
+    "claims_batch",
     "export_claims_json",
     "build_manuscript_feed",
     "export_manuscript_claims",
@@ -64,6 +69,9 @@ __all__ = [
     "remove_claim",
     "remove_claims_by_prefix",
     "supersede_claim",
+    "confirm_source",
+    "claim_diff",
+    "format_claim_diff",
     "supersede_claims_by_prefix",
     "SyncReport",
     "load_claim_specs",

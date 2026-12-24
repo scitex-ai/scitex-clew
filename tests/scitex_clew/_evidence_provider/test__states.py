@@ -38,6 +38,16 @@ OUTCOME_TABLE = {
     "VERIFY_ERROR": ("not_supported", "verification could not complete", 19),
     "UNSOURCED": ("not_supported", "the lineage reaches no registered source", 17),
     "VALUE_UNCHECKED": ("not_checkable", "no locator, value not checked", 24),
+    "CHILD_PROCESS_UNRECORDED": (
+        "not_checkable",
+        "a run started another program, and the files it read were not recorded",
+        31,
+    ),
+    "READ_UNRECORDED": (
+        "not_checkable",
+        "a run read a file that could not be recorded",
+        32,
+    ),
     "NO_LINEAGE": (
         "no_evidence_graph",
         "no evidence graph: the source has no recorded computation behind it",
@@ -99,3 +109,36 @@ def test_value_mismatch_without_parsable_detail_uses_the_generic_reason():
     _state, reason, _status = classify_outcome("VALUE_MISMATCH", details)
     # Assert
     assert reason == "value in source differs from the stated value"
+
+
+def test_unchecked_value_on_a_cited_page_names_the_page():
+    # Arrange
+    details = [
+        "value[.]: value unchecked: 1.2 is cited to page 4 of release.pdf; values "
+        "are not read from PDF pages"
+    ]
+    # Act
+    state, reason, _ = classify_outcome("VALUE_UNCHECKED", details)
+    # Assert
+    assert (state, reason) == (
+        "not_checkable",
+        "cites page 4; the value was not read from the page",
+    )
+
+
+def test_a_claim_resting_on_others_is_not_said_to_be_judged_itself():
+    # Arrange
+    details = ["All 3 support(s) verify"]
+    # Act
+    _state, reason, _status = classify_outcome("OK", details)
+    # Assert
+    assert reason.endswith("the statement itself was not judged")
+
+
+def test_a_claim_with_its_own_source_keeps_the_general_reason():
+    # Arrange
+    details = ["Source hash matches", "All 3 support(s) verify"]
+    # Act
+    _state, reason, _status = classify_outcome("OK", details)
+    # Assert
+    assert reason == "value and sources check out against the recorded run"

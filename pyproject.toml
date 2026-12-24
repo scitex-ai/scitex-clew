@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "scitex-clew"
-version = "0.38.2"
+version = "0.70.1"
 description = "Verifiable knowledge graph for scientific experiments"
 readme = "README.md"
 license = "AGPL-3.0-only"
@@ -57,7 +57,12 @@ dependencies = [
     # setup DDL statement in scitex-python CI (2026-12-02). 0.70.1: the
     # deadline also frees the caller when the backend is stuck in an fsync
     # and cannot act on the cancel (scitex-python CI, 2026-12-03).
-    "scitex-dev>=0.70.1",
+    # 0.72.0: a non-owner open of an outdated store raises
+    # StoreSchemaOutdatedError instead of attempting ALTER TABLE, and
+    # migrate_store() is the owner-side migration provision_tenant() runs.
+    # 0.73.0 opens a store that lacks only an index for a role that may not add
+    # it. Older ones refuse, so a new index here would lock such roles out.
+    "scitex-dev>=0.73.0",
     "click>=8.1",
     "scitex-logging>=0.2.2",
     # Offline-run manifests (`clew offline-run`) and .scitex/clew config are YAML.
@@ -138,8 +143,14 @@ scitex-clew = "scitex_clew._cli._main:main"
 [project.entry-points."scitex.apps"]
 clew = "scitex_clew._django.apps:ClewAppConfig"
 
+# Claims on a SciTeX host (/api/v1/clew/, MCP tools clew_claims_*), declared
+# through scitex-sdk's operation contract. The host hands each call an
+# authorized project and its private store; it never imports Clew.
+[project.entry-points."scitex.apis"]
+clew = "scitex_clew._rest:PLUGIN"
+
 # Evidence provider for scitex-live-paper, through its provider-neutral contract
-# (scitex-live-paper.evidence-report 1.4.0, schema vendored in the package),
+# (scitex-live-paper.evidence-report 1.6.0, schema vendored in the package),
 # and its `graph-render` port (graph data from clew, drawn by figrecipe;
 # live-paper only displays). Neither side imports the other; live-paper finds
 # these by entry point only.

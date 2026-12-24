@@ -43,6 +43,8 @@ def register_tools(mcp: FastMCP) -> None:
         source_file: Optional[str] = None,
         source_session: Optional[str] = None,
         claim_id: Optional[str] = None,
+        source_references: list[dict] | None = None,
+        supports: list[str] | None = None,
     ) -> str:
         """Register a manuscript claim linking an assertion to its source file/session.
 
@@ -66,6 +68,12 @@ def register_tools(mcp: FastMCP) -> None:
             Explicit, stable claim id used verbatim (e.g. a figure save-path).
             When omitted, the id is derived from file/line/type/value so
             distinct values no longer collapse.
+        source_references : list of dict, optional
+            Hash-pinned project artifacts with spatial or temporal selectors.
+        supports : list of str, optional
+            What the claim rests on: value/statistic/figure/table claim ids,
+            'cite:<key>' citation claims or 'file:<path>' code/config files.
+            A sentence with supports and no source verifies through them.
         """
         from scitex_clew import add_claim
 
@@ -78,6 +86,8 @@ def register_tools(mcp: FastMCP) -> None:
                 source_file=source_file,
                 source_session=source_session,
                 claim_id=claim_id,
+                source_references=source_references,
+                supports=supports,
             )
         except ValueError as exc:
             return _json({"error": str(exc), "claim": None})
@@ -134,7 +144,8 @@ def register_tools(mcp: FastMCP) -> None:
         value : str
             The computed value (stored as its repr for the hash chain).
         supports : str, optional
-            Comma-separated upstream claim/session ids this value depends on.
+            Comma-separated entries this value rests on: claim ids (another
+            intermediate's name), cite:<key> or file:<path>.
         session_id : str, optional
             Session this value belongs to. Defaults to $SCITEX_SESSION_ID.
         claim_type : str, optional
@@ -214,7 +225,8 @@ def register_tools(mcp: FastMCP) -> None:
 
         Registers or updates each claim (add_claim's keys: file_path,
         claim_type, claim_id, line_number, claim_value, source_file, value,
-        source_keys, tolerance, metadata), then withdraws the claims this
+        source_keys, tolerance, metadata, source_references, supports), then
+        withdraws the claims this
         registrar registered for this document that are not in the list.
         Other registrars' and documents' claims are never changed. Returns the
         added / updated / unchanged / withdrawn claim ids and conflicts.
@@ -316,6 +328,9 @@ def register_tools(mcp: FastMCP) -> None:
         manuscript: str,
         project_root: Optional[str] = None,
         claims: bool = True,
+        supplementary: Optional[str] = None,
+        no_supplementary: bool = False,
+        repository_url: Optional[str] = None,
     ) -> str:
         """Write a Live Paper bundle for a compiled manuscript.
 
@@ -336,12 +351,25 @@ def register_tools(mcp: FastMCP) -> None:
             The clew project whose claims the bundle carries.
         claims : bool, optional
             False writes a claim-less bundle (default True).
+        supplementary : str, optional
+            The compiled supplementary PDF (default: a scitex-writer
+            project's ``02_supplementary/supplementary.pdf``, when it exists).
+        no_supplementary : bool, optional
+            True bundles no supplementary PDF.
+        repository_url : str, optional
+            Web address of the project's repository, for the commit/history
+            links in ``source-version.json`` (default: the origin remote).
         """
         from scitex_clew import export_live_paper_bundle
 
         return _json(
             export_live_paper_bundle(
-                out_dir, manuscript=manuscript, project_root=project_root, claims=claims
+                out_dir,
+                manuscript=manuscript,
+                project_root=project_root,
+                claims=claims,
+                supplementary=False if no_supplementary else supplementary,
+                repository_url=repository_url,
             )
         )
 

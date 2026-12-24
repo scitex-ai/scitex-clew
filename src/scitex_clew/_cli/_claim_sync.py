@@ -24,7 +24,7 @@ CLAIM_SYNC_HELP = CliHelp(
         "--from is YAML or JSON: a list of claims, or a mapping with a 'claims'\n"
         "list. Each claim takes add_claim's keys (file_path, claim_type,\n"
         "claim_id, line_number, claim_value, source_file, value, source_keys,\n"
-        "tolerance, metadata). Give each claim a stable claim_id. Relative paths\n"
+        "tolerance, metadata, source_references, supports). Give each claim a stable claim_id. Relative paths\n"
         "resolve against --project-root (default: the current directory).",
         "Exit code 1 when a claim id in the file belongs to another owner\n"
         "(reported under conflicts, left untouched).",

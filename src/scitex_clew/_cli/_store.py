@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""`clew store {list-roots,rebase,provision}` — where Clew's records live.
+"""`clew store {list-roots,rebase,adopt,provision}` — where Clew's records live.
 
 See :mod:`scitex_clew._db._rebase_store`. clew re-keys a moved project's
 records by itself when the move is unambiguous; these commands cover the rest:
@@ -101,13 +101,19 @@ def list_roots(ctx, yes: bool, as_json: bool) -> None:
                 "--from is rewritten to the same relative path under --to. Hashes and "
                 "statuses are kept: verify re-hashes the files at their new place. "
                 "Paths outside --from (system files, shared datasets) are left absolute "
-                "and reported as external. Idempotent."
+                "and reported as external. Idempotent. Rows landing beside rows already "
+                "at --to for the same path (other runs, other bytes) are history and are "
+                "kept; only an identity clash (the same session, path and role with "
+                "other bytes) refuses the rebase. Nothing is hidden or dropped. "
+                "--rebind-by-disk binds each claim on a moved path to the run whose "
+                "recorded hash is the bytes on disk and lists every change."
             ),
         ),
         examples=(
             Example("{prog} store rebase --from /old/path/paper --dry-run"),
             Example("{prog} store rebase --from /old/path/paper --to /new/path/paper"),
             Example("{prog} store rebase --from /work/run-1234 --json"),
+            Example("{prog} store rebase --from /old/path/paper --rebind-by-disk"),
         ),
     ),
 )
@@ -117,19 +123,43 @@ def list_roots(ctx, yes: bool, as_json: bool) -> None:
               type=click.Path(file_okay=False),
               help="The root to point them at (default: the current project root).")  # fmt: skip
 @click.option("--dry-run", "dry_run", is_flag=True,
-              help="Count the records that would move; write nothing.")  # fmt: skip
+              help="Count the records that would move and list clashes; write nothing.")  # fmt: skip
+@click.option("--rebind-by-disk", "--resolve-by-disk", "rebind_by_disk", is_flag=True,
+              help="Bind each claim on a moved path to the run that recorded the "
+                   "bytes on disk (--resolve-by-disk: the 0.60.0 name).")  # fmt: skip
 @_YES_OPTION
 @_JSON_OPTION
 @click.pass_context
 def rebase(
-    ctx, old_root: str, new_root, dry_run: bool, yes: bool, as_json: bool
+    ctx,
+    old_root: str,
+    new_root,
+    dry_run: bool,
+    rebind_by_disk: bool,
+    yes: bool,
+    as_json: bool,
 ) -> None:
     """Rebase recorded paths from OLD_ROOT onto NEW_ROOT."""
     del yes
-    from .._db._rebase_store import ProjectRebaseError, rebase_store
+    from .._db._rebase_conflicts import format_conflicts, format_rebind
+    from .._db._rebase_store import (
+        ProjectRebaseError,
+        RebaseConflictError,
+        rebase_store,
+    )
 
     try:
-        report = rebase_store(old_root, new_root, dry_run=dry_run)
+        report = rebase_store(
+            old_root, new_root, dry_run=dry_run, rebind_by_disk=rebind_by_disk
+        )
+    except RebaseConflictError as exc:
+        if _json_mode(ctx, as_json):
+            _echo_json(
+                {"refused": True, "error": str(exc).split("\n")[0],
+                 "conflicts": exc.conflicts}
+            )  # fmt: skip
+            ctx.exit(1)
+        raise click.ClickException(str(exc)) from exc
     except ProjectRebaseError as exc:
         raise click.ClickException(str(exc)) from exc
     if _json_mode(ctx, as_json):
@@ -144,6 +174,87 @@ def rebase(
     click.echo(f"  external (left absolute): {report['external']}")
     for example in report["external_examples"]:
         click.echo(f"    external: {example}")
+    for line in format_conflicts(report["conflicts"]) + format_rebind(
+        report["rebound"], report["not_rebound"]
+    ):
+        click.echo(f"  {line}")
+
+
+@store.command(
+    "adopt",
+    cls=SpecCommand,
+    help_spec=CliHelp(
+        summary="Copy a linked worktree's records into the main checkout's scope.",
+        description=(
+            (
+                "A linked git worktree has its own provenance scope. After its branch "
+                "is merged, adopt copies the worktree's runs, file hashes, claims and "
+                "citations into the main checkout's scope, re-keying paths from the "
+                "worktree root to the main root. Copied runs and file hashes are added "
+                "as history beside the main scope's own; nothing is hidden or dropped, "
+                "and the worktree's scope is left as it is. Only rows that cannot "
+                "coexist refuse the adoption (one session id with two scripts, one "
+                "session/path/role with two hashes, one cite key with two DOIs). A claim "
+                "id the main scope already has is kept, not overwritten; "
+                "--rebind-by-disk binds claims on touched paths to the run that "
+                "recorded the bytes on disk and lists every change."
+            ),
+        ),
+        examples=(
+            Example("{prog} store adopt --from-worktree .worktrees/feature --dry-run"),
+            Example("{prog} store adopt --from-worktree /repo/.worktrees/feature"),
+            Example(
+                "{prog} store adopt --from-worktree /repo/.worktrees/feature "
+                "--into /repo --rebind-by-disk"
+            ),
+        ),
+    ),
+)
+@click.option("--from-worktree", "worktree", required=True, metavar="WORKTREE",
+              help="The linked worktree's root (need not exist with --into).")  # fmt: skip
+@click.option("--into", "into", default=None, metavar="MAIN",
+              type=click.Path(file_okay=False),
+              help="The main checkout (default: the worktree's main worktree).")  # fmt: skip
+@click.option("--dry-run", "dry_run", is_flag=True,
+              help="Show what would be copied and every clash; write nothing.")  # fmt: skip
+@click.option("--rebind-by-disk", "--resolve-by-disk", "rebind_by_disk", is_flag=True,
+              help="Bind claims on touched paths to the run that recorded the bytes "
+                   "on disk under MAIN (--resolve-by-disk: the 0.60.0 name).")  # fmt: skip
+@_YES_OPTION
+@_JSON_OPTION
+@click.pass_context
+def adopt(
+    ctx,
+    worktree: str,
+    into,
+    dry_run: bool,
+    rebind_by_disk: bool,
+    yes: bool,
+    as_json: bool,
+) -> None:
+    """Adopt WORKTREE's records into the main checkout's scope."""
+    del yes
+    from .._db._adopt_worktree import AdoptError, adopt_worktree, format_adopt_report
+    from .._db._rebase_conflicts import format_conflicts
+
+    try:
+        report = adopt_worktree(
+            worktree, into, dry_run=dry_run, rebind_by_disk=rebind_by_disk
+        )
+    except AdoptError as exc:
+        if _json_mode(ctx, as_json):
+            _echo_json({"refused": True, "error": str(exc), "conflicts": exc.conflicts})
+            ctx.exit(1)
+        lines = [str(exc), *format_conflicts(exc.conflicts)]
+        raise click.ClickException("\n".join(lines)) from exc
+    if _json_mode(ctx, as_json):
+        _echo_json(report)
+        return
+    verb = "DRY RUN — would adopt" if dry_run else "[ADOPTED]"
+    click.echo(f"{verb} {report['from']} ({report['from_project']}) -> "
+               f"{report['to']} ({report['to_project']})")  # fmt: skip
+    for line in format_adopt_report(report):
+        click.echo(line)
 
 
 @store.command(

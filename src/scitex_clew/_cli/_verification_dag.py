@@ -260,7 +260,25 @@ def chain(
 
 
 @click.command("prune", cls=SpecCommand, help_spec=CLI_HELP["prune"])
-@click.argument("targets", nargs=-1, required=True)
+@click.argument("targets", nargs=-1)
+@click.option(
+    "--all-claims",
+    is_flag=True,
+    help="Prune to every current claim of the project (same as '*').",
+)
+@click.option(
+    "--exclude",
+    multiple=True,
+    metavar="CLAIM",
+    help="Leave out a claim id or pattern such as 's_*'. Repeatable.",
+)
+@click.option(
+    "--timeout",
+    type=click.FloatRange(min=0),
+    default=600.0,
+    show_default=True,
+    help="Stop after this many seconds; 0 means no limit.",
+)
 @click.option(
     "--level",
     default=1,
@@ -273,21 +291,69 @@ def chain(
     is_flag=True,
     help="Report node/edge counts at every level (0, 1, 2) instead.",
 )
+@click.option(
+    "--keep-unread-config",
+    is_flag=True,
+    help="Keep config files a run loaded but never read (conservative graph).",
+)
 @click.option("--json", "as_json", is_flag=True, help="Emit JSON output.")
 @click.pass_context
-def prune_cmd(ctx: click.Context, targets, level: int, compare: bool, as_json: bool):
+def prune_cmd(
+    ctx: click.Context,
+    targets,
+    all_claims: bool,
+    exclude,
+    timeout: float,
+    level: int,
+    compare: bool,
+    keep_unread_config: bool,
+    as_json: bool,
+):
     """Prune the provenance graph to the runs and files on a path to TARGETS.
 
-    TARGETS are files, claim ids, or ``paper.tex:L42`` claim locations.
+    TARGETS are files, claim ids, id patterns, or ``paper.tex:L42`` locations.
     """
+    from scitex_clew._cli._time_limit import time_limit
+
+    if all_claims == bool(targets):
+        raise click.UsageError("give TARGETS or --all-claims (one of the two)")
+    with time_limit(timeout, "clew prune"):
+        _prune(
+            ctx,
+            ["*"] if all_claims else list(targets),
+            list(exclude),
+            level,
+            compare,
+            keep_unread_config,
+            as_json,
+        )
+
+
+def _prune(ctx, targets, exclude, level, compare, keep_unread_config, as_json):
     from scitex_clew._chain._prune import build_pruned_graph, compare_levels
+    from scitex_clew._chain._prune_targets import _is_pattern, select_claim_targets
+
+    if exclude or any(_is_pattern(t) for t in targets):
+        try:
+            targets, untraceable = select_claim_targets(targets, exclude)
+        except ValueError as e:
+            raise click.ClickException(str(e)) from e
+        if not targets:
+            raise click.ClickException("no selected claim can be traced")
+        note = f"{len(targets)} targets"
+        if untraceable:
+            note += (
+                f"; {len(untraceable)} left out, they rest on nothing that can be "
+                f"traced: {', '.join(untraceable)}"
+            )
+        click.echo(note, err=True)
 
     if as_json:
         ctx.obj = ctx.obj or {}
         ctx.obj["json"] = True
 
     if compare:
-        counts = compare_levels(list(targets))
+        counts = compare_levels(list(targets), keep_unread_config=keep_unread_config)
         if _json_mode(ctx):
             click.echo(json.dumps({str(k): v for k, v in counts.items()}, indent=2))
             return
@@ -298,7 +364,9 @@ def prune_cmd(ctx: click.Context, targets, level: int, compare: bool, as_json: b
             )
         return
 
-    sl = build_pruned_graph(list(targets), level=level)
+    sl = build_pruned_graph(
+        list(targets), level=level, keep_unread_config=keep_unread_config
+    )
     if _json_mode(ctx):
         click.echo(json.dumps(sl.to_dict(), indent=2, default=str))
         return
@@ -320,6 +388,8 @@ def prune_cmd(ctx: click.Context, targets, level: int, compare: bool, as_json: b
         click.echo(f"  dropped outputs of {sid}: {len(paths)}")
     for sid, paths in sl.dropped_inputs.items():
         click.echo(f"  dropped inputs of {sid}: {len(paths)}")
+    for sid, paths in sl.unread_config.items():
+        click.echo(f"  unread config of {sid} (left out): {len(paths)}")
     for sid, reason in sl.fallback_runs.items():
         click.echo(f"  level-2 fallback for {sid}: {reason}")
     env = sl.requirements()

@@ -21,9 +21,7 @@ import asyncio
 import json
 
 import pytest
-
 from scitex_clew._db import get_db
-
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -215,13 +213,13 @@ class TestRegisterTools:
         # Assert
         assert "clew_rerun_claims" in tools
 
-    def test_nine_tools_total(self, mcp):
-        """Exactly 9 tools should be registered."""
+    def test_ten_tools_total(self, mcp):
+        """Exactly 10 tools should be registered (incl. clew_verify_levels)."""
         # Arrange
         # Act
         tools = _get_tools_dict(mcp)
         # Assert
-        assert len(tools) == 9
+        assert len(tools) == 10
 
 
 class TestRegisterAllTools:
@@ -268,6 +266,9 @@ class TestRegisterAllTools:
             "clew_list_citations",
             "clew_verify_citations",
             "clew_verify_all_citations",
+            "clew_check_citations",
+            "clew_title_similarity",
+            "clew_normalize_title",
             "clew_hash_file",
             "clew_hash_directory",
             "clew_stamp",
@@ -276,12 +277,16 @@ class TestRegisterAllTools:
             # where the records point after a project move
             "clew_recorded_roots",
             "clew_rebase_store",
+            "clew_adopt_worktree",
             # offline runs (steps computed where no store was reachable)
             "clew_read_offline_manifest",
             "clew_ingest_offline_run",
             "clew_write_offline_manifest",
             "clew_declare_exception",
             "clew_declare_withheld",
+            "clew_git_state",
+            "clew_git_verify",
+            "clew_verify_levels",
         }
         # Assert
         # Assert

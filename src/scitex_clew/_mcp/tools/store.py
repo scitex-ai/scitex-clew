@@ -26,7 +26,7 @@ def _json(data) -> str:
 
 
 def register_tools(mcp: FastMCP) -> None:
-    """Register clew_recorded_roots / clew_rebase_store."""
+    """Register clew_recorded_roots / clew_rebase_store / clew_adopt_worktree."""
 
     @mcp.tool()
     async def clew_recorded_roots() -> str:
@@ -45,6 +45,8 @@ def register_tools(mcp: FastMCP) -> None:
         old_root: str,
         new_root: str | None = None,
         dry_run: bool = False,
+        rebind_by_disk: bool = False,
+        resolve_by_disk: bool = False,
     ) -> str:
         """Point this project's records under ``old_root`` at ``new_root``.
 
@@ -52,7 +54,13 @@ def register_tools(mcp: FastMCP) -> None:
         citation path under ``old_root`` is rewritten to the same relative
         path under ``new_root`` (default: the current project root). Hashes
         and statuses are kept; paths outside ``old_root`` stay absolute and
-        are counted as ``external``. Idempotent.
+        are counted as ``external``. Idempotent. When ``new_root`` already
+        records the same output files with different bytes the rebase is
+        Rows beside rows already at ``new_root`` (other runs, other bytes)
+        are history and kept; only an identity clash (same session, path and
+        role, other bytes) refuses it, listed in ``conflicts``. Nothing is
+        hidden. ``rebind_by_disk`` binds each claim on a moved path to the run
+        that recorded the bytes on disk (``resolve_by_disk``: 0.60.0 name).
 
         Parameters
         ----------
@@ -61,15 +69,71 @@ def register_tools(mcp: FastMCP) -> None:
         new_root : str, optional
             The root to point them at (default: the current project root).
         dry_run : bool
-            Count what would move; write nothing.
+            Count what would move and list conflicts; write nothing.
+        rebind_by_disk : bool
+            Re-bind claims on moved paths by the bytes on disk.
+        resolve_by_disk : bool
+            The 0.60.0 name of ``rebind_by_disk``.
         """
         from scitex_clew import rebase_store
-        from scitex_clew._db._rebase_store import ProjectRebaseError
+        from scitex_clew._db._rebase_store import (
+            ProjectRebaseError,
+            RebaseConflictError,
+        )
 
         try:
-            return _json(rebase_store(old_root, new_root, dry_run=dry_run))
+            return _json(
+                rebase_store(
+                    old_root,
+                    new_root,
+                    dry_run=dry_run,
+                    rebind_by_disk=rebind_by_disk or resolve_by_disk,
+                )
+            )
+        except RebaseConflictError as exc:
+            return _json(
+                {"refused": True, "error": str(exc).split("\n")[0],
+                 "conflicts": exc.conflicts}
+            )  # fmt: skip
         except ProjectRebaseError as exc:
             return _json({"error": str(exc)})
+
+    @mcp.tool()
+    async def clew_adopt_worktree(
+        worktree: str,
+        into: str | None = None,
+        dry_run: bool = False,
+        rebind_by_disk: bool = False,
+        resolve_by_disk: bool = False,
+    ) -> str:
+        """Copy a linked git worktree's records into the main checkout's scope.
+
+        Mirrors ``scitex_clew.adopt_worktree`` / ``clew store adopt``: runs,
+        file hashes, claims and citations are copied with paths re-keyed from
+        the worktree root to the main root, as history beside the main
+        scope's own rows; nothing is hidden. Only rows that cannot coexist
+        (one session with two scripts, one session/path/role with two hashes,
+        one cite key with two DOIs) refuse it. Existing main claims are kept;
+        ``rebind_by_disk`` binds claims on touched paths to the run that
+        recorded the bytes on disk (``resolve_by_disk``: 0.60.0 name).
+        ``dry_run`` writes nothing.
+        """
+        from scitex_clew import adopt_worktree
+        from scitex_clew._db._adopt_worktree import AdoptError
+
+        try:
+            return _json(
+                adopt_worktree(
+                    worktree,
+                    into,
+                    dry_run=dry_run,
+                    rebind_by_disk=rebind_by_disk or resolve_by_disk,
+                )
+            )
+        except AdoptError as exc:
+            return _json(
+                {"refused": True, "error": str(exc), "conflicts": exc.conflicts}
+            )
 
 
 # EOF

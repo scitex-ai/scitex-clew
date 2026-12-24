@@ -36,7 +36,15 @@ def _json_mode(ctx: click.Context) -> bool:
 # year) to feed the gate. A full BibTeX parser is out of scope (and would add a
 # dependency); this extracts entries robustly enough for the citation check.
 _ENTRY_RE = re.compile(r"@\w+\s*\{\s*([^,\s}]+)\s*,", re.IGNORECASE)
-_WANTED_FIELDS = ("doi", "journal", "note", "title", "author", "year")
+_WANTED_FIELDS = (
+    "doi",
+    "journal",
+    "note",
+    "title",
+    "author",
+    "year",
+    "manually_verified",
+)
 
 
 def _parse_bib(text: str) -> dict[str, dict[str, str]]:
@@ -245,9 +253,8 @@ def citation_register(
         return
     icons = {"verified": "✓", "suspect": "~", "failed": "✗"}
     for check in checks:
-        click.echo(
-            f"  {icons[check.group]} {check.cite_key}: {check.group} — {check.reason}"
-        )
+        label = "exception: verified by hand" if check.outcome == "manual" else check.group
+        click.echo(f"  {icons[check.group]} {check.cite_key}: {label} — {check.reason}")
 
 
 # EOF

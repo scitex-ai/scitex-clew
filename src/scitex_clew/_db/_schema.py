@@ -35,13 +35,13 @@ __all__ = [
 ]
 
 
-def _identity_field() -> FieldPolicy:
+def _identity_field(*, indexed: bool = False) -> FieldPolicy:
     return FieldPolicy(
         kind=FieldKind.TEXT,
         role=FieldRole.IDENTITY,
         required=True,
         merge=MergeRule.IMMUTABLE,
-        indexed=False,
+        indexed=indexed,
     )
 
 
@@ -85,8 +85,10 @@ FILE_HASHES_SCHEMA = Schema.build(
     "file_hashes",
     {
         "project": _identity_field(),
-        "session_id": _identity_field(),
-        "file_path": _identity_field(),
+        # Each is searched on its own, for every step of every lineage. The
+        # primary key does not serve that: it is the four together, as one value.
+        "session_id": _identity_field(indexed=True),
+        "file_path": _identity_field(indexed=True),
         "role": _identity_field(),
         "hash": _data_field(FieldKind.TEXT, required=True, indexed=True),
         "size_bytes": _data_field(FieldKind.INTEGER),

@@ -41,7 +41,7 @@ clew claim sync --registrar my-paper-claims --document manuscript --from claims.
 `claims.yaml` is a list of claims, or a mapping with a `claims:` list. Each
 entry takes `add_claim`'s keys: `file_path`, `claim_type`, `claim_id`,
 `line_number`, `claim_value`, `source_file`, `source_session`, `value`,
-`source_keys`, `tolerance`, `metadata`. Relative paths resolve against
+`source_keys`, `tolerance`, `metadata`, `source_references`, `supports`. Relative paths resolve against
 `--project-root` (default: the current directory). MCP: `clew_sync_claims`.
 
 ## Rules
@@ -49,7 +49,7 @@ entry takes `add_claim`'s keys: `file_path`, `claim_type`, `claim_id`,
 | Case | What happens |
 |---|---|
 | id not in the store (or withdrawn earlier) | **added** |
-| id owned by this registrar + document, fields changed (or source file changed) | **updated** (re-registered; status back to `registered`) |
+| id owned by this registrar + document, fields changed (or the source or a `file:` support changed) | **updated** (re-registered; status back to `registered`) |
 | id owned by this registrar + document, nothing changed | **unchanged** (not rewritten; its verification status is kept) |
 | owned by this registrar + document, not in the set | **withdrawn** |
 | id owned by another registrar or document, or registered without a registrar | **conflict**: left alone; CLI exits 1 |

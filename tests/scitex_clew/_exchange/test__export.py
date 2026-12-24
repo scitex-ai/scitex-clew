@@ -50,6 +50,15 @@ def test_bundle_names_no_absolute_host_path(signed_bundle, bundle_project):
     assert not leaked
 
 
+def test_bundle_carries_claim_graphs_but_no_drawings(doc):
+    # Arrange: the bundle is a verification record; a reader draws graphs.
+    graphs = [c["graph"] for c in doc["claims"] if c.get("graph")]
+    # Act
+    drawn = [g for g in graphs if "rendering" in g]
+    # Assert: graphs are there, their pre-rendered SVGs are not.
+    assert (bool(graphs), drawn) == (True, [])
+
+
 def test_bundle_holds_both_recorded_runs(runs_by_script):
     # Arrange
     expected = {"scripts/stats.py", "scripts/report.py"}

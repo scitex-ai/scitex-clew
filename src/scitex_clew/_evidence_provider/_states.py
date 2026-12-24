@@ -16,6 +16,7 @@ import re
 from collections.abc import Iterable, Mapping
 
 from .._cli import _exit_codes as _codes
+from .._levels._vocabulary import SUPPORTS_ONLY
 
 __all__ = [
     "NOT_CHECKABLE",
@@ -62,6 +63,21 @@ OUTCOME_STATES: Mapping[str, tuple[str, str]] = {
     "VERIFY_ERROR": (NOT_SUPPORTED, "verification could not complete"),
     "UNSOURCED": (NOT_SUPPORTED, "the lineage reaches no registered source"),
     "VALUE_UNCHECKED": (NOT_CHECKABLE, "no locator, value not checked"),
+    "CHILD_PROCESS_UNRECORDED": (
+        NOT_CHECKABLE,
+        "a run started another program, and the files it read were not recorded",
+    ),
+    "READ_UNRECORDED": (
+        NOT_CHECKABLE,
+        "a run read a file that could not be recorded",
+    ),
+    "SUPPORT_FAILED": (NOT_SUPPORTED, "a claim it rests on does not hold"),
+    "SUPPORT_MISSING": (NOT_SUPPORTED, "a claim it rests on is not registered"),
+    "CLAIM_CYCLE": (NOT_SUPPORTED, "the claims it rests on lead back to it"),
+    "UNSUPPORTED": (
+        NO_EVIDENCE_GRAPH,
+        "no evidence graph: it rests on no evidence claim",
+    ),
     "NO_LINEAGE": (
         NO_EVIDENCE_GRAPH,
         "no evidence graph: the source has no recorded computation behind it",
@@ -89,8 +105,27 @@ def value_difference(details: Iterable[str]) -> tuple[str, str] | None:
     return None
 
 
+#: Written by ``_claim._locator.check_claim_against_source`` for a PDF page.
+_CITED_PAGE = re.compile(r"is cited to page (\d+) of ")
+
+
+#: The only detail of a claim that has no source of its own and rests on others
+#: (``_claim._support_pass.apply_support_status``).
+_SUPPORTS_VERIFY = re.compile(r"All \d+ support\(s\) verify")
+
+
 def _specific_reason(outcome: str, details: Iterable[str]) -> str | None:
     """A sharper reason read from clew's details (it only rephrases them)."""
+    if outcome == "OK":
+        found = [str(d) for d in details]
+        if len(found) == 1 and _SUPPORTS_VERIFY.fullmatch(found[0]):
+            return SUPPORTS_ONLY[0]
+        return None
+    if outcome == "VALUE_UNCHECKED":
+        pages = {m[1] for d in details if (m := _CITED_PAGE.search(d))}
+        if len(pages) == 1:
+            return f"cites page {pages.pop()}; the value was not read from the page"
+        return None
     if outcome != "VALUE_MISMATCH":
         return None
     diff = value_difference(details)

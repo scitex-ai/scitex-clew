@@ -7,6 +7,750 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- `clew claim sync` (`scitex_clew.sync_claims`, MCP `clew_sync_claims`) makes a claims file
+  the current claim set of one registrar and document: it adds and updates the listed claims
+  and withdraws those that the same registrar no longer lists. Until now a claim removed from
+  the spec stayed in the store and in `claims.json`. A withdrawn claim keeps its row and
+  comes back when it is listed again; claims of others are never changed; an unchanged claim
+  keeps its verification status. `--dry-run` writes nothing.
+
+## [0.70.1] — 2026-12-24
+
+### Fixed
+- Looking at a project writes nothing into it. Listing the claims or runs of a project that
+  never used clew created `.scitex/clew/project-id` and a note of the project's location in
+  it (#440). A project without an id now gets both with its first record; until then every
+  reader finds it empty. `clew store adopt` accepts a main checkout that has no
+  records yet.
+- Recording a run no longer loads packages that the script did not ask for. The search for
+  the project's own modules touched every lazily imported module, and that alone loads
+  one: with the umbrella package installed, each recorded script pulled in the browser
+  tools and pandas. A lazily imported module of the project is recorded once it is used.
+
+## [0.70.0] — 2026-12-24
+
+### Added
+- `clew verify` says when the value of a claim comes from another script than before:
+  "source changed: until <date> the value of this claim came from A (hash); since then it
+  comes from B (hash)".
+  Registering a claim again used to replace its source without a word, so a value taken
+  from an edited copy of the script went unnoticed when both gave the same value. The
+  notice stays until the author confirms the source (`clew claim confirm-source`,
+  `scitex_clew.confirm_source`) or the claim returns to the earlier script. It changes no
+  outcome, and an edited script under the same path is not reported.
+- `clew claim diff <claim> [--against claims.json]` (`scitex_clew.claim_diff`): which
+  scripts and files were added, removed or changed between an earlier claim graph and
+  the one of today, for example since the first submission of a paper. It compares
+  recorded hashes and runs nothing.
+
+## [0.69.1] — 2026-12-24
+
+### Fixed
+- `source-version.json`: the sentence for readers no longer says "including
+  uncommitted changes" when every source file of the claims is as committed and only
+  another tracked file differs, such as a recompiled PDF. It now says which of the two
+  is the case. The fields are unchanged.
+- A Python file that a run copies with `shutil` (`copy`, `copy2`, `copytree`) is
+  recorded: the source as an input, the copy as an output. Before, neither was, so
+  code staged for another program was missing from the claim graph.
+
+## [0.69.0] — 2026-12-23
+
+### Added
+- Files opened by compiled code are recorded on Linux 5.13 or later: Parquet,
+  HDF5, SQLite, OpenCV, `soundfile`, `lxml` and `pyarrow.csv`. They open files
+  without Python's `open`, so such inputs were missing from the record and a
+  change to one went unnoticed. `metadata["capture"]["compiled_code"]` says
+  whether the watch was active; `SCITEX_CLEW_NATIVE_CAPTURE=0` turns it off.
+  A file above 10 GiB is named there (`too_large`) and warned about, not hashed;
+  a file changed in the run but opened before it is named under `changed_only`.
+- `clew verify` reports `READ_UNRECORDED` (exit code 32) when a run behind a
+  claim read a file that could not be recorded: too large, or the system dropped
+  events. A warning; an error under `--strict`. Before, the claim read as
+  verified, although nobody would have noticed a change to that file.
+
+### Changed
+- The table of file checksums has an index for the run and one for the file path. Every
+  step of a lineage searches by one of them and used to read the whole table: registering
+  the 451 claims of a paper took 58 s instead of 186 s. A role that owns the tables adds
+  them the first time it opens the store with this version, also on a shared database:
+  its owner should know before upgrading. Other roles work as before until then, with one
+  warning. On a managed database only `scitex-dev store migrate` adds them.
+- Registering many claims at once (`add_claims`, `claims_batch`) opens the
+  claims store once per project, not once per claim.
+- `clew export-tex` gives the number of claims that rest on a hand-declared step
+  (`\clew@exceptions`), so that a manuscript can name them instead of counting them as
+  unverified.
+
+## [0.68.0] — 2026-12-23
+
+### Changed
+- The "Provenance marks" box says what a mark on a sentence means: the values
+  and references it rests on passed their checks, not that the sentence is
+  true. A reviewer could not know this from the old text.
+- Registering many claims at once (`add_claims`, `claims_batch`) asks for the
+  lineage and the git version of a source file once per file, not once per
+  claim. The hundreds of values of a manuscript come from a few dozen files.
+- A passed check is labelled by what agreed instead of by its level's number:
+  記録一致 / Record match, 元資料一致 / Source match, 再計算一致 / Re-run match,
+  隔離環境一致 / Clean-room match (`LEVELS[n]["title_en"]` / `["title_ja"]`).
+  The numbers and the keys `link`, `value`, `rerun`, `rebuild` are unchanged.
+- A claim without a source of its own, such as a sentence that rests on other
+  claims, now gets the reason "the claims it rests on were verified; the
+  statement itself was not judged". It read like a check of the sentence.
+
+## [0.67.0] — 2026-12-23
+
+### Added
+- `clew prune --all-claims` prunes to every current claim of the project at
+  once: one graph for the whole paper, in which shared runs and files appear
+  once. Claims that rest on nothing traceable are named.
+- `clew prune` selects claims by pattern (`'e1_*'`, or `'*'` for all) and
+  leaves claims out with `--exclude`. A pattern that matches nothing is an
+  error.
+- `clew prune --timeout` stops after 600 seconds unless told otherwise; `0`
+  means no limit.
+
+### Fixed
+- `clew prune` and `clew.prune()` stopped with "has no source_file to prune" on
+  a claim that rests on other claims, such as a sentence. The claim is now
+  followed to the sources of the claims it rests on.
+
+## [0.66.0] — 2026-12-23
+
+### Added
+- `clew export-live-paper` says when it leaves out a PDF's claim positions or
+  citation verdicts because they were written for another build of that PDF
+  (`sidecars_ignored` in the Python and JSON result). Until now the reader
+  showed no marks and nothing said why. `--strict` exits 1 in that case.
+
+### Fixed
+- `clew store adopt --rebind-by-disk` now carries a claim's value along with its
+  run. A claim re-bound to a worktree's new bytes kept the value registered for
+  the old ones. The value the worktree registered for those bytes is used, and
+  the report shows `old -> new`. When none was registered (`store rebase`), the
+  report says `VALUE NOT UPDATED` and asks to register the claim again.
+
+## [0.65.1] — 2026-12-23
+
+### Fixed
+- An output overwritten through an open that empties the file first and may read
+  it back (`"w+b"`, which Pillow's `Image.save` uses) is no longer recorded as an
+  input of the same run. The old bytes were hashed as an input, so a re-run got
+  its own previous run as a parent, and claims on a figure turned stale when the
+  figure changed. `"r+b"` and `"a+b"` still record the file as an input. Runs
+  recorded before this version keep the wrong input until the script is run again.
+
+## [0.65.0] — 2026-12-22
+
+### Added
+- `clew verify` reports `CHILD_PROCESS_UNRECORDED` (exit 31, severity key
+  `child_process_unrecorded`): a run behind the claim started another program
+  (`subprocess`, `os.system`, `os.posix_spawn`, a multiprocessing or joblib worker), and
+  clew does not record what that program reads. Until now this was a documented
+  limitation, and such a claim verified even after the program's input changed. A warning
+  by default, an error under `--strict` unless the config sets it. The claim's stored status
+  becomes `suspect`, so a manuscript no longer marks it as verified. Each run now records
+  the programs it starts in `metadata["capture"]["child_processes"]` (name, short argv
+  with credentials masked, count; never the environment).
+  **`--strict` can newly fail for runs recorded from this version on.** Runs recorded
+  earlier have no such field and verify as before: nothing is known about them.
+- `clew.record_input(path, read_by="tail")` declares a file read by a program the run
+  starts, which settles the finding for that program. Programs that read no project data
+  can be listed in `capture.child_processes.ignore`.
+- `source_keys` accepts `{"page": n}` (1-based) for a PDF source: it records where a
+  reader finds the value. No value is read from the page, which may be a scan, so the
+  claim is `VALUE_UNCHECKED` (an error under `--strict`), never verified; the file hash is
+  checked as before. The evidence report gives the reason "cites page n; the value was not
+  read from the page".
+
+### Fixed
+- A config file the program opens itself (`open("config/c.yaml")`, `yaml.safe_load`)
+  stays in the pruned graph. scitex-session reports config files not used through
+  `CONFIG` as unread, clew left them out, and a claim verified (also under `--strict`)
+  after such a file changed. The run's capture now lists the config files the program
+  opened (`metadata["capture"]["config_read_directly"]`). **Runs recorded before this
+  keep all their config files**, because it is not known whether the program opened them:
+  their claims can newly be `STALE_LINEAGE` if such a file has changed since.
+- Docs: a forked worker's reads are not recorded either (the text named only spawned
+  subprocesses).
+- Citation check: a record from an aggregator (openalex-local) or an index (PubMed) no
+  longer settles a DOI on its own. The chain asks the registries too: a registry's record
+  replaces it (an arXiv DOI whose OpenAlex first author is "Jimenez-Gomez" now matches
+  DataCite's "Jimenez, Carlos E."), and a DOI every registry asked reports as absent does
+  not resolve (10.2307/4615733 was "matched" from OpenAlex although doi.org and Crossref
+  return 404). When no registry can be reached the aggregator's record is kept, marked
+  `registration_confirmed = False`, and the check says so in its reason. New `registry`
+  attribute on resolvers (True for Crossref, DataCite, crossref-local and snapshots).
+
+## [0.64.1] — 2026-12-22
+
+### Fixed
+- Claim legend: "verified" now reads "matches its source; the runs that produced it are
+  unchanged." It used to say "the analysis behind it still checks out", which claimed
+  correctness that a hash check cannot establish (#399). The manuscript-provenance-marks
+  skill table carries the same wording; a test keeps it a provenance statement.
+
+## [0.64.0] — 2026-12-17
+
+### Added
+- `scitex_clew.verdict_of(claim, outcome)` and
+  `scitex_clew.write_source_version(bundle_dir, project_root, entries,
+  repository_url=None)` are public: an app that assembles its own Live Paper
+  bundle writes each claim's honest verdict (`verified` / `unverifiable` /
+  `contradicted`; unverifiable = the link cannot be proven, not that the
+  result is wrong) and `source-version.json` through the top-level package.
+  Python-only building blocks; the CLI/MCP surfaces for the same output are
+  `clew verify --level N --json` / `clew_verify_levels` and
+  `clew export-live-paper` / `clew_export_live_paper_bundle`.
+- Git version facts in the record. Inside a git work tree a run records the
+  repository (root, HEAD, branch, committed_at, dirty, untracked, remote URL
+  without credentials) and, at close, each input/output/script's last commit
+  and state (`runs.metadata["clew_git"]`); a claim records the same for its
+  document and source (`Claim.git`); a stamp names the commit
+  (`metadata["git"]`). Plain `git` with timeouts; nothing changes outside git;
+  `SCITEX_CLEW_GIT=0` turns it off.
+- `scitex_clew.verify_git()` / `clew git verify` / MCP `clew_git_verify`: per
+  file `unchanged`, `recommitted` (same bytes, the commit moved: rebased,
+  amended or committed after the run), `content_changed`, `missing` or
+  `not_recorded`. `scitex_clew.git_state()` / `clew git state` /
+  `clew_git_state` show the repository as clew records it.
+- Live Paper bundles carry `source-version.json` (the commit the sources were
+  at, with commit/history links for Gitea, GitHub and GitLab remotes and a
+  ready-to-show `summary.ja` / `summary.en`); `export-live-paper
+  --repository-url` / `repository_url=` set the web address.
+- Verification levels and honest verdicts. `scitex_clew.verify_levels(level)`
+  / `clew verify --level N` / MCP `clew_verify_levels` check every claim up to
+  level 1 (link: hash + lineage), 2 (value re-read from the source), 3 (the
+  computation re-run in a sandbox; costly, premium) or 4 (rebuild in an
+  isolated environment; premium, reported `unavailable` for now), and give
+  each claim one verdict: `verified` (proven at `achieved_level`),
+  `unverifiable` (the link cannot be proven -- the source changed, is missing
+  or has no recorded computation; the result may still be right) or
+  `contradicted` (a re-read value or a re-run differs), with English and
+  Japanese labels (「つながりを確認できません（元資料が変わった）。結果が誤りとは限りません」).
+  Each verdict is recorded with its level and time
+  (`scitex_clew.claim_level_history`). The evidence report adds
+  `verification` per claim; its contract `state` is unchanged. Level mode is
+  never more lenient than plain `clew verify` with the same options
+  (`--strict`, `--fail-on-exception`, `--require-support`, `--config`): a
+  failing gate keeps its own exit code.
+
+## [0.63.1] — 2026-12-16
+
+### Fixed
+- A hosted tenant store now holds every Clew store. `scitex_clew.tenant.tenant_schemas()`
+  returned only the five lineage/claims stores, so a host never provisioned
+  `citations`, `stamps` or `environments` for a tenant, and the tenant login
+  (which may not create tables) failed the first write with "permission denied
+  for schema scitex_u_...". A Writer compile on the Hub therefore stored no
+  citation verdicts for a new user. `tenant_schemas()` is now Clew's full store
+  list, and `provision_tenant` run again for an existing tenant creates the
+  stores it lacks (the host's backfill; for the Hub,
+  `manage.py provision_project_stores`).
+
+## [0.63.0] — 2026-12-15
+
+### Added
+- `export-live-paper` bundles the paper's supplementary PDF: a scitex-writer
+  project's `02_supplementary/supplementary.pdf` (found beside
+  `01_manuscript/`), or `--supplementary PATH` / `supplementary=PATH`, with
+  its `supplementary.pdf-anchors.json` and
+  `supplementary.pdf-citation-verification.json` when bound to those bytes.
+  The supplement's citation verdicts follow the citation claims, as the
+  manuscript's do. `--no-supplementary` leaves it out. scitex-live-paper
+  0.5.48+ shows it behind a Main / Supplementary switch.
+
+## [0.62.1] — 2026-12-15
+
+### Fixed
+- Installed-package metadata is no longer recorded as run data. With an
+  editable install (`pip install -e`), `importlib.metadata` reads the
+  package's `*.egg-info/PKG-INFO` / `top_level.txt` from its source tree,
+  outside `site-packages`, and the capture recorded those files as external
+  inputs of every run. Anything under a `*.dist-info/` or `*.egg-info/`
+  directory is now the software environment, inside the project or out.
+- Hub Clew app: a project whose runs were recorded on such a host showed an
+  empty graph and a 422 ("explicit project-path migration") on the Project
+  and Claims tabs, because the read worker refuses records outside the
+  project. The worker now reads past package-metadata input rows already in a
+  store; any other path outside the project still fails closed, now with a
+  plain-language message (also the detail of the claims API's
+  `clew.path_outside_project`).
+
+## [0.62.0] — 2026-12-15
+
+### Added
+- Claims on a SciTeX host: the `clew` Web API (`scitex.apis` entry point),
+  served at `/api/v1/clew/` and as the MCP tools `clew_claims_list`,
+  `clew_claims_get`, `clew_claims_create` and `clew_claims_validate` (and so
+  through `scitex-sdk api call` and `ApiClient`). The host hands each call an
+  authorized project and its private store and never imports Clew; Clew runs
+  each request in its own process. `validate` (Clew's verify) answers each claim's outcome and
+  exit code plus the provider-neutral state Live Paper shows. Every path is
+  project-relative: a path, link or `file:` support that resolves outside the
+  project is refused (422), and answers never show host paths.
+
+## [0.61.1] — 2026-12-15
+
+### Fixed
+- Claims with no source of their own (a sentence, or a table resting only
+  on its supports) get their status recomputed from their supports on every
+  verify: all supports verify -> `verified`, any fails -> `suspect`. Before,
+  a `suspect` set while a support was failing or not yet registered (for
+  example mid-compile) stayed `suspect` after the supports recovered, so the
+  stored status and every export of it (`claims.json`, the Live Paper
+  summary) disagreed with `clew verify`, which reported the claim OK.
+
+## [0.61.0] — 2026-12-15
+
+### Fixed
+- Citation check: an entry with an arXiv identifier and no `doi` field
+  (`eprint` + `archivePrefix = {arXiv}`, an arxiv.org link, `arXiv:<id>`) is
+  looked up by its arXiv DOI `10.48550/arXiv.<id>` instead of being reported
+  `no_doi` ("could not be looked up"). A reference with an identifier is
+  always looked up.
+
+### Changed
+- Live Paper bundle: when it carries citation claims, its
+  `citation-verification.json` (the PDF bibliography marks) is written from
+  those claims, so the reader's Citations tab and its PDF marks show one
+  verdict per citation. Without citation claims the compile's sidecar is
+  carried as before.
+
+## [0.60.1] — 2026-12-15
+
+### Fixed
+
+- **`store adopt` and `store rebase` keep history instead of dropping it.**
+  0.60.0 treated several byte versions of one path, recorded by different
+  runs, as a conflict, and `--resolve-by-disk` HID every row whose bytes
+  were not on disk; a real dry run would have dropped about 408 rows of
+  ordinary re-recording history. Now:
+  - Rows from other runs at the same path are history and are kept side by
+    side. Verify and registration pick the producer by content.
+  - Only identity clashes refuse, writing nothing: the same session and
+    path with other bytes; for adopt also the same session with another
+    script, and one cite key with two DOIs.
+  - No operation hides or deletes a provenance row.
+  - `--resolve-by-disk` is now `--rebind-by-disk` (the old name still
+    works). It only re-binds claims on touched paths to the run that
+    recorded the bytes on disk, and lists every change and every claim it
+    left alone.
+  - `adopt` no longer overwrites a claim the main checkout already has; it
+    reports it in `claims_kept`. The report's `moved` is now `copied`, and
+    `dropped` is always empty.
+
+## [0.60.0] — 2026-12-15
+
+### Added
+
+- **`clew store adopt --from-worktree <path> [--into <main>]`** (Python
+  `adopt_worktree`, MCP `clew_adopt_worktree`). Since 0.58 a linked git
+  worktree has its own scope, and `store rebase` works within one scope, so
+  a main checkout could not take over the records a merged worktree
+  re-recorded and kept resolving its claims to its own older runs. Adopt
+  copies the worktree scope's runs, file hashes, session parents,
+  environments, claims and citations into the main checkout's scope, paths
+  re-keyed from the worktree root to the main root; the worktree's scope is
+  left untouched. It refuses, writing nothing, on any row that cannot
+  coexist (one claim id or output file with two producers, one session id
+  with two scripts, one cite key with two DOIs), listing both sides'
+  sessions, timestamps and hashes. `--dry-run` shows the moves and the
+  conflicts; `--resolve-by-disk` keeps, for claim and file conflicts, the
+  side that recorded the bytes on disk and reports every dropped row.
+
+### Fixed
+
+- **`clew store rebase` refuses to merge two producers of one file.** When
+  `--to` already recorded an output that the rows moved from `--from`
+  record with different bytes (a copy or worktree re-run after the
+  original), the rebase silently left both, and claims resolved to whichever
+  run was recorded last — on a real project 179 of 254 claims then failed
+  verify. It now refuses and writes nothing, listing each conflict: the
+  file, the claims resting on it, and every row's session, timestamp and
+  recorded hash (`--dry-run` lists them too; `--json` exits 1 with
+  `conflicts`). `--resolve-by-disk` (`rebase_store(...,
+  resolve_by_disk_bytes=True)`, MCP `resolve_by_disk`) keeps the side whose
+  recorded hash is the bytes on disk at `--to`, hides the other side's rows,
+  re-binds claims that rested on them, and reports every `dropped` row and
+  `rebound` claim; a conflict the disk does not decide (neither or both
+  sides recorded those bytes) is refused. Only output rows conflict; a
+  rebase without conflicts is unchanged. The report gains `conflicts`,
+  `dropped` and `rebound`.
+
+## [0.59.0] — 2026-12-15
+
+### Fixed
+
+- **Recent DOIs are verified online instead of reported unresolved.** The
+  offline corpora (crossref-local, openalex-local) are snapshots, so a DOI
+  published after the snapshot was "does not resolve" and authors marked
+  real papers `manually_verified` to get past it. `auto` now asks the
+  Crossref REST API (no key), then PubMed (NCBI E-utilities), then DataCite
+  for DOIs no offline corpus holds. Such a citation is `matched` with
+  `resolver_kind: online` and a reason saying the offline corpus lacked it;
+  the bundle re-check reports it as the new state `present_online` (rerun
+  report schema 1.3.0), never as `present`. A miss is `unresolved` /
+  `absent` only when a registry (Crossref, DataCite, a snapshot) answered
+  it and no registry failed: an offline-corpus or PubMed miss alone, or the
+  network down, is `unchecked` / `unavailable`. Requests send a generic
+  client name and no e-mail, are rate-limited per host, retried once after
+  `Retry-After` on 429/503, and answers are cached for 7 days
+  (`$SCITEX_CLEW_DOI_CACHE`, `off` disables).
+
+- **One title normaliser.** `scitex_clew.title_similarity` /
+  `normalize_title` (new public API) replace clew's private title folding
+  and are what scitex-writer's citation-trust check now scores with, so the
+  two checks can no longer disagree on a title. Fixed on the way: `\textbf`,
+  `\url`, `\ldots`, `\omega` were read as accent / special-letter commands
+  (`\t`, `\u`, `\l`, `\o`); an accent swallowed the space after its letter
+  (`caf\'e d\'ej\`a` became `cafedeja`); math-mode Greek letters were
+  dropped; HTML entities and tags in registry titles were compared as text;
+  non-Latin letters were removed; `ß` did not fold to `ss`.
+
+- **External capture excludes the interpreter even under a temp root.** A
+  path under a temp root was judged only by the temp rule, which skipped the
+  interpreter's own prefixes; a venv under `$TMPDIR` (`uv run --with`,
+  tox/nox, pipx, CI scratch dirs, a `TMPDIR` under `$HOME`) could have its
+  stdlib / site-packages reads recorded as external inputs. Only the coarse
+  system roots now yield to the temp rule.
+
+## [0.58.0] — 2026-12-15
+
+### Changed
+
+- **A linked git worktree has its own provenance scope.** clew 0.41-0.57
+  resolved a `git worktree add` checkout to its main checkout's project id,
+  so every worktree and the main checkout wrote one pool of records: two
+  worktrees running the same pipeline concurrently picked up each other's
+  session runs when registering claims. A worktree now mints its own
+  `.scitex/clew/project-id` like any other checkout; the main checkout's id
+  is unchanged and never minted from a worktree. Sharing is explicit only
+  (`SCITEX_CLEW_PROJECT=<main id>`, or the main id file copied into the
+  worktree) and a worktree that resolves to its main checkout's scope warns
+  on every run. A worktree minting its own id beside a main id warns once,
+  naming both ids. Records older clew wrote from a worktree stay in the main
+  checkout's scope (`clew store rebase --from <repo>/.worktrees/<name> --to
+  <repo>` still adopts them there).
+
+## [0.57.2] — 2026-12-15
+
+### Fixed
+
+- **`clew export-tex` escapes a `claim_value_format: plain` claim.** The
+  flag lives in the claim's `metadata`, but the manuscript feed never carried
+  it, so the TeX renderer wrote reader text verbatim: a `%` in a sentence
+  commented out the closing brace of `\@namedef{clew@val@<id>}` and the
+  manuscript failed to compile. Each value/figure entry of the feed (and of
+  `clew export-claims --unified`, schema still `1.7-unified`) now has
+  `claim_value_format`: `"plain"` or `null` (a display-ready LaTeX string,
+  written verbatim as before). Only this key travels; the rest of the
+  metadata stays out of the feed.
+
+## [0.57.1] — 2026-12-15
+
+### Added
+
+- **`clew bundle rerun --strict` fails on an absent citation.** With
+  `--strict` (Python: `rerun_bundle(..., strict=True)`), a cited reference
+  the resolver answered for but no longer holds (removed, moved to another
+  DOI, or changed) exits **30 `CITATION_ABSENT`**, a new code in the exit-code
+  registry. `unavailable` never fails — an unreachable resolver is not
+  evidence of absence — and neither do `exception` and `no_doi`. Without
+  `--strict` the re-check stays report-only. A project can lower it with
+  `verify.severity.citation_absent` in `.scitex/clew/config.yaml`. A run that
+  did not reproduce still exits 1 first. The rerun report (1.2.0) records
+  `strict`, `exit_code` and `exit_name`; `executable` is unchanged.
+
+
+## [0.57.0] — 2026-12-15
+
+### Added
+
+- **`clew bundle rerun` re-checks every cited reference.** The re-run mode now
+  asks the DOI resolver again whether each cited work is STILL in the
+  database, not only whether it was found once: `present` (still resolves,
+  same DOI, same record), `absent` (the resolver answered but the record is
+  gone, moved to another DOI, or changed), `unavailable` (the resolver could
+  not answer — never counted as absent), `exception` (declared by hand, kept
+  with its reason, not looked up) and `no_doi`. It uses the resolver clew's
+  citation check is configured with and names the source that answered, with
+  its version or date when the resolver can tell. `--resolver` chooses
+  another; `--no-recheck-citations` turns it off. The result never changes
+  `executable` or the exit code; the text output adds a one-line summary.
+  Plain `clew verify` still makes no lookups. Formats (additive):
+  evidence-bundle **1.1.0** carries the project's `citations` (1.0.0 bundles
+  still load, verify and rerun); rerun-report **1.2.0** adds `citations`,
+  `citation_summary` and `citation_resolver`. Python:
+  `rerun_bundle(..., recheck_citations=True, resolver=None)`.
+
+
+## [0.56.3] — 2026-12-15
+
+### Changed
+
+- **A citation verified by hand is a declared exception, not verified.** A bib entry without a DOI that an author vouches for (`manually_verified = {reason}`) was shown as verified; only a lookup verifies. It is now in the exception state (the same state as a hand-declared analysis step), with the reason shown, and the evidence report gives it `not_checkable`. Citations are now shown in all four states. A DOI, when present, is still always looked up.
+
+
+## [0.56.2] — 2026-12-13
+
+### Added
+
+- **A real reference with no DOI can be verified by hand.** A bib entry with
+  no DOI (a conference paper missing from Crossref, a book, a report) may
+  carry `manually_verified = {<reason>}`. The citation check then reports
+  outcome `manual`, shown as "manually verified" with the reason, and the
+  citation passes `clew verify-citations` instead of failing with exit 15.
+  The reason is required; nothing is resolved and no metadata is invented;
+  a DOI, when present, is always looked up instead.
+- **`claim_value_format: plain`.** A claim whose `metadata` says so has
+  reader text as its `claim_value` (a sentence as the PDF shows it);
+  `clew export-tex` escapes it before writing it into `clew_rendered.tex`.
+
+### Fixed
+
+- **arXiv and other DataCite DOIs resolve.** `10.48550/arXiv.<id>` and other
+  DOIs registered with DataCite (Zenodo, Figshare, Dryad, ...) were reported
+  as "the DOI does not resolve to any record", because the offline corpora
+  are Crossref-derived. The new `datacite` resolver asks the DataCite
+  registry; `auto` asks it after the offline corpora, only for DOIs they do
+  not hold. `SCITEX_CLEW_CITATION_RESOLVER=offline` keeps the check offline.
+- **`clew store rebase` moves a citation's checked bib file.** A citation
+  claim records the bib entry it was checked against (`check_json.bib_file`
+  plus the entry's hash), but the rebase moved only `manuscript_file`. After
+  re-keying a worktree onto its parent, every citation still named the
+  worktree's bib file, and the Live Paper bundle listed it as
+  `.worktrees/<name>/...bib`; once the worktree was deleted the entry could
+  not be re-read. The bib file inside the check now moves with the project
+  (a bib file outside the old root is kept as recorded).
+
+## [0.56.1] — 2026-12-13
+
+### Fixed
+
+- **A sentence resting on grounded claims is no longer UNSOURCED.** With a
+  registered-source manifest active (`clew register-source`), `clew verify
+  --strict` failed every sentence claim (`\sclaim`, a text claim with
+  `supports` and no source of its own) as UNSOURCED (exit 17), because the
+  gate walked the provenance chain of a source file the sentence does not
+  have. A claim with supports and no source of its own is now grounded
+  through them: iff every claim it rests on is grounded, recursively.
+  `cite:` and `file:` entries carry no data lineage and are checked by the
+  support pass as before; an unknown entry or a cycle is not grounded.
+
+## [0.56.0] — 2026-12-13
+
+### Added
+
+- **Claims can rest on other claims (`supports`).** A sentence such as a
+  conclusion rests on statistics, figures, tables and values, a cited
+  reference, or (a methods sentence) the code or config it describes, rather
+  than on a file of its own. `add_claim(..., supports=[...])` (also
+  `register_intermediate`, `clew claim add --supports`, the MCP
+  `clew_add_claim`) takes claim ids, `cite:<key>` and `file:<path>` entries
+  (files are SHA-256 pinned at registration). Self-support, a text claim as
+  evidence and cycles are refused at registration. `clew verify` checks the
+  supports upstream first, each once per pass, and reports the worse of the
+  claim's own check and its supports': new codes `SUPPORT_FAILED` (26, names
+  the failing upstream and the path to it), `SUPPORT_MISSING` (27) and
+  `CLAIM_CYCLE` (28). A claim with supports and no source of its own now
+  verifies when all its supports verify (it used to be `UNVERIFIED`).
+  Opt-in `clew verify --require-support text` (config
+  `verify.require_support`) fails a text claim with no supports as
+  `UNSUPPORTED` (29); off by default. Clew checks the chain of evidence, not
+  whether the inference holds.
+- **Evidence report contract 1.6.0** (minor, additive): a claim's graph holds
+  the claims it rests on as `claim` nodes (files as `input` nodes), each with
+  an optional per-node `state`, joined by `supports` edges. scitex-live-paper's
+  master schema is the vendored 1.6.0 file, copied verbatim.
+
+### Fixed
+
+- **Hosted tenant stores created by an older Clew open again after an upgrade.**
+  0.55 declared `claims_rows.source_references`; the tenant login (SELECT /
+  INSERT / UPDATE only) then failed every open with `must be owner of table
+  claims_rows`, because the store tried to add the column itself.
+  scitex-dev 0.72 refuses that open with `StoreSchemaOutdatedError` and no
+  DDL, and `scitex_clew.tenant.provision_tenant()` now applies the new fields
+  to existing stores as the owner (`scitex_dev.store.migrate_store`). A host
+  migrates every tenant at deploy time with `scitex-dev store migrate --dsn
+  <owner DSN> --schema scitex_clew.tenant:tenant_schemas --owner-role <owner>
+  --all-namespaces`. A refused open names both commands. Requires
+  scitex-dev >= 0.72.0.
+
+### Changed
+
+- **No schema change for supports.** They are stored in the claims' existing
+  `metadata` column under reserved keys (no new column in `claims_rows`, so
+  no owner migration and no `StoreSchemaOutdatedError` for tenant roles), so existing stores keep working
+  without any `ALTER TABLE` at open (which a least-privilege role cannot run);
+  `Claim.metadata` still returns the caller's keys only. Legacy supports that
+  `register_intermediate` packed into `claim_value` still read back;
+  `clew claim migrate-supports` stores them natively.
+- `register_intermediate` uses `name` as the claim id, so other claims can
+  name it in their supports.
+
+## [0.55.0] — 2026-12-12
+
+### Changed
+
+- **The evidence report carries graph data only, with shared provenance stored
+  once (contract `scitex-live-paper.evidence-report` 1.5.0).** A manuscript's
+  claims mostly rest on a few provenance graphs that differ only in the claim
+  node, yet every claim carried its whole graph plus a pre-drawn SVG: one
+  900-claim paper's `evidence-report.json` was 55 MB, most of it drawings;
+  it is now 1.7 MB (17 shared graphs). The report has a top-level `graphs`
+  map (graph id -> the graph without its claim node and the edges touching
+  it; id = `"g"` + the first 16 hex digits of the SHA-256 of its canonical
+  JSON), and each
+  claim's `graph` is `{"ref": id, "nodes": [claim node], "edges": [its
+  edges], "summary": ...}`. `scitex_clew._evidence_provider.resolve_graph`
+  implements the reader's rule and gives back exactly the old inline graph.
+  `render_graphs` now defaults to False (the reader draws); opt in with
+  `render_graphs=True` or `--with-drawings` on `clew export-evidence` and
+  `clew export-live-paper` (`export_live_paper_bundle(with_drawings=True)`),
+  which puts the drawing on the claim's own object. `shared_graphs=False`
+  keeps graphs inline (the 1.4.0 form); clew's own signed evidence bundle
+  keeps them inline. The vendored schema is now 1.5.0. A pruned graph also
+  no longer repeats an identical edge, and lists its claim node last.
+
+## [0.54.1] — 2026-12-12
+
+### Fixed
+
+- **Verifying every claim no longer re-reads the provenance-gap ledger per
+  claim.** `verify_claim` asked the gap ledger once per claim and each ask read
+  and parsed the whole ledger, so `verify_all_claims` (and `clew export-tex`,
+  which a manuscript compile runs) spent most of its time there: 34 s for 900
+  claims. The parsed ledger is now kept until a ledger file changes (size or
+  mtime): 4.4 s for the same 900 claims.
+
+## [0.54.0] — 2026-12-12
+
+### Fixed
+
+- **Registering claims no longer slows down as the store grows.** Every
+  `add_claim` rebuilt `claims.json` by re-walking the lineage of EVERY stored
+  claim, so registering a manuscript's claims was quadratic: about 37 s per
+  claim with 885 claims stored, more than 7 h for 900. Now only the added
+  claim's entry is re-enriched and the other entries are kept from the
+  current file (the whole file is still rebuilt whenever it cannot be trusted
+  to match the store, e.g. after claims were added with the export off), and
+  the file is written without re-encoding unchanged entries.
+  `SCITEX_CLEW_AUTO_EXPORT_CLAIMS=full` keeps the old rebuild-every-time
+  behaviour. New `clew.add_claims([...])` and `with clew.claims_batch():`
+  defer the export to one rebuild at the end and log progress (count, rate,
+  ETA) at INFO; a full export of many claims logs its progress too.
+
+## [0.53.0] — 2026-12-12
+
+### Fixed
+
+- **The evidence report draws each graph once, and never an unreadable
+  one.** One paper's `evidence-report.json` was 167 MB, because about 30
+  claims each carried a multi-MB drawing of the same 794-node graph. The
+  report now draws each distinct graph once per export (a content-hash
+  memo shared by every claim), stacks sibling files (figrecipe >= 0.51.0
+  groups one file name across run directories: that graph draws as 12
+  boxes), and leaves out a drawing that still has more than
+  `max_drawn_boxes` boxes after stacking (default 300; the reader lists
+  the graph's nodes). On that paper the report is 19 MB, every graph is
+  drawn, and the export takes 46 s instead of 404 s.
+
+## [0.52.0] — 2026-12-12
+
+Two separate rules: (1) minimality -- unread inputs leave the pruned graph;
+(2) readability -- sibling files are drawn as one box.
+
+### Changed
+
+- **(1) The pruned graph leaves out config files a run loaded but never
+  read.** A `@stx.session` loads every `./config/*.yaml` at start, so each
+  was a run input and every pruned graph listed them all, read or not (one
+  paper's running-example claim: 9 config files, 2 read). scitex-session >=
+  0.8.0 reports, per run, the config files the program never touched
+  (`metadata["config_access"]["unread_files"]`: never named through
+  `CONFIG`, `CONFIG` never exposed whole, never loaded again). Levels 1 and
+  2 now leave those inputs out and list them in `PrunedGraph.unread_config`
+  (`to_dict()["unread_config"]`). `keep_unread_config=True`
+  (`clew prune --keep-unread-config`, `prune(..., keep_unread_config=True)`,
+  `compare_levels(...)`) gives the conservative graph; level 0 keeps every
+  input; runs without the report keep every input.
+
+### Added
+
+- **(2) Claim-graph drawings stack sibling files, by a general rule.** Each
+  file node carries its parent directory as a stacking hint and its role as
+  `kind`, so figrecipe draws sibling files -- same directory, same role,
+  same state, identical producers and consumers -- as one box such as
+  `data/raw/*.csv (12)` or `figures/*.png (5)`. No directory or file type
+  is special. The rendering maps every member id to that box and lists
+  `stacks` (stacked box -> member ids). Failing files are never stacked.
+  `render_graph(..., stack=False)` and the `graph-render` port's
+  `{"stack": false}` option draw the expanded view.
+
+## [0.51.2] — 2026-12-12
+
+### Fixed
+
+- **The evidence bundle no longer carries graph drawings.** `clew bundle
+  export` built its claims from the evidence report with each graph's
+  pre-rendered SVG drawing (contract 1.4.0 `rendering`), which the bundle,
+  a verification record, never uses. One paper's bundle grew from 9 MB to
+  161 MB (over GitHub's 100 MB file limit) and took minutes to export. The
+  bundle keeps each claim's graph; a reader draws it.
+
+- **Re-running a script that reads back its own output no longer chains the
+  runs.** A run that saves a file and reads it back (a figure composed from
+  panels it just drew) bound that input to the newest OTHER run that had
+  written the same bytes, so a second run of the script made the first run
+  its parent; once the first run's other outputs were overwritten, the claim
+  failed as `STALE_LINEAGE`. An input whose bytes the run itself wrote no
+  later than it read them now has no upstream producer
+  (`_chain._routes.self_produced`, used by every binding path: recording,
+  verify, prune and journal recovery). A run that reads a parent's file and
+  then rewrites the same bytes keeps that parent.
+
+- **A JPEG figure reaches the Live Paper reader, and a figure it cannot show
+  is reported.** The bundle carries the file a figure claim verifies, so a
+  figure saved as JPEG ships as `figz/<figure_id>.jpg`; scitex-live-paper
+  0.5.23 shows it (earlier readers showed only SVG and PNG and said "Figure
+  unavailable"). A source in a format no reader shows (TIFF, PDF, ...) is no
+  longer copied in silently: its claim is listed in `figures_missing`.
+  `FIGURE_SUFFIXES` names the formats.
+
+### Added
+
+- `clew export-live-paper --strict` exits 1 when a figure claim is left
+  without its image, so a Makefile step fails instead of shipping a bundle
+  whose figures read "Figure unavailable".
+
+## [0.51.1] — 2026-12-09
+
+### Added
+
+- Include a figure's working recipe path in Live Paper bundles when the claim
+  declares it and the recipe exists inside the project.
+
+## [0.51.0] — 2026-12-08
+
+### Added
+
+- Attach located evidence to a claim. Store a hash-pinned project file with a
+  rectangle, coordinate system and optional page, or a time interval in seconds.
+  Python, CLI and MCP registration accept the same representation. Verification
+  reports modified and missing source files.
+- Share source references explicitly in signed, portable evidence bundles.
+  Public Live Paper exports omit the reference paths, hashes and selectors.
+
+### Fixed
+
+- Preserve recorded figure IDs in exported Live Paper bundles.
+
+## [0.50.1] — 2026-12-07
+
 ### Changed
 
 - **The project page is `github.com/scitex-ai/scitex-clew`.** The attribution
@@ -20,6 +764,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   and `\clewAttributionAddress` carry `github.com/scitex-ai/scitex-clew`, so
   a host can print it in small grey type where a link cannot be followed (paper).
 
+## [0.50.0] — 2026-12-07
+
 ### Added
 
 - **The Live Paper bundle reports figure claims left without an image.**
@@ -29,18 +775,7 @@ versions follow [Semantic Versioning](https://semver.org/).
   `figure_id` in the bundle's `claims.json` has its blob, named from the same
   record, and that the blob is the file the claim verifies even when the
   manuscript embeds a copy under another name.
-- **Claim-set sync: removing a claim from its spec removes it from the store.**
-  `clew.sync_claims(registrar, document, claims, dry_run=False)` (and
-  `clew claim sync --registrar R --document D --from claims.yaml [--dry-run]`,
-  MCP `clew_sync_claims`) registers or updates the given claims, then
-  withdraws the claims the same registrar registered for the same document
-  that are no longer in the set. It returns the added, updated, unchanged and
-  withdrawn claim ids, and conflicts (an id owned by someone else, left
-  alone). A withdrawn claim keeps its row and history (status `withdrawn`,
-  hidden) and drops out of `claims.json` and every total. Claims of other
-  registrars or documents, and claims registered without a registrar, are
-  never changed. Ownership is recorded as `metadata["registrar"]` /
-  `metadata["document"]` (`Claim.registrar`, `Claim.document`).
+
 - **Citations are their own kind of claim, checked against the cited work.**
   `clew.register_citations(keys, bib_files, manuscript_file=...)` (and
   `clew citation register`) records, for every cited key, the bib entry (file
@@ -61,6 +796,7 @@ versions follow [Semantic Versioning](https://semver.org/).
   `\clew@citationschecked{M}` and `\clewCitationSummary` ("K citations, M
   checked against their source"), worded in `_legend` like the statuses.
 
+## [0.49.1] — 2026-12-07
 
 ### Fixed
 
@@ -75,17 +811,10 @@ versions follow [Semantic Versioning](https://semver.org/).
   `badge_state` still covers every mark, so a stub citation keeps it
   `failing`.
 
+## [0.49.0] — 2026-12-07
+
 ### Added
 
-- **Offline-run manifests in the shape cluster jobs write.** A `files.csv`
-  row whose `kind` is not input/output (e.g. `sidecar` for SQLite -shm/-wal
-  files) is counted and reported as non-provenance instead of refused; a
-  `counts: [{role_kind, n}]` block is checked exactly (a disagreeing legacy
-  `n_<x>` is then a warning); `missing_inputs` / `missing_inputs.txt` names
-  inputs absent at run time, reported and stated in the exception reason;
-  unquoted YAML timestamps in the header no longer break ingest. Checked
-  end to end on a 20,478-row cluster manifest: ingest 24 s, verify 5 s,
-  peak RSS 145 MB.
 - **Clew's mark on the attribution line.** The line "Provenance marks provided
   by SciTeX Clew vX.Y.Z" now starts with Clew's official icon (the ball of yarn from
   the SciTeX package icon set, an original SciTeX drawing, vendored unchanged
@@ -97,33 +826,19 @@ versions follow [Semantic Versioning](https://semver.org/).
   `claims.json` `legend.attribution` gains `icon`: the same SVG as an inline
   data URI, for a Live Paper Key.
 
-### Added
-
-- **The provenance marks say what provided them.** One short, generic line,
-  "Provenance marks provided by SciTeX Clew vX.Y.Z", linked to the project
-  page (the package's declared Homepage, no tracking), defined once in
-  `scitex_clew._claim._legend` (`attribution_text`, `legend_attribution`).
-  `clew export-tex` writes it as `\clewAttributionText` / `\clewAttributionURL`
-  (scitex-writer draws it as a small grey line at the foot of the box), and
-  `claims.json` carries it as `legend.attribution` (`text`, `url`, `tool`,
-  `version`) for a Live Paper Key. Without a known version the line ends at
-  "SciTeX Clew".
-
-### Changed
-
-- **One wording for the four reader statuses, owned by Clew.** The manuscript
-  box and the Live Paper Key described the same colours differently (the PDF
-  said an exception was "verification could not be run", which is not what
-  Clew decides: an exception claim passed verification through a step the
-  author declared by hand). The meanings are now defined once
-  (`scitex_clew._claim._legend.STATUS_MEANINGS`), checked against what
-  `clew verify` decides, and used by both outputs: `clew export-tex` writes
-  them as `\clew@meaning@<status>`, and `claims.json` `legend.statuses`
-  entries carry them as `meaning` (with `label` = "status — meaning", the
-  field readers already show).
+## [0.48.0] — 2026-12-07
 
 ### Added
 
+- **Offline-run manifests in the shape cluster jobs write.** A `files.csv`
+  row whose `kind` is not input/output (e.g. `sidecar` for SQLite -shm/-wal
+  files) is counted and reported as non-provenance instead of refused; a
+  `counts: [{role_kind, n}]` block is checked exactly (a disagreeing legacy
+  `n_<x>` is then a warning); `missing_inputs` / `missing_inputs.txt` names
+  inputs absent at run time, reported and stated in the exception reason;
+  unquoted YAML timestamps in the header no longer break ingest. Checked
+  end to end on a 20,478-row cluster manifest: ingest 24 s, verify 5 s,
+  peak RSS 145 MB.
 - **Offline runs: steps computed where no store was reachable join the claim
   graph as `exception` nodes.** A GPU job on an HPC cluster (or any run on
   another machine) is described on its host by a manifest — `manifest.yaml`
@@ -173,6 +888,39 @@ versions follow [Semantic Versioning](https://semver.org/).
 - **`pyyaml` is a declared dependency** (it was imported for config files
   without being declared).
 
+## [0.47.0] — 2026-12-07
+
+### Added
+
+- **The provenance marks say what provided them.** One short, generic line,
+  "Provenance marks provided by SciTeX Clew vX.Y.Z", linked to the project
+  page (the package's declared Homepage, no tracking), defined once in
+  `scitex_clew._claim._legend` (`attribution_text`, `legend_attribution`).
+  `clew export-tex` writes it as `\clewAttributionText` / `\clewAttributionURL`
+  (scitex-writer draws it as a small grey line at the foot of the box), and
+  `claims.json` carries it as `legend.attribution` (`text`, `url`, `tool`,
+  `version`) for a Live Paper Key. Without a known version the line ends at
+  "SciTeX Clew".
+
+## [0.46.0] — 2026-12-07
+
+### Changed
+
+- **One wording for the four reader statuses, owned by Clew.** The manuscript
+  box and the Live Paper Key described the same colours differently (the PDF
+  said an exception was "verification could not be run", which is not what
+  Clew decides: an exception claim passed verification through a step the
+  author declared by hand). The meanings are now defined once
+  (`scitex_clew._claim._legend.STATUS_MEANINGS`), checked against what
+  `clew verify` decides, and used by both outputs: `clew export-tex` writes
+  them as `\clew@meaning@<status>`, and `claims.json` `legend.statuses`
+  entries carry them as `meaning` (with `label` = "status — meaning", the
+  field readers already show).
+
+## [0.45.0] — 2026-12-07
+
+### Added
+
 - **`export_live_paper_bundle` carries the compile's citation verdicts.**
   scitex-writer now writes `manuscript.pdf-citation-verification.json` beside
   the compiled PDF (scitex-scholar's verdict per cited key, or "unchecked"
@@ -182,6 +930,28 @@ versions follow [Semantic Versioning](https://semver.org/).
   it is copied only when its `pdf_sha256` is the bundled PDF's and it is a
   regular file with a `citations` map. The result reports
   `citation_verification: true|false`.
+
+## [0.44.1] — 2026-12-07
+
+### Fixed
+
+- **`clew store rebase` adopts a nested checkout into the checkout that
+  contains it.** A git worktree kept inside its main checkout
+  (`<repo>/.worktrees/<name>`) shares the main checkout's scope, so its
+  records are keyed under the worktree and every claim turned
+  `SOURCE_MISSING` once the worktree was deleted. The repair,
+  `clew store rebase --from <repo>/.worktrees/<name> --to <repo>`, was
+  refused ("contain one another"). OLD inside NEW is now allowed: only paths
+  under OLD move (OLD prefix -> NEW prefix, matched by whole path
+  components); the parent's own records and sibling worktrees are untouched,
+  and a second run changes nothing. NEW inside OLD is still refused (it would
+  rewrite paths already in place), as is the filesystem root. The automatic
+  marker check still never rebases a nested pair; when the marker names a
+  directory inside the current root, its warning now gives the command.
+
+## [0.44.0] — 2026-12-07
+
+### Added
 
 - **`clew export-tex` (`scitex_clew.export_manuscript_tex()`): Clew writes the
   manuscript's provenance marks itself.** Re-verifies every claim (unless
@@ -205,20 +975,6 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
-- **`clew store rebase` adopts a nested checkout into the checkout that
-  contains it.** A git worktree kept inside its main checkout
-  (`<repo>/.worktrees/<name>`) shares the main checkout's scope, so its
-  records are keyed under the worktree and every claim turned
-  `SOURCE_MISSING` once the worktree was deleted. The repair,
-  `clew store rebase --from <repo>/.worktrees/<name> --to <repo>`, was
-  refused ("contain one another"). OLD inside NEW is now allowed: only paths
-  under OLD move (OLD prefix -> NEW prefix, matched by whole path
-  components); the parent's own records and sibling worktrees are untouched,
-  and a second run changes nothing. NEW inside OLD is still refused (it would
-  rewrite paths already in place), as is the filesystem root. The automatic
-  marker check still never rebases a nested pair; when the marker names a
-  directory inside the current root, its warning now gives the command.
-
 - **A store missing from a managed database now says what to run.** A project
   whose `claims` store had been provisioned but whose `runs` store had not
   recorded claims with no lineage: every session failed with a bare
@@ -231,6 +987,10 @@ versions follow [Semantic Versioning](https://semver.org/).
   `clew store provision --dsn <migration-identity DSN>`, and the other cause
   of claims without lineage: `SCITEX_STORE_DSN` differing between the process
   that registered the claims and the one that ran the analysis.
+
+## [0.43.0] — 2026-12-07
+
+### Fixed
 
 - **Recorded lineage now moves with the project directory.** Copying,
   moving or mounting a project somewhere else (or deleting the run directory
@@ -255,6 +1015,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   one of them at another root explicitly — for a copy beside its original, or
   a store written before the marker existed whose project already moved.
 
+## [0.42.5] — 2026-12-06
+
 ### Changed
 
 - **The evidence report states the software environment beside a claim's
@@ -271,6 +1033,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 - `verify_all_claims(..., severity_overrides=)` applies a `{pattern: severity}`
   map over the config; a pattern set there keeps its severity under `strict`.
 
+## [0.42.4] — 2026-12-06
+
 ### Added
 
 - **`export_live_paper_bundle` carries the compile's claim positions.** When
@@ -279,6 +1043,10 @@ versions follow [Semantic Versioning](https://semver.org/).
   `pdf-anchors.json`, the sidecar scitex-live-paper reads to make each
   `\vclaim` number clickable on the page. Positions of another compile, or a
   symlinked sidecar, are left out. The result reports `pdf_anchors`.
+
+## [0.42.3] — 2026-12-06
+
+### Added
 
 - **`scitex_clew.export_live_paper_bundle(out_dir, *, manuscript)` and
   `clew export-live-paper --manuscript PDF --out DIR`: a compiled manuscript
@@ -289,6 +1057,11 @@ versions follow [Semantic Versioning](https://semver.org/).
   bundle. `claims=False` (`--no-claims`) writes the manuscript with an empty,
   labelled claim list and touches no store, for a host without a claim store.
   A host (the SciTeX Hub) uses it to show any compiled project as a Live Paper.
+  Also exposed as the MCP tool `clew_export_live_paper_bundle`.
+
+## [0.42.2] — 2026-12-04
+
+### Added
 
 - **`scitex_clew.project_store(dsn, *, project_scope)`: run clew calls against
   an explicit store for a block.** For a host that owns one private store per
@@ -305,12 +1078,17 @@ versions follow [Semantic Versioning](https://semver.org/).
   clew's `name` store uses here (the block's DSN, else `host_store()`). Inert;
   `store_target("claims").describe()` names it for a log line.
 
+## [0.42.1] — 2026-12-03
+
 ### Packaging
 
 - **`[graph]` extra: `pip install scitex-clew[graph]`** pulls
   `figrecipe>=0.47.2`, so claim graphs are drawn (`figrecipe.diagram.render_graph`
-  arrived in 0.47.0; 0.47.2 fixes fan-in arrow tails and label fit). Also in `[all]`, and in `[dev]` so CI runs the
-  drawing tests instead of skipping them.
+  arrived in 0.47.0; 0.47.2 fixes fan-in arrow tails and label fit). Also
+  in `[all]`, and in `[dev]` so CI runs the drawing tests instead of
+  skipping them.
+
+## [0.42.0] — 2026-12-03
 
 ### Fixed
 
@@ -327,15 +1105,6 @@ versions follow [Semantic Versioning](https://semver.org/).
   scitex-python CI (2026-12-02) held a save 60 s inside one `file_hashes`
   setup DDL statement although the 15 s `lock_timeout` was in force. A
   failed `file_hashes` open no longer leaks the `runs` connection.
-- **A linked git worktree shares its main checkout's project scope.** The
-  project id is gitignored, so `git worktree add` produced a checkout
-  without one and clew minted a fresh, empty scope there: a paper built
-  from a worktree saw none of its claims. A checkout whose `git rev-parse
-  --git-dir` differs from `--git-common-dir` now resolves to the main
-  worktree's id (minted there if it has none). A separate clone, a fork or
-  a template copy still gets its own id. A worktree that already holds its
-  own id keeps it, with a warning naming both ids and the `rm` that joins
-  them.
 
 ### Added
 
@@ -356,11 +1125,35 @@ versions follow [Semantic Versioning](https://semver.org/).
 - **`graph-render` port for Live Paper** (`clew-graph` entry point in
   `scitex.livepaper.renderers`): Live Paper asks clew to draw a graph that
   arrived without a rendering.
+
+## [0.41.0] — 2026-12-03
+
+### Fixed
+
+- **A linked git worktree shares its main checkout's project scope.** The
+  project id is gitignored, so `git worktree add` produced a checkout
+  without one and clew minted a fresh, empty scope there: a paper built
+  from a worktree saw none of its claims. A checkout whose `git rev-parse
+  --git-dir` differs from `--git-common-dir` now resolves to the main
+  worktree's id (minted there if it has none). A separate clone, a fork or
+  a template copy still gets its own id. A worktree that already holds its
+  own id keeps it, with a warning naming both ids and the `rm` that joins
+  them.
+
+### Added
+
 - `clew.relocate_claims(old_prefix, new_prefix, project_root=...)`: point a
   project's claims at a checkout that moved. Rewrites `file_path` and
   `source_file` under the old prefix and keeps `status`, `verified_at`,
   hashes and locators; re-registering with `add_claim` would reset every
   claim to `registered`. Idempotent.
+
+### Changed
+
+- The vendored evidence-report schema is pinned to scitex-live-paper's
+  `evidence-report` 1.3.0 master (#264).
+
+## [0.40.0] — 2026-12-03
 
 ### Changed
 
@@ -393,6 +1186,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   emits `prune_level`/`prune_counts` and the deprecated
   `slice_level`/`slice_counts`. The evidence-report contract has no field
   named after the operation and is unchanged.
+
+## [0.39.0] — 2026-12-03
 
 ### Added
 

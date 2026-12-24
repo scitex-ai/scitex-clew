@@ -124,6 +124,11 @@ def classify_entry(record: Citation | None, entry: dict) -> Verdict:
             state = citation_state(record)
             if state["group"] == "verified":
                 status, code = "verified", OK
+            elif state["group"] == "exception":
+                # Declared by hand with its required reason (no DOI, no
+                # lookup finds it): passes the gate like a hand-declared
+                # analysis step, but is shown as an exception, never verified.
+                status, code = "exception", OK
             elif state["outcome"] == "missing":
                 status, code = "unknown", CITATION_UNLINKED
             elif state["group"] == "failed":
@@ -137,6 +142,7 @@ def classify_entry(record: Citation | None, entry: dict) -> Verdict:
                 source_id=record.source_id,
                 link=rec_link,
                 reason=state["reason"],
+                outcome=state["outcome"],
             )
         if record.status == "verified":
             return Verdict(

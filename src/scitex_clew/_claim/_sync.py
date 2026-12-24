@@ -31,6 +31,7 @@ every total. Syncing the claim again brings it back.
 
 from __future__ import annotations
 
+import json
 from collections.abc import Iterable, Mapping
 from dataclasses import asdict, dataclass, field, fields
 from datetime import datetime
@@ -40,8 +41,9 @@ from typing import Any
 from scitex_dev.store import ANY_REVISION
 
 from .._db._paths import project_root as _project_root_cm
-from ._model import CLAIM_TYPES, _decode_json, _generate_claim_id
-from ._store import _open_store, shared_claims_store
+from ._batch import claims_batch
+from ._model import CLAIM_TYPES, Claim, _generate_claim_id, _row_to_claim
+from ._store import _open_store
 
 __all__ = ["WITHDRAWN", "ClaimSpec", "SyncReport", "load_claim_specs", "sync_claims"]
 
@@ -73,6 +75,8 @@ class ClaimSpec:
     source_keys: dict | None = None
     tolerance: dict | None = None
     metadata: dict | None = None
+    source_references: list[dict] | None = None
+    supports: list[str] | None = None
 
     @classmethod
     def from_dict(cls, data: Mapping) -> ClaimSpec:
@@ -135,14 +139,12 @@ def _resolve(path: str | None, root: Path | None) -> str | None:
     return str(p.resolve())
 
 
-def _owner(metadata: dict | None) -> tuple[str | None, str | None]:
-    metadata = metadata or {}
-    return metadata.get("registrar"), metadata.get("document")
-
-
 def _prepare(spec: ClaimSpec, registrar: str, document: str, root: Path | None):
-    """``(claim_id, add_claim kwargs, desired stored values)`` for one spec."""
+    """``(claim_id, add_claim kwargs, declared Claim fields)`` for one spec."""
+    from .._core._source_reference import capture_source_references
+    from .._db._paths import _find_project_root
     from ._locator import normalize_source_keys, normalize_tolerance
+    from ._supports import normalize_supports, pin_file_supports
 
     if spec.claim_type not in CLAIM_TYPES:
         raise ValueError(
@@ -160,8 +162,6 @@ def _prepare(spec: ClaimSpec, registrar: str, document: str, root: Path | None):
     source_file = _resolve(spec.source_file, root)
     if spec.source_keys is not None and not source_file:
         raise ValueError("source_keys needs a source_file to locate into")
-    source_keys = normalize_source_keys(spec.source_keys) or None
-    tolerance = normalize_tolerance(spec.tolerance) or None
     if spec.claim_id is not None:
         claim_id = str(spec.claim_id).strip()
         if not claim_id:
@@ -170,25 +170,24 @@ def _prepare(spec: ClaimSpec, registrar: str, document: str, root: Path | None):
         claim_id = _generate_claim_id(
             file_path, spec.line_number, spec.claim_type, spec.claim_value
         )
+    kwargs = {
+        **{f.name: getattr(spec, f.name) for f in fields(spec)},
+        "file_path": file_path,
+        "source_file": source_file,
+        "claim_id": claim_id,
+        "metadata": metadata,
+    }
     source_hash = None
     if source_file and Path(source_file).is_file():
         from .._hash import hash_file
 
         source_hash = hash_file(source_file)
-    kwargs = dict(
-        file_path=file_path,
-        claim_type=spec.claim_type,
-        line_number=spec.line_number,
-        claim_value=spec.claim_value,
-        source_file=source_file,
-        source_session=spec.source_session,
-        claim_id=claim_id,
-        value=spec.value,
-        source_keys=source_keys,
-        tolerance=tolerance,
-        metadata=metadata,
+    base = root if root is not None else _find_project_root()
+    supports, support_files = pin_file_supports(
+        normalize_supports(spec.supports), base
     )
-    desired = {
+    references = spec.source_references
+    declared = {
         "file_path": file_path,
         "line_number": spec.line_number,
         "claim_type": spec.claim_type,
@@ -196,27 +195,34 @@ def _prepare(spec: ClaimSpec, registrar: str, document: str, root: Path | None):
         "source_file": source_file,
         "source_hash": source_hash,
         "value": spec.value,
-        "source_keys": source_keys,
-        "tolerance": tolerance,
+        "source_keys": normalize_source_keys(spec.source_keys) or None,
+        "tolerance": normalize_tolerance(spec.tolerance) or None,
         "metadata": metadata,
+        "source_references": (
+            capture_source_references(references, base) or None if references else None
+        ),
+        "supports": supports,
+        "support_files": support_files,
     }
     if spec.source_session:
-        desired["source_session"] = spec.source_session
-    return claim_id, kwargs, desired
+        declared["source_session"] = spec.source_session
+    return claim_id, kwargs, declared
 
 
-_JSON_FIELDS = ("value", "source_keys", "tolerance", "metadata")
+def _differs(claim: Claim, declared: dict) -> bool:
+    """Whether a stored claim differs from what the spec declares.
+
+    What Clew records by itself (git version, a changed source, the verified
+    status) is not part of the spec and never makes a claim "updated".
+    """
+    return any(
+        _plain(getattr(claim, name)) != _plain(want) for name, want in declared.items()
+    )
 
 
-def _differs(row_values: dict, desired: dict) -> bool:
-    """Whether a stored row differs from what the spec declares."""
-    for name, want in desired.items():
-        have = row_values.get(name)
-        if name in _JSON_FIELDS:
-            have = _decode_json(have)
-        if have != want:
-            return True
-    return False
+def _plain(value):
+    """``value`` as the store gives it back (JSON: tuples are lists)."""
+    return json.loads(json.dumps(value))
 
 
 def _withdraw(store, claim_id: str, now: str) -> None:
@@ -271,59 +277,62 @@ def sync_claims(
             raise ValueError(f"{name} must be a non-empty string, got {val!r}")
     root = Path(project_root).resolve() if project_root is not None else None
     specs = [c if isinstance(c, ClaimSpec) else ClaimSpec.from_dict(c) for c in claims]
-    prepared = [_prepare(s, registrar, document, root) for s in specs]
-    ids = [cid for cid, _, _ in prepared]
-    dupes = sorted({cid for cid in ids if ids.count(cid) > 1})
-    if dupes:
-        raise ValueError(f"claim ids appear more than once in the set: {dupes}")
-
     report = SyncReport(registrar=registrar, document=document, dry_run=dry_run)
-    with _project_root_cm(root), shared_claims_store():
+    with _project_root_cm(root):
+        # Inside the project scope: ``file:`` supports resolve against it.
+        prepared = [_prepare(s, registrar, document, root) for s in specs]
+        ids = [cid for cid, _, _ in prepared]
+        dupes = sorted({cid for cid in ids if ids.count(cid) > 1})
+        if dupes:
+            raise ValueError(f"claim ids appear more than once in the set: {dupes}")
         store = _open_store()
         try:
-            rows = {r.values["claim_id"]: r for r in store.rows(include_hidden=False)}
-            to_register = []
-            for cid, kwargs, desired in prepared:
-                row = rows.get(cid)
-                if row is None:  # new, or withdrawn/removed earlier
-                    report.added.append(cid)
-                    to_register.append(kwargs)
-                    continue
-                owner = _owner(_decode_json(row.values.get("metadata")))
-                if owner != (registrar, document):
-                    reason = (
-                        f"registered by {owner[0]!r} for document {owner[1]!r}"
-                        if owner[0]
-                        else "registered without a registrar"
-                    )
-                    report.conflicts.append({"claim_id": cid, "reason": reason})
-                elif _differs(row.values, desired) or row.values["status"] in (
-                    "superseded",
-                    WITHDRAWN,
-                ):
-                    report.updated.append(cid)
-                    to_register.append(kwargs)
-                else:
-                    report.unchanged.append(cid)
-            current = set(ids)
-            for cid, row in rows.items():
-                owner = _owner(_decode_json(row.values.get("metadata")))
-                if cid not in current and owner == (registrar, document):
-                    report.withdrawn.append(cid)
-            if dry_run:
-                return report
-            from ._register import _register
-
-            for kwargs in to_register:
-                _register(**kwargs, export=False)
-            now = datetime.now().isoformat()
-            for cid in report.withdrawn:
-                _withdraw(store, cid, now)
+            stored = {
+                r.values["claim_id"]: _row_to_claim(r)
+                for r in store.rows(include_hidden=False)
+            }
         finally:
             store.close()
-        if report.changed:
-            from ._mutate import _auto_export
+        mine = (registrar, document)
+        to_register = []
+        for cid, kwargs, declared in prepared:
+            claim = stored.get(cid)
+            if claim is None:  # new, or withdrawn/removed earlier
+                report.added.append(cid)
+                to_register.append(kwargs)
+            elif (claim.registrar, claim.document) != mine:
+                reason = (
+                    f"registered by {claim.registrar!r} for document {claim.document!r}"
+                    if claim.registrar
+                    else "registered without a registrar"
+                )
+                report.conflicts.append({"claim_id": cid, "reason": reason})
+            elif _differs(claim, declared) or claim.status == "superseded":
+                report.updated.append(cid)
+                to_register.append(kwargs)
+            else:
+                report.unchanged.append(cid)
+        report.withdrawn.extend(
+            cid
+            for cid, claim in stored.items()
+            if cid not in set(ids) and (claim.registrar, claim.document) == mine
+        )
+        if dry_run or not report.changed:
+            return report
 
+        from ._mutate import _auto_export
+        from ._register import add_claim
+
+        with claims_batch():
+            for kwargs in to_register:
+                add_claim(**kwargs)
+            now = datetime.now().isoformat()
+            store = _open_store()
+            try:
+                for cid in report.withdrawn:
+                    _withdraw(store, cid, now)
+            finally:
+                store.close()
             _auto_export("sync_claims")
     return report
 

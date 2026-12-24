@@ -62,10 +62,12 @@ Use it when:
   project already moved (`clew store list-roots` shows the old root as MISSING).
 
 * a **nested checkout is deleted**: a git worktree kept inside the main
-  checkout (`<repo>/.worktrees/<name>`, the Claude Code layout) shares the
-  main checkout's scope, so its records are keyed under
-  `<repo>/.worktrees/<name>/...` and turn `SOURCE_MISSING` once the worktree
-  is removed. Adopt them into the checkout that contains it:
+  checkout (`<repo>/.worktrees/<name>`, the Claude Code layout) wrote into
+  the main checkout's scope under clew 0.41-0.57 (or when the scope was
+  shared on purpose with `SCITEX_CLEW_PROJECT`), so those records are keyed
+  under `<repo>/.worktrees/<name>/...` and turn `SOURCE_MISSING` once the
+  worktree is removed. Adopt them into the checkout that contains it (a
+  worktree now has its own scope, so new records never land there):
 
   ```bash
   clew store rebase --from <repo>/.worktrees/<name> --to <repo>
@@ -82,6 +84,58 @@ inside the OLD one (`--from <repo> --to <repo>/.worktrees/<name>` would move
 `--from` equal to `--to` changes nothing. clew never does a nested rebase on
 its own; when the marker names a directory inside the current root it warns
 with the explicit command.
+
+### When --to already has records of the same files
+
+Rows moved beside rows already at `--to` for the same path (other runs,
+other bytes: a copy or worktree re-run after the original) are history and
+are kept side by side. Verify and registration pick a producer by content
+(the run whose recorded hash is the bytes in question), never "whoever wrote
+last". Only an identity clash refuses the rebase, writing nothing: the same
+`(session, path, role)` already at `--to` with other bytes, which a move
+would overwrite. `--dry-run` lists clashes too. Nothing is ever hidden or
+dropped.
+
+```bash
+clew store rebase --from <repo>/.worktrees/<name> --to <repo> --dry-run
+clew store rebase --from <repo>/.worktrees/<name> --to <repo> --rebind-by-disk
+```
+
+Which run a claim rests on stays the registrar's call. `--rebind-by-disk`
+(`rebase_store(..., rebind_by_disk=True)`; `--resolve-by-disk` is its
+0.60.0 name) binds each claim on a moved path to the newest run whose
+recorded hash is the bytes on disk, listing every change (`rebound`) and
+every claim whose bytes no run recorded (`not_rebound`, left as it is).
+A value registered for other bytes stays and is reported as `VALUE NOT
+UPDATED`: register that claim again.
+
+## Adopting a merged worktree's records
+
+Since 0.58 a linked git worktree has its own scope, so `store rebase` (one
+scope) cannot hand its records to the main checkout. After the branch is
+merged and the main checkout fast-forwarded, copy them across:
+
+```bash
+clew store adopt --from-worktree <repo>/.worktrees/<name> --dry-run   # copies, kept claims, clashes
+clew store adopt --from-worktree <repo>/.worktrees/<name>             # --into defaults to the main worktree
+clew store adopt --from-worktree <repo>/.worktrees/<name> --into <repo> --rebind-by-disk --json
+```
+
+```python
+clew.adopt_worktree("<repo>/.worktrees/<name>", dry_run=True)  # -> {"copied", "claims_kept", "conflicts", "rebound", ...}
+```
+
+Runs, file hashes, session parents, environments, claims and citations of
+the worktree's scope are copied into the main checkout's scope, paths under
+the worktree root re-keyed onto the main root. Copied runs and file hashes
+are added as history beside the main scope's own rows for the same paths;
+nothing is hidden or dropped, and the worktree's scope is left as it is.
+Only rows that cannot coexist refuse the adoption, writing nothing: one
+session id with two scripts, one `(session, path, role)` with two hashes,
+one cite key with two DOIs. A claim id the main scope already has is kept,
+not overwritten, and reported in `claims_kept`; `--rebind-by-disk` binds
+claims on touched paths to the run that recorded the bytes on disk, takes the
+value the worktree registered for those bytes, and lists every change.
 
 ## Not covered here
 

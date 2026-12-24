@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Claim registration + listing — add_claim, list_claims, format_claims."""
+"""Claim registration — add_claim (listing re-exported from ``_list``)."""
 
 from __future__ import annotations
 
@@ -12,14 +12,9 @@ from typing import List, Optional
 from scitex_dev.store import ANY_REVISION
 
 from .._db import get_db
-from .._db._paths import with_project_root
-from ._model import (
-    CLAIM_TYPES,
-    Claim,
-    _file_path_matches_prefix,
-    _generate_claim_id,
-    _row_to_claim,
-)
+from .._db._paths import _find_project_root
+from ._batch import once_per_batch
+from ._model import CLAIM_TYPES, Claim, _generate_claim_id
 from ._store import _open_store
 
 
@@ -36,6 +31,8 @@ def add_claim(
     source_keys: dict | None = None,
     tolerance: dict | None = None,
     metadata: dict | None = None,
+    source_references: list[dict] | None = None,
+    supports: list[str] | None = None,
     project_root: str | Path | None = None,
 ) -> Claim:
     """Register a claim linking a manuscript assertion to the verification chain.
@@ -81,6 +78,18 @@ def add_claim(
         the precision the value was written with is used (0.91 -> ±0.005).
     metadata : dict, optional
         Free-form JSON-serialisable caller data, stored verbatim.
+    source_references : list of dict, optional
+        Located evidence, each with an artifact path relative to the project
+        and a spatial or temporal selector. Clew records the whole artifact's
+        SHA-256 and checks it on verification. These references are independent
+        of the structured value locators in source_keys.
+    supports : list of str, optional
+        What this claim rests on: ids of value, statistic, figure or table
+        claims, ``"cite:<bib key>"`` citation claims, or ``"file:<path>"``
+        code/config files (hash-pinned now). A claim with supports and no
+        source of its own verifies when every support verifies. Self-support,
+        a text claim as support and a cycle are refused (``ValueError``). See
+        :mod:`scitex_clew._claim._supports`.
     project_root : str or Path, optional
         Register into this project's scope (and resolve relative paths
         against it) without ``chdir``. Default: resolved from the cwd.
@@ -107,6 +116,25 @@ def add_claim(
         except (TypeError, ValueError) as e:
             raise ValueError(f"{name} must be JSON-serialisable: {e}") from e
 
+    from ._supports import normalize_supports, pin_file_supports, store_metadata
+
+    supports = normalize_supports(supports)
+    if supports:
+        root = Path(project_root) if project_root is not None else _find_project_root()
+        supports, support_files = pin_file_supports(supports, root)
+        metadata = store_metadata(metadata, supports, support_files)
+
+    if source_references is not None:
+        from .._core._source_reference import capture_source_references
+
+        root = Path(project_root) if project_root is not None else _find_project_root()
+        try:
+            source_references = (
+                capture_source_references(source_references, root) or None
+            )
+        except OSError as error:
+            raise ValueError(f"Could not capture source references: {error}") from error
+
     if project_root is not None:
         root = Path(project_root)
         file_path = str(root / file_path)  # absolute paths are kept as-is
@@ -127,6 +155,7 @@ def add_claim(
                 source_keys,
                 tolerance,
                 metadata,
+                source_references,
             )
     return _register(
         file_path,
@@ -140,10 +169,13 @@ def add_claim(
         source_keys,
         tolerance,
         metadata,
+        source_references,
     )
 
 
-def _warn_external_dependencies(claim_id: str, source_file: str) -> None:
+def _warn_external_dependencies(
+    claim_id: str, source_file: str, source_hash: str | None = None
+) -> None:
     """WARN when the claim's lineage reads files from outside the project.
 
     Such inputs (shared datasets, a sibling project's outputs, symlink
@@ -157,7 +189,10 @@ def _warn_external_dependencies(claim_id: str, source_file: str) -> None:
     from .._chain._prune import build_pruned_graph
 
     try:
-        required = build_pruned_graph([source_file]).required_external()
+        required = once_per_batch(
+            ("external", str(_find_project_root()), source_file, source_hash),
+            lambda: build_pruned_graph([source_file]).required_external(),
+        )
     except Exception as exc:  # noqa: BLE001 - reported, never silently skipped
         _w.warn(
             f"clew.add_claim: could not check claim {claim_id} for inputs "
@@ -179,6 +214,30 @@ def _warn_external_dependencies(claim_id: str, source_file: str) -> None:
     )
 
 
+def _with_git(metadata, file_path, source_file, source_hash=None):
+    """``(metadata to store, git record)``: the claim's files' git version.
+
+    The record goes under the reserved ``clew:git`` key (read back as
+    ``Claim.git``); outside git, or on any git failure, nothing is added.
+    """
+    from ._supports import GIT_KEY
+
+    if isinstance(metadata, dict) and GIT_KEY in metadata:
+        raise ValueError(f"metadata key {GIT_KEY!r} is reserved (recorded by clew)")
+    try:
+        from .._git._record import claim_record
+
+        git = once_per_batch(
+            ("git", file_path, source_file, source_hash),
+            lambda: claim_record(file_path, source_file),
+        )
+    except Exception:  # noqa: BLE001 - provenance extra, never fatal
+        git = None
+    if git is None:
+        return metadata, None
+    return {**(metadata or {}), GIT_KEY: git}, git
+
+
 def _register(
     file_path,
     claim_type,
@@ -191,13 +250,9 @@ def _register(
     source_keys,
     tolerance,
     metadata,
-    export: bool = True,
+    source_references,
 ) -> Claim:
-    """add_claim's body, run inside the caller's project scope.
-
-    ``export=False`` skips the claims.json re-export, for a caller that
-    registers many claims and exports once at the end (``sync_claims``).
-    """
+    """add_claim's body, run inside the caller's project scope."""
     file_path = str(Path(file_path).resolve())
     if claim_id is not None:
         resolved_id = str(claim_id).strip()
@@ -248,7 +303,13 @@ def _register(
             stacklevel=2,
         )
     if source_file and source_session:
-        _warn_external_dependencies(resolved_id, source_file)
+        _warn_external_dependencies(resolved_id, source_file, source_hash)
+    from ._supports import SOURCE_CHANGE_KEY, check_new_supports, split_metadata
+
+    check_new_supports(resolved_id, metadata)
+    metadata, git = _with_git(metadata, file_path, source_file, source_hash)
+    if isinstance(metadata, dict) and SOURCE_CHANGE_KEY in metadata:
+        raise ValueError(f"metadata key {SOURCE_CHANGE_KEY!r} is reserved")
 
     claim = Claim(
         claim_id=resolved_id,
@@ -262,8 +323,12 @@ def _register(
         value=value,
         source_keys=source_keys,
         tolerance=tolerance,
-        metadata=metadata,
+        source_references=source_references,
     )
+    claim.metadata, claim.supports, claim.support_files = split_metadata(metadata)
+    claim.git = git
+    from ._model import _row_to_claim
+    from ._source_change import source_change
 
     # Store in database. ANY_REVISION preserves the old ``INSERT OR REPLACE``
     # idempotent-overwrite semantics — re-registering the same claim_id (same
@@ -277,6 +342,16 @@ def _register(
     db = get_db()
     store = _open_store()
     try:
+        row = store.get({"claim_id": claim.claim_id})
+        claim.source_change = source_change(
+            db,
+            _row_to_claim(row) if row else None,
+            source_session,
+            source_file,
+            source_hash,
+        )
+        if claim.source_change:
+            metadata = {**(metadata or {}), SOURCE_CHANGE_KEY: claim.source_change}
         store.put(
             {
                 "claim_id": claim.claim_id,
@@ -294,6 +369,7 @@ def _register(
                         ("source_keys", source_keys),
                         ("tolerance", tolerance),
                         ("metadata", metadata),
+                        ("source_references", source_references),
                     )
                 },
                 "status": "registered",
@@ -310,18 +386,27 @@ def _register(
     finally:
         store.close()
 
-    # Auto-export the canonical claims.json so consumers (verifier,
-    # scitex-writer, human eyes) can read a stable artifact without
-    # talking to the store. Default ON; opt out with
-    # SCITEX_CLEW_AUTO_EXPORT_CLAIMS=0 if you're streaming thousands of
-    # claims and the per-call rewrite cost matters. The cost is O(N×K)
-    # where N is total claims in the DB and K is rewrite size — for
-    # typical research papers (N < 100, K < 50 KB) it's negligible.
-    if export and os.environ.get("SCITEX_CLEW_AUTO_EXPORT_CLAIMS", "1") != "0":
-        try:
-            from ._export import export_claims_json
+    # Keep the canonical claims.json current so consumers (verifier,
+    # scitex-writer, human eyes) can read a stable artifact without talking
+    # to the store. Inside ``claims_batch()`` the refresh is deferred to one
+    # rebuild when the block exits. Otherwise only THIS claim's entry is
+    # re-enriched (refresh_claims_json), so a registration costs the same
+    # however many claims the project holds. SCITEX_CLEW_AUTO_EXPORT_CLAIMS:
+    # 0 = off, full = rebuild every claim each time.
+    from ._batch import defer_export
+    from ._export_refresh import auto_export_mode
 
-            export_claims_json()
+    mode = auto_export_mode()
+    if mode != "off" and not defer_export():
+        try:
+            if mode == "full":
+                from ._export import export_claims_json
+
+                export_claims_json()
+            else:
+                from ._export_refresh import refresh_claims_json
+
+                refresh_claims_json([claim.claim_id])
         except Exception as exc:  # noqa: BLE001
             # Auto-export is a convenience layer — must not break the
             # add_claim primary path if e.g. the runtime/ dir is
@@ -340,118 +425,8 @@ def _register(
     return claim
 
 
-@with_project_root
-def list_claims(
-    file_path: str | None = None,
-    claim_type: str | None = None,
-    status: str | None = None,
-    limit: int = 100,
-    *,
-    include_superseded: bool = False,
-    file_path_prefix: str | None = None,
-) -> list[Claim]:
-    """List registered claims with optional filters.
-
-    Parameters
-    ----------
-    file_path : str, optional
-        Filter by manuscript file path (exact match).
-    claim_type : str, optional
-        Filter by claim type.
-    status : str, optional
-        Filter by verification status.
-    limit : int
-        Maximum number of claims to return.
-    include_superseded : bool, optional
-        When False (default), excludes claims with status ``"superseded"``
-        so they do not pollute the active-claim view or fail-loud gate.
-        Pass True to see the full audit trail including superseded rows.
-    file_path_prefix : str, optional
-        Prefix-match on file_path (resolved).  Only claims whose
-        ``file_path`` starts with this prefix are returned.  If both
-        ``file_path`` and ``file_path_prefix`` are given, both filters
-        apply (intersection).
-
-    Returns
-    -------
-    list of Claim
-    """
-    resolved_file_path = str(Path(file_path).resolve()) if file_path else None
-    resolved_prefix = None
-    if file_path_prefix:
-        resolved_prefix = str(Path(file_path_prefix).resolve())
-        # Ensure the prefix ends with separator so /foo/bar doesn't match /foo/barbaz
-        if not resolved_prefix.endswith("/"):
-            resolved_prefix = resolved_prefix + "/"
-
-    store = _open_store()
-    try:
-        rows = store.rows()
-    finally:
-        store.close()
-
-    # Filter comparisons run against the RAW stored status (never the
-    # legacy-normalized one — the old ``WHERE status = ?`` compared against
-    # the raw column too, so a caller filtering status="suspect" never
-    # matched a legacy "partial" row; normalization only happens when
-    # building the returned Claim, via ``_row_to_claim``).
-    matched = []
-    for row in rows:
-        v = row.values
-        if resolved_file_path is not None and v["file_path"] != resolved_file_path:
-            continue
-        if resolved_prefix is not None and not _file_path_matches_prefix(
-            v["file_path"], resolved_prefix
-        ):
-            continue
-        if claim_type and v["claim_type"] != claim_type:
-            continue
-        row_status = v["status"]
-        if status and row_status != status:
-            continue
-        if not include_superseded and not status and row_status == "superseded":
-            continue
-        matched.append(row)
-
-    # ORDER BY file_path, line_number — NULL line_number sorts first
-    # in ascending order, mirrored here as a (is_not_none, value) key.
-    matched.sort(
-        key=lambda r: (
-            r.values["file_path"] or "",
-            (0, 0) if r.values["line_number"] is None else (1, r.values["line_number"]),
-        )
-    )
-    return [_row_to_claim(r) for r in matched[:limit]]
-
-
-def format_claims(claims: list[Claim], verbose: bool = False) -> str:
-    """Format claims list for terminal display."""
-    if not claims:
-        return "No claims registered."
-
-    lines = []
-    # Schema v1.3: ASCII-ish markers only — no ⊘/🔒 status glyphs.
-    status_icons = {
-        "registered": "○",  # ○
-        "verified": "✓",  # ✓
-        "mismatch": "✗",  # ✗
-        "missing": "?",
-        "suspect": "~",
-        "superseded": "-",
-    }
-
-    for c in claims:
-        icon = status_icons.get(c.status, "?")
-        loc = c.location
-        val = f" = {c.claim_value}" if c.claim_value else ""
-        lines.append(f"  {icon} [{c.claim_type}] {loc}{val}")
-        if verbose and c.source_file:
-            src = Path(c.source_file).name
-            lines.append(
-                f"      source: {src} (session: {c.source_session or 'unknown'})"
-            )
-
-    return "\n".join(lines)
+# Re-exported: the listing half moved to ``_list.py`` (512-line limit).
+from ._list import format_claims, list_claims, matching_rows  # noqa: E402,F401
 
 
 # EOF

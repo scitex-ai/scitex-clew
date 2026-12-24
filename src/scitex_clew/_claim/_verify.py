@@ -3,13 +3,13 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Dict, List, Optional, Union
 
 from .._db import get_db
-from .._db._paths import with_project_root
-from ._classify import _classify_claim
+from .._db._paths import _find_project_root, with_project_root
+from ._classify import _classify_claim  # noqa: F401 - imported from here by _gate_plugin
 from ._model import (
     ClaimVerification,
     VerificationResult,
@@ -29,8 +29,9 @@ def verify_claim(
     chain_cache: dict[str, object] | None = None,
     env_cache: dict | None = None,
     records=None,
+    _pass=None,
 ) -> dict:
-    """Verify a specific claim by checking its source against the verification chain.
+    """Verify a claim: its own sources, then the claims it rests on.
 
     Parameters
     ----------
@@ -65,6 +66,12 @@ def verify_claim(
         that are not reproducible from the record (a distribution installed
         from a local build, edited after installation, or with other content
         here under the same version); empty when all are reproducible.
+        ``child_processes`` lists the programs its runs started whose reads
+        were not recorded (absent when there are none).
+        ``supports`` (when the claim has supports) holds one finding per
+        support (see :mod:`._support_pass`); ``_pass`` is the
+        :class:`~._support_pass.VerifyPass` that memoises upstream claims
+        (one is made when omitted).
     """
     db = get_db()
     _ensure_claims_table(db)
@@ -75,13 +82,57 @@ def verify_claim(
             "status": "not_found",
             "message": f"No claim found for '{claim_id_or_location}'",
         }
+    result = _verify_own(claim, db, hash_cache, chain_cache, env_cache, records)
+    if claim.supports:
+        from ._support_pass import VerifyPass, apply_support_status
 
+        if _pass is None:
+            _pass = VerifyPass(hash_cache=hash_cache, env_cache=env_cache)
+        result["supports"] = _pass.support_findings(claim)
+        apply_support_status(claim, result, db)
+    return result
+
+
+def _verify_own(claim, db, hash_cache, chain_cache, env_cache, records) -> dict:
+    """A claim's own check: source references, source file, value and chain."""
     result = {
         "claim": claim.to_dict(),
         "source_verified": False,
         "chain_verified": False,
         "details": [],
     }
+
+    if claim.source_references:
+        from .._core._source_reference import verify_source_references
+
+        try:
+            references = verify_source_references(
+                claim.source_references, _find_project_root(), hash_cache=hash_cache
+            )
+        except (OSError, ValueError) as error:
+            result["source_reference_error"] = str(error)
+            result["details"].append("Source references could not be verified.")
+            _update_claim_status(claim.claim_id, "suspect", db)
+            result["claim"]["status"] = "suspect"
+            return result
+        result["source_references"] = references
+        failed = {ref["status"] for ref in references} - {"verified"}
+        if failed:
+            if "missing" in failed:
+                result["details"].append("One or more source references are missing.")
+            if "mismatch" in failed:
+                result["details"].append("One or more source reference hashes differ.")
+            status = "mismatch" if "mismatch" in failed else "missing"
+            _update_claim_status(claim.claim_id, status, db)
+            result["claim"]["status"] = status
+            return result
+
+    if claim.source_change:
+        from ._source_change import describe
+
+        message = describe(claim.source_change)
+        result["source_change"] = {**claim.source_change, "message": message}
+        result["details"].append(f"source changed: {message}")
 
     # Check source file exists and hash matches
     if claim.source_file:
@@ -165,6 +216,26 @@ def verify_claim(
                     f"this machine: {missing_external[:5]}"
                 )
             _check_environment(result, chain, env_cache)
+            from .._chain._child_processes import child_process_findings
+
+            children = child_process_findings(
+                chain.runs, db if records is None else records
+            )
+            if children:
+                result["child_processes"] = children
+                result["details"].extend(
+                    f"child process: {c['message']}" for c in children
+                )
+            from .._chain._unrecorded_reads import unrecorded_read_findings
+
+            unrecorded = unrecorded_read_findings(
+                chain.runs, db if records is None else records
+            )
+            if unrecorded:
+                result["unrecorded_reads"] = unrecorded
+                result["details"].extend(
+                    f"unrecorded read: {u['message']}" for u in unrecorded
+                )
             from .._chain._types import exception_nodes
 
             exceptions = exception_nodes(chain.runs)
@@ -196,12 +267,15 @@ def verify_claim(
             result["chain_error"] = f"{type(e).__name__}: {e}"
             result["details"].append(f"Chain verification error: {e}")
 
-    # Update status. A claim whose stated value could not be checked is not
-    # "verified" (green) whatever its hash and chain say: it is "suspect".
+    # Update status. A claim whose stated value could not be checked, or whose
+    # runs have unrecorded reads (their own or a program's), is not "verified" (green)
+    # whatever its hash and chain say: it is "suspect".
     if (
         result["source_verified"]
         and result["chain_verified"]
         and "value_unchecked" not in result
+        and "child_processes" not in result
+        and "unrecorded_reads" not in result
     ):
         _update_claim_status(claim.claim_id, "verified", db)
         result["claim"]["status"] = "verified"
@@ -284,19 +358,23 @@ def verify_all_claims(
     strict: bool = False,
     config: str | Path | None = None,
     severity_overrides: Mapping[str, object] | None = None,
+    require_support: Iterable[str] | None = None,
 ) -> VerificationResult:
     """Verify every registered claim and reduce to a fail-loud result.
 
     This is the reusable core behind ``clew verify`` (claim-set mode). It
     re-verifies each claim (re-hashing its source and, in ``strict`` mode,
-    checking upstream ``@stx.session`` lineage), updates each claim's stored
-    status as a side effect (via :func:`verify_claim`), and reduces the
-    per-claim outcomes to a single :class:`VerificationResult`.
+    checking upstream ``@stx.session`` lineage), then the claims it rests on
+    (its ``supports``, upstream first, each verified once per pass), updates
+    each claim's stored status as a side effect (via :func:`verify_claim`),
+    and reduces the per-claim outcomes to a single :class:`VerificationResult`.
 
     Parameters
     ----------
     file_path : str, optional
-        Restrict to claims registered against this manuscript path.
+        Restrict to claims registered against this manuscript path. The
+        claims they rest on are verified whatever their path, but are
+        reported (and counted) only when they match.
     claim_type : str, optional
         Restrict to claims of this type.
     strict : bool, optional
@@ -313,6 +391,10 @@ def verify_all_claims(
         ``resolve_severity(overrides=...)``. A pattern set here keeps that
         severity under ``strict`` (``{"env_not_reproducible": "warning"}``
         verifies strictly without failing a claim on its environment).
+    require_support : iterable of str, optional
+        Claim types that must rest on supports (e.g. ``["text"]``): such a
+        claim with none is ``UNSUPPORTED`` (an error). ``None`` (default)
+        reads ``verify.require_support`` from the config; off when unset.
 
     Returns
     -------
@@ -324,31 +406,21 @@ def verify_all_claims(
         vs ``warnings`` (tolerated). See :mod:`scitex_clew._cli._exit_codes`.
     """
     from .._cli._exit_codes import (
-        ENV_NOT_REPRODUCIBLE,
-        EXCEPTION,
         KEY_BY_CODE,
         NO_CLAIMS,
         OK,
-        UNSOURCED,
-        Severity,
         classify_exit,
         name_of,
         reason_of,
         resolve_severity,
     )
+    from ._support_pass import VerifyPass, resolve_require_support
 
     severities = resolve_severity(
         explicit=config, strict=strict, overrides=severity_overrides
     )
-
-    # Registered-source gate (opt-in): load the manifest ONCE per pass. When
-    # absent -> None -> gate inactive (zero behavior change). A malformed
-    # manifest fails loud (ValueError) rather than silently disabling the gate.
-    from .._sources import is_grounded, load_sources_manifest
-
-    manifest = load_sources_manifest()
-    gate_active = manifest is not None and manifest.active
     severity_view = {KEY_BY_CODE[code]: lvl.value for code, lvl in severities.items()}
+    required = resolve_require_support(require_support, config)
 
     claims = list_claims(file_path=file_path, claim_type=claim_type, limit=10_000)
 
@@ -368,103 +440,48 @@ def verify_all_claims(
             warnings=warnings,
         )
 
-    # Perf B: one hash_cache per pass so a source file shared by N claims is
-    # hashed exactly once (O(D) instead of O(C·D)).  The cache is fresh every
-    # call to verify_all_claims so a file changed between two independent passes
-    # is always re-hashed — no stale entries leak across passes.
-    from .._chain._hash_cache import new_hash_cache
-
-    hash_cache = new_hash_cache()
-    # Strict-mode chain memo: in strict mode, verify_chain(source_file) walks
-    # upstream provenance — O(depth) per unique source.  Claims sharing one
-    # source_file would otherwise re-walk the same chain O(C) times.  The memo
-    # is keyed by str(resolved source_file) and populated on first encounter so
-    # each unique chain is walked at most once per pass.  A fresh dict is
-    # created each call so no stale entries leak across independent passes.
-    chain_cache: dict[str, object] = {}
-    # This environment's installed distributions, looked up once per pass.
-    env_cache: dict = {}
-    # One read cache of the provenance store per pass: a run on several
-    # claims' pruned graphs is read once. Fresh every call, like the caches above.
-    from .._chain._pass_cache import pass_records
-
-    records = pass_records(get_db())
+    # One pass: per-pass hash / chain / environment / store-read caches, the
+    # registered-source gate loaded once, and the memo that verifies each
+    # claim (a reported one or an upstream support) exactly once.
+    verify_pass = VerifyPass(
+        strict=strict, severities=severities, require_support=required
+    )
 
     per_claim: list[ClaimVerification] = []
     per_codes: list[int] = []
     verified = 0
     counts: dict[str, int] = {}
 
-    db = get_db()
-
     for c in claims:
-        result = verify_claim(
-            c.claim_id,
-            hash_cache=hash_cache,
-            chain_cache=chain_cache,
-            env_cache=env_cache,
-            records=records,
-        )
-        code = _classify_claim(result, strict=strict)
-
-        # Environment gate: an otherwise-OK claim whose runs imported a
-        # distribution that is not reproducible from the record. At ERROR
-        # severity (--strict) the claim's outcome becomes the pattern; at
-        # WARNING it stays OK and the pattern is surfaced in ``warnings``.
-        environment = result.get("environment_findings") or []
-        if code == OK and environment:
-            if severities[ENV_NOT_REPRODUCIBLE] == Severity.ERROR:
-                code = ENV_NOT_REPRODUCIBLE
-            else:
-                per_codes.append(ENV_NOT_REPRODUCIBLE)
-
-        # Exception gate: an otherwise-OK claim whose lineage passes through a
-        # hand-declared step. It reads "exception", never "verified"; at
-        # WARNING (the default, also under --strict) it still counts as passing
-        # and the pattern is surfaced, at ERROR it is the claim's outcome.
-        exceptions = result.get("exceptions") or []
-        exception_status = None
-        if code == OK and exceptions:
-            exception_status = "exception"
-            if severities[EXCEPTION] == Severity.ERROR:
-                code = EXCEPTION
-            else:
-                per_codes.append(EXCEPTION)
-
-        # Source gate: an otherwise-OK (link-verified) claim whose chain reaches
-        # NO registered source is DEMOTED to UNSOURCED. Hash/lineage failures
-        # already carry a stronger code and are never overridden here.
-        gate_status = None
-        if gate_active and code == OK:
-            if not is_grounded(c, manifest, db):
-                code = UNSOURCED
-                gate_status = "unsourced"
-
-        per_codes.append(code)
-        cname = name_of(code)
+        o = verify_pass.outcome(c.claim_id, c)
+        per_codes.extend(o.warnings)
+        per_codes.append(o.code)
+        cname = name_of(o.code)
         counts[cname] = counts.get(cname, 0) + 1
-        if code == OK:
+        if o.code == OK:
             verified += 1
-
+        result = o.result
         rclaim = result.get("claim", {})
-        sev = "ok" if code == OK else severities[code].value
         per_claim.append(
             ClaimVerification(
                 claim_id=c.claim_id,
                 location=c.location,
                 claim_value=c.claim_value,
-                status=gate_status
-                or exception_status
-                or rclaim.get("status", c.status),
+                status=o.status or rclaim.get("status", c.status),
                 source_file=rclaim.get("source_file", c.source_file),
                 source_session=rclaim.get("source_session", c.source_session),
                 source_verified=result.get("source_verified", False),
                 chain_verified=result.get("chain_verified", False),
                 outcome=cname,
-                severity=sev,
+                severity="ok" if o.code == OK else severities[o.code].value,
                 details=result.get("details", []),
-                environment=environment,
-                exceptions=exceptions,
+                environment=result.get("environment_findings") or [],
+                exceptions=result.get("exceptions") or [],
+                child_processes=result.get("child_processes") or [],
+                unrecorded_reads=result.get("unrecorded_reads") or [],
+                source_change=result.get("source_change"),
+                source_references=result.get("source_references", []),
+                supports=result.get("supports", []),
             )
         )
 

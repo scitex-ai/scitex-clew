@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """End-to-end tests for the registered-source gate (verify + export + CLI).
 
 Exercises the OPT-IN gate through the public surfaces a harness uses:
@@ -18,9 +17,8 @@ import json
 import os
 
 import pytest
-from click.testing import CliRunner
-
 import scitex_clew as clew
+from click.testing import CliRunner
 from scitex_clew._cli import _exit_codes as codes
 from scitex_clew._cli._main import main
 from scitex_clew._db import get_db
@@ -60,8 +58,7 @@ def _seed_tracked_source(db, tmp_path, name="results.json"):
 
 def _write_manifest(tmp_path, files):
     entries = [
-        {"path": str(f.relative_to(tmp_path)), "sha256": full_sha256(f)}
-        for f in files
+        {"path": str(f.relative_to(tmp_path)), "sha256": full_sha256(f)} for f in files
     ]
     path = tmp_path / ".scitex" / "clew" / "sources.json"
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -75,8 +72,12 @@ def _add_claim(tmp_path, src, sid=None):
     paper = tmp_path / "paper.tex"
     paper.write_text("acc=0.94\n")
     return clew.add_claim(
-        file_path=str(paper), claim_type="value", line_number=1,
-        claim_value="0.94", source_file=str(src), source_session=sid,
+        file_path=str(paper),
+        claim_type="value",
+        line_number=1,
+        claim_value="0.94",
+        source_file=str(src),
+        source_session=sid,
     )
 
 
@@ -197,9 +198,7 @@ class TestCliRoundTrip:
         runner = CliRunner()
         # Act
         result = runner.invoke(main, ["register-source", str(src), "--dry-run"])
-        listed = json.loads(
-            runner.invoke(main, ["list-sources", "--json"]).output
-        )
+        listed = json.loads(runner.invoke(main, ["list-sources", "--json"]).output)
         # Assert — dry-run reports but writes nothing.
         assert result.exit_code == 0 and listed["count"] == 0
 
@@ -225,6 +224,60 @@ class TestCliRoundTrip:
         result = runner.invoke(main, ["verify"])
         # Assert
         assert result.exit_code == codes.UNSOURCED
+
+
+def _add_sentence(tmp_path, claim_id, supports):
+    return clew.add_claim(
+        file_path=str(tmp_path / "paper.tex"), claim_type="text",
+        claim_id=claim_id, claim_value="Hence the effect is robust.",
+        supports=supports,
+    )  # fmt: skip
+
+
+def _outcome(summary, claim_id):
+    return next(c.outcome for c in summary.claims if c.claim_id == claim_id)
+
+
+class TestSentenceGroundedThroughSupports:
+    """A sentence has no source of its own: it is grounded through its supports."""
+
+    def test_sentence_on_grounded_claim_is_ok(self, sandbox, tmp_path):
+        # Arrange
+        src, sid = _seed_tracked_source(sandbox, tmp_path)
+        _add_claim(tmp_path, src, sid)
+        value_id = clew.list_claims()[0].claim_id
+        _add_sentence(tmp_path, "concl", [value_id])
+        _write_manifest(tmp_path, [src])
+        # Act
+        summary = clew.verify_all_claims()
+        # Assert
+        assert (_outcome(summary, "concl"), summary.exit_code) == ("OK", codes.OK)
+
+    def test_sentence_on_ungrounded_claim_fails(self, sandbox, tmp_path):
+        # Arrange
+        src, sid = _seed_tracked_source(sandbox, tmp_path)
+        _add_claim(tmp_path, src, sid)
+        value_id = clew.list_claims()[0].claim_id
+        _add_sentence(tmp_path, "concl", [value_id])
+        unrelated = tmp_path / "unrelated.csv"
+        unrelated.write_text("z\n")
+        _write_manifest(tmp_path, [unrelated])
+        # Act
+        summary = clew.verify_all_claims()
+        # Assert
+        assert _outcome(summary, "concl") != "OK"
+
+    def test_sentence_on_a_pinned_file_only_is_ok(self, sandbox, tmp_path):
+        # Arrange
+        src, _ = _seed_tracked_source(sandbox, tmp_path)
+        config = tmp_path / "train.yaml"
+        config.write_text("lr: 0.01\n")
+        _add_sentence(tmp_path, "methods_lr", [f"file:{config}"])
+        _write_manifest(tmp_path, [src])
+        # Act
+        summary = clew.verify_all_claims()
+        # Assert
+        assert _outcome(summary, "methods_lr") == "OK"
 
 
 # EOF

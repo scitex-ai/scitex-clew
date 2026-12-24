@@ -52,6 +52,15 @@ class TestLegendDefinition:
         # Assert
         assert meaning.startswith("matches its source")
 
+    def test_verified_claims_provenance_not_correctness(self):
+        # Arrange -- the manuscript explainer says a mark "does not show that
+        # the analysis behind it is correct"; the verified line must agree
+        meaning = STATUS_MEANINGS["verified"].lower()
+        # Act
+        overclaims = [w for w in ("checks out", "correct", "valid", "true") if w in meaning]
+        # Assert
+        assert overclaims == [] and meaning.startswith("matches its source")
+
     def test_legend_line_joins_status_and_meaning(self):
         # Arrange
         # Act

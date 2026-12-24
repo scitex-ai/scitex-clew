@@ -9,7 +9,7 @@ import scitex_clew as clew
 class TestPublicAPI:
     """Verify __all__ contains the expected public names."""
 
-    def test_all_count_len_clew_all_is_34(self):
+    def test_all_count_len_clew_all_is_75(self):
         # 26 public names + canonical __version__ string (per PA201).
         # +1 over the previous 26 for ``estimate`` (the Phase 1 pre-flight
         # compute estimate, 2026-06-27). ``EstimateResult`` is intentionally
@@ -49,12 +49,28 @@ class TestPublicAPI:
         # private, a redacted stand-in published, 2026-12-07).
         # +2 for ``register_citations`` / ``check_citations`` (citations as
         # their own kind of claim, checked against the cited work, 2026-12-07).
+        # +2 for ``add_claims`` / ``claims_batch`` (many claims registered
+        # with one claims.json rebuild, 2026-12-12).
+        # +2 for ``title_similarity`` / ``normalize_title`` (the one
+        # citation-title normaliser, shared with scitex-writer, 2026-12-15).
+        # +1 for ``adopt_worktree`` (a merged worktree's records adopted
+        # into the main checkout's scope, 2026-12-15).
+        # +2 for ``git_state`` / ``verify_git`` (git version facts of runs,
+        # claims and stamps, 2026-12-17).
+        # +2 for ``verify_levels`` / ``claim_level_history`` (verification
+        # levels and honest verdicts, 2026-12-17).
+        # +2 for ``verdict_of`` / ``write_source_version`` (apps that build
+        # their own Live Paper bundles write per-claim verdicts and the
+        # source version through the public API, 2026-12-17).
+        # +2 for ``confirm_source`` / ``claim_diff`` (a value that comes from
+        # another script than before: accept it, or see what differs,
+        # 2026-12-24).
         # +2 for ``sync_claims`` / ``ClaimSpec`` (one registrar's current
-        # claim set; claims that left it are withdrawn, 2026-12-07).
+        # claim set; claims that left it are withdrawn, 2026-12-24).
         # Arrange
         # Act
         # Assert
-        assert len(clew.__all__) == 62
+        assert len(clew.__all__) == 77
 
     def test_all_names_set_clew_all_expected(self):
         # Arrange
@@ -73,9 +89,15 @@ class TestPublicAPI:
             "stats",
             "estimate",
             "add_claim",
+            "add_claims",
+            "claim_diff",
+            "confirm_source",
+            "claims_batch",
             "list_claims",
             "verify_claim",
             "verify_all_claims",
+            "capture_source_references",
+            "verify_source_references",
             "export_claims_json",
             "export_manuscript_claims",
             "export_manuscript_tex",
@@ -113,8 +135,11 @@ class TestPublicAPI:
             "project_root_info",
             "rebase_store",
             "recorded_roots",
+            "adopt_worktree",
             "register_citations",
             "check_citations",
+            "title_similarity",
+            "normalize_title",
             "project_store",
             "store_target",
             "declare_exception",
@@ -122,6 +147,12 @@ class TestPublicAPI:
             "ingest_offline_run",
             "read_offline_manifest",
             "write_offline_manifest",
+            "git_state",
+            "verify_git",
+            "verify_levels",
+            "claim_level_history",
+            "verdict_of",
+            "write_source_version",
         }
         # Assert
         assert set(clew.__all__) == expected

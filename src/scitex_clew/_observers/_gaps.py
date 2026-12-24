@@ -99,21 +99,36 @@ def resolve_gap(path: Any) -> None:
     _append({"event": "resolved", "path": _key(path), "at": datetime.now().isoformat()})
 
 
-def gap_for(path: Any, current_hash: str | None = None) -> dict[str, Any] | None:
-    """The open gap for ``path`` (matching ``current_hash`` when given), else None.
+#: (directory, ledger signatures) -> {path: latest event}. The ledgers only
+#: grow (O_APPEND), so a changed size or mtime means "parse again".
+_INDEX: tuple[tuple, dict[str, dict[str, Any]]] | None = None
 
-    The latest event per path wins: a ``resolved`` after a ``gap`` closes it.
-    With ``current_hash``, a gap recorded for DIFFERENT content does not apply
-    (the file was rewritten since; ordinary hash/lineage checks govern it).
+
+def _latest_events() -> dict[str, dict[str, Any]]:
+    """``{path: latest event}`` over every ledger, re-parsed only on change.
+
+    ``verify_all_claims`` asks once per claim; re-reading and re-parsing the
+    whole ledger each time made verifying a 900-claim manuscript take most of
+    a minute in this function alone.
     """
+    global _INDEX
     directory = gaps_dir()
     if not directory.is_dir():
-        return None
-    key = _key(path)
-    latest: dict[str, Any] | None = None
+        return {}
+    signature = []
     for ledger in sorted(directory.glob("*.jsonl")):
         try:
-            lines = ledger.read_text(encoding="utf-8").splitlines()
+            stat = ledger.stat()
+        except OSError:
+            continue
+        signature.append((str(ledger), stat.st_size, stat.st_mtime_ns))
+    key = (str(directory), tuple(signature))
+    if _INDEX is not None and _INDEX[0] == key:
+        return _INDEX[1]
+    latest: dict[str, dict[str, Any]] = {}
+    for ledger, _, _ in signature:
+        try:
+            lines = Path(ledger).read_text(encoding="utf-8").splitlines()
         except OSError:
             continue
         for raw in lines:
@@ -121,8 +136,20 @@ def gap_for(path: Any, current_hash: str | None = None) -> dict[str, Any] | None
                 event = json.loads(raw)
             except ValueError:
                 continue
-            if event.get("path") == key:
-                latest = event
+            if isinstance(event, dict) and isinstance(event.get("path"), str):
+                latest[event["path"]] = event
+    _INDEX = (key, latest)
+    return latest
+
+
+def gap_for(path: Any, current_hash: str | None = None) -> dict[str, Any] | None:
+    """The open gap for ``path`` (matching ``current_hash`` when given), else None.
+
+    The latest event per path wins: a ``resolved`` after a ``gap`` closes it.
+    With ``current_hash``, a gap recorded for DIFFERENT content does not apply
+    (the file was rewritten since; ordinary hash/lineage checks govern it).
+    """
+    latest = _latest_events().get(_key(path))
     if latest is None or latest.get("event") != "gap":
         return None
     if current_hash is not None and latest.get("hash") not in (None, current_hash):

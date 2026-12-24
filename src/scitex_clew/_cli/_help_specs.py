@@ -117,6 +117,24 @@ CLI_HELP = {
             Example("{prog} claim supersede --file-path-prefix /old/papers/ -y", ""),
         ),
     ),
+    "claim_diff": CliHelp(
+        summary="Show which scripts and files differ from an earlier claim graph.",
+        description=(
+            "Compares the claim graph of today with the one of an earlier source of the\nsame claim, by path and recorded hash. Nothing is executed. ``--against``\nnames an earlier claims.json, such as the one committed with the first\nsubmission; without it the last source the author accepted is used.",
+            "``-`` removed, ``+`` added, ``~`` changed.",
+        ),
+        examples=(
+            Example("{prog} claim diff claim_abc123", ""),
+            Example("{prog} claim diff claim_abc123 --against submitted/claims.json", ""),
+        ),
+    ),
+    "claim_confirm_source": CliHelp(
+        summary="Accept that a claim's value now comes from another script.",
+        description=(
+            "``clew verify`` reports a claim that was registered again with a value\nfrom another script. It says which script it was and which it is. This\ncommand ends the notice; whether the new script is right is the author's\ndecision.",
+        ),
+        examples=(Example("{prog} claim confirm-source claim_abc123", ""),),
+    ),
     "estimate": CliHelp(
         summary="Pre-flight runtime/success estimate for a script or target file.",
         description=(
@@ -150,10 +168,11 @@ CLI_HELP = {
         ),
     ),
     "export_evidence": CliHelp(
-        summary="Write the claims' evidence report (live-paper evidence-report 1.4.0).",
+        summary="Write the claims' evidence report (live-paper evidence-report 1.6.0).",
         examples=(
             Example("{prog} export-evidence --out report.json", ""),
             Example("{prog} export-evidence --out - --claim auc", ""),
+            Example("{prog} export-evidence --out report.json --with-drawings", ""),
             Example(
                 "{prog} export-evidence --project-root ../paper --out report.json --json",
                 "",
@@ -169,6 +188,15 @@ CLI_HELP = {
             ),
             Example(
                 "{prog} export-live-paper --manuscript manuscript.pdf --out bundle --no-claims",
+                "",
+            ),
+            Example(
+                "{prog} export-live-paper --manuscript manuscript.pdf --out bundle --strict",
+                "",
+            ),
+            Example(
+                "{prog} export-live-paper --manuscript paper/01_manuscript/manuscript.pdf "
+                "--supplementary paper/02_supplementary/supplementary.pdf --out bundle",
                 "",
             ),
         ),
@@ -417,7 +445,7 @@ CLI_HELP = {
     "verify": CliHelp(
         summary="Verify registered claims (no arg) or a specific run (SESSION_ID).",
         description=(
-            "\x08\nFAIL-LOUD EXIT CODES (claim-set mode — the agent contract):\n  0   OK              every registered claim is source-verified\n  10  UNVERIFIED      claim(s) registered but never verified (fabrication)\n  11  SOURCE_MISSING  a claim's source file is gone\n  12  HASH_MISMATCH   a claim's source changed since registration\n  13  NO_LINEAGE      --strict: source has no @stx.session lineage\n  17  UNSOURCED       link-verified but ungrounded (no registered source);\n                      only when the source gate is active (a manifest exists)\n  18  STALE_LINEAGE   recorded lineage no longer holds (upstream input\n                      changed / a run in it failed) — default and --strict\n  19  VERIFY_ERROR    verification could not complete — never reported OK\n  20  NO_CLAIMS       no claims registered — nothing to verify\n  21  VALUE_MISMATCH  claim value differs from the value at its source locator\n  22  EXTERNAL_MISSING lineage reads a file outside the project that is\n                      absent on this machine (restore it at its path; not stale)\n  23  ENV_NOT_REPRODUCIBLE a distribution the lineage imported is not\n                      reproducible from the record (local build / edited after\n                      install / other content here) — --strict; else a warning\n  24  VALUE_UNCHECKED a stated value has no source_keys and no unique match\n                      in its source — warning; an error under --strict\n  25  EXCEPTION       the lineage passes through a hand-declared step (an\n                      offline run ingested from a manifest) — a warning, also\n                      under --strict; an error with --fail-on-exception",
+            "\x08\nFAIL-LOUD EXIT CODES (claim-set mode — the agent contract):\n  0   OK              every registered claim is source-verified\n  10  UNVERIFIED      claim(s) registered but never verified (fabrication)\n  11  SOURCE_MISSING  a claim's source file is gone\n  12  HASH_MISMATCH   a claim's source changed since registration\n  13  NO_LINEAGE      --strict: source has no @stx.session lineage\n  17  UNSOURCED       link-verified but ungrounded (no registered source);\n                      only when the source gate is active (a manifest exists)\n  18  STALE_LINEAGE   recorded lineage no longer holds (upstream input\n                      changed / a run in it failed) — default and --strict\n  19  VERIFY_ERROR    verification could not complete — never reported OK\n  20  NO_CLAIMS       no claims registered — nothing to verify\n  21  VALUE_MISMATCH  claim value differs from the value at its source locator\n  22  EXTERNAL_MISSING lineage reads a file outside the project that is\n                      absent on this machine (restore it at its path; not stale)\n  23  ENV_NOT_REPRODUCIBLE a distribution the lineage imported is not\n                      reproducible from the record (local build / edited after\n                      install / other content here) — --strict; else a warning\n  24  VALUE_UNCHECKED a stated value has no source_keys and no unique match\n                      in its source — warning; an error under --strict\n  25  EXCEPTION       the lineage passes through a hand-declared step (an\n                      offline run ingested from a manifest) — a warning, also\n                      under --strict; an error with --fail-on-exception\n  26  SUPPORT_FAILED  a claim this one rests on fails (named, with its path)\n  27  SUPPORT_MISSING a support names nothing registered\n  28  CLAIM_CYCLE     the claim's supports lead back to itself\n  29  UNSUPPORTED     --require-support TYPE: a claim of TYPE has no supports\n  31  CHILD_PROCESS_UNRECORDED a run behind the claim started another\n                      program and the files it read were not recorded —\n                      a warning; an error under --strict\n  32  READ_UNRECORDED a run behind the claim read a file that could not be\n                      recorded — a warning; an error under --strict",
             "A solver MUST run ``clew verify [--strict]`` before signalling DONE.\nDONE is legitimate ONLY on exit 0; any nonzero code means the agent\nmust abstain honestly (null + reason) instead of claiming success.",
         ),
         examples=(
@@ -459,7 +487,7 @@ CLI_HELP = {
         summary="Prune the provenance graph to the runs and files on a path to the target.",
         description=(
             "\x08\nLEVELS:\n  0  run-level closure: every input/output of every ancestor run\n  1  on-path (default): drop sibling outputs, their consumers, and\n     runs/files on no path to the target; ALL inputs of a kept run stay\n     (Clew cannot see inside a run without instrumentation)\n  2  also honour per-output derived_from declarations where a tool\n     recorded them (falls back to level 1 per run otherwise)",
-            "TARGETS may be files, claim ids, or paper.tex:L42 claim locations.",
+            "TARGETS may be files, claim ids, or paper.tex:L42 claim locations.\nSeveral targets give one graph: the claim graph. --all-claims, or '*' in\nquotes, gives the graph of the whole paper; 'e1_*' selects claims by id.\nA sentence is followed to the claims it rests on.",
             "Known in the literature as provenance/program slicing; `clew slice`\nis the deprecated name of this command.",
         ),
         examples=(
@@ -467,6 +495,10 @@ CLI_HELP = {
             Example("{prog} prune claim_0123abcd --json", ""),
             Example(
                 "{prog} prune results/fig1.png --compare", "node/edge counts per level"
+            ),
+            Example("{prog} prune --all-claims", "one graph for the whole paper"),
+            Example(
+                "{prog} prune 'e1_*' --exclude e1_recall", "choose claims by id or pattern"
             ),
         ),
     ),

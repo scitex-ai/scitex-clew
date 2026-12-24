@@ -29,6 +29,16 @@ MASTER_SCHEMA_SHA256 = {
     # 1.4.0: scitex-live-paper #161 (adds graph.rendering, and releases the
     # evidence_relation / author_registered fields #146 had added under 1.3.0).
     "1.4.0": "efeea80766bea56551982dee8c14761ee229735af253769d9cf01bed3c9d0a8d",
+    # 1.5.0: the top-level graphs map and the claim graph's ref form. Written
+    # on clew's side first (the adapter lives here); live-paper's master is
+    # this file, copied verbatim.
+    "1.5.0": "5cc29860b8ca083d8bbf82385dbe5c186eee13a47027cbe7502bf6b5a9a4641f",
+    # 1.6.0: claim-to-claim supports (several claim nodes, supports edges
+    # between them, an optional per-node state). Written on clew's side first,
+    # like 1.5.0; live-paper's master is this file, copied verbatim. Re-pinned
+    # before live-paper published it: the graphs description gave a provider's
+    # own example ("clew: ...") in a provider-neutral contract; now "e.g.".
+    "1.6.0": "6061fcf05129d2f697b69fb80be9447af99a91df629628c907431a63c00fdda4",
 }
 
 
