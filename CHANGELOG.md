@@ -7,6 +7,19 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.70.1] — 2026-12-24
+
+### Fixed
+- Looking at a project writes nothing into it. Listing the claims or runs of a project that
+  never used clew created `.scitex/clew/project-id` and a note of the project's location in
+  it (#440). A project without an id now gets both with its first record; until then every
+  reader finds it empty. `clew store adopt` accepts a main checkout that has no
+  records yet.
+- Recording a run no longer loads packages that the script did not ask for. The search for
+  the project's own modules touched every lazily imported module, and that alone loads
+  one: with the umbrella package installed, each recorded script pulled in the browser
+  tools and pandas. A lazily imported module of the project is recorded once it is used.
+
 ## [0.70.0] — 2026-12-24
 
 ### Added

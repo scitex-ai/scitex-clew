@@ -29,7 +29,8 @@ A minted id PERSISTED INSIDE THE PROJECT, at
 1. ``$SCITEX_CLEW_PROJECT`` if set — an explicit override wins outright,
    matching ``host_store()``'s treatment of ``SCITEX_STORE_DSN``.
 2. Otherwise the persisted id, if the file is there.
-3. Otherwise mint one, write it, and use it.
+3. Otherwise a new one. Only the first record writes it to disk: looking at a
+   project must not write into it, so until then readers use it from memory.
 
 EVERY CHECKOUT HAS ITS OWN SCOPE — A LINKED GIT WORKTREE INCLUDED. A
 worktree (``git worktree add``) has a different working tree, so its
@@ -112,6 +113,7 @@ __all__ = [
     "PROJECT_ID_FILENAME",
     "PROJECT_SCOPE_ENV",
     "ProjectScopedStore",
+    "persist_project_scope",
     "project_id_path",
     "resolve_project_scope",
 ]
@@ -163,7 +165,67 @@ def _read_project_id(path: Path) -> str | None:
     return value or None
 
 
-def _mint_project_id(path: Path) -> str | None:
+def _new_project_id() -> str:
+    return f"clew-{uuid.uuid4().hex}"
+
+
+#: Ids chosen in this process for projects that have none on disk yet. Reading
+#: must not write into a project, so a reader works with the planned id, under
+#: which nothing can be recorded, and the first WRITE puts it on disk.
+_planned: dict[Path, str] = {}
+
+
+def _planned_path(scope: str) -> Path | None:
+    """Where ``scope`` will be written, when it is planned and not a real id."""
+    return next((path for path, planned in _planned.items() if planned == scope), None)
+
+
+def is_planned(scope: str) -> bool:
+    """True when ``scope`` was chosen by a reader and is not on disk yet."""
+    path = _planned_path(scope)
+    return path is not None and _read_project_id(path) is None
+
+
+def _can_create(path: Path) -> bool:
+    """Whether the id file could be made: its nearest existing folder is writable."""
+    folder = path.parent
+    while not folder.exists() and folder != folder.parent:
+        folder = folder.parent
+    return folder.is_dir() and os.access(folder, os.W_OK | os.X_OK)
+
+
+def _path_scope(path: Path, root: Path) -> str:
+    """The scope of a project whose id cannot be written: its absolute path."""
+    _warn_once(
+        f"unwritable:{path}",
+        f"clew: could not persist a project id at {path}, so this "
+        "project's scope falls back to its absolute path. Provenance "
+        "written now becomes invisible if the directory is ever moved. "
+        f"Set {PROJECT_SCOPE_ENV} to a stable value to pin it.",
+    )
+    return str(root)
+
+
+def _persist_planned(path: Path, planned: str) -> str:
+    """Put a planned id on disk before the first record is written under it.
+
+    Returns the id that counts: another process may have written its own first.
+    """
+    root = path.parents[2]
+    minted = _mint_project_id(path, planned)
+    if not minted:
+        return _path_scope(path, root)
+    if minted == planned:
+        # Forgotten, so a copy or a folder whose id was deleted gets a new one.
+        _planned.pop(path, None)
+        _warn_worktree_minted(root, minted)
+        from ._rebase_store import write_marker
+
+        write_marker(root, minted)
+    return minted
+
+
+def _mint_project_id(path: Path, minted: str | None = None) -> str | None:
     """Create the id exactly once, even against a concurrent writer.
 
     ``O_CREAT | O_EXCL`` is what makes this safe: two processes starting in
@@ -171,7 +233,7 @@ def _mint_project_id(path: Path) -> str | None:
     reads the winner's value rather than overwriting it with its own. A
     write-then-rename would let the loser silently re-stamp the project.
     """
-    minted = f"clew-{uuid.uuid4().hex}"
+    minted = minted or _new_project_id()
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)
@@ -318,6 +380,10 @@ def resolve_project_scope() -> str:
 
     Inside a ``scitex_clew.project_store()`` block, the block's scope —
     before the environment and the project files are consulted at all.
+
+    Writes nothing. A project without an id gets a planned one, the same for
+    every call in this process, that :class:`ProjectScopedStore` puts on disk
+    with the first record (see :data:`_planned`).
     """
     from ._explicit import explicit_scope
 
@@ -353,19 +419,22 @@ def resolve_project_scope() -> str:
         _warn_shared_with_main(root, persisted, f"the id file {path}")
         return persisted
 
-    minted = _mint_project_id(path)
-    if minted:
-        _warn_worktree_minted(root, minted)
-        return minted
+    return _scope_without_id(root)
 
-    _warn_once(
-        f"unwritable:{path}",
-        f"clew: could not persist a project id at {path}, so this "
-        "project's scope falls back to its absolute path. Provenance "
-        "written now becomes invisible if the directory is ever moved. "
-        f"Set {PROJECT_SCOPE_ENV} to a stable value to pin it.",
-    )
-    return str(root)
+
+def _scope_without_id(root: Path) -> str:
+    """A planned id for ``root``, or its path when no id could be written there."""
+    path = project_id_path(root)
+    if not _can_create(path):
+        return _path_scope(path, root)
+    return _planned.setdefault(path, _new_project_id())
+
+
+def persist_project_scope() -> str:
+    """:func:`resolve_project_scope`, with a planned id put on disk now."""
+    scope = resolve_project_scope()
+    path = _planned_path(scope)
+    return scope if path is None else _persist_planned(path, scope)
 
 
 class ProjectScopedStore(DeferredWritesMixin):
@@ -380,6 +449,8 @@ class ProjectScopedStore(DeferredWritesMixin):
 
     The scope is captured at construction, so a store opened before the
     environment changes keeps answering for the project it was opened for.
+    One exception: a PLANNED id becomes the id on disk as soon as there is
+    one, and a write puts it there (:meth:`_scope_for_writing`).
 
     Writes may be QUEUED (:meth:`defer_put`, see :mod:`._deferred`); every
     other access flushes the queue first, so this process never reads past
@@ -388,13 +459,29 @@ class ProjectScopedStore(DeferredWritesMixin):
 
     def __init__(self, store, project: str | None = None) -> None:
         self._store = store
-        self._project = project if project is not None else resolve_project_scope()
+        self._scope = project if project is not None else resolve_project_scope()
+        self._plan = _planned_path(self._scope)
         self._init_deferred()
 
     # -- introspection ----------------------------------------------------
     @property
     def project(self) -> str:
         return self._project
+
+    @property
+    def _project(self) -> str:
+        if self._plan is not None:
+            persisted = _read_project_id(self._plan)
+            if persisted:
+                self._scope, self._plan = persisted, None
+        return self._scope
+
+    def _scope_for_writing(self) -> str:
+        """The scope to stamp on a record; a planned id is persisted first."""
+        if self._plan is not None:
+            self._scope = _persist_planned(self._plan, self._scope)
+            self._plan = None
+        return self._scope
 
     @property
     def target(self):
@@ -421,7 +508,7 @@ class ProjectScopedStore(DeferredWritesMixin):
         return (self._project, *tuple(key))
 
     def _values(self, values: Mapping[str, Any]) -> dict:
-        return {PROJECT_FIELD: self._project, **dict(values)}
+        return {PROJECT_FIELD: self._scope_for_writing(), **dict(values)}
 
     # -- reads ------------------------------------------------------------
     def rows(self, *, include_hidden: bool = False) -> list:
