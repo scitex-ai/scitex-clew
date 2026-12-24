@@ -253,6 +253,7 @@ class TestRegisterAllTools:
             "clew_add_claim",
             "clew_list_claims",
             "clew_verify_claim",
+            "clew_origin",
             "clew_register_intermediate",
             "clew_remove_claim",
             "clew_supersede_claim",

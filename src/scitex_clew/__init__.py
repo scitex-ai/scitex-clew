@@ -143,6 +143,7 @@ __all__ = [
     "supersede_claim",
     "confirm_source",
     "claim_diff",
+    "origin",
     # Citations (\cite -> scholar-verified source gate)
     "add_citation",
     "list_citations",
@@ -258,6 +259,7 @@ if TYPE_CHECKING:
         VerificationResult,
         add_claim,
         claim_diff,
+        origin,
         confirm_source,
         add_claims,
         claims_batch,

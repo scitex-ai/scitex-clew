@@ -7,6 +7,28 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.71.0] — 2026-12-24
+
+### Added
+- `scitex_clew.origin("31.9")`, `scitex-clew show-origin 31.9` and the tool `clew_origin` say where
+  a number in the text comes from: each registered claim that holds it, its source file, the
+  script that computed it and its state. A number that no claim holds is "not known".
+
+### Fixed
+- A citation used in the main text and in the supplement stays while one of them cites it.
+  Only the document compiled last was remembered, so compiling the supplement alone after
+  it dropped the reference hid the citation of the main text until that was compiled again.
+- The evidence report says "value and sources check out" only of a claim whose value was
+  read from its source again. It said so of figures too, where only the files are checked;
+  the reason is now "the source and the run behind it are as recorded".
+- `source_keys={"pointer": "/auc"}`, as the documentation shows it, is accepted from Python and
+  the web API too, not only on the command line: one place alone is the place of the whole
+  value. A field that the value does not have is refused at registration; it was stored and
+  failed at every check.
+- The web API's claim check gives the same verdict as the evidence report. It called a
+  claim unsupported when a package on the server was installed from a folder. Files
+  outside the project are named without their folders.
+
 ## [0.70.1] — 2026-12-24
 
 ### Fixed

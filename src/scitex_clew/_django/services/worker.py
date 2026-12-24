@@ -138,15 +138,22 @@ def execute(payload: dict):
                 raise InvalidRequest(str(exc)) from None
             return {"claim": claim.to_dict()}
         if operation == "verify":
+            from scitex_clew._evidence_provider._report import ENVIRONMENT_AS_NOTE
             from scitex_clew._evidence_provider._states import classify_outcome
+            from scitex_clew._exchange._relpaths import text_without_host_paths
 
-            result = clew.verify_all_claims(**parameters)
+            # The same verdict as the evidence report: how a package was
+            # installed on this server says nothing about the claim.
+            result = clew.verify_all_claims(
+                **{"severity_overrides": ENVIRONMENT_AS_NOTE, **parameters}
+            )
             summary = result.to_dict()
-            prefix = f"{root}/"
 
             def shown(text):
                 # Callers see project-relative paths, never the host layout.
-                return text.replace(prefix, "") if isinstance(text, str) else text
+                if not isinstance(text, str):
+                    return text
+                return text_without_host_paths(text, root)
 
             claims = []
             for row in result.claims:

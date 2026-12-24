@@ -163,14 +163,36 @@ def normalize_tolerance(tolerance: dict[str, Any] | None) -> dict[str, float]:
     return {k: float(v) for k, v in tolerance.items()}
 
 
-def normalize_source_keys(source_keys: dict[str, Any] | None) -> dict[str, dict]:
-    """``{field: locator}`` with every locator normalised."""
+_LOCATOR_KEYS = {"pointer", "row", "column", "page", "abs_tol", "rel_tol"}
+
+
+def _is_one_locator(source_keys: dict[str, Any], value: Any) -> bool:
+    """``source_keys`` is itself a place (``{"pointer": "/auc"}``), not a map of fields.
+
+    A claim value that has a field of that name is a map all the same.
+    """
+    keys = set(source_keys)
+    if not keys & {"pointer", "row", "column", "page"} or keys - _LOCATOR_KEYS:
+        return False
+    return not (isinstance(value, dict) and keys & set(value))
+
+
+def normalize_source_keys(
+    source_keys: dict[str, Any] | None, value: Any = None
+) -> dict[str, dict]:
+    """``{field: locator}`` with every locator normalised.
+
+    One locator alone is the place of the whole claimed value: it becomes
+    ``{".": locator}``. *value* is the claim's structured value, if it has one.
+    """
     if source_keys is None:
         return {}
     if not isinstance(source_keys, dict):
         raise SourceLocatorError(
             f"source_keys must map value-field -> locator, got {source_keys!r}"
         )
+    if _is_one_locator(source_keys, value):
+        source_keys = {WHOLE_VALUE: source_keys}
     return {str(f): normalize_locator(loc) for f, loc in source_keys.items()}
 
 

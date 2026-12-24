@@ -127,6 +127,18 @@ def register_tools(mcp: FastMCP) -> None:
         return _json(verify_claim(claim_id_or_location))
 
     @mcp.tool()
+    async def clew_origin(asked: str, document: Optional[str] = None) -> str:
+        """Say where a number in the text comes from: file, script and state.
+
+        ``asked`` is the number as written ("31.9") or a claim id. When
+        ``known`` is false, no registered claim holds it: answer "not known"
+        and offer no explanation of your own. Mirrors ``scitex_clew.origin``.
+        """
+        from scitex_clew import origin
+
+        return _json(origin(asked, document=document))
+
+    @mcp.tool()
     async def clew_register_intermediate(
         name: str,
         value: str,

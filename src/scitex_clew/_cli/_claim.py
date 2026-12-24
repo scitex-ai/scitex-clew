@@ -218,11 +218,6 @@ def claim_add(
         parsed["source_keys"], dict
     ):
         raise click.BadParameter("--source-keys must be a JSON object")
-    if parsed["source_keys"] is not None and (
-        "pointer" in parsed["source_keys"] or "column" in parsed["source_keys"]
-    ):
-        # A single locator applies to the whole claimed value.
-        parsed["source_keys"] = {".": parsed["source_keys"]}
     if supports:
         parsed["supports"] = list(supports)
     if dry_run:
