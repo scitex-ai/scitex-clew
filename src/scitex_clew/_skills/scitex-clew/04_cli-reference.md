@@ -97,7 +97,7 @@ take JSON; `{field: locator}` maps fields of a structured value.
 Add `--strict` (claim-set mode) to additionally require that each claim's
 source has upstream `@stx.session` lineage — this rejects a hand-written
 leaf (e.g. a hand-edited `results.json`) even when its hash matches.
-Add `--lint` to run the SciTeX linter over the project too ([32](32_verify-lint.md)).
+Add `--lint` to run the SciTeX linter over the project too ([33](33_verify-lint.md)).
 
 A claim whose recorded lineage is **stale** (an upstream input changed after
 the pipeline ran, or a run in the lineage failed) exits `18 STALE_LINEAGE`

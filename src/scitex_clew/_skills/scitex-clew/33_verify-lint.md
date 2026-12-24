@@ -28,9 +28,24 @@ lint (scitex-dev 0.74.0)
   project modules those runs loaded. Their errors are listed.
 - **Other files** are counts; the last line is the command that lists them.
 - Files, rules, severities and exclusions are the linter's own
-  (`[tool.scitex-dev.linter]`, `project-type`). Clew adds none. A line that the
-  project exempts (`# stx-allow: ...`) is not listed here.
+  (`[tool.scitex-dev.linter]`, `project-type`). Clew adds none.
 - Warnings never fail.
+
+## Waived is allowed, and visible
+
+```
+  [ex] scripts/rows/count_rows.py:14 STX-PA002 waived: a lock file (claim count)
+  [ex] scripts/rows/plot_rows.py:9 STX-S008 waived: NO REASON GIVEN (claim plot)
+  [ex] waived in other files: 3
+  [ex] by configuration: 1 rule(s) switched off (STX-S006); excluded: drafts
+```
+
+Every `# stx-allow` or `# stx-allow-file` that hides a finding behind a claim is
+listed with its reason (the text after the rule ids); in other files they are
+counted. One line names what the configuration takes out: rules switched off or
+lowered in severity, excluded folders, and files or folders not held to the
+rules for scripts. None of this is an error, also under `--strict`. A comment
+that hides nothing is not listed.
 
 ## Not checked is not clean
 
@@ -61,6 +76,7 @@ did not run because a package they need is absent.
 report = clew.lint_project(project_root="/path/to/study")
 report["ok"], report["status"]   # status: checked / incomplete / not_checked
 report["errors"]                 # file, line, rule, message, source_line, claims
+report["waived"]                 # behind_claims, other_files, configuration
 ```
 
 In a notebook, `line` counts within its cell; `source_line` shows the code.

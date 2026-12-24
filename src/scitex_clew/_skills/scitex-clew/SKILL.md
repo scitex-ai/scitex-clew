@@ -61,7 +61,7 @@ scitex_clew.status(...)
 * [26](26_many-claims.md) — `add_claims` / `claims_batch`: bulk, one export
 * [27](27_claim-supports.md) — `supports=`: claims on claims
 * [29](29_git-provenance.md) — git commits in records; `clew git verify`; Live Paper `source-version.json`; `write_source_version`
-* [30](30_verification-levels.md) — `clew verify --level N`; `verdict_of`; [32](32_verify-lint.md) — `--lint`
+* [30](30_verification-levels.md) — `clew verify --level N`; `verdict_of`; [33](33_verify-lint.md) — `--lint`
 
 ## Commands and tools
 

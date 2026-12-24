@@ -12,6 +12,8 @@ versions follow [Semantic Versioning](https://semver.org/).
   project next to the claims. Errors in files behind a claim are listed with the claims that
   depend on them, the rest as counts. With `--strict` such an error, or a project that could
   not be checked, exits with the new code 33 `LINT_ERROR` (`verify.severity.lint_error`).
+  What the project waives is shown: each `# stx-allow` behind a claim with its reason, and
+  the rules and folders that its linter configuration takes out.
 
 ## [0.71.0] — 2026-12-24
 
