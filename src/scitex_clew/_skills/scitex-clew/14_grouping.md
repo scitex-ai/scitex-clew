@@ -78,5 +78,5 @@ Every `Group` carries `root_hash` = SHA-256 over sorted member hashes. A group r
 
 ## Related
 
-- [quick-start.md](quick-start.md) — first-run tracking
-- [common-workflows.md](common-workflows.md) — claims + DAG patterns
+- [02_quick-start.md](02_quick-start.md) — first-run tracking
+- [10_common-workflows.md](10_common-workflows.md) — claims + DAG patterns

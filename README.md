@@ -19,7 +19,7 @@
   <a href="https://scitex-clew.readthedocs.io/"><img src="https://img.shields.io/readthedocs/scitex-clew?label=docs" alt="docs"></a>
 </p>
 <p align="center">
-  <a href="https://github.com/scitex-ai/scitex-clew/actions/workflows/pytest-matrix-on-ubuntu-py3-11-3-12-3-13.yml"><img src="https://img.shields.io/github/actions/workflow/status/ywatanabe1989/scitex-clew/pytest-matrix-on-ubuntu-py3-11-3-12-3-13.yml?branch=develop&label=tests" alt="tests"></a>
+  <a href="https://github.com/scitex-ai/scitex-clew/actions/workflows/release-ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/scitex-ai/scitex-clew/release-ci.yml?branch=develop&label=tests" alt="tests"></a>
   <a href="https://codecov.io/gh/scitex-ai/scitex-clew"><img src="https://img.shields.io/codecov/c/github/scitex-ai/scitex-clew/develop?label=cov" alt="cov"></a>
 </p>
 <!-- scitex-badges:end -->
@@ -120,8 +120,10 @@ What clew guarantees, each with its full statement in a skill page:
 <br>
 
 ```python
-clew.add_claim("Fig 1 shows p<0.05", source_files=["fig1.png"])
-clew.verify_claim("Fig 1")
+clew.add_claim("paper.tex", "statistic", line_number=42,
+               claim_value="p = 0.003", source_file="results/stats.csv",
+               claim_id="fig1_p")
+clew.verify_claim("fig1_p")        # or "paper.tex:L42"
 clew.mermaid(claims=True)          # Mermaid DAG diagram
 ```
 
@@ -143,7 +145,7 @@ clew export-evidence --out report.json
 clew --help-recursive                # every command
 ```
 
-**[Full CLI reference](https://scitex-clew.readthedocs.io/en/latest/quickstart.html)**
+**[Full CLI reference](https://scitex-clew.readthedocs.io/en/latest/cli.html)**
 
 </details>
 
@@ -156,7 +158,7 @@ Agents verify runs, trace provenance and manage claims with the same
 operations as the Python API. `clew mcp list-tools -vv` lists every tool with
 its arguments.
 
-**[Full MCP specification](https://scitex-clew.readthedocs.io/en/latest/api/scitex_clew._mcp.html)**
+**[MCP guide](https://scitex-clew.readthedocs.io/en/latest/mcp.html)**
 
 </details>
 
@@ -182,7 +184,7 @@ flowchart LR
     session["scitex-session"] -->|run hooks| clew["<b>scitex-clew</b>"]
     io["scitex-io"] -->|load/save hooks| clew
     scholar["scitex-scholar"] -->|resolved citations| clew
-    clew -->|evidence-report 1.3.0<br/>entry point, no import| lp["scitex-live-paper"]
+    clew -->|evidence-report<br/>entry point, no import| lp["scitex-live-paper"]
     lp -->|PDF viewer| rp["scitex-rich-pdf"]
 ```
 
@@ -190,7 +192,7 @@ flowchart LR
 
 - **scitex-session** and **scitex-io** own running scripts and file I/O; clew subscribes to their hooks and records what they open and write.
 - **scitex-scholar** resolves `\cite` keys; clew keeps the citation ledger and checks manuscript citations against it.
-- **scitex-live-paper** renders the paper and per-claim state. It never imports clew: clew owns the evidence-provider adapter and reports through the `scitex-live-paper.evidence-report` 1.3.0 contract, found by the `scitex.livepaper.renderers` entry point. [Evidence provider](src/scitex_clew/_skills/scitex-clew/07_evidence-provider.md)
+- **scitex-live-paper** renders the paper and per-claim state. It never imports clew: clew owns the evidence-provider adapter and reports through the `scitex-live-paper.evidence-report` contract, found by the `scitex.livepaper.renderers` entry point. [Evidence provider](src/scitex_clew/_skills/scitex-clew/07_evidence-provider.md)
 - **scitex-rich-pdf** is the PDF viewer live-paper uses; clew does not touch it.
 
 With the umbrella, one decorator records a whole run:

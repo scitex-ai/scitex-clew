@@ -39,7 +39,7 @@ from scitex_clew import (
 )
 
 result = verify_run("20261103_120000_abc12345")
-ok = verify_file("results/figure_3.png")
+check = verify_file("results/figure_3.png", expected_hash)  # hash recorded for the file; check.is_verified
 
 # Fail-loud claim-set verification (the `clew verify` DONE gate).
 # Returns a VerificationResult dataclass (.to_dict() gives the JSON shape):

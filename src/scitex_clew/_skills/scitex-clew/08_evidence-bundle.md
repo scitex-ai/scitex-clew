@@ -85,7 +85,7 @@ never touches a store, adds **no sandbox** — run it inside an isolated
 container. `--work-dir DIR` (absent or empty) replays there and KEEPS it; the
 report then names `work_dir`, each run's `run_dir` and each output's
 `resolved_path` (relative to `work_dir`) so a host-side verifier can hash
-exactly the compared files. Report: `schema` `scitex-clew.rerun-report` 1.2.0, `bundle_sha256`,
+exactly the compared files. Report: `schema` `scitex-clew.rerun-report` 1.3.0, `bundle_sha256`,
 `executable`, `runs[] {run_id, exit_code, status: reproduced|differs|failed|skipped,
 outputs[], stderr_tail}`, `claims[] {claim_id, status: reproduced|differs|not_checkable,
 stated_value, recomputed_value, tolerance}`. Exit 0 iff every run reproduced
