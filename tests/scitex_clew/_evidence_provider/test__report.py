@@ -8,12 +8,15 @@ itself is never imported. No mocks: real sessions, a real PostgreSQL store
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 import jsonschema
 import pytest
 from scitex_clew._evidence_provider import (
     SCHEMA_ID,
     SCHEMA_VERSION,
     EvidenceEntry,
+    build_evidence_report,
     load_schema,
     resolve_graph,
 )
@@ -65,6 +68,15 @@ def test_report_header_names_contract_provider_and_project(report, clew_project)
         "project_name": clew_project.name,
         "provider": "clew",
     }
+
+
+def test_report_says_when_the_files_were_compared(clew_project):
+    # Arrange
+    before = datetime.now(UTC).replace(microsecond=0)
+    # Act
+    checked = build_evidence_report(clew_project, options={"with_graphs": False})["checked_at"]
+    # Assert
+    assert before <= datetime.fromisoformat(checked) <= datetime.now(UTC)
 
 
 def test_report_holds_exactly_the_registered_claims(by_id):

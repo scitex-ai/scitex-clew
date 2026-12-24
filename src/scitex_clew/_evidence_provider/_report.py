@@ -32,6 +32,7 @@ its path (:mod:`._graph`).
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -391,6 +392,9 @@ def build_evidence_report(
     The one exception is the software environment (see
     :data:`ENVIRONMENT_AS_NOTE`): it is reported with the claim, never as
     its verdict.
+
+    ``checked_at`` is the UTC time at which the files were compared with their
+    record, so a reader without the files can say "as of" that day.
     """
     from .._claim import list_claims, verify_all_claims
     from .._db._paths import project_root as project_root_cm
@@ -399,6 +403,8 @@ def build_evidence_report(
     with_graphs = bool((options or {}).get("with_graphs", True))
     renderer = _render_option(options)
     wanted = set(claim_ids) if claim_ids is not None else None
+    # The start of the comparison: a file changed while it runs is newer than this.
+    checked_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
     with project_root_cm(root):
         result = verify_all_claims(strict=True, severity_overrides=ENVIRONMENT_AS_NOTE)
         records = {c.claim_id: c for c in list_claims(limit=_CLAIM_LIMIT)}
@@ -423,6 +429,7 @@ def build_evidence_report(
         "schema_version": SCHEMA_VERSION,
         "provider": {"name": PROVIDER_NAME, "version": _version()},
         "project_name": root.name,
+        "checked_at": checked_at,
     }
     if with_graphs and (options or {}).get("shared_graphs", True):
         report["graphs"] = share_graphs(claims)

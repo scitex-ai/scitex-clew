@@ -45,7 +45,7 @@ from __future__ import annotations
 import importlib.metadata
 import json
 import os
-from datetime import UTC, datetime, timezone
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, List, Optional, Union
 
@@ -222,7 +222,7 @@ def build_manuscript_feed() -> dict:
         "schema_version": "1.7-unified",
         # Schema v1.7-unified: what the per-entry paths are relative to.
         "paths": dict(PATHS_NOTE),
-        "generated_at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         # 4-bucket display palette (what writer renders with).
         "palette": dict(_DISPLAY_PALETTE),
         # Full-7 status palette + collapse map (author tooling / DAG fidelity).

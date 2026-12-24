@@ -197,7 +197,7 @@ class SnapshotResolver:
             raise ResolverUnavailable(f"DOI snapshot {self.path} is not a JSON object")
         self.version = "sha256:" + hashlib.sha256(self.path.read_bytes()).hexdigest()
         mtime = self.path.stat().st_mtime
-        self.date = _dt.datetime.fromtimestamp(mtime, _dt.UTC).date().isoformat()
+        self.date = _dt.datetime.fromtimestamp(mtime, _dt.timezone.utc).date().isoformat()
         self._records = {normalize_doi(k): v for k, v in raw.items()}
 
     def lookup(self, doi: str) -> dict[str, Any] | None:

@@ -7,11 +7,20 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.74.0] — 2026-12-25
+
 ### Added
 - `clew verify` names the files that changed: `changed since the record: data/heights.csv`.
   Before, a claim whose raw data or script had changed was refused with "a file or script
   changed", and the author had to search for it. `changed_files` in `--json` and in the Python
   result holds the same (`path`, `role`, `change`).
+- The evidence report for Live Paper has `checked_at`, the UTC time at which the files were
+  compared with their record. A reader that does not have the files can then say as of which
+  day a number was unchanged.
+
+### Fixed
+- On Python 3.10, 13 modules could not be imported, among them the evidence report, the
+  citation check and the export: they used a name that came with Python 3.11.
 
 ## [0.73.0] — 2026-12-25
 

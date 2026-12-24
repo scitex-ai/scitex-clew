@@ -54,7 +54,7 @@ _SOURCE_FIELDS = ("doi", "title", "authors", "year", "journal")
 
 
 def _now() -> str:
-    return _dt.datetime.now(_dt.UTC).isoformat(timespec="seconds")
+    return _dt.datetime.now(_dt.timezone.utc).isoformat(timespec="seconds")
 
 
 def bundle_citations(root: Path) -> list[dict]:
