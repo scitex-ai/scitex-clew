@@ -127,6 +127,13 @@ def _verify_own(claim, db, hash_cache, chain_cache, env_cache, records) -> dict:
             result["claim"]["status"] = status
             return result
 
+    if claim.source_change:
+        from ._source_change import describe
+
+        message = describe(claim.source_change)
+        result["source_change"] = {**claim.source_change, "message": message}
+        result["details"].append(f"source changed: {message}")
+
     # Check source file exists and hash matches
     if claim.source_file:
         source_path = Path(claim.source_file)
@@ -472,6 +479,7 @@ def verify_all_claims(
                 exceptions=result.get("exceptions") or [],
                 child_processes=result.get("child_processes") or [],
                 unrecorded_reads=result.get("unrecorded_reads") or [],
+                source_change=result.get("source_change"),
                 source_references=result.get("source_references", []),
                 supports=result.get("supports", []),
             )

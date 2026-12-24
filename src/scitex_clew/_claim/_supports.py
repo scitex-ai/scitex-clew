@@ -61,7 +61,9 @@ SUPPORTS_KEY = "clew:supports"
 SUPPORT_FILES_KEY = "clew:support_files"
 #: Reserved: the git version of the claim's files (``Claim.git``).
 GIT_KEY = "clew:git"
-_RESERVED = (SUPPORTS_KEY, SUPPORT_FILES_KEY, GIT_KEY)
+#: Reserved: the source changed to another script (:mod:`._source_change`).
+SOURCE_CHANGE_KEY = "clew:source_change"
+_RESERVED = (SUPPORTS_KEY, SUPPORT_FILES_KEY, GIT_KEY, SOURCE_CHANGE_KEY)
 CITE_PREFIX = "cite:"
 FILE_PREFIX = "file:"
 #: Claim types that can be evidence for another claim.

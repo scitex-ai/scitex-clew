@@ -304,10 +304,12 @@ def _register(
         )
     if source_file and source_session:
         _warn_external_dependencies(resolved_id, source_file, source_hash)
-    from ._supports import check_new_supports, split_metadata
+    from ._supports import SOURCE_CHANGE_KEY, check_new_supports, split_metadata
 
     check_new_supports(resolved_id, metadata)
     metadata, git = _with_git(metadata, file_path, source_file, source_hash)
+    if isinstance(metadata, dict) and SOURCE_CHANGE_KEY in metadata:
+        raise ValueError(f"metadata key {SOURCE_CHANGE_KEY!r} is reserved")
 
     claim = Claim(
         claim_id=resolved_id,
@@ -325,6 +327,8 @@ def _register(
     )
     claim.metadata, claim.supports, claim.support_files = split_metadata(metadata)
     claim.git = git
+    from ._model import _row_to_claim
+    from ._source_change import source_change
 
     # Store in database. ANY_REVISION preserves the old ``INSERT OR REPLACE``
     # idempotent-overwrite semantics — re-registering the same claim_id (same
@@ -338,6 +342,16 @@ def _register(
     db = get_db()
     store = _open_store()
     try:
+        row = store.get({"claim_id": claim.claim_id})
+        claim.source_change = source_change(
+            db,
+            _row_to_claim(row) if row else None,
+            source_session,
+            source_file,
+            source_hash,
+        )
+        if claim.source_change:
+            metadata = {**(metadata or {}), SOURCE_CHANGE_KEY: claim.source_change}
         store.put(
             {
                 "claim_id": claim.claim_id,

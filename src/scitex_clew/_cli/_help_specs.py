@@ -117,6 +117,24 @@ CLI_HELP = {
             Example("{prog} claim supersede --file-path-prefix /old/papers/ -y", ""),
         ),
     ),
+    "claim_diff": CliHelp(
+        summary="Show which scripts and files differ from an earlier claim graph.",
+        description=(
+            "Compares the claim graph of today with the one of an earlier source of the\nsame claim, by path and recorded hash. Nothing is executed. ``--against``\nnames an earlier claims.json, such as the one committed with the first\nsubmission; without it the last source the author accepted is used.",
+            "``-`` removed, ``+`` added, ``~`` changed.",
+        ),
+        examples=(
+            Example("{prog} claim diff claim_abc123", ""),
+            Example("{prog} claim diff claim_abc123 --against submitted/claims.json", ""),
+        ),
+    ),
+    "claim_confirm_source": CliHelp(
+        summary="Accept that a claim's value now comes from another script.",
+        description=(
+            "``clew verify`` reports a claim that was registered again with a value\nfrom another script. It says which script it was and which it is. This\ncommand ends the notice; whether the new script is right is the author's\ndecision.",
+        ),
+        examples=(Example("{prog} claim confirm-source claim_abc123", ""),),
+    ),
     "estimate": CliHelp(
         summary="Pre-flight runtime/success estimate for a script or target file.",
         description=(
