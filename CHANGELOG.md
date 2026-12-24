@@ -12,6 +12,9 @@ versions follow [Semantic Versioning](https://semver.org/).
   Before, a claim whose raw data or script had changed was refused with "a file or script
   changed", and the author had to search for it. `changed_files` in `--json` and in the Python
   result holds the same (`path`, `role`, `change`).
+- The evidence report for Live Paper has `checked_at`, the UTC time at which the files were
+  compared with their record. A reader that does not have the files can then say as of which
+  day a number was unchanged.
 
 ## [0.73.0] — 2026-12-25
 
