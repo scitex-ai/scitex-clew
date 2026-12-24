@@ -7,6 +7,24 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- Exit codes: `clew chain`, `clew dag` (also with `--target` and `--claims`), `clew rerun-dag`
+  and `clew rerun-claims` exit 0 only when the check passed. Except for `clew dag` alone, they exited 0 whatever they found.
+  Now 10 (`UNVERIFIED`) means that the check failed, or that nothing was checked or run (no
+  recorded run wrote the file), and 20 (`NO_CLAIMS`) that `dag --claims` or `rerun-claims` found
+  no claim. **A script that relied on 0** must read the code: under `set -e` add `|| code=$?` and
+  test it, or read `is_verified` and `message` from `--json`, which is printed complete before
+  the exit. A file that does not exist keeps exit 1 in `clew chain`.
+- `--json` of these commands has `message`, a sentence when something was not checked or run
+  (else `null`), and `reason` for a run that could not be re-run or whose script failed (not in
+  `chain`). No key was removed. The Python API and the MCP tools return results as before.
+- A `--target` that no recorded run wrote fails `clew dag` and `clew rerun-dag` also when the
+  other targets pass; it was left out in silence.
+
+### Fixed
+- `clew dag --claims` and `clew rerun-claims` cover every claim; they stopped after 100.
+- `clew rerun-claims` without a matching claim runs nothing; it re-ran the whole project.
+
 ## [0.72.0] — 2026-12-25
 
 ### Added

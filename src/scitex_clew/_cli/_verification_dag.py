@@ -12,6 +12,7 @@ import click
 from scitex_dev.ecosystem import SpecCommand
 
 from ._claim import _json_mode
+from ._dag_verdict import count_claims, finish, judge
 from ._help_specs import CLI_HELP
 
 # ---------------------------------------------------------------------------
@@ -34,6 +35,7 @@ def _dag_payload(result) -> dict:
                 "script_path": r.script_path,
                 "status": r.status.value,
                 "is_verified": r.is_verified,
+                "reason": r.reason,
             }
             for r in result.runs
         ],
@@ -69,10 +71,25 @@ def _echo_dag_human(result, label: str = "DAG") -> None:
         if getattr(r, "provenance", "tracked") == "exception":
             reason = getattr(r, "exception_reason", None) or "no reason given"
             click.echo(f"       EXCEPTION (reason: {reason})")
+        if r.reason:
+            click.echo(f"       {r.reason}")
         for f in getattr(r, "files", []):
             if getattr(f, "frozen", False):
                 click.echo(f"       FROZEN (trusted hash, not re-read): {f.path}")
             _echo_external(f)
+
+
+def _report(ctx: click.Context, result, label: str, **judged) -> None:
+    """Print ``result`` whole, then exit with its code (see ``_dag_verdict``)."""
+    code, message = judge(
+        result.is_verified, len(result.runs), runs=result.runs, **judged
+    )
+    if _json_mode(ctx):
+        payload = {**_dag_payload(result), "message": message}
+        click.echo(json.dumps(payload, indent=2, default=str))
+    else:
+        _echo_dag_human(result, label=label)
+    finish(ctx, code, message, json_mode=_json_mode(ctx))
 
 
 def _echo_external(f) -> None:
@@ -81,18 +98,6 @@ def _echo_external(f) -> None:
         return
     state = "MISSING on this machine" if f.status.value == "missing" else f.status.value
     click.echo(f"       EXTERNAL input ({state}, not bundled): {f.path}")
-
-
-def _exit_whole_project(ctx: click.Context, verified: bool, num_runs: int) -> None:
-    """Exit non-zero when the whole-project check failed or looked at no run."""
-    from ._exit_codes import UNVERIFIED
-
-    if num_runs == 0:
-        click.echo(
-            "nothing was checked: no output is recorded in this project", err=True
-        )
-    if num_runs == 0 or not verified:
-        ctx.exit(UNVERIFIED)
 
 
 # ---------------------------------------------------------------------------
@@ -143,7 +148,8 @@ def dag(
     """Verify the DAG for one or more targets, every claim, or the whole project.
 
     Without --target and --claims, every output recorded in the project is
-    checked, and a failure (or nothing recorded) exits non-zero.
+    checked. Exit 0: the check passed. 10: it failed, or there was no recorded
+    run to check. 20: --claims without a registered claim.
 
     \b
     Examples:
@@ -164,14 +170,16 @@ def dag(
             targets=list(targets) or None,
             claims=claims,
         )
+        code, payload["message"] = judge(
+            payload["is_verified"],
+            len(payload["topological_order"]),
+            named=payload["target_files"] if targets or claims else (),
+            claims=count_claims() if claims else None,
+        )
         # Compact JSON when --json explicit, else indent=2 for readability.
         indent = None if _json_mode(ctx) else 2
         click.echo(json.dumps(payload, indent=indent, default=str))
-        if not targets and not claims:
-            _exit_whole_project(
-                ctx, payload["is_verified"], len(payload["topological_order"])
-            )
-        return
+        finish(ctx, code, payload["message"], json_mode=True)
 
     # Non-strict: existing DAGVerification surface.
     if claims:
@@ -179,14 +187,13 @@ def dag(
     else:
         result = verify_dag(list(targets) or None, minimal=minimal, level=level)
 
-    if _json_mode(ctx):
-        click.echo(json.dumps(_dag_payload(result), indent=2, default=str))
-    else:
-        _echo_dag_human(result, label="DAG")
-        if claims and not result.runs:
-            click.echo("nothing was checked: no claim leads to a recorded run")
-    if not targets and not claims:
-        _exit_whole_project(ctx, result.is_verified, len(result.runs))
+    _report(
+        ctx,
+        result,
+        "DAG",
+        named=result.target_files if targets or claims else (),
+        claims=count_claims() if claims else None,
+    )
 
 
 @click.command(cls=SpecCommand, help_spec=CLI_HELP["chain"])
@@ -211,7 +218,8 @@ def chain(
     """Verify the provenance chain that produced a target file.
 
     Walks backwards through every upstream session that contributed to
-    TARGET_FILE and re-hashes each one.
+    TARGET_FILE and re-hashes each one. Exit 0: every run holds. 10: one does
+    not, or no recorded run wrote the file. 1: the file does not exist.
     """
     from pathlib import Path
 
@@ -234,8 +242,12 @@ def chain(
         ctx.exit(1)
 
     result = clew.chain(str(path.resolve()), minimal=minimal, level=level)
+    code, message = judge(
+        result.is_verified, len(result.runs), named=[result.target_file]
+    )
 
     payload = {
+        "message": message,
         "target_file": result.target_file,
         "status": result.status.value,
         "is_verified": result.is_verified,
@@ -259,7 +271,7 @@ def chain(
 
     if _json_mode(ctx):
         click.echo(json.dumps(payload, indent=2, default=str))
-        return
+        ctx.exit(code)
 
     icon = "OK" if result.is_verified else "FAIL"
     click.echo(
@@ -278,6 +290,7 @@ def chain(
             if getattr(f, "frozen", False):
                 click.echo(f"       FROZEN (trusted hash, not re-read): {f.path}")
             _echo_external(f)
+    finish(ctx, code, message, json_mode=False)
 
 
 @click.command("prune", cls=SpecCommand, help_spec=CLI_HELP["prune"])
@@ -479,7 +492,8 @@ def _prune(ctx, targets, exclude, level, compare, keep_unread_config, as_json):
 def rerun_dag(ctx: click.Context, targets, timeout: int, as_json: bool):
     """Re-execute the DAG in a sandbox and compare outputs (slow, thorough).
 
-    Originals are never overwritten.
+    Originals are never overwritten. Exit 0: every run was reproduced. 10: one
+    was not, or nothing was run.
     """
     import scitex_clew as clew
 
@@ -488,13 +502,13 @@ def rerun_dag(ctx: click.Context, targets, timeout: int, as_json: bool):
         ctx.obj["json"] = True
 
     result = clew.rerun_dag(list(targets) or None, timeout=timeout)
-    payload = _dag_payload(result)
-
-    if _json_mode(ctx):
-        click.echo(json.dumps(payload, indent=2, default=str))
-        return
-
-    _echo_dag_human(result, label="rerun-dag")
+    _report(
+        ctx,
+        result,
+        "rerun-dag",
+        named=result.target_files if targets else (),
+        rerun=True,
+    )
 
 
 @click.command("rerun-claims", cls=SpecCommand, help_spec=CLI_HELP["rerun_claims"])
@@ -525,6 +539,9 @@ def rerun_claims(
 ):
     """Re-execute every claim-backing session in a sandbox and compare.
 
+    Exit 0: every run was reproduced. 10: one was not, or nothing was run.
+    20: no claim is registered (for the given filters).
+
     \b
     Example:
       clew rerun-claims --type statistic --json
@@ -538,13 +555,14 @@ def rerun_claims(
     result = clew.rerun_claims(
         file_path=file_path, claim_type=claim_type, timeout=timeout
     )
-    payload = _dag_payload(result)
-
-    if _json_mode(ctx):
-        click.echo(json.dumps(payload, indent=2, default=str))
-        return
-
-    _echo_dag_human(result, label="rerun-claims")
+    _report(
+        ctx,
+        result,
+        "rerun-claims",
+        named=result.target_files,
+        claims=count_claims(file_path=file_path, claim_type=claim_type),
+        rerun=True,
+    )
 
 
 # EOF

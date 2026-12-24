@@ -135,7 +135,8 @@ clew offline-run ingest run_manifest            # --dry-run to preview, --json
 | declared file present here, changed | the run fails -> downstream claims `STALE_LINEAGE` |
 | declared file not on this host (raw data, 400 GB of outputs, a scratch dir) | taken as declared, listed, not failed |
 | script present here and edited since | fails, like a tracked run |
-| `clew rerun-dag` / `clew rerun-claims` | never executes it; hash-checks instead |
+| `clew rerun-dag` / `clew rerun-claims` | never executes it; hash-checks instead. Exit `0` when the other runs were reproduced, `10` when one was not or when every run is such a step (nothing was run), `20` without claims |
+| `clew chain` / `clew dag` | hash-checked like above: exit `0` passed, `10` failed |
 
 A claim whose lineage passes through the node: stored status `verified`,
 reader status **`exception`** ("matches its source, but a hand-declared step

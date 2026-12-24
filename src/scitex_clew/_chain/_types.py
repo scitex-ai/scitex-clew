@@ -115,6 +115,8 @@ class RunVerification:
     level: VerificationLevel = VerificationLevel.CACHE
     provenance: str = "tracked"
     exception_reason: str | None = None
+    #: Why a re-execution did not take place or did not end well (else None).
+    reason: str | None = None
 
     @property
     def is_verified(self) -> bool:

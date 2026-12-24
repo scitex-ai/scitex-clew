@@ -145,6 +145,10 @@ clew export-evidence --out report.json
 clew --help-recursive                # every command
 ```
 
+A check exits `0` only when it passed. `chain`, `dag`, `rerun-dag` and
+`rerun-claims` exit `10` when it failed or there was nothing to check, and `20`
+when there are no claims.
+
 **[Full CLI reference](https://scitex-clew.readthedocs.io/en/latest/cli.html)**
 
 </details>

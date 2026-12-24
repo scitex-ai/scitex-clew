@@ -11,22 +11,22 @@ tags: [scitex-clew-cli-reference]
 
 ## Subcommands
 
-| Command                       | Purpose                                            |
-|-------------------------------|----------------------------------------------------|
-| `clew status`                 | Git-status-like overview of verification state     |
+| Command | Purpose |
+|---|---|
+| `clew status` | Git-status-like overview of verification state |
 | `clew list-runs` | List tracked runs (filter by status) |
-| `clew verify`                 | Verify EVERY registered claim; fail-loud exit code |
-| `clew verify <SESSION>`       | Re-hash one session's files and compare (fail-loud)|
-| `clew chain <PATH>`           | Trace + verify the provenance chain for a file     |
-| `clew prune <TARGET...>`      | Pruned provenance graph (only runs/files on a path to the target) |
-| `clew dag` | Verify the whole project (exit ≠ 0 on failure), `--target`s or `--claims` |
-| `clew rerun-dag`              | Re-execute the DAG in a sandbox and compare        |
-| `clew rerun-claims`           | Re-execute every claim-backing session and compare |
-| `clew print-mermaid`          | Generate a Mermaid diagram of the DAG              |
-| `clew show-stats`             | Show database statistics |
+| `clew verify` | Verify EVERY registered claim; fail-loud exit code |
+| `clew verify <SESSION>` | Re-hash one session's files and compare (fail-loud)|
+| `clew chain <PATH>` | Trace + verify the provenance chain for a file |
+| `clew prune <TARGET...>` | Pruned provenance graph (only runs/files on a path to the target) |
+| `clew dag` | Verify the whole project, `--target`s or `--claims` |
+| `clew rerun-dag` | Re-execute the DAG in a sandbox and compare |
+| `clew rerun-claims` | Re-execute every claim-backing session and compare |
+| `clew print-mermaid` | Generate a Mermaid diagram of the DAG |
+| `clew show-stats` | Show database statistics |
 | `clew claim <add\|list\|verify\|sync\|register-intermediate>` | Manuscript claims ([32](32_claim-sync.md)) |
 | `clew records <export\|import>` | Move records between stores via a JSON file ([09](09_moving-records-between-stores.md)) |
-| `clew mcp start`              | Start the MCP server (stdio) for AI agents         |
+| `clew mcp start` | Start the MCP server (stdio) for AI agents |
 | `clew dev skills <list\|get\|install>` | Embedded skill pages |
 
 Every command accepts `--json`, also at the top level (`clew --json status`).
@@ -36,6 +36,9 @@ Every command accepts `--json`, also at the top level (`clew --json status`).
 - `chain` / `dag` re-hash recorded files — fast, the default check.
 - `rerun-dag` / `rerun-claims` re-execute scripts in a sandbox and compare
   outputs (slow, the strongest check). Originals are never overwritten.
+- Exit codes of these four: `0` passed; `10` failed, or no recorded run to
+  check or run; `20` no claims (`dag --claims`, `rerun-claims`). `message` in
+  `--json` says why nothing was checked (else `null`).
 
 ## Pruned graph — `clew prune` and `--minimal`
 

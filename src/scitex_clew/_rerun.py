@@ -81,12 +81,12 @@ def _verify_single(
     # Resolve target to session_id
     session_id = _resolve_to_session_id(db, target)
     if not session_id:
-        return _unknown_result(target, None)
+        return _unknown_result(target, None, "no recorded run matches it")
 
     # Get original run info
     run_info = db.get_run(session_id)
     if not run_info:
-        return _unknown_result(session_id, None)
+        return _unknown_result(session_id, None, "no recorded run matches it")
 
     if run_info.get("provenance") == "exception":
         # A hand-declared step (e.g. an offline run computed on another host)
@@ -113,17 +113,20 @@ def _verify_single(
             combined_hash_expected=None,
             combined_hash_current=None,
             level=VerificationLevel.RERUN,
+            reason=f"not re-run: its script is gone: {script_path or '(not recorded)'}",
         )
 
     # Get expected output hashes from original session
     original_hashes = db.get_file_hashes(session_id, role="output")
     if not original_hashes:
-        return _unknown_result(session_id, script_path)
+        return _unknown_result(
+            session_id, script_path, "not re-run: it recorded no output to compare"
+        )
 
     plan = plan_sandbox(session_id, run_info, original_hashes)
     if plan.refusal is not None:
         logger.warning("clew rerun: %s not re-run — %s", session_id, plan.refusal)
-        return _unknown_result(session_id, script_path)
+        return _unknown_result(session_id, script_path, f"not re-run: {plan.refusal}")
     if not plan.can_sandbox:
         # Outputs saved outside <stem>_out/ would be overwritten in place by a
         # replay: refuse rather than touch the originals.
@@ -136,7 +139,12 @@ def _verify_single(
             plan.outside_outputs[:5],
         )
         return dataclasses.replace(
-            _unknown_result(session_id, script_path),
+            _unknown_result(
+                session_id,
+                script_path,
+                f"not re-run: {len(plan.outside_outputs)} output(s) outside "
+                f"{plan.out_root}",
+            ),
             files=[
                 FileVerification(
                     p, "output", original_hashes[p], None, VerificationStatus.UNKNOWN
@@ -148,9 +156,14 @@ def _verify_single(
         logger.warning("clew rerun %s: %s", session_id, note)
 
     replay = run_in_sandbox(plan, db, timeout)
+    reason = None
     try:
         if replay.timed_out:
-            return _unknown_result(session_id, script_path)
+            return _unknown_result(
+                session_id,
+                script_path,
+                f"stopped after {timeout} s, before it ended: give a longer --timeout",
+            )
         if replay.returncode != 0:
             logger.warning(
                 "clew rerun: replay of %s exited %s: %s",
@@ -160,13 +173,20 @@ def _verify_single(
             )
             status = VerificationStatus.FAILED
             file_verifications = []
+            last = (replay.stderr_tail.strip().splitlines() or [""])[-1]
+            reason = f"the re-run exited {replay.returncode}: {last}"
         elif replay.new_session_id is None:
             logger.warning(
                 "clew rerun: replay of %s recorded no run (is the script "
                 "tracked by @stx.session / clew.session?)",
                 session_id,
             )
-            return _unknown_result(session_id, script_path)
+            return _unknown_result(
+                session_id,
+                script_path,
+                "the re-run recorded no run: is the script under @stx.session "
+                "(or clew.session)?",
+            )
         else:
             file_verifications = _compare_hashes(
                 relative_outputs(original_hashes, plan.out_root, run_dir_of(run_info)),
@@ -192,6 +212,7 @@ def _verify_single(
         combined_hash_expected=run_info.get("combined_hash"),
         combined_hash_current=None,
         level=VerificationLevel.RERUN,
+        reason=reason,
     )
 
 
@@ -231,7 +252,9 @@ def _resolve_to_session_id(db, target: str) -> str | None:
     return resolve_producer(db, resolved, current_hash_or_none(resolved))
 
 
-def _unknown_result(session_id: str, script_path: str) -> RunVerification:
+def _unknown_result(
+    session_id: str, script_path: str, reason: str | None = None
+) -> RunVerification:
     """Create an unknown verification result."""
     return RunVerification(
         session_id=session_id,
@@ -241,6 +264,7 @@ def _unknown_result(session_id: str, script_path: str) -> RunVerification:
         combined_hash_expected=None,
         combined_hash_current=None,
         level=VerificationLevel.RERUN,
+        reason=reason,
     )
 
 
@@ -450,7 +474,7 @@ def rerun_claims(
     """
     from ._claim import list_claims
 
-    claims = list_claims(file_path=file_path, claim_type=claim_type)
+    claims = list_claims(file_path=file_path, claim_type=claim_type, limit=10_000)
 
     # Collect unique source files from matching claims
     source_files = []
@@ -461,7 +485,8 @@ def rerun_claims(
             seen.add(sf)
             source_files.append(sf)
 
-    return rerun_dag(source_files or None, timeout, cleanup)
+    # An empty list stays empty: None would be the whole project.
+    return rerun_dag(source_files, timeout, cleanup)
 
 
 # Backward compatibility alias

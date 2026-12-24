@@ -329,7 +329,7 @@ def verify_claims_dag(
     """
     from .._chain import DAGVerification, VerificationStatus, verify_dag
 
-    claims = list_claims(file_path=file_path, claim_type=claim_type)
+    claims = list_claims(file_path=file_path, claim_type=claim_type, limit=10_000)
 
     # Collect unique source files from claims
     source_files = []

@@ -483,7 +483,8 @@ CLI_HELP = {
     "dag": CliHelp(
         summary="Verify the DAG for one or more targets, every claim, or the whole project.",
         description=(
-            "Without --target and --claims, every output recorded in the project is\nchecked, and a failure (or nothing recorded) exits non-zero.",
+            "Without --target and --claims, every output recorded in the project is\nchecked.",
+            "\x08\nEXIT CODES:\n  0   the check passed\n  10  it failed, or no recorded run wrote the file(s)\n  20  --claims: no claim is registered",
         ),
         examples=(
             Example("{prog} dag", "the whole project"),
@@ -495,6 +496,7 @@ CLI_HELP = {
         summary="Verify the provenance chain that produced a target file.",
         description=(
             "Walks backwards through every upstream session that contributed to\nTARGET_FILE and re-hashes each one.",
+            "\x08\nEXIT CODES:\n  0   every run holds\n  10  one does not, or no recorded run wrote the file\n  1   the file does not exist",
         ),
         examples=(
             Example("{prog} chain results/fig1.png", ""),
@@ -522,7 +524,10 @@ CLI_HELP = {
     ),
     "rerun_dag": CliHelp(
         summary="Re-execute the DAG in a sandbox and compare outputs (slow, thorough).",
-        description=("Originals are never overwritten.",),
+        description=(
+            "Originals are never overwritten.",
+            "\x08\nEXIT CODES:\n  0   every run was reproduced\n  10  one was not, or nothing was run",
+        ),
         examples=(
             Example("{prog} rerun-dag", ""),
             Example(
@@ -532,6 +537,9 @@ CLI_HELP = {
     ),
     "rerun_claims": CliHelp(
         summary="Re-execute every claim-backing session in a sandbox and compare.",
+        description=(
+            "\x08\nEXIT CODES:\n  0   every run was reproduced\n  10  one was not, or nothing was run\n  20  no claim is registered (for the given filters)",
+        ),
         examples=(
             Example("{prog} rerun-claims", ""),
             Example("{prog} rerun-claims --type statistic --json", ""),
