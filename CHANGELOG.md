@@ -47,6 +47,10 @@ versions follow [Semantic Versioning](https://semver.org/).
   other targets pass; it was left out in silence.
 
 ### Fixed
+- An exported bundle names files relative to the project. A file outside the project appears by
+  its name and is marked as outside (`external`, `<field>_external`); its folder on the machine
+  that made the bundle no longer appears, neither in the reasons and details nor in a claim's
+  metadata. The store keeps the full path, and a bundle made earlier opens as before.
 - No web link for a remote whose host has no dot, such as `http://gitea:3000/...` or `localhost`,
   also with a port; only `https` without a port was left out. Nobody outside that network
   could open these links.
