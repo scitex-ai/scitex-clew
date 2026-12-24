@@ -7,6 +7,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Docs
+- The skill pages, the README files and the Sphinx pages describe the calls, commands, return values and defaults of 0.71.0. New: how to sign the source manifest and how to ask why a claim is not grounded.
+
 ## [0.71.0] — 2026-12-24
 
 ### Added
