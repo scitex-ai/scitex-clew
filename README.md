@@ -145,9 +145,9 @@ clew export-evidence --out report.json
 clew --help-recursive                # every command
 ```
 
-A check exits `0` only when it passed. `chain`, `dag`, `rerun-dag` and
-`rerun-claims` exit `10` when it failed or there was nothing to check, and `20`
-when there are no claims.
+A check exits `0` only when it passed, `10` when it failed or there was nothing
+to check, and `20` when there are no claims. `clew verify` has one code per kind
+of failure: [all exit codes](src/scitex_clew/_skills/scitex-clew/34_exit-codes.md).
 
 **[Full CLI reference](https://scitex-clew.readthedocs.io/en/latest/cli.html)**
 

@@ -19,6 +19,8 @@ import json as _json
 import click
 from scitex_dev.ecosystem import CliHelp, Example, SpecCommand, SpecGroup
 
+from ._exit_codes import UNVERIFIED
+
 _JSON_OPTION = click.option(
     "--json", "as_json", is_flag=True, help="Emit JSON (also accepted at top level)."
 )
@@ -109,10 +111,22 @@ def state(ctx: click.Context, path: str, as_json: bool) -> None:
 @_JSON_OPTION
 @click.pass_context
 def verify(ctx: click.Context, session_ids: tuple, limit: int, as_json: bool) -> None:
-    """Verify SESSION_IDS (default: the most recent runs) against git."""
+    """Verify SESSION_IDS (default: the most recent runs) against git.
+
+    Exit 0: every recorded file holds. 1: a file changed or is missing, or a
+    session is not recorded. 10: no run, or no run with a git record.
+    """
     from scitex_clew import verify_git
 
     result = verify_git(list(session_ids) or None, limit=limit)
+    checked = sum(n for k, n in result["counts"].items() if k != "not_recorded")
+    result["message"] = None
+    if result["ok"] and not checked:
+        what = "has a git record" if result["sessions"] else "is recorded here"
+        result["message"] = (
+            f"nothing was checked: no run {what}; run the script under "
+            "@stx.session (or clew.session) inside a git work tree"
+        )
     if _json_mode(ctx, as_json):
         _echo_json(result)
     else:
@@ -130,8 +144,12 @@ def verify(ctx: click.Context, session_ids: tuple, limit: int, as_json: bool) ->
                 click.echo(f"  {item['status']:<16} {item['role'] or '':<7} {shown}")
         counts = ", ".join(f"{k}={v}" for k, v in result["counts"].items() if v)
         click.echo(f"files: {counts or 'none'}")
+        if result["message"]:
+            click.echo(result["message"], err=True)
     if not result["ok"]:
         ctx.exit(1)
+    if result["message"]:
+        ctx.exit(UNVERIFIED)
 
 
 # EOF

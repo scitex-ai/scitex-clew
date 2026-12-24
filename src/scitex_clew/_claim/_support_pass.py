@@ -98,6 +98,22 @@ def _finding(entry, kind, outcome, detail, path=(), upstream=None, cause=None) -
     }
 
 
+def single_verdict(result: dict) -> tuple[bool, str]:
+    """``(passes, outcome name)`` of one finished ``verify_claim`` result.
+
+    The verdict ``clew verify`` gives this claim: same classification, gates
+    and severities.
+    """
+    from ._classify import _classify_claim
+    from ._model import _resolve_claim
+
+    verify_pass = VerifyPass()
+    claim = _resolve_claim(result["claim"]["claim_id"], verify_pass.db)
+    o = ClaimOutcome(claim, result, _classify_claim(result, strict=False))
+    verify_pass._apply_gates(o)
+    return not verify_pass._fails(o.code), name_of(o.code)
+
+
 class VerifyPass:
     """Verify claims and their supports once each (see the module docstring)."""
 

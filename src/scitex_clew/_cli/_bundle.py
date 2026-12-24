@@ -9,7 +9,7 @@ choice is a usage error (exit 2), never a guess. ``rerun`` EXECUTES the
 project's code — run it inside an isolated container.
 
 Exit codes: ``0`` = ok; ``1`` = the bundle did not verify / reproduce (the
-JSON output says why); ``2`` = usage error; ``30`` (CITATION_ABSENT) =
+JSON output says why); ``10`` = it holds nothing to check or run; ``2`` = usage error; ``30`` (CITATION_ABSENT) =
 ``rerun --strict`` only: it reproduced, but a cited reference is absent.
 """
 
@@ -22,6 +22,11 @@ from pathlib import Path
 import click
 from scitex_dev.ecosystem import CliHelp, Example, SpecCommand, SpecGroup
 
+from ._exit_codes import UNVERIFIED
+
+_NO_RUN = (
+    "the bundle holds no run; export it from the project whose store holds the runs"
+)
 _ROOT_OPTION = click.option(
     "--project-root",
     "project_root",
@@ -279,7 +284,10 @@ def export(
 @_JSON_OPTION
 @click.pass_context
 def verify(ctx, path, project_root, expect_key_id, allow_missing, as_json) -> None:
-    """Verify an evidence bundle (store-free); exit 0 iff it checks out."""
+    """Verify an evidence bundle (store-free).
+
+    Exit 0: it checks out. 1: it has findings. 10: it records no file to check.
+    """
     from .._exchange import verify_bundle
 
     where = _resolve_root(path, project_root)
@@ -287,12 +295,15 @@ def verify(ctx, path, project_root, expect_key_id, allow_missing, as_json) -> No
                            allow_missing=allow_missing)  # fmt: skip
     result["project_root_source"] = where["project_root_source"]
     result["bundle_home"] = where["bundle_home"]
+    empty = result["ok"] and not result["files"]["checked"]
+    result["message"] = f"nothing was checked: {_NO_RUN}" if empty else None
     if _json_mode(ctx, as_json):
         _echo_json(result)
     else:
         files = result["files"]
         sig = result["signature"] or {}
-        click.echo(f"[{'OK' if result['ok'] else 'FAIL'}] {path}")
+        verdict = "NOTHING WAS CHECKED" if empty else "OK" if result["ok"] else "FAIL"
+        click.echo(f"[{verdict}] {path}")
         click.echo(f"  {_root_line(where)}")
         click.echo(f"  schema: {'valid' if result['schema_valid'] else 'INVALID'}")
         click.echo(f"  signature: {sig.get('reason', 'n/a')}")
@@ -300,7 +311,9 @@ def verify(ctx, path, project_root, expect_key_id, allow_missing, as_json) -> No
                    f"{len(files['mismatched'])} differ, {len(files['missing'])} missing")  # fmt: skip
         for finding in result["findings"]:
             click.echo(f"  - {finding['code']}: {finding['message']}")
-    sys.exit(0 if result["ok"] else 1)
+        if empty:
+            click.echo(result["message"], err=True)
+    sys.exit(UNVERIFIED if empty else 0 if result["ok"] else 1)
 
 
 @bundle.command(
@@ -367,8 +380,12 @@ def rerun(
     ctx, path, project_root, timeout, python, out, work_dir, recheck, resolver,
     strict, dry_run, yes, as_json,
 ) -> None:  # fmt: skip
-    """Re-run an evidence bundle's runs and recompute its claims; exit 0 iff all reproduce
-    (and, with --strict, no cited reference is absent)."""
+    """Re-run an evidence bundle's runs and recompute its claims.
+
+    Exit 0: all reproduce (and, with --strict, no cited reference is absent).
+    1: something did not. 10: the bundle holds no run. 30: --strict and a cited
+    reference is absent.
+    """
     del yes
     from .._exchange import load_bundle, rerun_bundle
     from .._exchange._citations import citation_line
@@ -413,6 +430,8 @@ def rerun(
         )
     except FileExistsError as exc:
         raise click.UsageError(str(exc)) from exc
+    nothing = report["exit_code"] == UNVERIFIED
+    report["message"] = f"nothing was run: {_NO_RUN}" if nothing else None
     if out:
         Path(out).write_text(
             _json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
@@ -424,9 +443,11 @@ def rerun(
         _echo_json(report)
     else:
         name = report["exit_name"]
-        status = {"OK": "REPRODUCED", "NOT_REPRODUCED": "NOT REPRODUCED"}.get(
-            name, f"REPRODUCED, {name} under --strict"
-        )
+        status = {
+            "OK": "REPRODUCED",
+            "NOT_REPRODUCED": "NOT REPRODUCED",
+            "UNVERIFIED": "NOTHING WAS RUN",
+        }.get(name, f"REPRODUCED, {name} under --strict")
         click.echo(f"[{status}] {path}")
         click.echo(f"  {_root_line(where)}")
         for run in report["runs"]:
@@ -435,6 +456,8 @@ def rerun(
         for claim in report["claims"]:
             click.echo(f"  claim {claim['claim_id']}: {claim['status']}")
         click.echo(f"  {citation_line(report)}")
+        if nothing:
+            click.echo(report["message"], err=True)
     sys.exit(report["exit_code"])
 
 

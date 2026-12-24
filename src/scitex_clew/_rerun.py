@@ -314,7 +314,9 @@ def rerun_dag(
     Parameters
     ----------
     targets : list of str, optional
-        Target output files.  If None all recorded outputs are used.
+        Target output files.  If None all recorded outputs are used, except
+        those of superseded runs (:mod:`._chain._superseded`), which are named
+        in ``.superseded``.
     timeout : int, optional
         Max execution time per session in seconds (default: 300).
     cleanup : bool, optional
@@ -336,13 +338,15 @@ def rerun_dag(
         Unified verification result for the entire DAG.
     """
     from ._chain import DAGVerification
-    from ._chain._dag import _topological_sort, recorded_outputs
+    from ._chain._dag import _topological_sort
+    from ._chain._superseded import project_outputs
 
     db = get_db()
 
     # If no targets, collect all output files from all runs
+    superseded: dict[str, str] = {}
     if targets is None:
-        targets = recorded_outputs(db)
+        targets, superseded = project_outputs(db, rerun=True)
 
     from ._chain._routes import (
         current_hash_or_none,
@@ -367,6 +371,7 @@ def rerun_dag(
             edges=[],
             status=VerificationStatus.UNKNOWN,
             topological_order=[],
+            superseded=superseded,
         )
 
     # The ONE lineage resolver (hash-bound save->load handshakes) — the same
@@ -437,6 +442,7 @@ def rerun_dag(
         edges=edges,
         status=status,
         topological_order=topo_order,
+        superseded=superseded,
     )
 
 

@@ -112,7 +112,12 @@ def list_stamps(ctx: click.Context, limit: int, as_json: bool) -> None:
 @click.argument("stamp_id", required=False, default=None)
 @click.pass_context
 def check_stamp(ctx: click.Context, stamp_id) -> None:
-    """Verify a stamp (or the latest if STAMP_ID is omitted)."""
+    """Verify a stamp (or the latest if STAMP_ID is omitted).
+
+    Exit 0: the stamped runs are recorded as they were. 10: they are not.
+    1: there is no such stamp.
+    """
+    from ._exit_codes import OK, UNVERIFIED
     from scitex_clew import check_stamp as _check_stamp
 
     result = _check_stamp(stamp_id=stamp_id)
@@ -134,6 +139,7 @@ def check_stamp(ctx: click.Context, stamp_id) -> None:
         click.echo(f"current:    {result.get('current_root_hash')}")
         for d in result.get("details", []):
             click.echo(f"  - {d}")
+    ctx.exit(OK if result["matches"] else UNVERIFIED)
 
 
 # EOF

@@ -82,8 +82,8 @@ lineage under `--strict` (`13`), ungrounded-against-a-registered-source
 no claims (`20`), and a lineage through a hand-declared step such as an
 [offline run](23_offline-runs.md) (`25`, a warning unless
 `--fail-on-exception`). Per-pattern severity
-(`error`/`warning`/`ignore`) is tunable in `.scitex/clew/config.yaml`. See
-[04_cli-reference.md](04_cli-reference.md#clew-verify--fail-loud-exit-codes-the-done-gate).
+(`error`/`warning`/`ignore`) is tunable in `.scitex/clew/config.yaml`. All
+codes, per command: [34_exit-codes.md](34_exit-codes.md).
 
 ## Environment
 

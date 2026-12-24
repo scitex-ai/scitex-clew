@@ -16,6 +16,18 @@ versions follow [Semantic Versioning](https://semver.org/).
   no claim. **A script that relied on 0** must read the code: under `set -e` add `|| code=$?` and
   test it, or read `is_verified` and `message` from `--json`, which is printed complete before
   the exit. A file that does not exist keeps exit 1 in `clew chain`.
+- Exit codes: these exited 0 and now exit 10 as well. `clew claim verify` when `clew verify`
+  would fail the claim (its source changed or is missing, its lineage is stale, ...);
+  `clew check-stamp` when the runs are no longer as stamped; `clew git verify` without a run or
+  without a git record; `clew bundle verify` and `clew bundle rerun` on a bundle that holds no
+  run (the latter said `REPRODUCED`); `clew gate-completeness` with neither an answer nor a
+  grounded claim; `clew mcp doctor` when a dependency is missing or the server does not load.
+  **A script that relied on 0** must read the code, as above. Failures that already exited 1
+  still do. `grounding`, `list-sources` and `prune` are queries and stay at 0; their help
+  names the command that checks. All codes per command are in the skill page `34_exit-codes`.
+- `--json` of `git verify`, `bundle verify`, `bundle rerun` and `gate-completeness` has
+  `message` (a sentence when nothing was checked or run, else `null`), of `claim verify`
+  `outcome`, of `dag` and `rerun-dag` `superseded`.
 - `--json` of these commands has `message`, a sentence when something was not checked or run
   (else `null`), and `reason` for a run that could not be re-run or whose script failed (not in
   `chain`). No key was removed. The Python API and the MCP tools return results as before.
@@ -23,6 +35,11 @@ versions follow [Semantic Versioning](https://semver.org/).
   other targets pass; it was left out in silence.
 
 ### Fixed
+- A script that was changed and run again no longer fails the whole project for ever because of
+  its older run. `clew rerun-dag` without `--target` leaves out the files that only the older
+  run wrote, `clew dag` does so when they are gone, and both name it. It counts as older only
+  when the later run ended well, had the same arguments and working directory, and used another
+  version of the script; runs of one unchanged script (an array job) all count.
 - `clew dag --claims` and `clew rerun-claims` cover every claim; they stopped after 100.
 - `clew rerun-claims` without a matching claim runs nothing; it re-ran the whole project.
 - A re-run leaves the project's links as they were. For a script that saves with

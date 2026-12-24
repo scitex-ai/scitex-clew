@@ -80,6 +80,9 @@ CLI_HELP = {
     ),
     "claim_verify": CliHelp(
         summary="Verify a specific claim (by claim_id or 'file.tex:L42').",
+        description=(
+            "Exit 0: `clew verify` passes this claim. 10: it fails it (see `outcome`).\n1: there is no such claim.",
+        ),
         examples=(
             Example("{prog} claim verify <claim_id>", ""),
             Example("{prog} claim verify paper.tex:L42 --json", ""),
@@ -304,6 +307,7 @@ CLI_HELP = {
     ),
     "doctor": CliHelp(
         summary="Check MCP server dependencies and configuration.",
+        description=("Exit 0: the server can start. 10: it cannot.",),
         examples=(Example("{prog} mcp doctor", ""),),
     ),
     "keygen_cmd": CliHelp(
@@ -387,6 +391,9 @@ CLI_HELP = {
     ),
     "list_sources_cmd": CliHelp(
         summary="List registered sources with a validity check (OK / TAMPERED / MISSING).",
+        description=(
+            "This is a query and exits 0 whatever it finds;\n`clew verify` fails a claim that no usable source grounds (exit 17).",
+        ),
         examples=(
             Example("{prog} list-sources", ""),
             Example("{prog} list-sources --json", ""),
@@ -399,6 +406,7 @@ CLI_HELP = {
     "grounding_cmd": CliHelp(
         summary="Per-claim grounding verdict for CLAIM_LOCATION (claim_id or file.tex:L42).",
         description=(
+            "This is a query and exits 0 whatever it finds;\n`clew claim verify` and `clew verify` fail a claim that is not grounded.",
             "Thin CLI wrapper around ``scitex_clew.is_claim_grounded`` — richer than a\nbare pass/fail bit: reports WHY (``reason``), the matched registered\nsource (if any), and an actionable ``fix_hint``. This is the primitive a\nlive inline editor (e.g. scitex-writer's SSOT paper editor) polls per\nclaim.",
         ),
         examples=(
@@ -423,6 +431,9 @@ CLI_HELP = {
     ),
     "check_stamp": CliHelp(
         summary="Verify a stamp (or the latest if STAMP_ID is omitted).",
+        description=(
+            "Exit 0: the stamped runs are recorded as they were. 10: they are not.\n1: there is no such stamp.",
+        ),
         examples=(
             Example("{prog} check-stamp", ""),
             Example("{prog} check-stamp <stamp_id> --json", ""),
@@ -431,7 +442,7 @@ CLI_HELP = {
     "gate_completeness_cmd": CliHelp(
         summary="Assert a strict 1:1 correspondence between a submission and grounded claims.",
         description=(
-            "Loads --submission (a {question_id: claim_id} JSON) and checks it against\nclew's GROUNDED claim_ids. Exits 0 when the correspondence is exactly 1:1;\nexits 1 with the failure report on any missing / orphan / cardinality\nviolation.",
+            "Loads --submission (a {question_id: claim_id} JSON) and checks it against\nclew's GROUNDED claim_ids. Exits 0 when the correspondence is exactly 1:1;\nexits 1 with the failure report on any missing / orphan / cardinality\nviolation, and 10 when there is neither an answer nor a grounded claim.",
         ),
         examples=(
             Example("{prog} gate-completeness --submission answers.json", ""),
@@ -506,6 +517,7 @@ CLI_HELP = {
     "prune": CliHelp(
         summary="Prune the provenance graph to the runs and files on a path to the target.",
         description=(
+            "This is a query and exits 0 whatever it finds;\n`clew chain FILE --minimal` checks the pruned graph of a file.",
             "\x08\nLEVELS:\n  0  run-level closure: every input/output of every ancestor run\n  1  on-path (default): drop sibling outputs, their consumers, and\n     runs/files on no path to the target; ALL inputs of a kept run stay\n     (Clew cannot see inside a run without instrumentation)\n  2  also honour per-output derived_from declarations where a tool\n     recorded them (falls back to level 1 per run otherwise)",
             "TARGETS may be files, claim ids, or paper.tex:L42 claim locations.\nSeveral targets give one graph: the claim graph. --all-claims, or '*' in\nquotes, gives the graph of the whole paper; 'e1_*' selects claims by id.\nA sentence is followed to the claims it rests on.",
             "Known in the literature as provenance/program slicing; `clew slice`\nis the deprecated name of this command.",

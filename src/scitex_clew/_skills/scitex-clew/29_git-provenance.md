@@ -41,7 +41,7 @@ r["ok"], r["counts"]             # ok: no file content_changed / missing
 | `not_recorded` | no git record (outside git, older clew, or disabled) |
 
 CLI: `clew git state [PATH] [--json]`, `clew git verify [SESSION_ID...] [--limit N] [--json]`
-(exit 1 on `content_changed` / `missing`). MCP: `clew_git_state`, `clew_git_verify`.
+(exit 1 on `content_changed` / `missing`, 10 when no run has a git record). MCP: `clew_git_state`, `clew_git_verify`.
 
 ## Live Paper
 

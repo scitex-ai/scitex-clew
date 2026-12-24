@@ -5,7 +5,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any, List, Optional, Tuple
 
@@ -241,6 +241,9 @@ class DAGVerification:
     topological_order: list[str]
     #: The pruned graph the DAG was verified over (``minimal=True``).
     pruned: Any = None
+    #: ``{older session: later session}`` of the runs a whole-project check
+    #: left out (see :mod:`._superseded`).
+    superseded: dict[str, str] = field(default_factory=dict)
 
     @property
     def slice(self) -> Any:

@@ -39,6 +39,9 @@ Every command accepts `--json`, also at the top level (`clew --json status`).
 - Exit codes of these four: `0` passed; `10` failed, or no recorded run to
   check or run; `20` no claims (`dag --claims`, `rerun-claims`). `message` in
   `--json` says why nothing was checked (else `null`).
+- When a script was changed and run again with the same arguments, `rerun-dag`
+  without `--target` leaves out what only its older run wrote; `dag` does so
+  when that file is gone. The older run is named (`superseded` in `--json`).
 
 ## Pruned graph — `clew prune` and `--minimal`
 
@@ -111,29 +114,11 @@ the run), `warning` (reported, tolerated, exit `0`), or `ignore`, via
 `verify.severity` in `.scitex/clew/config.yaml` (user- and project-level; see
 [20_env-vars.md](20_env-vars.md#config-files-scitexclew)). Pass an explicit
 file/dir with `clew verify --config PATH`. Defaults: every pattern is `error`
-except `no_lineage` and those marked Warning below. `--strict` makes these an
+except `no_lineage` and those marked Warning in [34](34_exit-codes.md). `--strict` makes these an
 `error`; except for `no_lineage` and `value_unchecked`, a severity set in the
 config wins.
 
-| Exit | Name             | Meaning                                                          |
-|------|------------------|------------------------------------------------------------------|
-| `0`  | `OK`             | every claim is source-verified (strict: + has `@stx.session` lineage) |
-| `10` | `UNVERIFIED`     | claim(s) registered but never verified (the fabrication case)    |
-| `11` | `SOURCE_MISSING` | a claim's source file is gone                                    |
-| `12` | `HASH_MISMATCH`  | a claim's source changed since registration                      |
-| `13` | `NO_LINEAGE`     | `--strict` only: source is a hand-written leaf, no computation   |
-| `17` | `UNSOURCED`      | link-verified but ungrounded (only when the source gate is active) |
-| `19` | `VERIFY_ERROR`   | the claim could not be checked: its lineage walk raised, or a `source_keys` locator could not be read. Never reported OK |
-| `18` | `STALE_LINEAGE`  | source has recorded lineage but it no longer holds — an upstream input/output/script changed or a run in it FAILED. Fires in default AND `--strict` mode |
-| `20` | `NO_CLAIMS`      | nothing registered — nothing to verify |
-| `21` | `VALUE_MISMATCH` | the value at a claim's `source_keys` disagrees with the claimed value beyond tolerance, or the claim text (`claim_value`) does not state its registered `value` |
-| `22` | `EXTERNAL_MISSING` | the lineage reads a file from OUTSIDE the project that is absent here (nothing else failed): restore it at its recorded path; see 16_unconscious-capture |
-| `23` | `ENV_NOT_REPRODUCIBLE` | a package its runs imported cannot be reproduced from the record: installed from a local dir / archive / editable / VCS, edited after installation, or the same version HERE has another content fingerprint. Warning; error under `--strict`. Each finding is listed per claim (`environment` in `--json`) and by `clew prune` |
-| `24` | `VALUE_UNCHECKED` | the claim states a value but has no `source_keys`, and its structured source (json/yaml/csv/tsv/npy) does not hold it at exactly one location. Warning; error under `--strict`. Declare `source_keys` |
-| `25` | `EXCEPTION` | lineage passes through a hand-declared step ([offline run](23_offline-runs.md)); warning, also under `--strict`; error with `--fail-on-exception` |
-| `31` | `CHILD_PROCESS_UNRECORDED` | a run started another program whose reads were not recorded. Warning; error under `--strict`. See [31](31_child-processes.md) |
-| `32` | `READ_UNRECORDED` | a run read a file that could not be recorded. Warning; error under `--strict`. See [16](16_unconscious-capture.md) |
-| `33` | `LINT_ERROR` | `--lint` only: a linter error in a file behind a claim, or the project was not checked. Warning; error under `--strict` |
+Every code, and what each command exits with: [34](34_exit-codes.md).
 
 When several `error` classes co-occur, the code is the highest-severity one
 (tamper/missing > value-mismatch > verify-error > stale-lineage > external-missing > unverified > unsourced > read-unrecorded > child-process-unrecorded > env-not-reproducible > no-lineage > value-unchecked > exception > empty > lint-error);
