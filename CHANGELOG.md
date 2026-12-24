@@ -7,6 +7,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- When no store can be reached, a run says so once, in one line, with what to set. Before, every hook
+  of the run repeated the whole reason. Each failure is still kept, and files saved meanwhile
+  still count as unverified.
+
 ### Fixed
 - The evidence report says when the script of a run is not known or lies outside the project
   (`"script": {"file": null, "hash": null}`), so that Live Paper shows the number as not checked.
