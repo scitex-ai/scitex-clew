@@ -37,7 +37,7 @@ STATES = (SUPPORTED, NOT_SUPPORTED, NOT_CHECKABLE, NO_EVIDENCE_GRAPH)
 
 #: clew outcome name -> (state, plain reason).
 OUTCOME_STATES: Mapping[str, tuple[str, str]] = {
-    "OK": (SUPPORTED, "value and sources check out against the recorded run"),
+    "OK": (SUPPORTED, "the source and the run behind it are as recorded"),
     "VALUE_MISMATCH": (
         NOT_SUPPORTED,
         "value in source differs from the stated value",
@@ -105,6 +105,13 @@ def value_difference(details: Iterable[str]) -> tuple[str, str] | None:
     return None
 
 
+#: Said of an OK claim only when its value was read from the source again; a
+#: figure, or a number without a locator, has only its files checked.
+VALUE_READ = "value and sources check out against the recorded run"
+
+#: What ``_claim._locator.compare`` writes for every value it read again.
+_VALUE_COMPARED = re.compile(r"value\[[^\]]*\]: claimed .+ vs source ", re.DOTALL)
+
 #: Written by ``_claim._locator.check_claim_against_source`` for a PDF page.
 _CITED_PAGE = re.compile(r"is cited to page (\d+) of ")
 
@@ -120,6 +127,8 @@ def _specific_reason(outcome: str, details: Iterable[str]) -> str | None:
         found = [str(d) for d in details]
         if len(found) == 1 and _SUPPORTS_VERIFY.fullmatch(found[0]):
             return SUPPORTS_ONLY[0]
+        if any(_VALUE_COMPARED.match(d) for d in found):
+            return VALUE_READ
         return None
     if outcome == "VALUE_UNCHECKED":
         pages = {m[1] for d in details if (m := _CITED_PAGE.search(d))}

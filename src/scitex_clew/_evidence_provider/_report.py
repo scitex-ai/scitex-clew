@@ -35,7 +35,7 @@ from typing import Any
 
 import scitex_logging as slogging
 
-from .._exchange._relpaths import portable_text
+from .._exchange._relpaths import portable_text, text_without_host_paths
 from ._failures import mark_failures
 from ._graph import is_external, pruned_to_graph, relative_to_root
 from ._shared import share_graphs
@@ -244,7 +244,7 @@ def _environment_block(row, root: Path) -> dict | None:
             "distribution": f.get("distribution"),
             "version": f.get("version"),
             "kind": f.get("kind"),
-            "message": portable_text(str(f.get("message") or ""), root),
+            "message": text_without_host_paths(str(f.get("message") or ""), root),
         }
         for f in findings
     ]

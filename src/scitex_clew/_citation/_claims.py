@@ -42,6 +42,14 @@ _LEGACY_GROUP: dict[str, str] = {
 }
 
 
+def _citing_documents(check: dict | None) -> list[str]:
+    """The documents :func:`register_citations` recorded as citing the key."""
+    if not check or check.get("registered_by") != REGISTERED_BY:
+        return []
+    # Up to 0.70 only the document compiled last was recorded.
+    return list(check.get("documents") or filter(None, [check.get("document")]))
+
+
 def register_citations(
     cite_keys: Iterable,
     bib_files: Iterable,
@@ -68,8 +76,10 @@ def register_citations(
         (``SCITEX_CLEW_CITATION_RESOLVER``; the installed offline corpora).
         ``None`` checks nothing: every DOI is reported as not checked.
     withdraw_absent
-        Hide the citation claims this function registered earlier for the
-        same manuscript whose key is no longer cited (rows are never deleted).
+        Take back the citations this function registered earlier for the same
+        manuscript whose key it no longer cites. The claim is hidden once no
+        document cites the key; a main text and its supplement often share one
+        (rows are never deleted).
 
     Returns
     -------
@@ -96,14 +106,20 @@ def register_citations(
     now = datetime.now().isoformat()
     with citations_store() as store:
         for check in checks:
+            key = {"cite_key": check.cite_key}
+            stored = store.get(key, include_hidden=True)
+            citing = {manuscript} if manuscript else set()
+            if stored is not None:
+                if store.is_hidden(key):
+                    store.unhide(key, expected_revision=ANY_REVISION)
+                else:
+                    citing.update(_citing_documents(stored.values.get("check_json")))
             payload = {
                 **check.to_dict(),
                 "registered_by": REGISTERED_BY,
                 "document": manuscript,
+                "documents": sorted(citing),
             }
-            key = {"cite_key": check.cite_key}
-            if store.get(key, include_hidden=True) is not None and store.is_hidden(key):
-                store.unhide(key, expected_revision=ANY_REVISION)
             store.put(
                 {
                     "cite_key": check.cite_key,
@@ -130,14 +146,31 @@ def register_citations(
             for row in store.rows(include_hidden=False):
                 values = row.values
                 check = values.get("check_json") or {}
-                if (
-                    check.get("document") == manuscript
-                    and check.get("registered_by") == REGISTERED_BY
-                    and values.get("cite_key") not in current
-                ):
-                    store.hide(
-                        {"cite_key": values["cite_key"]}, expected_revision=ANY_REVISION
-                    )
+                citing = _citing_documents(check)
+                if manuscript not in citing or values.get("cite_key") in current:
+                    continue
+                key = {"cite_key": values["cite_key"]}
+                # A document that is gone cites nothing any more.
+                others = [d for d in citing if d != manuscript and Path(d).is_file()]
+                if not others:
+                    store.hide(key, expected_revision=ANY_REVISION)
+                    continue
+                where = {}
+                if check.get("document") == manuscript:
+                    # Where the other document cites it is told by its next compile.
+                    where = {"manuscript_file": others[0], "line_number": None}
+                store.put(
+                    {
+                        **values,
+                        **where,
+                        "check_json": {
+                            **check,
+                            "document": others[0] if where else check["document"],
+                            "documents": others,
+                        },
+                    },
+                    expected_revision=ANY_REVISION,
+                )
     return checks
 
 

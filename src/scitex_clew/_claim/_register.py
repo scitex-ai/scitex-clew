@@ -71,7 +71,9 @@ def add_claim(
         ``{"row": 3 | {"col": "v"}, "column": "auc" | 2}`` (csv/tsv), each
         optionally with ``abs_tol`` / ``rel_tol``. Verification then compares
         the claimed value with the value read there (``VALUE_MISMATCH`` on
-        disagreement). Same shape as scitex-writer's ``source_keys``; see
+        disagreement). One locator alone, ``{"pointer": "/test/auc"}``, is the
+        place of the whole value (field ``"."``). A field the value does not
+        have is refused. Same shape as scitex-writer's ``source_keys``; see
         :mod:`scitex_clew._claim._locator`. Validated here.
     tolerance : dict, optional
         Claim-level ``{"abs_tol", "rel_tol"}``. Without any declared tolerance
@@ -104,11 +106,14 @@ def add_claim(
             f"Invalid claim_type '{claim_type}'. Must be one of: {CLAIM_TYPES}"
         )
 
-    from ._locator import normalize_source_keys, normalize_tolerance
+    from ._locator import claimed_field, normalize_source_keys, normalize_tolerance
 
     if source_keys is not None and not source_file:
         raise ValueError("source_keys needs a source_file to locate into")
-    source_keys = normalize_source_keys(source_keys) or None
+    source_keys = normalize_source_keys(source_keys, value) or None
+    for field in source_keys or ():
+        # A field the value does not have could never be checked: say so now.
+        claimed_field(value if value is not None else claim_value, field)
     tolerance = normalize_tolerance(tolerance) or None
     for name, obj in (("value", value), ("metadata", metadata)):
         try:
