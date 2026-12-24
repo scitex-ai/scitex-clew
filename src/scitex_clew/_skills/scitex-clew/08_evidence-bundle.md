@@ -1,7 +1,7 @@
 ---
 description: |
   [TOPIC] Evidence bundle — clew's portable, signed exchange format
-  [DETAILS] `.scitex/clew/evidence-bundle.json` (scitex-clew.evidence-bundle 1.1.0) travels with the repo so a third party verifies and re-runs the evidence WITHOUT the host store; `clew bundle keygen|export|verify|rerun`; Ed25519 signature over canonical JSON; shipped JSON Schemas; store-free rerun report (scitex-clew.rerun-report 1.2.0; `--work-dir` keeps the replay; every cited DOI looked up again: present/absent/unavailable/exception/no_doi; `--strict` fails on absent, exit 30 CITATION_ABSENT).
+  [DETAILS] `.scitex/clew/evidence-bundle.json` (scitex-clew.evidence-bundle 1.1.0) travels with the repo so a third party verifies and re-runs the evidence WITHOUT the host store; `clew bundle keygen|export|verify|rerun`; Ed25519 signature over canonical JSON; shipped JSON Schemas; store-free rerun report (scitex-clew.rerun-report 1.3.0; `--work-dir` keeps the replay; every cited DOI looked up again: present/absent/unavailable/exception/no_doi; `--strict` fails on absent, exit 30 CITATION_ABSENT).
 tags: [scitex-clew-evidence-bundle]
 ---
 
@@ -85,7 +85,7 @@ never touches a store, adds **no sandbox** — run it inside an isolated
 container. `--work-dir DIR` (absent or empty) replays there and KEEPS it; the
 report then names `work_dir`, each run's `run_dir` and each output's
 `resolved_path` (relative to `work_dir`) so a host-side verifier can hash
-exactly the compared files. Report: `schema` `scitex-clew.rerun-report` 1.2.0, `bundle_sha256`,
+exactly the compared files. Report: `schema` `scitex-clew.rerun-report` 1.3.0, `bundle_sha256`,
 `executable`, `runs[] {run_id, exit_code, status: reproduced|differs|failed|skipped,
 outputs[], stderr_tail}`, `claims[] {claim_id, status: reproduced|differs|not_checkable,
 stated_value, recomputed_value, tolerance}`. Exit 0 iff every run reproduced

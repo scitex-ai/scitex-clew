@@ -136,5 +136,21 @@ class TestIsGrounded:
         # Assert — a tampered entry is not a trust anchor.
         assert grounded is False
 
+    def test_no_usable_source_grounds_nothing(self, isolated_db, tmp_path):
+        # Arrange — the only registered source changed after registration.
+        src = _mk(tmp_path, "raw.csv", "orig\n")
+        _write_manifest(tmp_path, [src])
+        src.write_text("changed\n")
+        manifest = load_sources_manifest(_manifest_path(tmp_path), root=tmp_path)
+        paper = _mk(tmp_path, "p.tex", "v\n")
+        claim = add_claim(
+            file_path=str(paper), claim_type="value", line_number=1,
+            claim_value="1", source_file=str(src),
+        )
+        # Act
+        grounded = is_grounded(claim, manifest, isolated_db)
+        # Assert
+        assert grounded is False
+
 
 # EOF

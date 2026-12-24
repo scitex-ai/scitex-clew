@@ -90,9 +90,10 @@ def is_grounded(claim, manifest: SourcesManifest, db) -> bool:
     claim : Claim
         The claim (needs ``source_file``, ``source_hash``, ``source_session``).
     manifest : SourcesManifest
-        A loaded, tamper-checked manifest. When it has no VALID anchors the
-        function returns ``True`` (defensive: nothing to demote against — the
-        caller normally gates on ``manifest.active`` before calling).
+        A loaded, tamper-checked manifest. When nothing is registered in it
+        the function returns ``True`` (nothing to demote against — the caller
+        normally gates on ``manifest.active`` before calling); when sources
+        are registered but none can be used, ``False``.
     db : VerificationDB
         Provides the file-hash + producer lookups the chain walk needs.
 
@@ -112,7 +113,7 @@ def is_grounded(claim, manifest: SourcesManifest, db) -> bool:
 
     anchor_paths = manifest.anchor_paths()
     if not anchor_paths:
-        return True
+        return not manifest.entries
 
     if not claim.source_file and getattr(claim, "supports", None):
         return _grounded_through_supports(claim, manifest, db, {claim.claim_id})

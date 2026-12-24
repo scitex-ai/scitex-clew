@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "scitex-clew"
-version = "0.70.1"
+version = "0.72.0"
 description = "Verifiable knowledge graph for scientific experiments"
 readme = "README.md"
 license = "AGPL-3.0-only"
@@ -196,6 +196,9 @@ Documentation = "https://scitex-clew.readthedocs.io"
 packages = ["src/scitex_clew"]
 [tool.hatch.build.targets.wheel.force-include]
 "src/scitex_clew/_cli_audit_dict.yaml" = "scitex_clew/_cli_audit_dict.yaml"
+# init_examples / the GUI's "Add examples" copy these (found by _examples.py)
+"examples/sequential" = "scitex_clew/_example_data/sequential"
+"examples/multi_parent" = "scitex_clew/_example_data/multi_parent"
 [tool.hatch.build.targets.sdist.force-include]
 ".dev/frontend/package.json" = ".dev/frontend/package.json"
 ".dev/frontend/package-lock.json" = ".dev/frontend/package-lock.json"

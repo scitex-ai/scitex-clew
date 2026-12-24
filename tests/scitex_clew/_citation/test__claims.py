@@ -437,6 +437,48 @@ class TestRegisteredCitationClaims:
         # Assert
         assert count == 3
 
+    @pytest.mark.parametrize(
+        "left, expected",
+        [(("paper.tex",), ["good2013"]), ((), [])],
+        ids=["still cited in the main text", "cited nowhere"],
+    )
+    def test_key_stays_while_another_document_cites_it(
+        self, bib, resolver, tmp_path, left, expected
+    ):
+        # Arrange
+        paper, supplement = tmp_path / "paper.tex", tmp_path / "supplement.tex"
+        paper.write_text("x")
+        supplement.write_text("x")
+        for document in (paper, supplement):
+            clew.register_citations(
+                ["good2013"], [bib], manuscript_file=str(document), resolver=resolver
+            )
+        # Act
+        for name in {"paper.tex", "supplement.tex"} - set(left):
+            clew.register_citations(
+                [], [bib], manuscript_file=str(tmp_path / name), resolver=resolver
+            )
+        keys = [e["cite_key"] for e in _citations_json(tmp_path)["citations"]]
+        # Assert
+        assert keys == expected
+
+    def test_deleted_document_no_longer_keeps_a_key(self, bib, resolver, tmp_path):
+        # Arrange
+        paper, supplement = tmp_path / "paper.tex", tmp_path / "supplement.tex"
+        paper.write_text("x")
+        supplement.write_text("x")
+        for document in (paper, supplement):
+            clew.register_citations(
+                ["good2013"], [bib], manuscript_file=str(document), resolver=resolver
+            )
+        supplement.unlink()
+        # Act
+        clew.register_citations(
+            [], [bib], manuscript_file=str(paper), resolver=resolver
+        )
+        # Assert
+        assert _citations_json(tmp_path)["citations"] == []
+
     def test_compiler_gate_reads_the_check(self, bib, resolver):
         # Arrange
         _register(bib, resolver)

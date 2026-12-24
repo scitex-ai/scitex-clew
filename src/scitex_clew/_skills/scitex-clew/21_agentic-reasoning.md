@@ -19,19 +19,29 @@ You MUST use the existing Clew API at three points in every multi-step computati
 
 ### Before computing anything
 
-Call `clew_chain(target_file=<final answer file path>)` to see what dependency chain is already registered for the target. If the chain is empty, you are starting fresh and need to plan the full pipeline. If parts are registered, those intermediate hashes are the cached starting points — do not recompute them.
+Call `clew_chain(target_file=<final answer file path>)` to see which recorded runs lead to the target. An error `File not found`, or `chain_length` 0, means you are starting fresh and need to plan the full pipeline. A run with `is_verified` true is still valid: use its outputs, do not recompute them.
 
-Call `clew_list(status_filter=None, limit=50)` to enumerate registered runs in the current session. The `script_path` field tells you which steps have been executed.
+Call `clew_list_runs(status_filter=None, limit=50)` to list the project's recorded runs. The `script_path` field tells you which steps have been executed.
 
 ### After computing each intermediate value
 
-Every numerical or categorical result you compute MUST be registered. Use `clew.add_claim(id=<descriptive>, value=<result>, ...)` for values that are part of the answer chain, and route file-saved intermediates through `stx.io.save()` (which auto-registers via the `@stx.session` decorator). The id should describe the value semantically: `acute_correlation_spearman`, not `result_3`.
+Every numerical or categorical result you compute MUST be registered. Save it to a file with `stx.io.save()` inside an `@stx.session` run (the run and the file are then recorded), and register the value with the place it can be read back from:
+
+```python
+clew.add_claim(
+    file_path="answer.md", claim_type="value",
+    claim_id="acute_correlation_spearman", claim_value="0.42",
+    source_file="correlations.json", source_keys={"pointer": "/acute/spearman"},
+)
+```
+
+The id should describe the value: `acute_correlation_spearman`, not `result_3`.
 
 If you skip registration, the value cannot enter the dependency chain that backs the final answer. The final-answer verification (next section) will then fail.
 
 ### Before producing the final answer
 
-Call `clew_dag(target_files=<final answer path>)` and read the returned `is_verified` boolean and `missing_runs` list. If `is_verified=False` or `missing_runs` is non-empty, the answer chain has gaps. Do not produce the final answer until those gaps are filled. Compute the missing nodes, register them, and call `clew_dag` again.
+Call `clew_dag(target_files=<final answer path>)` and read `is_verified`. If it is false, the answer chain has gaps: `status` `unknown` with `num_runs` 0 means no recorded run produced the file; otherwise look at the entries of `runs` whose `is_verified` is false. Do not produce the final answer until the gaps are filled: run or re-run those steps, and call `clew_dag` again.
 
 This is the closure check. An answer with an unverified DAG is by construction unreproducible — even if the value happens to be correct, no third party (or your future self) can trace why.
 
@@ -114,7 +124,7 @@ Once the closure check passes **and `clew verify` exits 0**, you MUST emit the f
 
 ## Rationale, anti-patterns, and a worked example
 
-The *why* behind this discipline (cache hits, claim-granular tamper
+The *why* behind this discipline (reuse of valid steps, claim-granular tamper
 detection, durable final-answer provenance), the values you should and
 should not register, and an end-to-end five-step analysis are in
 [22_agentic-reasoning-examples.md](22_agentic-reasoning-examples.md).

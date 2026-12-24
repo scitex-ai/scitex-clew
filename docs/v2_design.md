@@ -1,5 +1,9 @@
 # Clew v2 — Agent Reasoning Substrate (Design Doc)
 
+> Old design note, kept as written. Several calls below do not exist in this form
+> (`clew_list`, `missing_runs`, `add_claim(id=...)`). Current usage:
+> `src/scitex_clew/_skills/scitex-clew/21_agentic-reasoning.md`.
+
 Status: design only. v1 (current passive-verification API) is the *substrate*; v2 is mostly *skill + harness + experiment*, not new code in this package.
 
 ## What changed from the first draft

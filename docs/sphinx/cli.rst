@@ -1,7 +1,7 @@
 CLI Reference
 =============
 
-Clew provides a command-line interface via the ``clew`` command (requires ``pip install scitex-clew[cli]``).
+Clew provides a command-line interface via the ``clew`` command (requires ``pip install 'scitex-clew[all]'``).
 
 Overview
 --------
@@ -17,9 +17,9 @@ Core Commands
 
    clew status              # Git-status-like verification overview
    clew verify SESSION_ID   # Verify a specific session run
-   clew list                # List tracked runs
-   clew stats               # Database statistics
-   clew mermaid             # Generate Mermaid DAG diagram
+   clew list-runs           # List tracked runs
+   clew show-stats          # Database statistics
+   clew print-mermaid --claims   # Mermaid diagram of all claims
 
 Introspection
 -------------
@@ -38,6 +38,6 @@ MCP Subcommands
 
    clew mcp start           # Start MCP server
    clew mcp doctor          # Check MCP dependencies
-   clew mcp installation    # Show installation instructions
+   clew mcp install         # Show installation instructions
    clew mcp list-tools      # List available MCP tools
    clew mcp list-tools -v   # With signatures

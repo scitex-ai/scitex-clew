@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pytest
-from scitex_clew._exchange._relpaths import portable_text
+from scitex_clew._exchange._relpaths import portable_text, text_without_host_paths
 
 ROOT = Path("/home/u/proj/x")
 
@@ -70,3 +70,22 @@ def test_none_passes_through():
     out = portable_text(None, root)
     # Assert
     assert out is None
+
+
+@pytest.mark.parametrize(
+    ("text", "shown"),
+    [
+        ("source changed: /srv/p/data/a.json", "source changed: data/a.json"),
+        ("installed from (file:///home/u/pkg), not", "installed from (<external>/pkg), not"),
+        ("value[/n]: no key at /test/auc", "value[/n]: no key at /test/auc"),
+        ("read /home/u/other/b.csv.", "read <external>/b.csv."),
+        ("1/2 of the runs, see https://example.org/a/b", "1/2 of the runs, see https://example.org/a/b"),
+    ],
+)
+def test_a_reader_elsewhere_sees_no_folder_of_this_machine(text, shown):
+    # Arrange
+    root = Path("/srv/p")
+    # Act
+    result = text_without_host_paths(text, root)
+    # Assert
+    assert result == shown

@@ -109,6 +109,29 @@ class TestRun:
         # Assert
         assert result.passed is True
 
+    def test_manifest_in_the_signed_folder_is_read(self, tmp_path):
+        # Arrange — registered where `register-source` writes today.
+        workdir = _make_capsule(tmp_path, runs=1)
+        registered = workdir / "registered.csv"
+        registered.write_text("a\n1\n")
+        register_source(
+            [registered],
+            sources_path=workdir / ".scitex" / "clew" / "signed" / "sources.json",
+            root=workdir,
+        )
+        other = workdir / "hand_made.csv"
+        other.write_text("b\n0.94\n")  # holds the claimed 0.94
+        _insert_claim(
+            claim_id="c9",
+            status="verified",
+            source_file=str(other.resolve()),
+            source_hash=hashlib.sha256(other.read_bytes()).hexdigest(),
+        )
+        # Act
+        result = _run(workdir, {})
+        # Assert
+        assert result.passed is False
+
     def test_verified_but_ungrounded_claim_fails_as_unsourced(self, tmp_path):
         # Arrange — manifest active (a registered source exists) but the claim's
         # source_file is NOT registered -> is_grounded False -> unsourced.

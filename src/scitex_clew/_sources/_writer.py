@@ -14,9 +14,9 @@ import os
 from pathlib import Path
 from typing import List, Optional, Union
 
-from .._db._core import _find_project_root
 from ._manifest import (
     SOURCES_SCHEMA,
+    _project_root_for,
     full_sha256,
     load_sources_manifest,
     resolve_sources_path,
@@ -74,7 +74,8 @@ def register_source(
     sources_path : str | Path, optional
         Explicit manifest path (else tier-2 env / tier-3 default).
     root : str | Path, optional
-        Project root that relpaths are stored against (default: cwd walk).
+        Project root that relpaths are stored against (default: the project
+        the manifest lies in, else a cwd walk).
 
     Returns
     -------
@@ -84,8 +85,8 @@ def register_source(
     if isinstance(files, (str, Path)):
         files = [files]
     resolved, _tier = resolve_sources_path(sources_path)
+    root_path = Path(root if root is not None else _project_root_for(resolved)).resolve()
     resolved = Path(resolved).resolve()
-    root_path = Path(root).resolve() if root is not None else _find_project_root()
 
     raw = _load_raw(resolved)
     sources = raw.get("sources") or []
@@ -117,8 +118,8 @@ def unregister_source(
     if isinstance(files, (str, Path)):
         files = [files]
     resolved, _tier = resolve_sources_path(sources_path)
+    root_path = Path(root if root is not None else _project_root_for(resolved)).resolve()
     resolved = Path(resolved).resolve()
-    root_path = Path(root).resolve() if root is not None else _find_project_root()
 
     raw = _load_raw(resolved)
     sources = raw.get("sources") or []

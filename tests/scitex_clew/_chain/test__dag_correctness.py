@@ -17,17 +17,20 @@ files under ``tmp_path``.
 
 from __future__ import annotations
 
+import contextlib
 import os
 import warnings
 
 import pytest
 import scitex_clew as clew
+from click.testing import CliRunner
 from scitex_clew._chain import VerificationStatus, verify_chain, verify_run
 from scitex_clew._chain._dag import verify_dag_strict
 from scitex_clew._chain._routes import resolve_file_dag, resolve_lineage
 from scitex_clew._chain._verify_ops import verify_file
 from scitex_clew._claim._model import _open_store
 from scitex_clew._cli import _exit_codes as codes
+from scitex_clew._cli._main import main
 from scitex_clew._db import get_db
 from scitex_clew._hash import hash_file, hashes_match
 from scitex_clew._tracker import SessionTracker
@@ -459,6 +462,154 @@ class TestFullHashEquality:
         result = clew.verify_all_claims()
         # Assert
         assert result.exit_code == codes.HASH_MISMATCH
+
+
+# ---------------------------------------------------------------------------
+# The whole project: no target given
+# ---------------------------------------------------------------------------
+
+
+def _two_unrelated_runs(tmp_path):
+    first, second = tmp_path / "first.csv", tmp_path / "second.csv"
+    _run(tmp_path, "one", "one.py", outputs={first: "1\n"})
+    _run(tmp_path, "two", "two.py", outputs={second: "2\n"})
+    return first, second
+
+
+class TestWholeProject:
+    def test_dag_without_target_covers_every_recorded_output(self, tmp_path):
+        # Arrange
+        _two_unrelated_runs(tmp_path)
+        # Act
+        result = clew.dag()
+        # Assert
+        assert {r.session_id for r in result.runs} == {"one", "two"}
+
+    def test_dag_without_target_finds_a_changed_file(self, tmp_path):
+        # Arrange
+        _first, second = _two_unrelated_runs(tmp_path)
+        second.write_text("changed\n")
+        # Act
+        result = clew.dag()
+        # Assert
+        assert result.status == VerificationStatus.MISMATCH
+
+    def test_strict_dag_without_target_names_the_changed_file(self, tmp_path):
+        # Arrange
+        _first, second = _two_unrelated_runs(tmp_path)
+        second.write_text("changed\n")
+        # Act
+        payload = clew.dag(strict=True)
+        # Assert
+        assert (payload["root_cause"] or {}).get("path") == str(second)
+
+    def test_empty_target_list_is_not_the_whole_project(self, tmp_path):
+        # Arrange
+        _two_unrelated_runs(tmp_path)
+        # Act
+        result = clew.dag([])
+        # Assert
+        assert result.runs == []
+
+
+class TestWholeProjectExitCode:
+    @pytest.mark.parametrize("flags", [[], ["--strict"], ["--json"]])
+    def test_nothing_recorded_does_not_exit_0(self, flags):
+        # Arrange
+        args = ["dag", *flags]
+        # Act
+        result = CliRunner().invoke(main, args)
+        # Assert
+        assert result.exit_code != 0
+
+    def test_claims_with_nothing_to_check_say_so(self):
+        # Arrange
+        args = ["dag", "--claims"]
+        # Act
+        result = CliRunner().invoke(main, args)
+        # Assert
+        assert "nothing was checked" in result.output
+
+    @pytest.mark.parametrize("flags", [[], ["--strict"], ["--json"]])
+    def test_intact_project_exits_0(self, tmp_path, flags):
+        # Arrange
+        _two_unrelated_runs(tmp_path)
+        # Act
+        result = CliRunner().invoke(main, ["dag", *flags])
+        # Assert
+        assert result.exit_code == 0
+
+    @pytest.mark.parametrize("flags", [[], ["--strict"], ["--json"]])
+    def test_changed_file_does_not_exit_0(self, tmp_path, flags):
+        # Arrange
+        first, _second = _two_unrelated_runs(tmp_path)
+        first.write_text("changed\n")
+        # Act
+        result = CliRunner().invoke(main, ["dag", *flags])
+        # Assert
+        assert result.exit_code != 0
+
+    def test_failure_of_a_named_target_keeps_exit_0(self, tmp_path):
+        # Arrange
+        first, _second = _two_unrelated_runs(tmp_path)
+        first.write_text("changed\n")
+        # Act
+        result = CliRunner().invoke(main, ["dag", "--target", str(first)])
+        # Assert
+        assert result.exit_code == 0
+
+
+# ---------------------------------------------------------------------------
+# Counts: every run is in exactly one of them
+# ---------------------------------------------------------------------------
+
+
+class TestCounts:
+    def test_status_counts_a_suspect_run(self, tmp_path):
+        # Arrange
+        out = _failed_run(tmp_path)
+        _run(tmp_path, "G", "use.py", inputs=[out], outputs={tmp_path / "r": "r"})
+        # Act
+        summary = clew.status()
+        # Assert
+        assert (summary.get("suspect_count"), summary.get("suspect")) == (1, ["G"])
+
+    def test_status_counts_add_up_to_all_runs(self, tmp_path):
+        # Arrange
+        out = _failed_run(tmp_path)
+        _run(tmp_path, "G", "use.py", inputs=[out], outputs={tmp_path / "r": "r"})
+        _run(tmp_path, "H", "ok.py", outputs={tmp_path / "h": "h"})
+        # Act
+        summary = clew.status()
+        # Assert
+        assert sum(v for k, v in summary.items() if k.endswith("_count")) == 3
+
+    @pytest.mark.parametrize("status", ["failed", "error"])
+    def test_stats_counts_the_run_as_failed(self, tmp_path, status):
+        # Arrange
+        _failed_run(tmp_path, status=status)
+        # Act
+        stats = clew.stats()
+        # Assert
+        assert stats["failed_runs"] == 1
+
+    @pytest.mark.parametrize("status", ["failed", "error"])
+    def test_filter_failed_lists_the_run(self, tmp_path, status):
+        # Arrange
+        _failed_run(tmp_path, status=status)
+        # Act
+        runs = clew.list_runs(status="failed")
+        # Assert
+        assert [r["session_id"] for r in runs] == ["F"]
+
+    def test_stats_counts_a_session_that_raised(self):
+        # Arrange
+        with contextlib.suppress(RuntimeError), clew.session():
+            raise RuntimeError("stops here")
+        # Act
+        stats = clew.stats()
+        # Assert
+        assert stats["failed_runs"] == 1
 
 
 # EOF

@@ -120,7 +120,7 @@ def register_source_cmd(
 @click.pass_context
 def list_sources_cmd(ctx: click.Context, as_json: bool):
     """List registered sources with a validity check (OK / TAMPERED / MISSING)."""
-    from .._sources import list_sources
+    from .._sources import list_sources, load_sources_manifest
 
     if as_json:
         ctx.obj = ctx.obj or {}
@@ -130,8 +130,10 @@ def list_sources_cmd(ctx: click.Context, as_json: bool):
     if _json_mode(ctx):
         click.echo(json.dumps({"count": len(entries), "sources": entries}, indent=2))
         return
+    manifest = load_sources_manifest() if not entries else None
     if not entries:
-        click.echo("no registered sources (gate inactive)")
+        why = manifest.problem if manifest is not None else ""
+        click.echo(why or "no registered sources (gate inactive)")
         return
     for e in entries:
         click.echo(f"  {e['reason']:<9} {e['path']}  {e['sha256'][:12]}...")

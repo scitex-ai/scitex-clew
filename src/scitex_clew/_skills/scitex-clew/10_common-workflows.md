@@ -49,7 +49,7 @@ claims = clew.list_claims(file_path="paper.tex")
 claims = clew.list_claims(claim_type="statistic")
 
 # Filter by verification status
-claims = clew.list_claims(status="verified")  # verified | mismatch | missing | suspect | registered
+claims = clew.list_claims(status="verified")  # or mismatch, missing, suspect, unrecorded, registered
 ```
 
 ## Verify a claim
@@ -147,7 +147,9 @@ import scitex_clew as clew
 
 # 1. Check overall state
 summary = clew.status()
-print(f"Verified: {summary['verified']}/{summary['total']}")
+print(f"verified {summary['verified_count']}, mismatch {summary['mismatch_count']}, "
+      f"missing {summary['missing_count']}, failed {summary['failed_count']}, "
+      f"suspect {summary['suspect_count']}")
 
 # 2. List any problematic runs
 runs = clew.list_runs(limit=100)

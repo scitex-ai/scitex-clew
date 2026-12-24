@@ -63,7 +63,11 @@ _LAZY_ATTRS: dict[str, tuple[str, str | None]] = {
     "supersede_claim": ("._claim", "supersede_claim"),
     "confirm_source": ("._claim", "confirm_source"),
     "claim_diff": ("._claim", "claim_diff"),
+    "origin": ("._evidence_provider._origin", "origin"),
     "supersede_claims_by_prefix": ("._claim", "supersede_claims_by_prefix"),
+    "sync_claims": ("._claim", "sync_claims"),
+    "ClaimSpec": ("._claim", "ClaimSpec"),
+    "SyncReport": ("._claim", "SyncReport"),
     "relocate_claims": ("._claim", "relocate_claims"),
     "migrate_claim_supports": ("._claim._supports", "migrate_claim_supports"),
     # _db._rebase_store (lineage that moves with the project directory)
@@ -176,6 +180,8 @@ _LAZY_ATTRS: dict[str, tuple[str, str | None]] = {
     "check_stamp": ("._attest._stamp", "check_stamp"),
     "list_stamps": ("._attest._stamp", "list_stamps"),
     "stamp": ("._attest._stamp", "stamp"),
+    # _lint
+    "lint_project": ("._lint", "lint_project"),
     # _git
     "git_state": ("._git", "git_state"),
     "verify_git": ("._git", "verify_git"),

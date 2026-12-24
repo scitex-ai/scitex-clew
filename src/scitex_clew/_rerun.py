@@ -320,16 +320,13 @@ def rerun_dag(
         Unified verification result for the entire DAG.
     """
     from ._chain import DAGVerification
-    from ._chain._dag import _topological_sort
+    from ._chain._dag import _topological_sort, recorded_outputs
 
     db = get_db()
 
     # If no targets, collect all output files from all runs
     if targets is None:
-        targets = []
-        for run in db.list_runs(limit=10_000):
-            hashes = db.get_file_hashes(run["session_id"], role="output")
-            targets.extend(hashes.keys())
+        targets = recorded_outputs(db)
 
     from ._chain._routes import (
         current_hash_or_none,

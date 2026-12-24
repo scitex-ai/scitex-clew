@@ -105,8 +105,8 @@ look up. Vouch for it in its bib entry, with the reason:
 }
 ```
 
-The check reports outcome `manual` ("manually verified", group `verified`,
-the reason shown), never `matched`: nothing was resolved and no metadata is
+The check reports outcome `manual` (group `exception`, the reason shown),
+never `matched` or `verified`: nothing was resolved and no metadata is
 invented. The reason is required (an empty one stays `no_doi`); the field is
 part of the entry hash, so any edit re-opens the check. A DOI, when present,
 is always looked up instead.

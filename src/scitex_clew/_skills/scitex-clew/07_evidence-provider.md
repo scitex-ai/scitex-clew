@@ -8,16 +8,14 @@ tags: [scitex-clew-evidence-provider]
 # Evidence provider (scitex-live-paper contract 1.6.0)
 
 clew supplies the per-claim evidence that scitex-live-paper renders. The two
-are coupled **only** through live-paper's published, provider-neutral
-contract `scitex-live-paper.evidence-report` **1.6.0**. clew does not import
-live-paper, and live-paper does not import clew. The schema is vendored
-version-pinned at
-`src/scitex_clew/_evidence_provider/evidence-report.schema.1.6.0.json`, and
-clew's own tests validate every report against it.
+are coupled **only** through live-paper's contract
+`scitex-live-paper.evidence-report` **1.6.0**; neither imports the other. The
+schema is vendored at
+`src/scitex_clew/_evidence_provider/evidence-report.schema.1.6.0.json`.
 
 ## Connecting
 
-In process, live-paper discovers the entry point (no configuration needed
+In process, live-paper discovers the entry point (no configuration
 once both are installed):
 
 ```toml
@@ -37,27 +35,24 @@ clew export-evidence --project-root ../paper --claim auc --out -   # stdout
 scitex-live-paper render bundle/ --out site/ --evidence-report report.json --evidence-root ../paper
 ```
 
-The report names no host path, so `--evidence-root` tells live-paper where
-the manuscript text lives.
+`--evidence-root` tells live-paper where the manuscript text lives.
 
 `export-evidence` exits 0 whatever the claims' states; `clew verify --strict`
 is the gate.
 
 Python: `scitex_clew._evidence_provider.build_evidence_report(root, claim_ids, options)`
-and `build_evidence_graph(root, claim_id, options)`. Option
-`with_graphs=False` omits each `graph` key, so the consumer fetches graphs on
-demand.
+and `build_evidence_graph(root, claim_id, options)`; `with_graphs=False` omits
+the graphs, to be fetched on demand.
 
 ## What the report holds
 
-It holds one entry per **registered** claim. Unregistered text never appears.
-Verification is always `verify_all_claims(strict=True)`, scoped to
-`project_root`. A value counts as supported only when its source also has a
-recorded computation behind it.
+One entry per **registered** claim; unregistered text never appears.
+Verification is always `verify_all_claims(strict=True)`: a value counts as
+supported only when its source also has a recorded computation behind it.
 
 | clew outcome (code) | state | reason |
 |---|---|---|
-| OK (0) | supported | value and sources check out against the recorded run |
+| OK (0) | supported | value and sources check out (figure: source and run) |
 | VALUE_MISMATCH (21) | not_supported | value in source differs: `<src>` in source vs `<stated>` stated |
 | HASH_MISMATCH (12) | not_supported | source changed after the claim was registered |
 | STALE_LINEAGE (18) | not_supported | source changed after the run (an input, script or run changed) |
@@ -83,10 +78,9 @@ against the claim. A claim whose value, hashes and lineage check out stays
 re-installed from a package index as recorded", `details` lists one
 `environment: <dist>==<ver> (<kind>): …` line per finding, and the entry
 carries `environment: {reproducible_from_index: false, findings: [...]}`.
-`clew verify --strict` (the DONE gate) still fails with 23 unless the
-project config sets `env_not_reproducible` explicitly. The
-ENV_NOT_REPRODUCIBLE row above applies only to a caller that verifies with
-that pattern at ERROR.
+`clew verify --strict` still fails with 23 unless the project config sets
+`env_not_reproducible`. The ENV_NOT_REPRODUCIBLE row above applies only to a
+caller that verifies with that pattern at ERROR.
 
 **Paths (contract 1.3.0).** Live Paper readers see the report, so it never
 names where the project lives on the build host. `project_root` is omitted;
@@ -94,8 +88,8 @@ names where the project lives on the build host. `project_root` is omitted;
 graph labels are relative to the project root. Every absolute path inside a
 `details` line, `reason`, `graph_error` or `failure.detail` that lies in the
 root is rewritten the same way (`source changed: data/a.json`). A path
-outside the root stays absolute. `location` and `source` then carry
-`external: true`, like a graph node. `source.locator` is the claim's
+outside the root stays absolute in `location`, `source` (both then carry
+`external: true`) and prose; a graph node never shows it. `source.locator` is the claim's
 `source_keys`. `source.value` (contract 1.2.0) is what the source holds NOW at
 that locator: a scalar for a `"."` locator, else `{field: value}`. It is
 omitted when the claim has no locator or nothing could be read there (clew's
@@ -106,16 +100,19 @@ details say why), so a VALUE_MISMATCH shows the differing source value.
 - Each run becomes a `process` node, labelled with its session id.
 - Each file becomes an `output` node if a kept run wrote it, otherwise an
   `input` node. Its label is the path relative to the project root, it
-  carries its `hash`, and an input from outside the project has
-  `external: true`.
+  carries its `hash`. A file from outside the project has `external: true`
+  and is named by the in-project link it was read through, else
+  `<external>/<file name>` (same names: plus the start of the hash).
 - The claim gets a `claim` node with `supports` edges from the pruned graph targets.
+- A sentence claim (`text`) has `evidence_relation: author_interpretation`, and so does
+  each edge into it: Clew checks what it rests on, the author links it to that.
+- `author_registered: true`: the recorded bytes match a source the author registered ([13](13_registered-source-gate.md)).
 - The summary reads `level-1 pruned graph: N run(s), M file(s)`.
 
 A claim with no source file has `graph: null` and a `graph_error`.
 
-**Where the evidence broke (contract 1.1.0 `node.failure`).** The graph
-marks the nodes clew's own verification failed on, as
-`failure: {kind, detail}`, so a reviewer sees the break on the graph page:
+**Where the evidence broke (contract 1.1.0 `node.failure`).** The nodes clew's
+verification failed on carry `failure: {kind, detail}`:
 
 | clew outcome | marked node | `failure.kind` |
 |---|---|---|
@@ -126,12 +123,11 @@ marks the nodes clew's own verification failed on, as
 | any other | nothing (no node broke: no locator, no lineage, environment) | — |
 
 When Clew has an in-project script path and hash for a producing run, the
-process node includes `script.file` and `script.hash`. The label remains the
-recorded run ID.
+process node includes `script.file` and `script.hash`.
 
 ## Drawing the graph (contract 1.4.0): who does what
 
-One owner per job (operator decisions 2026-12-02 and 2026-12-03):
+One owner per job:
 
 | Job | Owner | Where |
 |---|---|---|
@@ -173,5 +169,4 @@ and touches no store: the Hub uses that for a project without a claim store.
 A figure source in a format no reader shows (anything but `.svg`, `.png`,
 `.jpg`, `.jpeg`; `FIGURE_SUFFIXES`) is not copied; its claim is listed in
 `figures_missing` (as is a claim whose source is missing, a link or outside
-the project). `--strict` exits 1 when that list is not empty. Use it in a
-Makefile so a bundle whose figures read "Figure unavailable" never ships.
+the project). `--strict` exits 1 when that list is not empty.

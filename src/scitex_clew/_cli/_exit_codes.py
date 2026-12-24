@@ -146,6 +146,12 @@ READ_UNRECORDED  32  The claim's lineage holds, but a run in it read a file
                      makes it an ERROR unless the project config sets
                      ``read_unrecorded`` explicitly. Fix: call
                      ``clew.record_input(path)`` in the run, and run again.
+LINT_ERROR    33     ``--lint`` only: the SciTeX linter found an error in a
+                     file behind a claim, or could not check the project (not
+                     importable, a rule package missing, no files, a file that
+                     does not parse). WARNING by default; ``--strict`` makes it
+                     an ERROR unless the project config sets ``lint_error``.
+                     Never fires without ``--lint``.
 ============  =====  ====================================================
 
 When more than one failure class is present across the claim set, the
@@ -222,6 +228,9 @@ CHILD_PROCESS_UNRECORDED: int = 31
 # The lineage holds, but a run in it read a file that was noticed and not
 # recorded (too large to hash, or events were lost). Warning; --strict -> error.
 READ_UNRECORDED: int = 32
+# `clew verify --lint`: the linter found an error in a file behind a claim, or
+# did not check the project. Warning; --strict -> error.
+LINT_ERROR: int = 33
 
 # Human-readable name per code (for summaries / JSON payloads).
 NAMES: dict[int, str] = {
@@ -249,6 +258,7 @@ NAMES: dict[int, str] = {
     CITATION_ABSENT: "CITATION_ABSENT",
     CHILD_PROCESS_UNRECORDED: "CHILD_PROCESS_UNRECORDED",
     READ_UNRECORDED: "READ_UNRECORDED",
+    LINT_ERROR: "LINT_ERROR",
 }
 
 # One-line reason per code (printed in the human summary; embedded in JSON).
@@ -331,6 +341,10 @@ REASONS: dict[int, str] = {
         "a run behind a claim read a file that could not be recorded — "
         "declare it with clew.record_input(path), and re-run"
     ),
+    LINT_ERROR: (
+        "the linter found an error in a file behind a claim, or could not "
+        "check the project — see the lint section"
+    ),
 }
 
 # Severity ranking: higher wins when several failure classes co-occur.
@@ -343,39 +357,41 @@ REASONS: dict[int, str] = {
 # (mismatch/missing outrank unsourced).
 SEVERITY: dict[int, int] = {
     OK: 0,
-    NO_CLAIMS: 1,
+    # About the scripts, not about a claim: every finding on a claim wins.
+    LINT_ERROR: 1,
+    NO_CLAIMS: 2,
     # A declared exception is the weakest finding: everything checked holds,
     # one step was declared by hand instead of checked.
-    EXCEPTION: 2,
+    EXCEPTION: 3,
     # Absent evidence ranks next: an unchecked value below a missing
     # lineage.
-    VALUE_UNCHECKED: 3,
-    NO_LINEAGE: 4,
+    VALUE_UNCHECKED: 4,
+    NO_LINEAGE: 5,
     # The weakest failure that is not about the claim set itself: the lineage
     # holds; only a replay elsewhere is at risk.
-    ENV_NOT_REPRODUCIBLE: 5,
+    ENV_NOT_REPRODUCIBLE: 6,
     # The lineage holds as far as it was recorded, but part of it was not.
-    CHILD_PROCESS_UNRECORDED: 6,
-    READ_UNRECORDED: 7,
-    UNSOURCED: 8,
-    UNSUPPORTED: 9,
-    UNVERIFIED: 10,
-    SUPPORT_MISSING: 11,
-    EXTERNAL_MISSING: 12,
+    CHILD_PROCESS_UNRECORDED: 7,
+    READ_UNRECORDED: 8,
+    UNSOURCED: 9,
+    UNSUPPORTED: 10,
+    UNVERIFIED: 11,
+    SUPPORT_MISSING: 12,
+    EXTERNAL_MISSING: 13,
     # Below the claim's own failures: fix this claim first, then upstream.
-    SUPPORT_FAILED: 13,
-    STALE_LINEAGE: 14,
-    CLAIM_CYCLE: 15,
-    VERIFY_ERROR: 16,
-    VALUE_MISMATCH: 17,
-    SOURCE_MISSING: 18,
-    HASH_MISMATCH: 19,
+    SUPPORT_FAILED: 14,
+    STALE_LINEAGE: 15,
+    CLAIM_CYCLE: 16,
+    VERIFY_ERROR: 17,
+    VALUE_MISMATCH: 18,
+    SOURCE_MISSING: 19,
+    HASH_MISMATCH: 20,
     # A cited record that has since disappeared ranks below the citation
     # failures of the manuscript itself.
-    CITATION_ABSENT: 20,
-    CITATION_UNLINKED: 21,
-    CITATION_UNRESOLVED: 22,
-    CITATION_STUB: 23,
+    CITATION_ABSENT: 21,
+    CITATION_UNLINKED: 22,
+    CITATION_UNRESOLVED: 23,
+    CITATION_STUB: 24,
 }
 
 

@@ -337,7 +337,8 @@ class VerificationDB(
         Parameters
         ----------
         status : str, optional
-            Filter by status
+            Filter by status. ``"failed"`` lists every run that did not end
+            well, whatever word was recorded (``error``, ``killed``, ...).
         limit : int, optional
             Maximum number of results
         offset : int, optional
@@ -348,11 +349,15 @@ class VerificationDB(
         list of dict
             List of run records
         """
-        from scitex_dev.store import Query, eq
+        from scitex_dev.store import Query, eq, is_in
 
         # Filtered, ordered and paged in SQL: only the page is decoded.
         query = Query().ordered_by("started_at", descending=True)
-        if status:
+        if status == "failed":
+            from .._chain._verify_ops import FAILED_RUN_STATUSES
+
+            query = query.where(is_in("status", sorted(FAILED_RUN_STATUSES)))
+        elif status:
             query = query.where(eq("status", status))
         page = self._runs.search(query.limited(limit, offset=offset))
         return [self._run_dict(r) for r in page]

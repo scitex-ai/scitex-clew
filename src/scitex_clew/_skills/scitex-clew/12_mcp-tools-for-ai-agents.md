@@ -32,8 +32,10 @@ Parameters:
 - `name` (str): descriptive identifier (e.g. `"n_sig_pathways"`); avoid generic
   names like `"result_3"` — this id is the only handle on the value later
 - `value` (str): the computed value (stored as its repr for the hash chain)
-- `supports` (str, optional): comma-separated upstream claim/session ids this
-  value depends on
+- `supports` (str, optional): what this value rests on, comma-separated: claim
+  ids (another intermediate's `name`), `cite:<key>` or `file:<path>`, e.g.
+  `"n_genes,file:config/run.yaml"`. A session id does not work here
+  (`clew verify` reports `SUPPORT_MISSING`, exit 27); give it as `session_id`
 - `session_id` (str, optional): session this value belongs to; defaults to
   `$SCITEX_SESSION_ID`
 - `claim_type` (str, optional): `statistic` / `figure` / `table` / `text` /
@@ -44,8 +46,13 @@ Returns: JSON for the registered claim (`claim_id`, `claim_type`, …), or
 
 ## Status values
 
-All `status` fields use these values:
+Files, runs, chains and DAGs use these `status` values:
 - `"verified"` — all file hashes match
 - `"mismatch"` — at least one hash differs
 - `"missing"` — at least one file is absent
+- `"suspect"` — its own files match, but an upstream run failed the check
+- `"failed"` — the run itself ended with an error
 - `"unknown"` — no tracking data available
+
+Claims have their own list (`registered`, `verified`, ...):
+[05](05_verify-claim-contract.md).
