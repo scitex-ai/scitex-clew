@@ -30,7 +30,7 @@ from scitex_clew._db._paths import (
     project_root_info,
     set_session_project_root,
 )
-from scitex_clew._db._scope import resolve_project_scope
+from scitex_clew._db._scope import persist_project_scope, resolve_project_scope
 
 VECTORS = (
     Path(__file__).resolve().parents[1] / "conformance" / "project-root-vectors.json"
@@ -154,7 +154,7 @@ class TestStandaloneScopeAndConfig:
         scripts = _research_project(tmp_path.resolve() / "proj")
         # Act
         with _process(tmp_path.resolve(), scripts):
-            resolve_project_scope()
+            persist_project_scope()
         # Assert
         assert (
             (scripts.parent / ".scitex" / "clew" / "project-id").is_file(),

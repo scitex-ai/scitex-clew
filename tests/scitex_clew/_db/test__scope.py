@@ -364,9 +364,9 @@ class TestProvenanceSurvivesAProjectMove:
 
     def test_the_scope_itself_is_unchanged_by_a_move(self, project_dir):
         # Arrange
-        from scitex_clew._db._scope import resolve_project_scope
+        from scitex_clew._db._scope import persist_project_scope, resolve_project_scope
 
-        before = resolve_project_scope()
+        before = persist_project_scope()
         # Act
         _move_project(project_dir)
         after = resolve_project_scope()
@@ -377,21 +377,21 @@ class TestProvenanceSurvivesAProjectMove:
 class TestTheProjectIdIsPersisted:
     """Where the id lives, and that it stays out of git."""
 
-    def test_an_id_file_is_minted_on_first_use(self, project_dir):
+    def test_an_id_file_is_minted_when_it_is_needed(self, project_dir):
         # Arrange
-        from scitex_clew._db._scope import project_id_path, resolve_project_scope
+        from scitex_clew._db._scope import project_id_path, persist_project_scope
 
         # Act
-        resolve_project_scope()
+        persist_project_scope()
         # Assert
         assert project_id_path(project_dir).exists()
 
     def test_the_minted_id_is_what_the_scope_resolves_to(self, project_dir):
         # Arrange
-        from scitex_clew._db._scope import project_id_path, resolve_project_scope
+        from scitex_clew._db._scope import project_id_path, persist_project_scope
 
         # Act
-        scope = resolve_project_scope()
+        scope = persist_project_scope()
         # Assert
         assert project_id_path(project_dir).read_text().strip() == scope
 
@@ -407,38 +407,38 @@ class TestTheProjectIdIsPersisted:
 
     def test_a_sibling_gitignore_keeps_the_id_out_of_git(self, project_dir):
         # Arrange
-        from scitex_clew._db._scope import PROJECT_ID_FILENAME, resolve_project_scope
+        from scitex_clew._db._scope import PROJECT_ID_FILENAME, persist_project_scope
 
         # Act
-        resolve_project_scope()
+        persist_project_scope()
         ignore = project_dir / ".scitex" / "clew" / ".gitignore"
         # Assert
         assert PROJECT_ID_FILENAME in ignore.read_text()
 
     def test_two_projects_mint_different_ids(self, project_dir):
         # Arrange
-        from scitex_clew._db._scope import resolve_project_scope
+        from scitex_clew._db._scope import persist_project_scope
 
-        first = resolve_project_scope()
+        first = persist_project_scope()
         other = project_dir.parent / "other-manuscript"
         other.mkdir()
         (other / "pyproject.toml").write_text("[project]\nname = 'other'\n")
         # Act
         os.chdir(other)
         reset_db()
-        second = resolve_project_scope()
+        second = persist_project_scope()
         # Assert
         assert second != first
 
     def test_an_existing_gitignore_is_left_alone(self, project_dir):
         # Arrange
-        from scitex_clew._db._scope import resolve_project_scope
+        from scitex_clew._db._scope import persist_project_scope
 
         clew_dir = project_dir / ".scitex" / "clew"
         clew_dir.mkdir(parents=True)
         (clew_dir / ".gitignore").write_text("# hand-written\n")
         # Act
-        resolve_project_scope()
+        persist_project_scope()
         # Assert
         assert (clew_dir / ".gitignore").read_text() == "# hand-written\n"
 
@@ -448,9 +448,9 @@ class TestOverrideVersusPersistedId:
 
     def test_the_override_wins_over_a_persisted_id(self, project_dir):
         # Arrange
-        from scitex_clew._db._scope import resolve_project_scope
+        from scitex_clew._db._scope import persist_project_scope, resolve_project_scope
 
-        resolve_project_scope()
+        persist_project_scope()
         # Act
         os.environ[PROJECT_ENV] = "/pinned/scope"
         # Assert
@@ -458,9 +458,13 @@ class TestOverrideVersusPersistedId:
 
     def test_the_override_does_not_rewrite_the_persisted_id(self, project_dir):
         # Arrange
-        from scitex_clew._db._scope import project_id_path, resolve_project_scope
+        from scitex_clew._db._scope import (
+            persist_project_scope,
+            project_id_path,
+            resolve_project_scope,
+        )
 
-        original = resolve_project_scope()
+        original = persist_project_scope()
         # Act
         os.environ[PROJECT_ENV] = "/pinned/scope"
         resolve_project_scope()
@@ -469,9 +473,9 @@ class TestOverrideVersusPersistedId:
 
     def test_clearing_the_override_restores_the_persisted_scope(self, project_dir):
         # Arrange
-        from scitex_clew._db._scope import resolve_project_scope
+        from scitex_clew._db._scope import persist_project_scope, resolve_project_scope
 
-        original = resolve_project_scope()
+        original = persist_project_scope()
         os.environ[PROJECT_ENV] = "/pinned/scope"
         resolve_project_scope()
         # Act

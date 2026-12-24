@@ -39,8 +39,8 @@ column matters because `claim_id` and `cite_key` are chosen by the author:
 without it, two manuscripts citing `smith2020` would be one row.
 
 `SCITEX_CLEW_PROJECT` overrides the project scope. Unset, the scope is
-the id persisted at `<root>/.scitex/clew/project-id` (minted on first
-use, gitignored), so it travels with the directory on a move. Every
+the id persisted at `<root>/.scitex/clew/project-id` (minted with the
+first record, gitignored; reading a project writes nothing into it), so it travels with the directory on a move. Every
 checkout mints its own id — a linked `git worktree` included, so two
 worktrees running the same pipeline never see each other's records (clew
 0.41-0.57 shared the main checkout's id instead). Sharing is only ever

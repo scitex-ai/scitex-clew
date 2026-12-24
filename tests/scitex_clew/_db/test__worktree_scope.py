@@ -23,8 +23,8 @@ from scitex_clew._db import get_db, reset_db
 from scitex_clew._db._paths import project_root
 from scitex_clew._db._scope import (
     PROJECT_SCOPE_ENV,
+    persist_project_scope,
     project_id_path,
-    resolve_project_scope,
 )
 from scitex_clew._tracker import set_tracker, start_tracking, stop_tracking
 from scitex_dev.store import ANY_REVISION
@@ -87,7 +87,7 @@ def _clone(main, name="clone"):
 
 def _scope(root):
     with project_root(root):
-        return resolve_project_scope()
+        return persist_project_scope()
 
 
 def _put_verified_claim(root, claim_id, file_path):
