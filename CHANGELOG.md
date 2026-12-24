@@ -7,6 +7,20 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- `clew verify` says when the value of a claim comes from another script than before:
+  "source changed: until <date> the value of this claim came from A (hash); since then it
+  comes from B (hash)".
+  Registering a claim again used to replace its source without a word, so a value taken
+  from an edited copy of the script went unnoticed when both gave the same value. The
+  notice stays until the author confirms the source (`clew claim confirm-source`,
+  `scitex_clew.confirm_source`) or the claim returns to the earlier script. It changes no
+  outcome, and an edited script under the same path is not reported.
+- `clew claim diff <claim> [--against claims.json]` (`scitex_clew.claim_diff`): which
+  scripts and files were added, removed or changed between an earlier claim graph and
+  the one of today, for example since the first submission of a paper. It compares
+  recorded hashes and runs nothing.
+
 ## [0.69.1] — 2026-12-24
 
 ### Fixed

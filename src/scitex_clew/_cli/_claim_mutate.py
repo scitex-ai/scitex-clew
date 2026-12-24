@@ -271,5 +271,48 @@ def register_mutate_commands(claim_group) -> None:
         if not found:
             ctx.exit(1)
 
+    @claim_group.command(
+        "confirm-source", cls=SpecCommand, help_spec=CLI_HELP["claim_confirm_source"]
+    )
+    @click.argument("claim_id_or_location")
+    @click.pass_context
+    def claim_confirm_source(ctx: click.Context, claim_id_or_location):
+        """Accept that a claim's value now comes from another script."""
+        from scitex_clew import confirm_source
+
+        confirmed = confirm_source(claim_id_or_location)
+        _emit(
+            ctx,
+            {"confirmed": confirmed, "claim_id_or_location": claim_id_or_location},
+            f"[CONFIRMED] source of claim '{claim_id_or_location}'."
+            if confirmed
+            else f"No claim with a changed source found for '{claim_id_or_location}'.",
+        )
+        if not confirmed:
+            ctx.exit(1)
+
+    @claim_group.command("diff", cls=SpecCommand, help_spec=CLI_HELP["claim_diff"])
+    @click.argument("claim_id_or_location")
+    @click.option(
+        "--against",
+        type=click.Path(exists=True, dir_okay=False),
+        default=None,
+        help="An earlier claims.json (default: the last source the author accepted).",
+    )
+    @click.option("--json", "as_json", is_flag=True, help="Emit JSON.")
+    @click.pass_context
+    def claim_diff_command(ctx: click.Context, claim_id_or_location, against, as_json):
+        """Show which scripts and files differ from an earlier claim graph."""
+        from scitex_clew._claim import claim_diff, format_claim_diff
+
+        try:
+            diff = claim_diff(claim_id_or_location, against=against)
+        except ValueError as error:
+            raise click.ClickException(str(error)) from error
+        if as_json:
+            click.echo(_json.dumps(diff, indent=2, default=str))
+        else:
+            _emit(ctx, diff, format_claim_diff(diff))
+
 
 # EOF

@@ -218,6 +218,9 @@ class Claim:
     support_files: dict = field(default_factory=dict)
     #: Git version of the claim's files at registration (scitex_clew._git).
     git: dict | None = None
+    #: ``{"before", "now", "since"}`` while the value comes from another script
+    #: than before and the author has not confirmed it (:mod:`._source_change`).
+    source_change: dict | None = None
 
     @property
     def checked_value(self) -> object:
@@ -251,6 +254,7 @@ class Claim:
             **({"source_references": self.source_references} if self.source_references else {}),
             **({"supports": list(self.supports)} if self.supports else {}),
             **({"git": self.git} if self.git else {}),
+            **({"source_change": self.source_change} if self.source_change else {}),
         }
 
 
@@ -286,6 +290,9 @@ class ClaimVerification:
     #: One finding per support entry (``entry``, ``kind``, ``outcome``,
     #: ``path`` to the failing upstream, ``detail``).
     supports: list[dict] = field(default_factory=list)
+    #: The open notice of a source that changed to another script, with its
+    #: ``message``; it changes no outcome.
+    source_change: dict | None = None
 
     @property
     def is_verified(self) -> bool:
@@ -308,6 +315,7 @@ class ClaimVerification:
             "exceptions": self.exceptions,
             "child_processes": self.child_processes,
             "unrecorded_reads": self.unrecorded_reads,
+            **({"source_change": self.source_change} if self.source_change else {}),
             **({"source_references": self.source_references} if self.source_references else {}),
             **({"supports": self.supports} if self.supports else {}),
         }
@@ -419,11 +427,18 @@ def _file_path_matches_prefix(file_path: str | None, resolved_prefix: str) -> bo
 
 def _row_to_claim(row) -> Claim:
     """Adapt a :class:`scitex_dev.store.Row` from the claims store to a ``Claim``."""
-    from ._supports import GIT_KEY, has_native_supports, legacy_supports, split_metadata
+    from ._supports import (
+        GIT_KEY,
+        SOURCE_CHANGE_KEY,
+        has_native_supports,
+        legacy_supports,
+        split_metadata,
+    )
 
     v = row.values
     raw_metadata = _decode_json(v.get("metadata"))
     metadata, supports, support_files = split_metadata(raw_metadata)
+    reserved = raw_metadata if isinstance(raw_metadata, dict) else {}
     if not has_native_supports(raw_metadata):
         # Read compatibility: the old register_intermediate JSON-in-value form.
         supports = legacy_supports(v["claim_value"]) or []
@@ -447,7 +462,8 @@ def _row_to_claim(row) -> Claim:
         source_references=_decode_json(v.get("source_references")),
         supports=supports,
         support_files=support_files,
-        git=raw_metadata.get(GIT_KEY) if isinstance(raw_metadata, dict) else None,
+        git=reserved.get(GIT_KEY),
+        source_change=reserved.get(SOURCE_CHANGE_KEY),
     )
 
 

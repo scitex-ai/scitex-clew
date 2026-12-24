@@ -75,6 +75,8 @@ def _echo_verify_all_human(result) -> None:
             click.echo(f"      child process: {p['message']}")
         for u in getattr(c, "unrecorded_reads", None) or []:
             click.echo(f"      unrecorded read: {u['message']}")
+        if getattr(c, "source_change", None):
+            click.echo(f"      source changed: {c.source_change['message']}")
         for e in getattr(c, "exceptions", None) or []:
             click.echo(
                 f"      exception: {e['session_id']} (not re-run) — {e['reason']}"
