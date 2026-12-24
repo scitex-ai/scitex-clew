@@ -62,7 +62,8 @@ unknown keys; additive changes keep the major version.
 Schema validity, signature (`signed: false` when absent), and every recorded
 input/output/script hash against the files under `--project-root`. Missing
 files are findings, not crashes (`--allow-missing` makes them warnings).
-Exit 0 ok, 1 findings (JSON `findings[]` with `code`).
+Exit 0 ok, 1 findings (JSON `findings[]` with `code`), 10 when the bundle
+records no file to check.
 
 **Which tree is checked.** Without `--project-root`, the tree is the bundle's
 OWN project (`<root>/.scitex/clew/<file>` → `<root>`, else the git work tree
@@ -89,7 +90,7 @@ exactly the compared files. Report: `schema` `scitex-clew.rerun-report` 1.3.0, `
 `executable`, `runs[] {run_id, exit_code, status: reproduced|differs|failed|skipped,
 outputs[], stderr_tail}`, `claims[] {claim_id, status: reproduced|differs|not_checkable,
 stated_value, recomputed_value, tolerance}`. Exit 0 iff every run reproduced
-and no claim differs. Notebook runs are `skipped`.
+and no claim differs, 10 when the bundle holds no run (`message` says so). Notebook runs are `skipped`.
 
 ### Cited references: still in the database?
 

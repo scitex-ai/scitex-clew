@@ -15,11 +15,15 @@ compute-time follow-on (a session-exit observer) can call the identical logic.
 
 from __future__ import annotations
 
+import shlex
 from pathlib import Path
 from typing import List, Tuple
 
 from .._chain._routes import resolve_file_dag, resolve_producer
 from ._manifest import SourcesManifest
+
+#: Files an UNSOURCED message names before it only counts the rest.
+_SHOWN_STARTS = 3
 
 
 def _hash_consistent(recorded: str, pinned: str) -> bool:
@@ -124,6 +128,47 @@ def is_grounded(claim, manifest: SourcesManifest, db) -> bool:
             if pinned is not None and _hash_consistent(fhash, pinned):
                 return True
     return False
+
+
+def _chain_starts(claim, db) -> tuple[list[str], str | None]:
+    """The files a claim's chain starts from, and the run that made its file.
+
+    A start is a file some run of the chain read and none of them wrote; a
+    chain without one starts at the claim's own file.
+    """
+    if not claim.source_file:
+        return [], None
+    source = _resolve_abspath(claim.source_file)
+    session_id = claim.source_session or resolve_producer(db, source, claim.source_hash)
+    if not session_id:
+        return [source], None
+    _adjacency, session_ids = resolve_file_dag([session_id], db=db)
+    read, written = set(), set()
+    for sid in session_ids:
+        read.update(_resolve_abspath(p) for p in db.get_file_hashes(sid, role="input"))
+        written.update(
+            _resolve_abspath(p) for p in db.get_file_hashes(sid, role="output")
+        )
+    return sorted(read - written) or [source], session_id
+
+
+def unsourced_message(claim, manifest: SourcesManifest, db) -> str:
+    """What the author of an ungrounded claim can do about it."""
+    if manifest.problem:
+        return f"Unsourced: {manifest.problem}"
+    starts, session_id = _chain_starts(claim, db)
+    if not starts:
+        return "Unsourced: a claim it rests on reaches no registered source"
+    shown = " ".join(shlex.quote(p) for p in starts[:_SHOWN_STARTS])
+    more = len(starts) - _SHOWN_STARTS
+    return (
+        "Unsourced: its chain starts from no registered source. If these data "
+        f"are the right ones, register them: clew register-source {shown}"
+        + (f" (and {more} more)" if more > 0 else "")
+        + ". If a step was done by hand or on another machine, register the file "
+        "it delivered and record the reason: clew declare-exception "
+        f"{session_id or 'SESSION_ID'} --reason '...'"
+    )
 
 
 def _grounded_through_supports(claim, manifest: SourcesManifest, db, seen) -> bool:

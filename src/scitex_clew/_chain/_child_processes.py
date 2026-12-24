@@ -48,9 +48,13 @@ def child_process_findings(runs, db) -> list[dict]:
     """
     findings: list[dict] = []
     for run in runs:
-        if run.provenance == "exception":
+        # The run as recorded, not as judged here: an input that is withheld on
+        # this machine makes the run read "exception" too, but declares nothing
+        # about its other files.
+        record = db.get_run(run.session_id) or {}
+        if record.get("provenance") == "exception":
             continue
-        capture = run_metadata_of(db.get_run(run.session_id)).get("capture")
+        capture = run_metadata_of(record).get("capture")
         entries = capture.get("child_processes") if isinstance(capture, dict) else None
         for entry in entries or []:
             if entry.get("ignored") or entry.get("declared_inputs"):

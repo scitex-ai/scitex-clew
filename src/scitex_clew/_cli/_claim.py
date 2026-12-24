@@ -356,8 +356,16 @@ def claim_list(
 def claim_verify(
     ctx: click.Context, claim_id_or_location: str, project_root: str | None
 ) -> None:
-    """Verify a specific claim (by claim_id or 'file.tex:L42')."""
+    """Verify a specific claim (by claim_id or 'file.tex:L42').
+
+    Exit 0: `clew verify` passes this claim. 10: it fails it (see `outcome`).
+    1: there is no such claim.
+    """
+    from scitex_clew import project_root as project_root_block
     from scitex_clew import verify_claim
+    from scitex_clew._claim._support_pass import single_verdict
+
+    from ._exit_codes import OK, UNVERIFIED
 
     result = verify_claim(claim_id_or_location, project_root=project_root)
 
@@ -368,10 +376,15 @@ def claim_verify(
             click.echo(f"ERROR: {result.get('message', 'claim not found')}", err=True)
         ctx.exit(1)
 
+    with project_root_block(project_root):
+        passes, result["outcome"] = single_verdict(result)
+
     if _json_mode(ctx):
         click.echo(_json.dumps(result, indent=2, default=str))
     else:
         c = result.get("claim", {})
+        click.echo(f"[{'OK' if passes else 'FAIL'}] {result['outcome']}")
+        click.echo(result["facts"]["sentence"])
         click.echo(f"claim_id:        {c.get('claim_id')}")
         click.echo(f"status:          {c.get('status')}")
         click.echo(f"source_verified: {result.get('source_verified')}")
@@ -380,6 +393,7 @@ def claim_verify(
             click.echo(f"value_verified:  {result.get('value_verified')}")
         for d in result.get("details", []):
             click.echo(f"  - {d}")
+    ctx.exit(OK if passes else UNVERIFIED)
 
 
 # ---------------------------------------------------------------------------

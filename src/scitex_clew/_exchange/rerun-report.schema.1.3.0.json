@@ -138,11 +138,11 @@
       "type": "boolean"
     },
     "exit_code": {
-      "description": "The rerun's exit code: 0 OK, 1 NOT_REPRODUCED, 30 CITATION_ABSENT (strict only; 'unavailable', 'exception' and 'no_doi' never fail).",
+      "description": "The rerun's exit code: 0 OK, 1 NOT_REPRODUCED, 10 UNVERIFIED (the bundle holds no run), 30 CITATION_ABSENT (strict only; 'unavailable', 'exception' and 'no_doi' never fail).",
       "type": "integer"
     },
     "exit_name": {
-      "description": "The name of 'exit_code' (OK / NOT_REPRODUCED / CITATION_ABSENT).",
+      "description": "The name of 'exit_code' (OK / NOT_REPRODUCED / UNVERIFIED / CITATION_ABSENT).",
       "type": "string"
     }
   }

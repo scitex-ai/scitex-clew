@@ -933,8 +933,8 @@ class TestUniversalJsonFlag:
         assert result.exit_code == 0
         json.loads(result.output)  # must parse
 
-    def test_dag_top_level_json_no_targets_result_exit_code_equals_n_0(self, runner, isolated_db):
-        # dag with empty targets should still succeed and produce JSON.
+    def test_dag_top_level_json_no_targets_result_exit_code_equals_n_20(self, runner, isolated_db):
+        # No claims: exit NO_CLAIMS, and still one whole JSON document.
         # Arrange
         # Arrange
         # Act
@@ -945,10 +945,10 @@ class TestUniversalJsonFlag:
         # Assert
         # Assert
         # Assert
-        assert result.exit_code == 0
+        assert result.exit_code == 20
 
-    def test_dag_top_level_json_no_targets_status_in_parsed_result_exit_code_equals_n_0(self, runner, isolated_db):
-        # dag with empty targets should still succeed and produce JSON.
+    def test_dag_top_level_json_no_targets_status_in_parsed_result_exit_code_equals_n_20(self, runner, isolated_db):
+        # No claims: exit NO_CLAIMS, and still one whole JSON document.
         # Arrange
         # Arrange
         # Act
@@ -956,15 +956,15 @@ class TestUniversalJsonFlag:
         # Act
         # Assert
         # Assert
-        assert result.exit_code == 0
+        assert result.exit_code == 20
 
     def test_dag_top_level_json_no_targets_status_in_parsed_status_in_parsed(self, runner, isolated_db):
-        # dag with empty targets should still succeed and produce JSON.
+        # No claims: exit NO_CLAIMS, and still one whole JSON document.
         # Arrange
         # Arrange
         # Act
         result = runner.invoke(main, ["--json", "dag", "--claims"])
-        parsed = json.loads(result.output) if result.exit_code == 0 else {}
+        parsed = json.loads(result.output)
         # Assert
         assert "status" in parsed
 

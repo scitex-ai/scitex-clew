@@ -66,6 +66,11 @@ def _echo_verify_all_human(result) -> None:
         val = f" = {c.claim_value}" if c.claim_value else ""
         tag = "" if c.severity in ("ok", "error") else f" [{c.severity}]"
         click.echo(f"  [{cicon}] {c.outcome:<14} {c.location}{val}{tag}")
+        if c.outcome != "OK" and getattr(c, "facts", None):
+            click.echo(f"      {c.facts['sentence']}")
+        for detail in c.details:
+            if detail.startswith(("Unsourced: ", "Unsupported: ")):
+                click.echo(f"      {detail}")
         for f in getattr(c, "environment", None) or []:
             click.echo(
                 f"      environment: {f['distribution']}=={f['version']} "

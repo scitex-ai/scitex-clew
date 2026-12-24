@@ -54,9 +54,10 @@ def gate_completeness_cmd(
     Loads --submission (a {question_id: claim_id} JSON) and checks it against
     clew's GROUNDED claim_ids. Exits 0 when the correspondence is exactly 1:1;
     exits 1 with the failure report on any missing / orphan / cardinality
-    violation.
+    violation, and 10 when there is neither an answer nor a grounded claim.
     """
     from .._submission_gate import check_submission_completeness
+    from ._exit_codes import UNVERIFIED
 
     if as_json:
         ctx.obj = ctx.obj or {}
@@ -79,6 +80,13 @@ def gate_completeness_cmd(
         sources_path=sources_path,
     )
 
+    message = None
+    if result.ok and not submission:
+        message = (
+            "nothing was checked: the submission is empty and no claim is "
+            "grounded; give question_id -> claim_id pairs"
+        )
+
     if _json_mode(ctx):
         click.echo(
             json.dumps(
@@ -89,10 +97,13 @@ def gate_completeness_cmd(
                     "duplicate_claims": result.duplicate_claims,
                     "grounded": result.grounded,
                     "report": result.report(),
+                    "message": message,
                 },
                 indent=2,
             )
         )
+    elif message:
+        click.secho(message, fg="yellow", err=True)
     elif result.ok:
         click.secho(result.report(), fg="green")
     else:
@@ -100,6 +111,8 @@ def gate_completeness_cmd(
 
     if not result.ok:
         ctx.exit(1)
+    if message:
+        ctx.exit(UNVERIFIED)
 
 
 # EOF

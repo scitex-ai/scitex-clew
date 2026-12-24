@@ -3,6 +3,9 @@
 
 from __future__ import annotations
 
+import os
+
+import pytest
 from scitex_clew._git import git_state
 from scitex_clew._git._links import web_links, web_url
 
@@ -66,3 +69,82 @@ def test_gitea_remote_links_drop_credentials(tmp_path):
         "https://hub.example.org/yw/proj.git",
         f"https://hub.example.org/yw/proj/commits/commit/{head}",
     )
+
+
+@pytest.mark.parametrize(
+    "remote",
+    [
+        "http://gitea:3000/yw/proj.git",
+        "http://gitea/yw/proj.git",
+        "https://gitea:3000/yw/proj.git",
+        "https://gitea/yw/proj.git",
+        "http://localhost:3000/yw/proj.git",
+        "ssh://git@gitea:2222/yw/proj.git",
+    ],
+)
+def test_host_without_a_dot_gives_no_link(remote):
+    # Arrange
+    commit = "abc"
+    # Act
+    links = web_links(remote, commit)
+    # Assert
+    assert set(links.values()) == {None}
+
+
+@pytest.fixture
+def public_address(tmp_path):
+    """The user-scope config names the Git service's public address."""
+    prev = os.environ.get("SCITEX_DIR")
+    folder = tmp_path / "user" / "clew"
+    folder.mkdir(parents=True)
+    os.environ["SCITEX_DIR"] = str(folder.parent)
+
+    def write(address):
+        (folder / "config.yaml").write_text(f"git:\n  public_url: {address}\n")
+
+    yield write
+    if prev is None:
+        os.environ.pop("SCITEX_DIR", None)
+    else:
+        os.environ["SCITEX_DIR"] = prev
+
+
+@pytest.mark.parametrize(
+    "remote", ["http://gitea:3000/yw/proj.git", "ssh://git@gitea:2222/yw/proj.git"]
+)
+def test_public_address_replaces_a_host_without_a_dot(public_address, remote):
+    # Arrange
+    public_address("https://git.example.org/")
+    # Act
+    links = web_links(remote, "abc")
+    # Assert
+    assert links["commit_url"] == "https://git.example.org/yw/proj/commit/abc"
+
+
+@pytest.mark.parametrize(
+    "remote, expected",
+    [
+        ("https://github.com/org/repo.git", "https://github.com/org/repo"),
+        ("gh-alias:org/repo.git", None),
+    ],
+)
+def test_public_address_leaves_other_remotes_alone(public_address, remote, expected):
+    # Arrange
+    public_address("https://git.example.org")
+    # Act
+    url = web_url(remote)
+    # Assert
+    assert url == expected
+
+
+def test_public_address_that_is_no_web_address_raises(public_address):
+    # Arrange
+    public_address("git.example.org")
+    # Act
+    raised = pytest.raises(ValueError, match="git.public_url")
+    # Assert
+    with raised:
+        web_url("http://gitea:3000/yw/proj.git")
+
+
+# EOF

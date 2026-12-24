@@ -109,9 +109,13 @@ clew list-runs                           # List runs
 clew status                              # git-status-like summary
 clew verify SESSION_ID                   # Verify specific run
 clew rerun-dag --target FILE_PATH        # Rerun in a sandbox and compare
-clew chain FILE_PATH                     # Trace dependencies
+clew chain FILE_PATH                     # Trace and verify dependencies
 clew show-stats                          # Database statistics
 ```
+
+`chain`, `dag`, `rerun-dag` and `rerun-claims` exit `0` when the check passed, `10`
+when it failed or there was no recorded run to check, and `20` when a claims check
+found no claims.
 
 ## MCP Tools
 

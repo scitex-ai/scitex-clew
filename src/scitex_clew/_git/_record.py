@@ -213,7 +213,7 @@ def describe(state: dict | None) -> dict | None:
         "committed_at": state.get("committed_at"),
         "branch": state.get("branch"),
         "dirty": state.get("dirty"),
-        **web_links(state.get("remote_url"), head),
+        **web_links(state.get("remote_url"), head, start=state.get("root")),
     }
 
 

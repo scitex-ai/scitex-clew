@@ -72,6 +72,8 @@ def verify_claim(
         support (see :mod:`._support_pass`); ``_pass`` is the
         :class:`~._support_pass.VerifyPass` that memoises upstream claims
         (one is made when omitted).
+        ``facts`` says apart whether the value matches its file and whether a
+        run is known that made the file (see :mod:`._facts`).
     """
     db = get_db()
     _ensure_claims_table(db)
@@ -90,6 +92,9 @@ def verify_claim(
             _pass = VerifyPass(hash_cache=hash_cache, env_cache=env_cache)
         result["supports"] = _pass.support_findings(claim)
         apply_support_status(claim, result, db)
+    from ._facts import claim_facts
+
+    result["facts"] = claim_facts(result, db)
     return result
 
 
@@ -329,7 +334,7 @@ def verify_claims_dag(
     """
     from .._chain import DAGVerification, VerificationStatus, verify_dag
 
-    claims = list_claims(file_path=file_path, claim_type=claim_type)
+    claims = list_claims(file_path=file_path, claim_type=claim_type, limit=10_000)
 
     # Collect unique source files from claims
     source_files = []
@@ -482,6 +487,7 @@ def verify_all_claims(
                 source_change=result.get("source_change"),
                 source_references=result.get("source_references", []),
                 supports=result.get("supports", []),
+                facts=result.get("facts"),
             )
         )
 

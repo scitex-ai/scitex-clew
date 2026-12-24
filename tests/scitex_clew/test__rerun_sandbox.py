@@ -8,6 +8,7 @@ then re-runs it with :func:`scitex_clew.rerun`. No mocks.
 
 from __future__ import annotations
 
+import dataclasses
 import os
 import subprocess
 import sys
@@ -15,7 +16,14 @@ import textwrap
 
 import pytest
 import scitex_clew as clew
+from click.testing import CliRunner
 from scitex_clew._chain import VerificationStatus
+from scitex_clew._chain._rerun_sandbox import (
+    cleanup_sandbox,
+    plan_sandbox,
+    run_in_sandbox,
+)
+from scitex_clew._cli._main import main
 from scitex_clew._db import get_db
 
 SCRIPT = textwrap.dedent(
@@ -36,9 +44,17 @@ SCRIPT = textwrap.dedent(
             (out / sub / "result.txt").write_text(text)   # same basename twice
             run.record_output(out / sub / "result.txt")
         if os.environ.get("WRITE_OUTSIDE"):
-            outside = here.parent / "outside.txt"
+            outside = {
+                "1": here.parent / "outside.txt",
+                "cwd": Path("outside.txt"),
+                "absolute": Path(os.environ.get("ABSOLUTE", "")),
+            }[os.environ["WRITE_OUTSIDE"]]
             outside.write_text("abs")
             run.record_output(outside)
+        for name in os.environ.get("LINKS", "").split():
+            link = Path(name)            # what save(symlink_from_cwd=True) does
+            link.unlink(missing_ok=True)
+            link.symlink_to(os.path.relpath(out / "fig" / "result.txt"))
     """
 )
 
@@ -146,6 +162,96 @@ class TestRefusesWhatCannotBeSandboxed:
             VerificationStatus.UNKNOWN,
             before,
         )
+
+    def test_the_file_and_the_repair_are_named(self, tmp_path):
+        # Arrange
+        sid, script = _record_original(tmp_path, env_extra={"WRITE_OUTSIDE": "1"})
+        # Act
+        reason = clew.rerun(sid).reason or ""
+        # Assert
+        assert (str(script.parent / "outside.txt") in reason, "stx.io.save" in reason) == (
+            True,
+            True,
+        )
+
+    def test_command_prints_the_file(self, tmp_path):
+        # Arrange
+        _sid, script = _record_original(tmp_path, env_extra={"WRITE_OUTSIDE": "1"})
+        # Act
+        result = CliRunner().invoke(main, ["rerun-dag"])
+        # Assert
+        assert f"saves outside {script.parent / 'analysis_out'}" in result.output
+
+    @pytest.mark.parametrize("where", ["1", "cwd", "absolute"])
+    def test_why_it_is_refused_a_replay_writes_the_original(self, tmp_path, where):
+        # Arrange: replay once with the refusal switched off
+        absolute = tmp_path / "absolute.txt"
+        sid, script = _record_original(
+            tmp_path, env_extra={"WRITE_OUTSIDE": where, "ABSOLUTE": str(absolute)}
+        )
+        original = {
+            "1": script.parent / "outside.txt",
+            "cwd": tmp_path / "work" / "outside.txt",
+            "absolute": absolute,
+        }[where]
+        original.write_text("the original")
+        db = get_db()
+        plan = plan_sandbox(
+            sid, db.get_run(sid), db.get_file_hashes(sid, role="output")
+        )
+        os.environ.update({"WRITE_OUTSIDE": where, "ABSOLUTE": str(absolute)})
+        # Act
+        try:
+            cleanup_sandbox(
+                run_in_sandbox(dataclasses.replace(plan, outside_outputs=[]), db, 60),
+                db,
+            )
+        finally:
+            os.environ.pop("WRITE_OUTSIDE")
+            os.environ.pop("ABSOLUTE")
+        # Assert
+        assert original.read_text() == "abs"
+
+
+@pytest.fixture
+def links_env():
+    os.environ["LINKS"] = "latest.txt"
+    yield
+    os.environ.pop("LINKS", None)
+
+
+class TestLinksOfTheProject:
+    """A script may keep a link in the project to its output; a re-run moves it."""
+
+    def test_link_still_leads_to_the_original(self, tmp_path, links_env):
+        # Arrange
+        sid, script = _record_original(tmp_path)
+        # Act
+        clew.rerun(sid)
+        # Assert
+        assert (tmp_path / "work" / "latest.txt").resolve() == (
+            script.parent / "analysis_out" / "fig" / "result.txt"
+        ).resolve()
+
+    def test_link_keeps_its_text(self, tmp_path, links_env):
+        # Arrange
+        sid, _script = _record_original(tmp_path)
+        link = tmp_path / "work" / "latest.txt"
+        before = os.readlink(link)
+        # Act
+        clew.rerun(sid)
+        # Assert
+        assert os.readlink(link) == before
+
+    def test_link_that_was_not_there_is_not_left_behind(self, tmp_path, links_env):
+        # Arrange
+        sid, _script = _record_original(tmp_path)
+        link = tmp_path / "work" / "latest.txt"
+        link.unlink()
+        # Act
+        clew.rerun(sid)
+        # Assert
+        assert not link.is_symlink()
 
 
 # EOF

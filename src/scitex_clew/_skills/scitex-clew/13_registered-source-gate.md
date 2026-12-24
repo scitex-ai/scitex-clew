@@ -93,6 +93,12 @@ Key points:
 
 * `unsourced` **demotes an otherwise-green (verified) claim** — being
   link-hash-verified does **not** exempt a claim from the source gate.
+* A warning does not exempt it either: a claim whose value nothing checked
+  (`VALUE_UNCHECKED`) is asked for its source too. The message names the files
+  its chain starts from. Register them; for a step done by hand or on another
+  machine register the file it delivered, and record the reason with
+  `clew declare-exception SESSION_ID --reason '...'` (the reason alone does not
+  ground a claim).
 * Hash failures still win: a hash-mismatching ungrounded claim reads **red**,
   not amber.
 * Colour ≠ exit severity: the node is amber, but the gate still **fails**

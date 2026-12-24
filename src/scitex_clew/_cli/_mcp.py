@@ -245,8 +245,14 @@ def install(dry_run, yes) -> None:
 
 
 @mcp.command("doctor", cls=SpecCommand, help_spec=CLI_HELP['doctor'])
-def doctor() -> None:
-    """Check MCP server dependencies and configuration."""
+@click.pass_context
+def doctor(ctx: click.Context) -> None:
+    """Check MCP server dependencies and configuration.
+
+    Exit 0: the server can start. 10: it cannot.
+    """
+    from ._exit_codes import UNVERIFIED
+
     click.echo("Checking MCP dependencies...")
 
     try:
@@ -256,7 +262,7 @@ def doctor() -> None:
     except ImportError:
         click.echo("  [!!] fastmcp not installed")
         click.echo("    Install with: uv pip install 'scitex-clew[all]'")
-        return
+        ctx.exit(UNVERIFIED)
 
     try:
         from .._mcp.server import mcp as mcp_server
@@ -266,7 +272,7 @@ def doctor() -> None:
         click.echo(f"  [OK] MCP server loaded ({tool_count} tools)")
     except Exception as e:
         click.echo(f"  [!!] MCP server error: {e}")
-        return
+        ctx.exit(UNVERIFIED)
 
     click.echo()
     click.echo("MCP server is ready.")

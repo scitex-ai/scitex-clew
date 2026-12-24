@@ -524,7 +524,7 @@ class TestVerifyDagStrictFail:
 
 
 class TestStrictDagViaCLI:
-    def test_dag_strict_json_emits_attribution_result_exit_code_equals_n_0(self, runner, chain_capsule):
+    def test_dag_strict_json_emits_attribution_result_exit_code_equals_n_10(self, runner, chain_capsule):
         # corrupt then call CLI
         # Arrange
         # Arrange
@@ -548,9 +548,9 @@ class TestStrictDagViaCLI:
         # Assert
         # Assert
         # Assert
-        assert result.exit_code == 0, result.output
+        assert result.exit_code == 10, result.output
 
-    def test_dag_strict_json_emits_attribution_payload_status_fail_result_exit_code_equals_n_0(self, runner, chain_capsule):
+    def test_dag_strict_json_emits_attribution_payload_status_fail_result_exit_code_equals_n_10(self, runner, chain_capsule):
         # corrupt then call CLI
         # Arrange
         # Arrange
@@ -571,7 +571,7 @@ class TestStrictDagViaCLI:
         # Act
         # Assert
         # Assert
-        assert result.exit_code == 0, result.output
+        assert result.exit_code == 10, result.output
 
     def test_dag_strict_json_emits_attribution_payload_status_fail_payload_status_fail(self, runner, chain_capsule):
         # corrupt then call CLI
@@ -591,12 +591,12 @@ class TestStrictDagViaCLI:
                 str(chain_capsule["leaf"]),
             ],
         )
-        payload = json.loads(result.output) if result.exit_code == 0 else {}
+        payload = json.loads(result.output)
         # Assert
         assert payload["status"] == "FAIL"
 
 
-    def test_dag_strict_json_emits_attribution_payload_failed_node_is_not_none_result_exit_code_equals_n_0(self, runner, chain_capsule):
+    def test_dag_strict_json_emits_attribution_payload_failed_node_is_not_none_result_exit_code_equals_n_10(self, runner, chain_capsule):
         # corrupt then call CLI
         # Arrange
         # Arrange
@@ -617,7 +617,7 @@ class TestStrictDagViaCLI:
         # Act
         # Assert
         # Assert
-        assert result.exit_code == 0, result.output
+        assert result.exit_code == 10, result.output
 
     def test_dag_strict_json_emits_attribution_payload_failed_node_is_not_none_payload_failed_node_is_not_none(self, runner, chain_capsule):
         # corrupt then call CLI
@@ -637,12 +637,12 @@ class TestStrictDagViaCLI:
                 str(chain_capsule["leaf"]),
             ],
         )
-        payload = json.loads(result.output) if result.exit_code == 0 else {}
+        payload = json.loads(result.output)
         # Assert
         assert payload["failed_node"] is not None
 
 
-    def test_dag_strict_json_emits_attribution_payload_root_cause_is_not_none_result_exit_code_equals_n_0(self, runner, chain_capsule):
+    def test_dag_strict_json_emits_attribution_payload_root_cause_is_not_none_result_exit_code_equals_n_10(self, runner, chain_capsule):
         # corrupt then call CLI
         # Arrange
         # Arrange
@@ -663,7 +663,7 @@ class TestStrictDagViaCLI:
         # Act
         # Assert
         # Assert
-        assert result.exit_code == 0, result.output
+        assert result.exit_code == 10, result.output
 
     def test_dag_strict_json_emits_attribution_payload_root_cause_is_not_none_payload_root_cause_is_not_none(self, runner, chain_capsule):
         # corrupt then call CLI
@@ -683,7 +683,7 @@ class TestStrictDagViaCLI:
                 str(chain_capsule["leaf"]),
             ],
         )
-        payload = json.loads(result.output) if result.exit_code == 0 else {}
+        payload = json.loads(result.output)
         # Assert
         assert payload["root_cause"] is not None
 

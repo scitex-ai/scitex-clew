@@ -170,6 +170,9 @@ def execute(payload: dict):
                         "state": state,
                         "reason": shown(reason),
                         "severity": row.severity,
+                        # Value and record apart: a right number whose file
+                        # came from no recorded run is not a wrong number.
+                        "facts": row.facts,
                         "details": [shown(detail) for detail in row.details],
                     }
                 )

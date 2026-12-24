@@ -88,8 +88,8 @@ names where the project lives on the build host. `project_root` is omitted;
 graph labels are relative to the project root. Every absolute path inside a
 `details` line, `reason`, `graph_error` or `failure.detail` that lies in the
 root is rewritten the same way (`source changed: data/a.json`). A path
-outside the root stays absolute in `location`, `source` (both then carry
-`external: true`) and prose; a graph node never shows it. `source.locator` is the claim's
+outside the root stays absolute in `location`, `source` (both `external: true`)
+and prose; a graph node, and all of a whole bundle, show its file name only. `source.locator` is the claim's
 `source_keys`. `source.value` (contract 1.2.0) is what the source holds NOW at
 that locator: a scalar for a `"."` locator, else `{field: value}`. It is
 omitted when the claim has no locator or nothing could be read there (clew's

@@ -14,6 +14,7 @@ from typing import Any, Dict, List, Optional, Union
 from .._db import get_db
 from ._hash_cache import new_hash_cache
 from ._routes import current_hash_or_none, resolve_file_dag, resolve_producer
+from ._superseded import project_outputs
 from ._types import (
     DAGVerification,
     FileVerification,
@@ -72,16 +73,6 @@ def _topological_sort(adjacency: dict[str, list[str]]) -> list[str]:
     return result
 
 
-def recorded_outputs(db) -> list[str]:
-    """Every output file recorded in the project, newest run first."""
-    outputs: dict[str, None] = {}
-    for run in db.list_runs(limit=10_000):
-        outputs.update(
-            dict.fromkeys(db.get_file_hashes(run["session_id"], role="output"))
-        )
-    return list(outputs)
-
-
 def verify_dag(
     targets: list[str | Path] | None,
     *,
@@ -97,7 +88,8 @@ def verify_dag(
     ----------
     targets : list of str or Path, or None
         Target files to trace back to sources. ``None`` is the whole project:
-        every output recorded in it.
+        every output recorded in it, except files that are gone and belong
+        to a superseded run (:mod:`._superseded`; named in ``.superseded``).
     minimal : bool, optional
         Verify only the file-level pruned graph of the targets (see
         :mod:`scitex_clew._chain._prune`). Default False: run-level closure.
@@ -113,8 +105,9 @@ def verify_dag(
 
     # One read cache for the pass: each run's rows are read once (._pass_cache).
     db = pass_records(get_db())
+    superseded: dict[str, str] = {}
     if targets is None:
-        targets = recorded_outputs(db)
+        targets, superseded = project_outputs(db)
 
     # Resolve targets to leaf session IDs
     leaf_sessions = []
@@ -133,6 +126,7 @@ def verify_dag(
             edges=[],
             status=VerificationStatus.UNKNOWN,
             topological_order=[],
+            superseded=superseded,
         )
 
     # Resolve the DAG with the ONE lineage resolver (hash-bound save->load
@@ -211,6 +205,7 @@ def verify_dag(
         status=status,
         topological_order=topo_order,
         pruned=pruned,
+        superseded=superseded,
     )
 
 
@@ -322,6 +317,7 @@ def verify_dag_strict(
         return {
             "status": "OK",
             "is_verified": True,
+            "superseded": result.superseded,
             "target_files": list(result.target_files),
             "topological_order": list(result.topological_order),
             "failed_node": None,
@@ -391,6 +387,7 @@ def verify_dag_strict(
     return {
         "status": "FAIL",
         "is_verified": False,
+        "superseded": result.superseded,
         "target_files": list(result.target_files),
         "topological_order": list(result.topological_order),
         "failed_node": failed_node,
