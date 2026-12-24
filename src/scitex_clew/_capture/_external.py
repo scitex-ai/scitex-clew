@@ -109,6 +109,8 @@ import time
 from pathlib import Path
 from typing import Any
 
+from ._modules import attributes
+
 __all__ = [
     "ENV_EXTERNAL",
     "ENV_EXTERNAL_EXCLUDE",
@@ -359,11 +361,7 @@ class ExternalPolicy:
         for name, module in list(sys.modules.items()):
             if "." in name or module is None:
                 continue
-            try:
-                attrs = vars(module)
-            except TypeError:
-                continue
-            paths = attrs.get("__path__")
+            paths = attributes(module).get("__path__")
             if paths is None:
                 continue  # a plain top-level module: its dir is a sys.path entry
             try:

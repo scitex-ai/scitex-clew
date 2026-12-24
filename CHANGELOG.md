@@ -7,6 +7,12 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- Recording a run no longer loads packages that the script did not ask for. The search for
+  the project's own modules touched every lazily imported module, and that alone loads
+  one: with the umbrella package installed, each recorded script pulled in the browser
+  tools and pandas. A lazily imported module of the project is recorded once it is used.
+
 ## [0.70.0] — 2026-12-24
 
 ### Added
