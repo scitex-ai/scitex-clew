@@ -141,6 +141,8 @@ __all__ = [
     "register_intermediate",
     "remove_claim",
     "supersede_claim",
+    "confirm_source",
+    "claim_diff",
     # Citations (\cite -> scholar-verified source gate)
     "add_citation",
     "list_citations",
@@ -255,6 +257,8 @@ if TYPE_CHECKING:
         ClaimVerification,
         VerificationResult,
         add_claim,
+        claim_diff,
+        confirm_source,
         add_claims,
         claims_batch,
         export_claims_json,

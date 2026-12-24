@@ -40,6 +40,8 @@ from ._mutate import (
     supersede_claim,
     supersede_claims_by_prefix,
 )
+from ._diff import claim_diff, format_claim_diff
+from ._source_change import confirm_source
 from ._register import add_claim, format_claims, list_claims
 from ._relocate import relocate_claims
 from ._verify import verify_all_claims, verify_claim, verify_claims_dag
@@ -65,6 +67,9 @@ __all__ = [
     "remove_claim",
     "remove_claims_by_prefix",
     "supersede_claim",
+    "confirm_source",
+    "claim_diff",
+    "format_claim_diff",
     "supersede_claims_by_prefix",
     "verify_all_claims",
     "verify_claim",

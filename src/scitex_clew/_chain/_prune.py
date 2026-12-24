@@ -350,6 +350,7 @@ def build_pruned_graph(
     db=None,
     max_depth: int = DEFAULT_MAX_DEPTH,
     keep_unread_config: bool = False,
+    seeds: Iterable[tuple[str, str | None]] = (),
 ) -> PrunedGraph:
     """Prune the provenance graph of ``targets`` at ``level`` (see module doc).
 
@@ -371,6 +372,9 @@ def build_pruned_graph(
         Keep config files a run's session reported as never read (the
         conservative graph). Default False: they are left out at levels 1
         and 2 and listed in ``unread_config``. Level 0 keeps every input.
+    seeds : iterable of (path, hash)
+        Further targets given as a file and the hash it had, for a file that has
+        changed or is gone since; its run is found by the hash.
     """
     if level not in LEVELS:
         raise ValueError(f"prune level must be one of {LEVELS}, got {level!r}")
@@ -382,15 +386,15 @@ def build_pruned_graph(
 
     index = RunIndex(db, keep_unread_config=keep_unread_config)
     resolved_targets: list[str] = []
-    seeds: list[tuple[str, str]] = []
+    producers: list[tuple[str, str]] = []
     unproduced: list[str] = []
-    for path, content_hash in expand_prune_targets(targets):
+    for path, content_hash in [*expand_prune_targets(targets), *seeds]:
         resolved_targets.append(path)
         producer = resolve_producer(db, path, content_hash)
         if producer is None:
             unproduced.append(path)
         else:
-            seeds.append((producer, path))
+            producers.append((producer, path))
 
     if level == LEVEL_RUN_CLOSURE:
         kept_in: dict[str, set[str]] = defaultdict(set)
@@ -398,7 +402,7 @@ def build_pruned_graph(
         parents: dict[str, list[str]] = defaultdict(list)
         fallback: dict[str, str] = {}
         unrecorded: dict[str, set[str]] = {}
-        lineage = resolve_lineage([sid for sid, _ in seeds], db=db, max_depth=max_depth)
+        lineage = resolve_lineage([sid for sid, _ in producers], db=db, max_depth=max_depth)
         for sid in lineage.all_ids:
             kept_in[sid] = set(index.inputs(sid))
             kept_out[sid] = set(index.outputs(sid))
@@ -407,7 +411,7 @@ def build_pruned_graph(
         # Demanded outputs only; each credited to its ORIGINATING producer, so
         # a same-bytes read-back rewrite adds no producer (see ._readback).
         kept_in, kept_out, parents, fallback, unrecorded = walk_demanded(
-            index, seeds, level, max_depth
+            index, producers, level, max_depth
         )
 
     run_ids = set(kept_out) | set(kept_in)
