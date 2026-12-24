@@ -62,7 +62,7 @@ scitex_clew.status(...)
 * [26](26_many-claims.md) — `add_claims` / `claims_batch`: bulk, one export
 * [27](27_claim-supports.md) — `supports=`: claims on claims
 * [29](29_git-provenance.md) — git commits in records; `clew git verify`; Live Paper `source-version.json`; `write_source_version`
-* [30](30_verification-levels.md) — `clew verify --level N`; `verdict_of`
+* [30](30_verification-levels.md) — `clew verify --level N`; `verdict_of`; [33](33_verify-lint.md) — `--lint`
 
 ## Commands and tools
 
@@ -88,6 +88,6 @@ no claims (`20`), and a lineage through a hand-declared step such as an
 
 ## Environment
 
-See [20_env-vars.md](20_env-vars.md) — SCITEX_* env vars.
+See [20](20_env-vars.md).
 
 - [GUI plugin workflow](40_gui-plugin.md) — leaf-owned standalone and hosted interfaces.

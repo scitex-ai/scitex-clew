@@ -89,28 +89,28 @@ take JSON; `{field: locator}` maps fields of a structured value.
 `clew verify` runs in two modes:
 
 - **`clew verify`** (no argument) — claim-set mode. Re-verifies **every**
-  registered claim and exits with a nuanced, documented code. This is the
+  registered claim and exits with a documented code. This is the
   command an AI solver MUST run before signalling DONE.
 - **`clew verify <SESSION>`** — single-run mode. Re-hashes one session's
-  files; now also fail-loud (nonzero exit when the run does not verify).
+  files; nonzero exit when the run does not verify.
 
 Add `--strict` (claim-set mode) to additionally require that each claim's
 source has upstream `@stx.session` lineage — this rejects a hand-written
 leaf (e.g. a hand-edited `results.json`) even when its hash matches.
+Add `--lint` to run the SciTeX linter over the project too ([33](33_verify-lint.md)).
 
 A claim whose recorded lineage is **stale** (an upstream input changed after
 the pipeline ran, or a run in the lineage failed) exits `18 STALE_LINEAGE`
-in BOTH modes — a stale claim is never reported verified.
+in BOTH modes.
 
 Per-pattern **severity** is configurable: each outcome can be `error` (fails
 the run), `warning` (reported, tolerated, exit `0`), or `ignore`, via
 `verify.severity` in `.scitex/clew/config.yaml` (user- and project-level; see
 [20_env-vars.md](20_env-vars.md#config-files-scitexclew)). Pass an explicit
 file/dir with `clew verify --config PATH`. Defaults: every pattern is `error`
-except `no_lineage` and `value_unchecked` (`warning`, which `--strict`
-promotes to `error`), and `env_not_reproducible` and
-`child_process_unrecorded` (`warning`; `--strict` promotes them to `error`
-unless the config sets their severity explicitly).
+except `no_lineage` and those marked Warning below. `--strict` makes these an
+`error`; except for `no_lineage` and `value_unchecked`, a severity set in the
+config wins.
 
 | Exit | Name             | Meaning                                                          |
 |------|------------------|------------------------------------------------------------------|
@@ -130,16 +130,16 @@ unless the config sets their severity explicitly).
 | `25` | `EXCEPTION` | lineage passes through a hand-declared step ([offline run](23_offline-runs.md)); warning, also under `--strict`; error with `--fail-on-exception` |
 | `31` | `CHILD_PROCESS_UNRECORDED` | a run started another program whose reads were not recorded. Warning; error under `--strict`. See [31](31_child-processes.md) |
 | `32` | `READ_UNRECORDED` | a run read a file that could not be recorded. Warning; error under `--strict`. See [16](16_unconscious-capture.md) |
+| `33` | `LINT_ERROR` | `--lint` only: a linter error in a file behind a claim, or the project was not checked. Warning; error under `--strict` |
 
-When several `error`-severity classes co-occur, the single returned code is
-the highest-severity one (tamper/missing > value-mismatch > verify-error > stale-lineage > external-missing > unverified > unsourced > read-unrecorded > child-process-unrecorded > env-not-reproducible > no-lineage > value-unchecked > exception > empty);
+When several `error` classes co-occur, the code is the highest-severity one
+(tamper/missing > value-mismatch > verify-error > stale-lineage > external-missing > unverified > unsourced > read-unrecorded > child-process-unrecorded > env-not-reproducible > no-lineage > value-unchecked > exception > empty > lint-error);
 `warning`/`ignore` patterns never set the exit code (they surface under
 `warnings` in `--json`).
 `DONE` is legitimate **only on exit `0`**; on any nonzero exit the agent
 must abstain honestly (`null` + reason) instead of claiming success. The
-codes are stable constants in `scitex_clew._cli._exit_codes` and are also
-exposed as `exit_code` / `exit_name` / `counts` in `--json` output and via
-the `clew.verify_all_claims(...)` Python API.
+codes are stable; `--json` and `clew.verify_all_claims(...)` give them as
+`exit_code` / `exit_name` / `counts`.
 
 ## Examples
 

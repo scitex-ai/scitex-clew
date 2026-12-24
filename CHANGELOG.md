@@ -21,6 +21,12 @@ versions follow [Semantic Versioning](https://semver.org/).
   `clew export-evidence`, on the claim and on the edges into it.
 - `clew export-evidence` marks a file as `author_registered` when its recorded bytes match a
   source the author registered with `clew register-source`.
+- `scitex-clew verify --lint` (`scitex_clew.lint_project`) runs the SciTeX linter over the whole
+  project next to the claims. Errors in files behind a claim are listed with the claims that
+  depend on them, the rest as counts. With `--strict` such an error, or a project that could
+  not be checked, exits with the new code 33 `LINT_ERROR` (`verify.severity.lint_error`).
+  What the project waives is shown: each `# stx-allow` behind a claim with its reason, and
+  the rules and folders that its linter configuration takes out.
 
 ### Fixed
 - The release build runs on every CI runner. It needed Apptainer and the build image at
