@@ -202,8 +202,16 @@ def format_status(status: Dict[str, Any]) -> str:
     lines.append("=" * 40)
     lines.append("")
 
+    # The last three were added later: a status dict without them still formats.
+    others = [
+        (label, status.get(f"{label.lower()}_count", 0))
+        for label in ("Failed", "Suspect", "Unknown")
+    ]
     total = (
-        status["verified_count"] + status["mismatch_count"] + status["missing_count"]
+        status["verified_count"]
+        + status["mismatch_count"]
+        + status["missing_count"]
+        + sum(count for _label, count in others)
     )
     lines.append(f"Total runs tracked: {total}")
     lines.append(
@@ -213,6 +221,9 @@ def format_status(status: Dict[str, Any]) -> str:
     lines.append(
         f"  {Colors.YELLOW}○{Colors.RESET} Missing:  {status['missing_count']}"
     )
+    for label, count in others:
+        if count:
+            lines.append(f"  {Colors.YELLOW}○{Colors.RESET} {label + ':':<9} {count}")
     lines.append("")
 
     if status["mismatched"]:
@@ -238,7 +249,11 @@ def format_status(status: Dict[str, Any]) -> str:
         if len(status["missing"]) > 10:
             lines.append(f"  ... and {len(status['missing']) - 10} more runs")
 
-    if not status["mismatched"] and not status["missing"]:
+    if (
+        not status["mismatched"]
+        and not status["missing"]
+        and not any(count for _label, count in others)
+    ):
         lines.append(f"{Colors.GREEN}All tracked files verified!{Colors.RESET}")
 
     return "\n".join(lines)

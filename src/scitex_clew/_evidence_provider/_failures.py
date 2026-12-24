@@ -25,10 +25,11 @@ failed is not a node (no locator, no lineage, the environment).
 from __future__ import annotations
 
 import copy
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from pathlib import Path
 
-from ._graph import relative_to_root
+from .._exchange._relpaths import external_name
+from ._graph import is_external, relative_to_root
 from ._states import value_difference
 
 __all__ = ["CHAIN_OUTCOMES", "mark_failures"]
@@ -99,33 +100,39 @@ def mark_failures(
     details: Iterable[str],
     source_file: str | None,
     root: Path,
+    file_ids: Mapping[str, str],
 ) -> dict:
     """A copy of ``graph`` whose broken nodes carry ``failure``.
+
+    ``file_ids`` maps each drawn file's recorded path to its node id: an
+    external file's label is not its path, and two may have the same name.
 
     Must run inside the claim's :func:`project_root` block when ``outcome``
     is a chain outcome (it re-verifies the chain from the store).
     """
     graph = copy.deepcopy(graph)
-    by_label = {n["label"]: n for n in graph["nodes"] if n["kind"] != "process"}
+    by_id = {n["id"]: n for n in graph["nodes"]}
+    by_file = {relative_to_root(p, root): by_id[i] for p, i in file_ids.items()}
     runs = {n["label"]: n for n in graph["nodes"] if n["kind"] == "process"}
     claim = next((n for n in graph["nodes"] if n["kind"] == "claim"), None)
-    source_label = relative_to_root(source_file, root) if source_file else None
+    source_key = relative_to_root(source_file, root) if source_file else None
 
     on, failure = _source_failure(outcome, reason, list(details))
-    if on == "source" and source_label in by_label:
-        by_label[source_label]["failure"] = failure
+    if on == "source" and source_key in by_file:
+        by_file[source_key]["failure"] = failure
     elif on == "claim" and claim is not None:
         claim["failure"] = failure
 
     if outcome in CHAIN_OUTCOMES and source_file:
         for where, key, fail in _chain_failures(source_file, root):
             run_sid = fail.pop("_run", None)
-            node = by_label.get(key) if where == "file" else runs.get(key)
+            node = by_file.get(key) if where == "file" else runs.get(key)
             if node is None and where == "file" and run_sid in runs:
                 # Recorded by the run but pruned from the drawn pruned graph: say so
                 # on the run, naming the file.
                 node = runs[run_sid]
-                fail = {**fail, "detail": f"{key}: {fail['detail']}"}
+                named = external_name(key, None, root) if is_external(key, root) else key
+                fail = {**fail, "detail": f"{named}: {fail['detail']}"}
             if node is not None and "failure" not in node:
                 node["failure"] = fail
     return graph

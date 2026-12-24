@@ -70,6 +70,30 @@ class TestResolveStatusGate:
         # Assert
         assert resolved == "verified"
 
+    def test_unrecorded_keeps_its_name(self):
+        # Arrange
+        stored = "unrecorded"
+        # Act
+        resolved = _resolve_status(stored, False, False)
+        # Assert
+        assert resolved == "unrecorded"
+
+    def test_ungrounded_demotes_unrecorded_to_unsourced(self):
+        # Arrange
+        stored = "unrecorded"
+        # Act
+        resolved = _resolve_status(stored, False, False, False)
+        # Assert
+        assert resolved == "unsourced"
+
+    def test_unrecorded_folds_to_suspect_for_readers(self):
+        # Arrange
+        stored = "unrecorded"
+        # Act
+        group = _resolve_display_group(stored, False, False)
+        # Assert
+        assert group == "suspect"
+
     def test_mismatch_outranks_unsourced(self):
         # Arrange — hash failure beats the source gate (red, not amber).
         # Act
@@ -126,17 +150,17 @@ class TestPaletteMembership:
         # Assert — v1.4.1 operator decision: unsourced folds into suspect.
         assert group == "suspect"
 
-    def test_palette_has_exactly_eight_states(self):
+    def test_palette_has_exactly_nine_states(self):
         # Arrange
         palette = _CLAIM_PALETTE
         # Act
         n = len(palette)
         # Assert
-        assert n == 8
+        assert n == 9
 
 
 # --------------------------------------------------------------------------- #
-# 2. CUD delta-E floor — 8 states, 28 pairs, 4 vision conditions
+# 2. CUD delta-E floor — 9 states, 36 pairs, 4 vision conditions
 # --------------------------------------------------------------------------- #
 
 # Machado-2009 CVD matrices at severity 1.0 (applied in LINEAR sRGB).
@@ -208,9 +232,9 @@ def _de76(a, b):
     return math.sqrt(sum((x - y) ** 2 for x, y in zip(a, b)))
 
 
-class TestCudPaletteEightState:
-    def test_all_28_pairs_clear_threshold_across_all_conditions(self):
-        # Arrange — every unordered pair of the 8 locked hues.
+class TestCudPaletteNineState:
+    def test_all_36_pairs_clear_threshold_across_all_conditions(self):
+        # Arrange — every unordered pair of the 9 locked hues.
         conditions = ("normal", "protan", "deutan", "tritan")
         # Act — the minimum CIE76 distance over all pairs x all conditions.
         worst = math.inf

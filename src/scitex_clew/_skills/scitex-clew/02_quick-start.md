@@ -15,7 +15,7 @@ uv pip install 'scitex-clew[all]'       # batteries-included (click, fastmcp, ma
 uv pip install 'scitex-clew[dev]'       # + testing tooling
 ```
 
-## Public API (19 functions)
+## Public API (most used functions)
 
 ```python
 import scitex_clew as clew
@@ -57,9 +57,11 @@ clew.init_examples(dest)           # scaffold example pipeline
 ```python
 import scitex_clew as clew
 
-# Like git status — shows verified/mismatch/missing/unknown counts
+# Like git status
 result = clew.status()
-# Returns dict: {verified, mismatch, missing, unknown, total}
+print(result["verified_count"], result["mismatch_count"],
+      result["missing_count"], result["failed_count"], result["suspect_count"])
+# result["mismatched"], ["missing"], ["failed"] and ["suspect"] list the runs
 ```
 
 ## Verify a session run
@@ -68,7 +70,7 @@ result = clew.status()
 # Verify by session ID (hash check — fast)
 rv = clew.run("2025Y-11M-18D-09h12m03s_HmH5")
 print(rv.is_verified)       # True / False
-print(rv.status.value)      # 'verified' / 'mismatch' / 'missing' / 'unknown'
+print(rv.status.value)      # verified / mismatch / missing / suspect / failed / unknown
 
 for f in rv.files:
     print(f.path, f.role, f.is_verified)
@@ -98,7 +100,7 @@ for r in runs:
 ## Hash utilities
 
 ```python
-# Hash a single file (returns first 32 hex chars of SHA256)
+# Hash a single file (full SHA-256, 64 hex characters)
 h = clew.hash_file("data.csv")
 
 # Hash all files in a directory

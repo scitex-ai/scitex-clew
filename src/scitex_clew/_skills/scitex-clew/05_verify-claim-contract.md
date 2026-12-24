@@ -1,18 +1,14 @@
 ---
 description: |
   [TOPIC] verify_claim consumer contract
-  [DETAILS] Exact call/return contract of verify_claim for downstream consumers (scitex-live-paper, scitex-writer) — signature, return shape, the two status vocabularies, DB selection precedence, the v1.3 full-7 palette + 4-bucket display collapse, and what clew deliberately does NOT do (git checkout).
+  [DETAILS] Exact call/return contract of verify_claim for downstream consumers (scitex-live-paper, scitex-writer) — signature, return shape, the two status vocabularies, DB selection precedence, the 9-status palette + 4-bucket display collapse, and what clew does NOT do (git checkout).
 tags: [scitex-clew-verify-claim-contract]
 ---
 
-# `verify_claim` — the consumer contract (v0.7.0)
+# `verify_claim` — the consumer contract
 
-Audited against `src/scitex_clew/_claim/_verify.py` and
-`src/scitex_clew/_claim/_model.py` at **v0.7.0**. A real consumer
-(scitex-live-paper, 2026-06-28) integrated against an imagined API —
-`against=`/`bundle_root=` kwargs, clew-does-checkout, top-level
-`result["status"]`/`verified_at` — and mismatched on all four axes.
-This page is the binding contract.
+Checked against `src/scitex_clew/_claim/_verify.py` and `_model.py` of
+0.71.0. This page is the binding contract.
 
 ## 1. Signature — one positional, no commit arg, NO checkout
 
@@ -24,14 +20,13 @@ result = clew.verify_claim(claim_id_or_location)   # -> Dict
 - `claim_id_or_location: str` — a `claim_id`, a `"paper.tex:L42"`
   location, or a bare file path (first claim on that file).
 - There is **no** `against=`, `bundle_root=`, or commit argument.
-- The only other parameters are the internal perf kwargs
-  `hash_cache=None` / `chain_cache=None` (per-pass caches threaded in by
-  `verify_all_claims`); consumers pass the single positional.
-- **clew never runs git.** It re-hashes `claim.source_file` **on disk,
+- `project_root="/abs/paper"` is the one other argument for consumers: it
+  selects the project without `chdir`. The rest (`hash_cache`, `chain_cache`,
+  `env_cache`, `records`) are internal caches.
+- **`verify_claim` never checks out a commit.** It re-hashes `claim.source_file` **on disk,
   at its current state** (SHA-256 via `src/scitex_clew/_hash.py`). To
   verify "as of commit X", the HOST must check out X first, then call
-  `verify_claim`. This git-agnosticism is by design — there is no
-  verify-at-commit helper.
+  `verify_claim`.
 - Side effect: the claim row's `status` and `verified_at` are **written
   back to the DB** on every resolved verification (`_update_claim_status`).
 
@@ -43,7 +38,7 @@ Unresolved lookup (the ONLY case with a top-level `"status"`):
 {"status": "not_found", "message": "No claim found for '...'"}
 ```
 
-Resolved claim — exactly four top-level keys:
+Resolved claim — these four keys are always present:
 
 | Key | Type | Meaning |
 |---|---|---|
@@ -52,7 +47,12 @@ Resolved claim — exactly four top-level keys:
 | `chain_verified` | bool | upstream `@stx.session` provenance chain verifies (`verify_chain`) |
 | `details` | list[str] | human-readable notes (hash match/mismatch, chain run counts, errors) |
 
-`result["claim"]` fields (`_claim/_model.py::Claim.to_dict`): `claim_id`,
+More keys appear when they apply: `value_checks`, `value_verified`,
+`chain_status`, `environment_findings`, `supports`, `source_references`,
+`source_change`, `exceptions`, `external_missing`, `child_processes`,
+`unrecorded_reads`, `provenance_gap` and others. Ignore keys you do not know.
+
+`result["claim"]` fields, and more when set (`_claim/_model.py::Claim.to_dict`): `claim_id`,
 `file_path`, `line_number`, `claim_type`, `claim_value`, `source_session`,
 `source_file`, `source_hash`, `registered_at`, `verified_at`, `status`.
 
@@ -63,7 +63,7 @@ Gotchas:
 - `result["claim"]["status"]` IS refreshed to this pass's outcome;
   `result["claim"]["verified_at"]` is the value as read at resolution
   time (the DB row gets a new timestamp, the returned dict does not).
-- A claim with no `source_file` returns `source_verified=False`,
+- A claim with no `source_file` and no `supports` returns `source_verified=False`,
   `chain_verified=False`, empty `details`, stored status untouched.
 - `resolved_status` / `color` / `display_group` / `display_color` are
   **NOT in this return** — they are claims.json enrichment fields (§5).
@@ -92,31 +92,31 @@ is left unbound and reported (`external` = never produced by a run,
 `unmatched` = produced, but not these bytes).
 
 **(b) Claim `status` strings** (stored on the claims row): `registered`,
-`verified`, `suspect`, `mismatch`, `missing` — plus `not_found` as a
-lookup outcome (never stored). Written by `verify_claim`:
+`verified`, `suspect`, `mismatch`, `missing`, `unrecorded` — plus `not_found`
+as a lookup outcome (never stored). Written by `verify_claim`:
 
 | Outcome | Claim `status` |
 |---|---|
 | source file gone | `missing` |
 | stored hash ≠ current hash | `mismatch` |
+| source saved while the store was unavailable, so no record | `unrecorded` |
+| stated value differs from the source | `mismatch` |
+| value not checked, a read not recorded, or a support fails | `suspect` |
 | hash matches, lineage exists but fails (exit `STALE_LINEAGE`) | `suspect` |
 | hash matches, no lineage at all | `suspect` |
 | hash matches, chain verifies | `verified` |
 | never verified | `registered` (initial) |
 
-**0.7.0 rename: `partial` → `suspect`.** The claim status `partial` no
-longer exists; legacy stored `"partial"` rows are normalized to
-`"suspect"` at read time (`_LEGACY_STATUS_MAP` in `_claim/_model.py`).
-`suspect` now deliberately spans BOTH vocabularies — that was the point
-of the rename: one word for "locally valid, upstream not confirmed".
+`suspect` is used in BOTH lists on purpose: "locally valid, upstream not
+confirmed". Old stored `"partial"` rows are read as `"suspect"`.
 
-## 4. claims.json v1.3 fields + precedence (0.7.0)
+## 4. claims.json fields + precedence
 
 `export_claims_json()` (`src/scitex_clew/_claim/_export.py`) enriches
 each claim with:
 
-- `resolved_status` — the single full-7 status after precedence:
-  `mismatch`/`missing` > [**verified claims only**: `exception` >
+- `resolved_status` — the single status after precedence:
+  `mismatch`/`missing` > `unsourced` > `unrecorded` > [**verified claims only**: `exception` >
   `frozen`] > `suspect` > `verified` > `registered`. Chain overrides
   (exception/frozen) NEVER promote an unverified claim — no false-green.
 - `color` — bare 6-hex (no `#`) for the resolved status (§5).
@@ -128,11 +128,11 @@ each claim with:
 - (1.5) `file_path` / `source_file`: project-relative inside the root, else absolute with `<field>_external: true`.
 - (1.6) figure claims with a `source_file` (the figure itself): `figure_path` (= exported `source_file`) and `figure_id` (its stem); bundles copy it to `figz/<figure_id>.<ext>`, which live-paper reads as `extras.figure_id`. Build bundles with `clew export-live-paper` (or `export_live_paper_bundle`): it names each blob from that same `figure_id` and copies the claim's source, never the manuscript's renamed media copy (e.g. writer's `01_concept.png`). A hand-built bundle that copies the media files instead leaves every figure claim without an image; `scitex-live-paper validate` flags it.
 
-Top-level: `schema_version` (`"1.6"`), `palette` (full-7),
+Top-level: `schema_version` (`"1.7"`), `palette` (9 statuses),
 `display_palette`, `display_groups` (collapse map), `paths`, `attestation`, `legend`, `exceptions`,
-`claims`. `1.7-unified` applies the same rule (+ `link`, citation `manuscript_file`).
+`claims_count`, `claims`, `citations_count`, `citations`. `1.7-unified` applies the same rule (+ `link`, citation `manuscript_file`).
 
-## 5. Canonical palette (v1.3 full-7) — supersedes all older tables
+## 5. Canonical palette (9 statuses)
 
 Source of truth: `_CLAIM_PALETTE` in `src/scitex_clew/_claim/_model.py`.
 Bare 6-hex, no `#`, no light/dark variants:
@@ -146,17 +146,16 @@ Bare 6-hex, no `#`, no light/dark variants:
 | `registered` | `6e7781` | grey |
 | `exception` | `8250df` | violet |
 | `frozen` | `0072b2` | blue (Okabe-Ito) |
+| `unsourced` | `b26a00` | burnt amber ([13](13_registered-source-gate.md)) |
+| `unrecorded` | `fae17d` | pale yellow |
 
 4-bucket display collapse (`_DISPLAY_GROUPS` / `_DISPLAY_PALETTE`):
-`verified`+`frozen` → **verified** `2da44e`; `suspect`+`registered` →
-**suspect** `d29922`; `mismatch`+`missing` → **failed** `cf222e`;
+`verified`+`frozen` → **verified** `2da44e`;
+`suspect`+`registered`+`unsourced`+`unrecorded` → **suspect** `d29922`; `mismatch`+`missing` → **failed** `cf222e`;
 `exception` → **exception** `8250df`.
 
-> **Migration note.** Any consumer still holding the pre-v1.3 table
-> (`partial d29922`, `missing cf222e`, light/dark variants) has a stale
-> copy — that table is SUPERSEDED. Do not hardcode either table: read
-> `palette` / `display_palette` / `display_groups` from the exported
-> claims.json.
+Do not hardcode these tables: read `palette` / `display_palette` /
+`display_groups` from the exported claims.json.
 
 ## 6. Store selection — two steps, one switch
 

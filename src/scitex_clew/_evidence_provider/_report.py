@@ -23,8 +23,10 @@ The report is shown to Live Paper readers, so it never names where the
 project lives on the build host (contract 1.3.0): ``project_root`` is
 omitted and ``project_name`` (the root's basename) names the project; every
 path, including those inside ``details``, ``reason``, ``graph_error`` and a
-node's ``failure.detail``, is project-relative, and a path outside the root
-stays absolute and is flagged ``external``.
+node's ``failure.detail``, is project-relative. A ``source`` or ``location``
+file outside the root stays absolute and is flagged ``external``, as the
+contract says; a graph node outside the root is flagged too, and named without
+its path (:mod:`._graph`).
 """
 
 from __future__ import annotations
@@ -36,6 +38,7 @@ from typing import Any
 import scitex_logging as slogging
 
 from .._exchange._relpaths import portable_text, text_without_host_paths
+from ._author import mark_registered, mark_relation, registered_sources, relation
 from ._failures import mark_failures
 from ._graph import is_external, pruned_to_graph, relative_to_root
 from ._shared import share_graphs
@@ -155,11 +158,13 @@ def _claim_graph(
     from .._db import get_db
 
     db = get_db()
+    file_ids: dict[str, str] = {}
     graph = pruned_to_graph(
         build_pruned_graph([claim_id], level=PRUNE_LEVEL, db=db),
         claim_id,
         root,
         run_lookup=db.get_run,
+        file_ids=file_ids,
     )
     graph = mark_failures(
         graph,
@@ -168,6 +173,7 @@ def _claim_graph(
         details=details,
         source_file=source_file,
         root=root,
+        file_ids=file_ids,
     )
     for node in graph["nodes"]:
         failure = node.get("failure")
@@ -263,6 +269,7 @@ def _entry(
     renderer=_NO_RENDER,
     records: Mapping | None = None,
     rows: Mapping | None = None,
+    registered: Mapping[str, str] | None = None,
 ) -> dict:
     details = [str(d) for d in (row.details or [])]
     state, reason, status = classify_outcome(row.outcome, details)
@@ -293,6 +300,9 @@ def _entry(
         # honest verdict + level reached (scitex_clew._levels): additive
         "verification": verdict_of(record, row.outcome),
     }
+    linked = relation(record)
+    if linked:
+        entry["evidence_relation"] = linked
     environment = _environment_block(row, root)
     if environment is not None:
         if state == SUPPORTED:
@@ -305,8 +315,8 @@ def _entry(
     rows = rows if rows is not None else {row.claim_id: row}
     if not source_file:
         # A claim resting on other claims has a graph of claim nodes (1.6.0).
-        entry["graph"] = add_support_nodes(
-            None, row.claim_id, records, rows, state=state
+        entry["graph"] = mark_relation(
+            add_support_nodes(None, row.claim_id, records, rows, state=state), linked
         )
         if entry["graph"] is None:
             entry["graph_error"] = (
@@ -332,6 +342,8 @@ def _entry(
             rows,
             state=state,
         )
+        mark_relation(entry["graph"], linked)
+        mark_registered(entry["graph"], root, registered)
     except Exception as exc:  # noqa: BLE001 - surfaced per claim as graph_error
         entry["graph"] = None
         entry["graph_error"] = portable_text(
@@ -391,6 +403,7 @@ def build_evidence_report(
         result = verify_all_claims(strict=True, severity_overrides=ENVIRONMENT_AS_NOTE)
         records = {c.claim_id: c for c in list_claims(limit=_CLAIM_LIMIT)}
         rows = {row.claim_id: row for row in result.claims}
+        registered = registered_sources() if with_graphs else {}
         claims = [
             _entry(
                 row,
@@ -400,6 +413,7 @@ def build_evidence_report(
                 renderer,
                 records=records,
                 rows=rows,
+                registered=registered,
             )
             for row in result.claims
             if wanted is None or row.claim_id in wanted
@@ -461,6 +475,8 @@ def build_evidence_graph(
                 source_file=record.source_file or row.source_file,
             )
         graph = add_support_nodes(graph, claim_id, records, rows, state=state)
+        mark_relation(graph, relation(record))
+        mark_registered(graph, root, registered_sources())
     return _attach_rendering(
         graph, _render_option(options), state=state, claim_type=record.claim_type
     )

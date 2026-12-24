@@ -3,8 +3,8 @@ The verify_claim Consumer Contract
 
 This page is the binding call/return contract of
 :func:`scitex_clew.verify_claim` for downstream consumers
-(scitex-live-paper, scitex-writer). It is audited against the source at
-**v0.7.0** (``src/scitex_clew/_claim/_verify.py`` and
+(scitex-live-paper, scitex-writer). It is checked against the source of
+0.71.0 (``src/scitex_clew/_claim/_verify.py`` and
 ``src/scitex_clew/_claim/_model.py``).
 
 Motivation: a consumer once integrated against an imagined API —
@@ -25,13 +25,12 @@ Signature — one positional, no commit argument, no checkout
   location string, or a bare file path (resolves to the first claim on
   that file).
 - There is **no** ``against=``, ``bundle_root=``, or commit argument.
-  The only other parameters are internal per-pass performance caches
-  (``hash_cache=None`` / ``chain_cache=None``) threaded in by
-  ``verify_all_claims``.
-- **Clew never runs git.** It re-hashes the claim's ``source_file`` on
-  disk, at its *current* state. To verify "as of commit X", the host
-  must check out X first, then call ``verify_claim``. This
-  git-agnosticism is by design; there is no verify-at-commit helper.
+- ``project_root="/abs/paper"`` is the one other argument for consumers: it
+  selects the project without ``chdir``. The remaining parameters are
+  internal caches.
+- **verify_claim never checks out a commit.** It re-hashes the claim's
+  ``source_file`` on disk, at its *current* state. To verify "as of commit X", the host
+  must check out X first, then call ``verify_claim``.
 - Side effect: the claim row's ``status`` and ``verified_at`` are
   written back to the database on every resolved verification.
 
@@ -45,7 +44,10 @@ An unresolved lookup is the **only** case with a top-level ``status``:
 
    {"status": "not_found", "message": "No claim found for '...'"}
 
-A resolved claim returns exactly four top-level keys:
+A resolved claim always has these four top-level keys. More keys appear when
+they apply (``chain_status``, ``value_checks``, ``environment_findings``,
+``supports``, ``exceptions``, ``external_missing``, ``provenance_gap`` and
+others); ignore keys you do not know.
 
 .. list-table::
    :header-rows: 1
@@ -59,7 +61,7 @@ A resolved claim returns exactly four top-level keys:
      - ``Claim.to_dict()``: ``claim_id``, ``file_path``, ``line_number``,
        ``claim_type``, ``claim_value``, ``source_session``,
        ``source_file``, ``source_hash``, ``registered_at``,
-       ``verified_at``, ``status``
+       ``verified_at``, ``status``, and more when set
    * - ``source_verified``
      - bool
      - stored ``source_hash`` matches the fresh re-hash of ``source_file``
@@ -79,7 +81,7 @@ Gotchas:
   time (the DB row receives a new timestamp, the returned dict does not).
 - ``resolved_status`` / ``color`` / ``display_group`` /
   ``display_color`` are **not** in this return — they are claims.json
-  (schema v1.3) enrichment fields written by
+  enrichment fields written by
   :func:`scitex_clew.export_claims_json`.
 
 
@@ -88,11 +90,12 @@ Two status vocabularies
 
 **(a)** ``VerificationStatus`` enum
 (``src/scitex_clew/_chain/_types.py``) — for runs, files, chains, and
-DAGs: ``VERIFIED``, ``MISMATCH``, ``SUSPECT``, ``MISSING``, ``UNKNOWN``.
+DAGs: ``VERIFIED``, ``MISMATCH``, ``SUSPECT``, ``FAILED``, ``MISSING``,
+``UNKNOWN``.
 
 **(b)** Claim ``status`` strings stored on the claims row:
-``registered``, ``verified``, ``suspect``, ``mismatch``, ``missing`` —
-plus ``not_found`` as a lookup outcome (never stored).
+``registered``, ``verified``, ``suspect``, ``mismatch``, ``missing``,
+``unrecorded`` — plus ``not_found`` as a lookup outcome (never stored).
 
 .. list-table::
    :header-rows: 1
@@ -104,6 +107,12 @@ plus ``not_found`` as a lookup outcome (never stored).
      - ``missing``
    * - stored hash differs from current hash
      - ``mismatch``
+   * - source saved while the store was unavailable, so no record
+     - ``unrecorded``
+   * - stated value differs from the source
+     - ``mismatch``
+   * - value not checked, a read not recorded, or a support fails
+     - ``suspect``
    * - hash matches, chain fails
      - ``suspect``
    * - hash matches, chain verifies
@@ -123,19 +132,22 @@ vocabularies (e.g. the unified feed's ``badge_state``:
 vocabulary.
 
 
-claims.json v1.3 enrichment and precedence
-------------------------------------------
+claims.json enrichment and precedence
+-------------------------------------
 
 ``export_claims_json()`` adds per claim: ``resolved_status``, ``color``
 (bare 6-hex, no ``#``), ``chain_has_exception``, ``chain_has_frozen``,
 ``display_group``, ``display_color``, ``exception_reasons``.
 
 ``resolved_status`` follows the precedence
-``mismatch``/``missing`` > [**verified claims only**: ``exception`` >
+``mismatch``/``missing`` > ``unsourced`` > ``unrecorded`` > [**verified claims only**: ``exception`` >
 ``frozen``] > ``suspect`` > ``verified`` > ``registered``. Chain
 overrides never promote an unverified claim — no false-green.
 
-Canonical full-7 palette (``_CLAIM_PALETTE``, bare hex):
+``claims.json`` (``schema_version`` ``"1.7"``) also lists the citations apart from
+the claims (``citations``, ``citations_count``).
+
+Canonical palette (``_CLAIM_PALETTE``, bare hex):
 
 .. list-table::
    :header-rows: 1
@@ -165,14 +177,18 @@ Canonical full-7 palette (``_CLAIM_PALETTE``, bare hex):
    * - ``frozen``
      - ``0072b2``
      - blue (Okabe-Ito)
+   * - ``unsourced``
+     - ``b26a00``
+     - burnt amber
+   * - ``unrecorded``
+     - ``fae17d``
+     - pale yellow
 
 4-bucket display collapse: ``verified``\ +\ ``frozen`` → **verified**;
-``suspect``\ +\ ``registered`` → **suspect**;
+``suspect``\ +\ ``registered``\ +\ ``unsourced``\ +\ ``unrecorded`` → **suspect**;
 ``mismatch``\ +\ ``missing`` → **failed**; ``exception`` →
-**exception**. Consumers holding the pre-v1.3 table (``partial
-d29922``, ``missing cf222e``, light/dark variants) have a stale copy —
-read ``palette`` / ``display_palette`` / ``display_groups`` from the
-exported claims.json instead of hardcoding.
+**exception**. Do not hardcode these tables: read ``palette`` /
+``display_palette`` / ``display_groups`` from the exported claims.json.
 
 
 Database selection precedence

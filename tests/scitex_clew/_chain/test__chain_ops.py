@@ -346,9 +346,13 @@ def test_get_status_handles_empty_db():
         "mismatch_count": 0,
         "missing_count": 0,
         "failed_count": 0,
+        "suspect_count": 0,
+        "unknown_count": 0,
         "mismatched": [],
         "missing": [],
         "failed": [],
+        "suspect": [],
+        "unknown": [],
     }
 
 

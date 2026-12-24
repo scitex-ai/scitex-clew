@@ -67,10 +67,14 @@ class TestPublicAPI:
         # 2026-12-24).
         # +1 for ``origin`` (where a number in the text comes from, or "not
         # known", 2026-12-24).
+        # +2 for ``sync_claims`` / ``ClaimSpec`` (one registrar's current
+        # claim set; claims that left it are withdrawn, 2026-12-24).
+        # +1 for ``lint_project`` (the linter over the project, next to the
+        # claims, 2026-12-24).
         # Arrange
         # Act
         # Assert
-        assert len(clew.__all__) == 76
+        assert len(clew.__all__) == 79
 
     def test_all_names_set_clew_all_expected(self):
         # Arrange
@@ -92,6 +96,7 @@ class TestPublicAPI:
             "add_claims",
             "claim_diff",
             "origin",
+            "lint_project",
             "confirm_source",
             "claims_batch",
             "list_claims",
@@ -107,6 +112,8 @@ class TestPublicAPI:
             "register_intermediate",
             "remove_claim",
             "supersede_claim",
+            "sync_claims",
+            "ClaimSpec",
             "add_citation",
             "list_citations",
             "verify_citations",

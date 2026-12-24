@@ -143,6 +143,28 @@ def test_a_claim_on_gapped_content_is_unverified_strict(claim_on_gapped_output):
     assert code == UNVERIFIED
 
 
+def test_a_claim_on_gapped_content_is_exported_as_unrecorded(
+    claim_on_gapped_output, tmp_path
+):
+    # Arrange
+    out = tmp_path / "claims.json"
+    # Act
+    clew.export_claims_json(path=out, read_only=False)
+    # Assert
+    assert json.loads(out.read_text())["claims"][0]["resolved_status"] == "unrecorded"
+
+
+def test_the_hint_of_a_gapped_claim_says_to_save_again(
+    claim_on_gapped_output, tmp_path
+):
+    # Arrange
+    out = tmp_path / "hints.json"
+    # Act
+    clew.export_manuscript_hints(path=out, read_only=False)
+    # Assert
+    assert "Save it again" in json.loads(out.read_text())["hints"][0]["message"]
+
+
 def test_a_gap_for_other_content_does_not_apply(saved_during_outage):
     # Arrange: the file was rewritten after the unrecorded save
     out = saved_during_outage["out"]

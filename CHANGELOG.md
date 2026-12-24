@@ -7,6 +7,63 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.72.0] — 2026-12-25
+
+### Added
+- `clew claim sync` (`scitex_clew.sync_claims`, MCP `clew_sync_claims`) makes a claims file
+  the current claim set of one registrar and document: it adds and updates the listed claims
+  and withdraws those that the same registrar no longer lists. Until now a claim removed from
+  the spec stayed in the store and in `claims.json`. A withdrawn claim keeps its row and
+  comes back when it is listed again; claims of others are never changed; an unchanged claim
+  keeps its verification status. `--dry-run` writes nothing.
+- A reader can tell a sentence from a checked value. A sentence is linked to its evidence by
+  its author, so it carries the author's mark even when everything it rests on is verified:
+  `legend.kinds.sentence` in `claims.json`, `\clewAuthorMark` and `\clewSentenceLine` in
+  `clew_rendered.tex`, and `evidence_relation: author_interpretation` in
+  `clew export-evidence`, on the claim and on the edges into it.
+- `clew export-evidence` marks a file as `author_registered` when its recorded bytes match a
+  source the author registered with `clew register-source`.
+- `scitex-clew verify --lint` (`scitex_clew.lint_project`) runs the SciTeX linter over the whole
+  project next to the claims. Errors in files behind a claim are listed with the claims that
+  depend on them, the rest as counts. With `--strict` such an error, or a project that could
+  not be checked, exits with the new code 33 `LINT_ERROR` (`verify.severity.lint_error`).
+  What the project waives is shown: each `# stx-allow` behind a claim with its reason, and
+  the rules and folders that its linter configuration takes out.
+
+### Fixed
+- The release build runs on every CI runner. It needed Apptainer and the build image at
+  configured paths that exist on some runners only; it now also takes Apptainer from
+  `PATH` and the image from the runner's own store. The image's digest is checked as before.
+- `add_claim` with a source file that does not exist says so, and names the recorded files of
+  the same name. It asked whether the file had been written inside a session.
+- `clew.init_examples` and "Add examples" in the browser work from an installed wheel:
+  the example scripts are now part of it (#240).
+- In `clew export-evidence`, a graph node for a file outside the project no longer shows
+  where the file lies on the build machine. It is named by the link inside the project it
+  was read through, else `<external>/<file name>`; its hash is unchanged and the store
+  keeps the full path (#277).
+- The source manifest is found from any directory: its sources and `signing.pub` belong to the
+  project the manifest lies in, also in `signed/`. `scitex_clew.grounded_claim_ids` and the
+  submission gate read `signed/sources.json` too, and `clew register-source` stores the paths
+  relative to that project.
+- A source manifest that is asked for but cannot be used (missing, or none of its sources can be
+  read) grounds no claim, and `clew verify`, `clew grounding` and `clew list-sources` say why.
+- `resolved_status` in claims.json keeps `unrecorded` (the source was saved while the store was
+  unavailable); it was exported as `registered`. It has its own entry in `palette` and is in the
+  reader bucket `suspect`.
+- `clew.dag()` and `clew dag` without a target check the whole project, as documented: the runs
+  behind every recorded output. They looked at nothing. The command exits non-zero when that
+  check fails or nothing is recorded; `clew dag --claims` says when no claim leads to a run.
+- `clew.status()` counts every run once: new are `suspect_count` and `unknown_count`, with the
+  lists `suspect` and `unknown`.
+- `failed_runs` of `clew.stats()` and `list_runs(status="failed")` include runs recorded as
+  `error`, `killed` or `incomplete`.
+- The `grouper` setting is read from the user scope and `config/*.yaml` too, like every other key.
+- The examples print existing keys and commands, and `clew dev skills --help` names itself.
+
+### Docs
+- The skill pages, the README files and the Sphinx pages describe the calls, commands, return values and defaults of this version. New: how to sign the source manifest and how to ask why a claim is not grounded.
+
 ## [0.71.0] — 2026-12-24
 
 ### Added

@@ -141,6 +141,8 @@ __all__ = [
     "register_intermediate",
     "remove_claim",
     "supersede_claim",
+    "sync_claims",
+    "ClaimSpec",
     "confirm_source",
     "claim_diff",
     "origin",
@@ -166,6 +168,8 @@ __all__ = [
     "verify_levels",
     "claim_level_history",
     "verdict_of",
+    # The SciTeX linter over the project, claims in view
+    "lint_project",
     # Live Paper bundle building block: which commit the sources were at
     "write_source_version",
     # Stamping
@@ -252,6 +256,7 @@ if TYPE_CHECKING:
         verify_citations,
     )
     from ._git import git_state, verify_git  # noqa: F401
+    from ._lint import lint_project
     from ._levels import claim_level_history, verdict_of, verify_levels  # noqa: F401
     from ._claim import (  # noqa: F401
         Claim,
@@ -274,6 +279,9 @@ if TYPE_CHECKING:
         remove_claims_by_prefix,
         supersede_claim,
         supersede_claims_by_prefix,
+        ClaimSpec,
+        SyncReport,
+        sync_claims,
         verify_all_claims,
         verify_claim,
         verify_claims_dag,

@@ -4,13 +4,19 @@ set -euo pipefail
 INNER="${1:?inner script required}"
 shift
 case "$INNER" in build-in-sif.sh|publish-in-sif.sh|run-in-sif.sh) ;; *) echo '::error::unknown inner script'; exit 1;; esac
-APPTAINER="${SCITEX_CI_APPTAINER:?approved absolute Apptainer path required}"
-SIF="${SCITEX_CI_SIF:?approved absolute SIF path required}"
 EXPECTED="${SCITEX_CI_SIF_SHA256:?approved SIF SHA256 required}"
-[[ "$APPTAINER" = /* && "$SIF" = /* && "$EXPECTED" =~ ^[a-fA-F0-9]{64}$ ]] || { echo '::error::absolute paths and a SHA256 are required'; exit 1; }
+# The configured paths exist on some runners only. Apptainer: the configured one
+# when it is executable, else the one on PATH. Image: the configured file, else
+# the runner's own store. The digest below decides, wherever the file was found.
+APPTAINER="${SCITEX_CI_APPTAINER:-}"
+[ -x "$APPTAINER" ] || APPTAINER="$(command -v apptainer || true)"
+SIF="${SCITEX_CI_SIF:-}"
+[ -f "$SIF" ] || SIF="$HOME/.scitex/dev/runtime/containers/ci-cpu-sha256-$EXPECTED.sif"
+[[ "$APPTAINER" = /* ]] || { echo "::error::no Apptainer: SCITEX_CI_APPTAINER='${SCITEX_CI_APPTAINER:-}' is not executable and PATH has none"; exit 1; }
+[[ "$SIF" = /* && "$EXPECTED" =~ ^[a-fA-F0-9]{64}$ ]] || { echo '::error::absolute paths and a SHA256 are required'; exit 1; }
 [[ "$EXPECTED" == "aa5836a6c317640d7e20f01eb79aa7385b3dca2f369b595065c50ba3dd34a7d5" ]] || { echo '::error::SIF digest is not the approved CI image'; exit 1; }
-[ -x "$APPTAINER" ] && [ -f "$SIF" ]
-printf '%s  %s\n' "$EXPECTED" "$SIF" | sha256sum --check --status
+[ -f "$SIF" ] || { echo "::error::no CI image: SCITEX_CI_SIF='${SCITEX_CI_SIF:-}' and $SIF are both missing"; exit 1; }
+printf '%s  %s\n' "$EXPECTED" "$SIF" | sha256sum --check --status || { echo "::error::$SIF does not have the approved digest"; exit 1; }
 : "${RUNNER_TEMP:?job-owned runner temporary directory required}"
 STATE="$(mktemp -d "$RUNNER_TEMP/clew-${GITHUB_JOB:?}-${GITHUB_RUN_ID:?}-${GITHUB_RUN_ATTEMPT:?}.XXXXXX")"
 mkdir -p "$STATE/apptainer-config" "$STATE/apptainer-tmp"

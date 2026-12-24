@@ -1,7 +1,7 @@
 ---
 description: |
   [TOPIC] Env Vars
-  [DETAILS] Environment variables read by scitex-clew at import / runtime. Follow SCITEX_<MODULE>_* convention — see general/10_arch-environment-variables.md.
+  [DETAILS] Environment variables read by scitex-clew at import / runtime.
 tags: [scitex-clew-env-vars]
 ---
 
@@ -18,8 +18,8 @@ tags: [scitex-clew-env-vars]
 | `SCITEX_CLEW_FLUSH_SECONDS` | The oldest queued row waits at most this long before a recording flushes the queue to the store (visibility for long runs; durability comes from the journal). `0` = flush every row. | `30` | float (s) |
 | `SCITEX_CLEW_AUTO_EXPORT_CLAIMS` | How `claims.json` follows claim changes. `0` = no automatic export; `full` = rebuild every claim after each add; default = update only the changed claim (full rebuild when the file is out of step). See 26_many-claims.md. | `1` (incremental) | `0` / `1` / `full` |
 | `SCITEX_CLEW_DEBUG_MODE` | Enable verbose tracing for claim execution and DAG re-run. | `false` | bool |
-| `SCITEX_API_TOKEN` | Ecosystem-wide API token (shared with scitex-cloud); used when clew tools call remote endpoints. | `—` | string (required when remote) |
-| `SCITEX_REGISTRY_URL` | URL of the optional SciTeX registry for cross-machine claim lookup. | unset | string (URL) |
+| `SCITEX_API_KEY` | API key for registering a hash with the SciTeX registry (`SCITEX_REGISTRY_URL`). | unset | string |
+| `SCITEX_REGISTRY_URL` | SciTeX registry that records a hash with a trusted timestamp. | `https://scitex.ai` | string (URL) |
 
 Store resolution (`scitex_dev.store.host_store()`): `SCITEX_STORE_DSN` if
 set, otherwise the per-user local PostgreSQL over a private UNIX socket
@@ -72,8 +72,17 @@ Within a scope, `config.yaml` is the base and any `config/*.yaml` files are
 deep-merged on top (sorted by name) — the `{config.yaml, config/}` shape.
 `$SCITEX_DIR` relocates the user-scope root.
 
-Currently consumed: **`verify.severity`** — per-pattern severity for
-`clew verify` (`error` fails the run / blocks DONE, `warning` is reported but
+Keys clew reads:
+
+| Key | Use |
+|---|---|
+| `verify.severity` | severity per pattern, below |
+| `verify.require_support` | claim types that need supports ([27](27_claim-supports.md)) |
+| `capture.external` | files read outside the project ([16](16_unconscious-capture.md)) |
+| `capture.child_processes` | programs to ignore ([31](31_child-processes.md)) |
+| `grouper` | graph grouping ([14](14_grouping.md)); taken whole from the highest scope that has it |
+
+`verify.severity` sets what each pattern does to `clew verify` (`error` fails the run / blocks DONE, `warning` is reported but
 tolerated, `ignore` is dropped):
 
 ```yaml

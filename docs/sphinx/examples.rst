@@ -23,7 +23,7 @@ Initialize example data, query verification status, and list tracked runs.
 
    # Git-status-like overview
    status = clew.status()
-   print(f"Total runs: {status['total_runs']}")
+   print(f"Verified runs: {status['verified_count']}")
 
    # List recent runs
    runs = clew.list_runs(limit=5)

@@ -49,7 +49,7 @@ Three Verification Modes
    * - **Project**
      - Entire pipeline
      - ``clew.dag()``
-     - Verifies every session in the database in topological order. *"Is the whole project intact?"*
+     - Verifies the runs behind every recorded output in topological order. *"Is the whole project intact?"*
    * - **Files**
      - Specific outputs
      - ``clew.dag(["output.csv"])``
@@ -113,12 +113,10 @@ How It Works
 Verification Caching Guarantee
 ------------------------------
 
-Clew caches for speed but never at the cost of correctness: **every cache is
-keyed by content hash** (SHA-256 of the live file bytes). There is no
-mtime-based logic anywhere in the package (verified at v0.6.0: a grep for
-``mtime`` across ``src/*.py`` returns zero matches). A cache can therefore
-speed up verification but can never return "verified" for content that has
-changed.
+Clew caches for speed but never at the cost of correctness: **each
+verification pass reads the recorded files again** and compares their full
+SHA-256. A file's modification time never replaces this. (While a run records,
+a hash is reused as long as the file's size, mtime and inode are unchanged.)
 
 - **Per-pass hash cache** (``src/scitex_clew/_chain/_hash_cache.py``): each
   top-level verification pass shares one ``{resolved path: hash}`` dict so a
@@ -132,7 +130,7 @@ changed.
   sessions are marked ``level=CACHE`` (not ``RERUN``). Outputs are not
   re-hashed by this check — pair with an L1 ``verify_chain()`` pass to catch
   output tampering. Assumes deterministic scripts.
-- **No persistent verdict cache** (as of v0.6.0): stored verification
+- **No persistent verdict cache**: stored verification
   verdicts (``verification_results``) are an append-only history; they are
   never read back to skip or override live hashing.
 
@@ -149,12 +147,12 @@ Architecture
    ┌─────────────────────────────────────────────────┐
    │                 scitex-clew                      │
    ├─────────────────────────────────────────────────┤
-   │  Python API (19 functions)                       │
+   │  Python API                                      │
    │    status, run, chain, dag, rerun, mermaid, ...  │
    ├─────────────────────────────────────────────────┤
    │  CLI (Click)           │  MCP (FastMCP)          │
    │    clew status         │    clew mcp start       │
-   │    clew verify ...     │    9 tools              │
+   │    clew verify ...     │    MCP tools            │
    ├─────────────────────────────────────────────────┤
    │  Core Engine                                     │
    │    _hash.py    _chain/     _claim/    _attest/   │

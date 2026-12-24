@@ -138,10 +138,11 @@ def verify_signatures_cmd(ctx, manifest, pub, as_json):
     Exit 0 iff the signature is present AND verifies; nonzero otherwise (unsigned
     or tampered). MANIFEST defaults to the resolved sources manifest.
     """
+    from .._sources._manifest import find_signing_pub
     from .._sources._signing import is_signed, verify_manifest
 
     mpath = _resolve_manifest(manifest)
-    pub_path = Path(pub) if pub else _default_pub_path()
+    pub_path = Path(pub) if pub else find_signing_pub(mpath) or _default_pub_path()
     if not mpath.exists():
         raise click.ClickException(f"manifest not found: {mpath}")
     if not pub_path.exists():

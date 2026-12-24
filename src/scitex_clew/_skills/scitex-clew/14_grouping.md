@@ -35,7 +35,7 @@ grouper:
 
 ## Project config
 
-Place at `<project_root>/.scitex/clew/config.yaml`. `clew.mermaid()` walks up from CWD to find it. Absent → `auto()` is used.
+Place at `<project_root>/.scitex/clew/config.yaml`. Without one there, `~/.scitex/clew/config.yaml` is used; without both, `auto()`.
 
 ## Python API
 
@@ -74,9 +74,9 @@ grouper: {type: custom, import: mypkg.groupers:factory}
 
 ## Merkle roots
 
-Every `Group` carries `root_hash` = SHA-256 over sorted member hashes. A group renders as `✓` only if all members verify; `⚠` otherwise. Individual hashes are never discarded — `clew.dag(format="json")` always exports every file.
+Every `Group` carries `root_hash` = SHA-256 over sorted member hashes. A group renders as `✓` only if all members verify; `⚠` otherwise. Individual hashes are never discarded: `clew.render_dag("dag.json", claims=True)` writes every file of the graph with its hash.
 
 ## Related
 
-- [quick-start.md](quick-start.md) — first-run tracking
-- [common-workflows.md](common-workflows.md) — claims + DAG patterns
+- [02_quick-start.md](02_quick-start.md) — first-run tracking
+- [10_common-workflows.md](10_common-workflows.md) — claims + DAG patterns

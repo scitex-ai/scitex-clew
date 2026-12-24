@@ -197,6 +197,15 @@ def list_runs(ctx: click.Context, limit: int, status_filter, as_json: bool):
         "verified, else 1."
     ),
 )
+@click.option(
+    "--lint",
+    is_flag=True,
+    help=(
+        "Claim-set mode only: also run the SciTeX linter over the project and "
+        "name the errors in files behind a claim. With --strict such an error, "
+        "or a project that could not be checked, fails (exit 33 LINT_ERROR)."
+    ),
+)
 @click.option("--json", "as_json", is_flag=True, help="Emit JSON output.")
 @click.pass_context
 def verify(
@@ -207,6 +216,7 @@ def verify(
     fail_on_exception: bool,
     require_support: tuple,
     level,
+    lint: bool,
     as_json: bool,
 ):
     """Verify registered claims (no arg) or a specific run (SESSION_ID).
@@ -243,6 +253,9 @@ def verify(
                           (warning; error under --strict)
       32  READ_UNRECORDED a run behind the claim read a file that could not be
                           recorded (warning; error under --strict)
+      33  LINT_ERROR      --lint: the linter found an error in a file behind a
+                          claim, or could not check the project (warning;
+                          error under --strict)
 
     A solver MUST run ``clew verify [--strict]`` before signalling DONE.
     DONE is legitimate ONLY on exit 0; any nonzero code means the agent
@@ -253,6 +266,12 @@ def verify(
     if as_json:
         ctx.obj = ctx.obj or {}
         ctx.obj["json"] = True
+
+    if lint and (session_id is not None or level is not None):
+        raise click.UsageError(
+            "--lint checks the project next to all claims; use it without "
+            "SESSION_ID and without --level"
+        )
 
     if level is not None and session_id is None:
         from ._verify_levels import emit_levels
@@ -278,10 +297,24 @@ def verify(
             require_support=list(require_support) or None,
         )
 
+        report = None
+        if lint:
+            from ._verify_lint import with_lint
+
+            report = clew.lint_project()
+            result = with_lint(result, report, strict=strict, config=config)
+
         if _json_mode(ctx):
-            click.echo(json.dumps(result.to_dict(), indent=2, default=str))
+            payload = result.to_dict()
+            if report is not None:
+                payload["lint"] = report
+            click.echo(json.dumps(payload, indent=2, default=str))
         else:
             _echo_verify_all_human(result)
+            if report is not None:
+                from ._verify_lint import echo_lint
+
+                echo_lint(report)
 
         ctx.exit(result.exit_code)
 

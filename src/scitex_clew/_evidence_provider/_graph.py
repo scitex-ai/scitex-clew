@@ -7,7 +7,10 @@ Node kinds (contract ``scitex-live-paper.evidence-report`` 1.x):
   ``script`` identifies the recorded in-project script and its hash);
 * each kept file -> ``output`` when some kept run wrote it, else ``input``
   (label: the path relative to the project root, ``hash``: its recorded
-  SHA-256; ``external: true`` for an input read from outside the project);
+  SHA-256). An input read from outside the project has ``external: true``
+  and is named by the in-project path it was read through, else
+  ``<external>/<file name>``: a reader gets no path of the build host. The
+  store keeps the full path;
 * the claim itself -> ``claim``.
 
 Edges: input file -> run (``input``), run -> output file (``output``) and
@@ -16,6 +19,7 @@ each pruned graph target (the claim's source file) -> claim (``supports``).
 
 from __future__ import annotations
 
+from collections import Counter
 from pathlib import Path
 
 __all__ = ["is_external", "pruned_to_graph", "relative_to_root"]
@@ -39,6 +43,26 @@ def is_external(path: str | None, root: Path) -> bool:
     return bool(path) and portable_path(path, root)[1]
 
 
+def _external_labels(paths: list[str], sl, root: Path) -> dict[str, str]:
+    """Reader-facing name of each external path.
+
+    Two different files that would share a name are told apart by the start
+    of their recorded hash (``<external>/summary.json [3fa2c1d0]``).
+    """
+    from .._exchange._relpaths import external_name
+
+    names = {
+        p: external_name(p, (sl.external.get(p) or {}).get("via"), root) for p in paths
+    }
+    shared = Counter(names.values())
+    return {
+        p: f"{name} [{digest[:8]}]"
+        if shared[name] > 1 and (digest := sl.file_hashes.get(p))
+        else name
+        for p, name in names.items()
+    }
+
+
 def _unique(edges: list[dict]) -> list[dict]:
     """Edges without exact repeats (e.g. a run that read one file twice)."""
     seen: set[tuple] = set()
@@ -51,12 +75,29 @@ def _unique(edges: list[dict]) -> list[dict]:
     return out
 
 
-def pruned_to_graph(sl, claim_id: str, root: Path, *, run_lookup=None) -> dict:
-    """Convert a :class:`~scitex_clew._chain._prune.PrunedGraph`."""
+def pruned_to_graph(
+    sl,
+    claim_id: str,
+    root: Path,
+    *,
+    run_lookup=None,
+    file_ids: dict[str, str] | None = None,
+) -> dict:
+    """Convert a :class:`~scitex_clew._chain._prune.PrunedGraph`.
+
+    ``file_ids``, when given, is filled with ``{recorded path: node id}``, so
+    a caller finds a file's node by its path and not by its label.
+    """
     nodes: list[dict] = []
     edges: list[dict] = []
-    file_ids: dict[str, str] = {}
+    file_ids = {} if file_ids is None else file_ids
     written = {p for sid in sl.runs for p in sl.run_outputs.get(sid, [])}
+    drawn = {*sl.targets}
+    for sid in sl.runs:
+        drawn.update(sl.run_inputs.get(sid, []), sl.run_outputs.get(sid, []))
+    external = _external_labels(
+        sorted(p for p in drawn if is_external(p, root)), sl, root
+    )
 
     def file_node(path: str) -> str:
         if path not in file_ids:
@@ -64,7 +105,7 @@ def pruned_to_graph(sl, claim_id: str, root: Path, *, run_lookup=None) -> dict:
             node = {
                 "id": file_ids[path],
                 "kind": "output" if path in written else "input",
-                "label": relative_to_root(path, root),
+                "label": external.get(path) or relative_to_root(path, root),
                 "hash": sl.file_hashes.get(path),
             }
             if path in sl.external or is_external(path, root):

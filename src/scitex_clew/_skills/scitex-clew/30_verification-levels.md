@@ -66,7 +66,7 @@ the unchanged contract `state`.
 ## One claim's verdict: `verdict_of` (for apps writing their own bundles)
 
 ```python
-cv = clew.verify_claim("auc")                       # ClaimVerification
+cv = next(c for c in clew.verify_all_claims().claims if c.claim_id == "auc")
 claim = next(c for c in clew.list_claims() if c.claim_id == "auc")
 v = clew.verdict_of(claim, cv.outcome)               # pure: no I/O, no re-run
 # {"verdict": "verified", "achieved_level": 2,
