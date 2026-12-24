@@ -165,10 +165,14 @@ def adopt_moved_root(project: str, *, db=None) -> dict | None:
     """
     from ._explicit import explicit_scope
     from ._paths import project_root_info
+    from ._scope import is_planned
 
     if explicit_scope() is not None:
         # A host-pinned store (scitex_clew.project_store): the host owns the
         # paths of the records it serves.
+        return None
+    if is_planned(project):
+        # Nothing is recorded under it, and looking must not write a marker.
         return None
     root = Path(project_root_info()["project_root"]).resolve()
     key = (_store_key(), project, str(root))

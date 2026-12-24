@@ -75,6 +75,12 @@ def _scope_of(root: Path) -> str:
     return scope
 
 
+def _target_scope(root: Path) -> str:
+    from ._scope import _read_project_id, _scope_without_id, project_id_path
+
+    return _read_project_id(project_id_path(root)) or _scope_without_id(root)
+
+
 def _bare(values) -> dict:
     return {k: v for k, v in dict(values).items() if k != "project"}
 
@@ -234,7 +240,9 @@ def adopt_worktree(
     new = str(Path(into).resolve())
     if old == new:
         raise AdoptError("the worktree and the main checkout are the same directory")
-    wscope, mscope = _scope_of(Path(old)), _scope_of(Path(new))
+    # The main checkout may have recorded nothing yet: the first copied record
+    # then puts its id on disk, and a dry run writes nothing.
+    wscope, mscope = _scope_of(Path(old)), _target_scope(Path(new))
     if wscope == mscope:
         raise AdoptError(
             f"{old} already shares the main checkout's scope {mscope!r}; use "
