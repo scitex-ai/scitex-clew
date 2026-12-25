@@ -53,7 +53,7 @@ def _resolve_manifest(manifest) -> Path:
 @click.option(
     "--force",
     is_flag=True,
-    help="Overwrite an existing private key. DANGER: invalidates every prior signature.",
+    help="Overwrite an existing private key file. Refused when its public key is one of this project's.",
 )
 @click.option("--passphrase", is_flag=True, help="Ask for a passphrase for the private key.")
 def keygen_cmd(key, pub, force, passphrase):
@@ -74,15 +74,18 @@ def keygen_cmd(key, pub, force, passphrase):
         raise click.ClickException(
             f"private key already exists at {key_path}. Refusing to overwrite "
             "(that would invalidate every manifest signed with the old key). "
-            "Use --force only if you intend to rotate + re-sign everything."
+            "To change the key of a project use `clew change-key`. --force overwrites "
+            "a key file that belongs to no public key of this project."
         )
-
-    if pub_path.exists() and not force:
-        raise click.ClickException(
-            f"this project already has a public key at {pub_path}, and a new pair would "
-            "replace it. To change the key of a project use `clew change-key`, which "
-            "keeps the old public key with its end."
-        )
+    for place in (pub_path, pub_path.with_name("keys.json")):
+        if os.path.lexists(place):  # with --force too: the old key would be lost
+            raise click.ClickException(
+                f"this project already has public keys ({place}), and a new pair would "
+                "replace the current one. To change the key of a project use `clew "
+                "change-key`, which keeps the old public key with its end."
+            )
+    if key_path.exists():
+        _refuse_a_key_in_use(key_path)
 
     new_pem, public_pem = generate_keypair()
     if passphrase:
@@ -96,6 +99,35 @@ def keygen_cmd(key, pub, force, passphrase):
     click.secho(f"[OK] private key -> {key_path} (mode 0600 — keep OFF-TREE + BACK UP)", fg="green")
     click.secho(f"[OK] public key  -> {pub_path} (COMMIT this; the gate verifies against it)", fg="green")
     click.secho("Next: `clew sign` your sources.json, then commit signing.pub.", fg="cyan")
+
+
+def _refuse_a_key_in_use(key_path: Path) -> None:
+    """Stop when overwriting ``key_path`` would lose a key of this project."""
+    from .._sources._key_change import HasPassphrase, KeyFileProblem, load_private
+    from .._sources._keys import KeysProblem, load_keys
+    from .._exchange._signing import _raw_public, key_id_of
+
+    project_pub = _default_pub_path()
+    if not (project_pub.exists() or project_pub.with_name("keys.json").exists()):
+        return
+    try:
+        key_id = key_id_of(_raw_public(load_private(key_path).public_key()))
+        used = load_keys(project_pub).get(key_id) is not None
+    except HasPassphrase:
+        raise click.ClickException(
+            f"{key_path} has a passphrase, so it does not show whether it belongs to a "
+            "public key of this project. Move it away, or use another --key."
+        ) from None
+    except KeyFileProblem:  # it holds no key that could be lost
+        return
+    except (KeysProblem, RuntimeError) as exc:
+        raise click.ClickException(str(exc)) from None
+    if used:
+        raise click.ClickException(
+            f"{key_path} is the private key of {key_id}, a public key of this project. "
+            "It is not overwritten, with --force either. To change the key of a "
+            "project use `clew change-key`."
+        )
 
 
 def _signing_key(mpath: Path, key):

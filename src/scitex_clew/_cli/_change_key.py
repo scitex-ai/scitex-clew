@@ -33,6 +33,9 @@ def _ask(prompt: str) -> bytes:
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("error", getpass.GetPassWarning)
+            # A person types the passphrase; by design no option or variable takes it,
+            # and without a terminal the command has stopped above.
+            # audit-cli: interactive-ok
             text = getpass.getpass(prompt)
     except (EOFError, KeyboardInterrupt):
         raise click.Abort() from None
@@ -134,6 +137,10 @@ def change_key_cmd(reason, use, passphrase, as_json):
         "Lists signed with the old key no longer count. Next: check your list, sign it "
         f"again with `{sign}`, and commit {pub_path.name}, {keys_json.name} and the list.",
         fg="cyan",
+    )
+    click.echo(
+        "Clew 0.76 and older reads signing.pub only: wherever this change has not "
+        "arrived yet, it goes on accepting the old key."
     )
     if os.environ.get("SCITEX_CLEW_SIGNING_KEY"):
         click.secho(

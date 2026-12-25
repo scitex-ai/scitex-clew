@@ -52,6 +52,15 @@ def _stopped(project, step, **kwargs):
         _change(project, after_step=_stop_after(step), **kwargs)
 
 
+def _refusal(kind, function, *args, **kwargs):
+    """The text with which ``function`` refuses, None when it does not."""
+    try:
+        function(*args, **kwargs)
+    except kind as refused:
+        return str(refused)
+    return None
+
+
 def _private_files(project):
     return sorted(p.name for p in project.keys_dir.iterdir())
 
@@ -158,10 +167,9 @@ def test_a_stopped_change_is_not_mixed_with_another_key(project):
     other = project.home / "other.key"
     other.write_bytes(Pair().private_pem)
     # Act
-    with pytest.raises(KeysProblem) as refused:
-        _change(project, use=other)
+    refused = _refusal(KeysProblem, _change, project, use=other)
     # Assert
-    assert "is not finished" in str(refused.value)
+    assert "is not finished" in refused
 
 
 def test_a_stopped_change_goes_on_with_its_key_that_has_a_passphrase(project):
@@ -177,10 +185,9 @@ def test_a_waiting_key_without_a_passphrase_is_not_taken_for_one_with_it(project
     # Arrange
     _stopped(project, 1)
     # Act
-    with pytest.raises(KeyFileProblem) as refused:
-        _change(project, new_passphrase=lambda: b"abc")
+    refused = _refusal(KeyFileProblem, _change, project, new_passphrase=lambda: b"abc")
     # Assert
-    assert "has no passphrase" in str(refused.value)
+    assert "has no passphrase" in refused
 
 
 def test_three_keys_in_a_row_are_all_kept(project):
@@ -214,10 +221,9 @@ def test_a_key_that_ended_is_not_taken_again(project):
     old.write_bytes(project.key.private_pem)
     _change(project)
     # Act
-    with pytest.raises(KeysProblem) as refused:
-        _change(project, now=T1, use=old)
+    refused = _refusal(KeysProblem, _change, project, now=T1, use=old)
     # Assert
-    assert "ended on 2026-12-26 03:00 UTC" in str(refused.value)
+    assert "ended on 2026-12-26 03:00 UTC" in refused
 
 
 def test_the_current_key_does_not_replace_itself(project):
@@ -225,20 +231,22 @@ def test_the_current_key_does_not_replace_itself(project):
     same = project.home / "same.key"
     same.write_bytes(project.key.private_pem)
     # Act
-    with pytest.raises(KeysProblem):
-        _change(project, use=same)
+    refused = _refusal(KeysProblem, _change, project, use=same)
     # Assert
-    assert not project.keys_json.exists()
+    assert ("current key already" in refused, project.keys_json.exists()) == (True, False)
 
 
 def test_nothing_changes_when_the_file_of_keys_cannot_be_used(project):
     # Arrange
     project.keys_json.write_text("{")
     # Act
-    with pytest.raises(KeysProblem):
-        _change(project)
+    refused = _refusal(KeysProblem, _change, project)
     # Assert
-    assert (_private_files(project), project.keys_json.read_text()) == ([], "{")
+    assert (
+        "not valid JSON" in refused,
+        _private_files(project),
+        project.keys_json.read_text(),
+    ) == (True, [], "{")
 
 
 # --- private key files -----------------------------------------------------------
@@ -268,10 +276,14 @@ def test_an_existing_private_key_is_never_replaced(tmp_path):
     path = tmp_path / "a.key"
     path.write_bytes(b"mine")
     # Act
-    with pytest.raises(FileExistsError):
-        write_private_key(path, b"other")
+    refused = _refusal(FileExistsError, write_private_key, path, b"other")
     # Assert
-    assert ([p.name for p in tmp_path.iterdir()], path.read_bytes()) == (
+    assert (
+        "already exists" in refused,
+        [p.name for p in tmp_path.iterdir()],
+        path.read_bytes(),
+    ) == (
+        True,
         ["a.key"],
         b"mine",
     )

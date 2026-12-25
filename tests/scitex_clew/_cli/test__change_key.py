@@ -80,10 +80,11 @@ def test_the_command_says_that_lists_have_to_be_signed_again(project):
     # Act
     result = _clew(project, *args)
     # Assert
-    assert (result.exit_code, "sign it again with `clew sign`" in result.output) == (
-        0,
-        True,
-    )
+    assert (
+        result.exit_code,
+        "sign it again with `clew sign`" in result.output,
+        "Clew 0.76 and older" in result.output,
+    ) == (0, True, True)
 
 
 def test_a_project_without_a_public_key_is_sent_to_keygen(project):
@@ -143,12 +144,13 @@ def test_sign_with_a_key_the_project_does_not_know_warns(project):
     assert (result.exit_code, "will not count here" in result.output) == (0, True)
 
 
-def test_keygen_does_not_replace_the_public_key_of_a_project(project):
+@pytest.mark.parametrize("force", [(), ("--force",)], ids=["plain", "force"])
+def test_keygen_does_not_replace_the_public_key_of_a_project(project, force):
     # Arrange
     before = project.pub.read_bytes()
     new = project.home / "new.key"
     # Act
-    result = _clew(project, "keygen", "--key", new)
+    result = _clew(project, "keygen", "--key", new, *force)
     # Assert
     assert (
         result.exit_code,
@@ -156,6 +158,53 @@ def test_keygen_does_not_replace_the_public_key_of_a_project(project):
         project.pub.read_bytes() == before,
         new.exists(),
     ) == (1, True, True, False)
+
+
+def test_keygen_makes_no_new_first_key_where_only_the_list_of_keys_is_left(project):
+    # Arrange
+    project.list_keys(project.key.entry)
+    project.pub.unlink()
+    # Act
+    result = _clew(project, "keygen", "--key", project.home / "new.key")
+    # Assert
+    assert (result.exit_code, project.pub.exists()) == (1, False)
+
+
+def _forced_over(project, private_pem):
+    """`keygen --force` over a file with this key, for a public key elsewhere."""
+    path = project.home / "a.key"
+    path.write_bytes(private_pem)
+    pub = project.home / "a.pub"
+    result = _clew(project, "keygen", "--force", "--key", path, "--pub", pub)
+    return result.exit_code, path.read_bytes() == private_pem
+
+
+def test_force_does_not_overwrite_a_private_key_of_the_project(project):
+    # Arrange
+    old = Pair()
+    project.list_keys({**old.entry, "ends": "2026-01-02T03:04:00+00:00"})
+    # Act
+    done = [_forced_over(project, pair.private_pem) for pair in (project.key, old)]
+    # Assert
+    assert done == [(1, True), (1, True)]
+
+
+def test_force_does_not_overwrite_a_key_that_cannot_be_told(project, with_passphrase):
+    # Arrange
+    locked = next(project.keys_dir.glob("signing-*.key")).read_bytes()
+    # Act
+    done = _forced_over(project, locked)
+    # Assert
+    assert done == (1, True)
+
+
+def test_force_overwrites_a_private_key_the_project_does_not_name(project):
+    # Arrange
+    unknown = Pair().private_pem
+    # Act
+    done = _forced_over(project, unknown)
+    # Assert
+    assert done == (0, False)
 
 
 # --- the passphrase ----------------------------------------------------------------

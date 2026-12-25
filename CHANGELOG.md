@@ -20,7 +20,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 ### Changed
 - `clew sign` uses the private key that belongs to a current key of the project, refuses a key that ended, and writes
   the id of the key into the signature.
-- `clew keygen` no longer replaces the public key a project already has; it names `clew change-key`. `--force` still does.
+- `clew keygen` no longer replaces the public key a project already has; with
+  `--force` either; it names `clew change-key`. `--force` overwrites a private key file that belongs to no public key of
+  the project.
 - Python 3.10 is no longer supported. The web view could not start its worker there.
 
 ## [0.76.0] — 2026-12-25

@@ -35,6 +35,7 @@ from ._keys import (
 
 __all__ = [
     "Change",
+    "HasPassphrase",
     "KeyFileProblem",
     "change_key",
     "find_private_key",
@@ -49,6 +50,10 @@ AskPassphrase = Callable[[Path], bytes]
 
 class KeyFileProblem(ValueError):
     """A private key file cannot be used; the text says why."""
+
+
+class HasPassphrase(KeyFileProblem):
+    """The key file needs a passphrase, and nobody was asked for it."""
 
 
 def write_private_key(path: Path, pem: bytes, *, overwrite: bool = False) -> None:
@@ -105,7 +110,7 @@ def load_private(path: Path, ask: AskPassphrase | None = None):
         key = serialization.load_pem_private_key(data, password=None)
     except TypeError:  # it has a passphrase
         if ask is None:
-            raise KeyFileProblem(f"the private key {path} has a passphrase") from None
+            raise HasPassphrase(f"the private key {path} has a passphrase") from None
         try:
             key = serialization.load_pem_private_key(data, password=ask(path))
         except (TypeError, ValueError):
