@@ -12,6 +12,7 @@ versions follow [Semantic Versioning](https://semver.org/).
   Registering removes the signature, and then every claim is unsourced. The message names the file the chain
   starts from and says to compute the value from a listed file; the list is changed by its author only.
 - `clew register-source` says when the list has lost its signature by the change.
+- `is_claim_grounded` gives the advice of the check itself, with the name of the file.
 
 ## [0.75.0] — 2026-12-25
 

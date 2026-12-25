@@ -35,7 +35,12 @@ from typing import Dict, Optional
 from .._claim._model import _ensure_claims_table, _resolve_claim
 from .._db import get_db
 from .._db._paths import project_root
-from ._gate import _hash_consistent, collect_chain_files, is_grounded
+from ._gate import (
+    _hash_consistent,
+    collect_chain_files,
+    is_grounded,
+    unsourced_message,
+)
 from ._manifest import SourcesManifest, _resolve_sources_tier3, load_sources_manifest
 
 # ---------------------------------------------------------------------------
@@ -56,8 +61,7 @@ GROUNDING_REASONS = (
 _FIX_HINTS: Dict[str, str] = {
     "grounded": "",
     "no_chain_match": (
-        "register a source for this claim's input chain "
-        "(clew register-source ...)"
+        "its chain starts from no registered source (the check names the file)"
     ),
     "no_manifest": (
         "no sources manifest found under this workdir — provenance gate is "
@@ -211,8 +215,10 @@ def is_claim_grounded(claim_location: str, *, workdir: str = ".") -> Dict:
         # no usable source), as opposed to this claim's chain not matching.
         reason = "manifest_untrusted" if manifest.problem else "no_chain_match"
         matched_source = None
+        # The words of the check itself: what to do depends on whether the list is signed.
+        hint = unsourced_message(claim, manifest, db).removeprefix("Unsourced: ")
     else:
-        reason = "grounded"
+        reason, hint = "grounded", None
         entry = _find_matched_entry(claim, manifest, db)
         matched_source = (
             {"path": entry.path, "sha256": entry.sha256}
@@ -225,7 +231,7 @@ def is_claim_grounded(claim_location: str, *, workdir: str = ".") -> Dict:
         claim_id=claim.claim_id,
         matched_source=matched_source,
         reason=reason,
-        fix_hint=manifest.problem if reason == "manifest_untrusted" else None,
+        fix_hint=hint,
     )
 
 
