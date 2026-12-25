@@ -170,41 +170,86 @@ def test_keygen_makes_no_new_first_key_where_only_the_list_of_keys_is_left(proje
     assert (result.exit_code, project.pub.exists()) == (1, False)
 
 
-def _forced_over(project, private_pem):
-    """`keygen --force` over a file with this key, for a public key elsewhere."""
-    path = project.home / "a.key"
-    path.write_bytes(private_pem)
-    pub = project.home / "a.pub"
-    result = _clew(project, "keygen", "--force", "--key", path, "--pub", pub)
-    return result.exit_code, path.read_bytes() == private_pem
+# --- one private key file, several projects --------------------------------------------
 
 
-def test_force_does_not_overwrite_a_private_key_of_the_project(project):
+@pytest.fixture
+def second(project, tmp_path):
+    """A new project of the same person: no public key yet, the same HOME."""
+    second = Project(tmp_path / "second")
+    second.pub.unlink()
+    second.env = project.env
+    second.keys_dir = project.keys_dir
+    second.write_list(LIST)
+    return second
+
+
+def test_keygen_in_a_second_project_names_use_first(project, second):
     # Arrange
-    old = Pair()
-    project.list_keys({**old.entry, "ends": "2026-01-02T03:04:00+00:00"})
+    key = project.keys_dir / "signing.key"
     # Act
-    done = [_forced_over(project, pair.private_pem) for pair in (project.key, old)]
+    output = _clew(second, "keygen").output
     # Assert
-    assert done == [(1, True), (1, True)]
+    assert 0 < output.find(f"clew keygen --use {key}") < output.find("--force")
 
 
-def test_force_does_not_overwrite_a_key_that_cannot_be_told(project, with_passphrase):
+def test_one_private_key_signs_two_projects(project, second):
     # Arrange
-    locked = next(project.keys_dir.glob("signing-*.key")).read_bytes()
+    key = project.keys_dir / "signing.key"
+    _clew(second, "keygen", "--use", key)
+    for each in (project, second):
+        _clew(each, "sign")
     # Act
-    done = _forced_over(project, locked)
+    states = [_state(each) for each in (project, second)]
     # Assert
-    assert done == (1, True)
+    assert [(s["valid"], s["key_id"]) for s in states] == [(True, project.key.id)] * 2
 
 
-def test_force_overwrites_a_private_key_the_project_does_not_name(project):
+def test_use_does_not_replace_the_key_of_a_project(project):
     # Arrange
-    unknown = Pair().private_pem
+    other = project.home / "other.key"
+    other.write_bytes(Pair().private_pem)
+    before = project.pub.read_bytes()
     # Act
-    done = _forced_over(project, unknown)
+    result = _clew(project, "keygen", "--use", other)
     # Assert
-    assert done == (0, False)
+    assert (result.exit_code, project.pub.read_bytes() == before) == (1, True)
+
+
+def test_use_of_a_key_elsewhere_says_how_to_sign_with_it(second):
+    # Arrange
+    other = second.home / "other.key"
+    other.write_bytes(Pair().private_pem)
+    # Act
+    result = _clew(second, "keygen", "--use", other)
+    # Assert
+    assert (result.exit_code, f"clew sign --key {other}" in result.output) == (0, True)
+
+
+def test_force_in_a_second_project_keeps_the_key_of_the_first(project, second):
+    # Arrange
+    _clew(second, "keygen", "--force")
+    _clew(second, "sign")
+    # Act — without any option the first project is signed with its own key.
+    _clew(project, "sign")
+    # Assert
+    assert (_state(project)["key_id"], _state(project)["valid"], _state(second)["valid"]) == (
+        project.key.id,
+        True,
+        True,
+    )
+
+
+def test_force_says_where_the_replaced_key_is(project, second):
+    # Arrange
+    kept = project.keys_dir / f"signing-{project.key.id}.key"
+    # Act
+    result = _clew(second, "keygen", "--force")
+    # Assert
+    assert (str(kept) in result.output, kept.read_bytes()) == (
+        True,
+        project.key.private_pem,
+    )
 
 
 # --- the passphrase ----------------------------------------------------------------

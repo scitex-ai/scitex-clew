@@ -314,12 +314,16 @@ CLI_HELP = {
         summary="Generate an Ed25519 signing keypair.",
         description=(
             "Writes the PRIVATE key (0600) to --key/$SCITEX_CLEW_SIGNING_KEY/~/.scitex/clew/\nsigning.key — keep it OFF the repo tree and BACK IT UP — and the PUBLIC key to\nsigned/signing.pub — COMMIT that so the gate can verify.",
-            "Without --passphrase whoever can read the private key file can sign with it.\nA project that already has a public key keeps it: see `clew change-key`.",
+            "Without --passphrase whoever can read the private key file can sign with it.\nA project that already has a public key keeps it: see `clew change-key`.\nOne private key can sign several projects: --use writes its public key into the\nnext one.",
         ),
         examples=(
             Example("{prog} keygen", ""),
             Example("{prog} keygen --key ~/.keys/clew-signing.key", ""),
             Example("{prog} keygen --passphrase", "asked for twice at the terminal"),
+            Example(
+                "{prog} keygen --use ~/.scitex/clew/signing.key",
+                "the same key in your next project",
+            ),
         ),
     ),
     "change_key_cmd": CliHelp(

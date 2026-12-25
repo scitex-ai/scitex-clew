@@ -68,6 +68,7 @@ signed manifest counts; with an unsigned or changed one every claim is
 
 ```bash
 clew keygen               # private key: ~/.scitex/clew/signing.key; public key: signed/signing.pub
+clew keygen --use FILE    # your next project: the same private key, no new one
 clew sign                 # sign the manifest; repeat after every change of the manifest
 clew verify-signatures    # exit 0 = signed with a current key
 ```

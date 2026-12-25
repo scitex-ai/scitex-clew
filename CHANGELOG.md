@@ -14,15 +14,17 @@ versions follow [Semantic Versioning](https://semver.org/).
   project. A project without `keys.json` works as before; an older Clew reads `signing.pub` only.
 - `clew verify-signatures` says whose signature it is: of a current key, of a key that ended (with the date), or of no
   known key. In a git repository it also names the first commit that holds exactly this list, for information.
+- `clew keygen --use FILE` writes the public key of an existing private key into a new project, so that one key can sign
+  several projects.
 - `clew keygen --passphrase` and `clew change-key --passphrase` protect the private key file with a passphrase, typed at
   the terminal; `clew sign` asks for it.
 
 ### Changed
 - `clew sign` uses the private key that belongs to a current key of the project, refuses a key that ended, and writes
   the id of the key into the signature.
-- `clew keygen` no longer replaces the public key a project already has; with
-  `--force` either; it names `clew change-key`. `--force` overwrites a private key file that belongs to no public key of
-  the project.
+- `clew keygen` no longer replaces the public key a project already has, not even with `--force`; it names
+  `clew change-key`. `--force` no longer destroys a private key: it keeps the one it replaces beside it, as
+  `signing-<id>.key`.
 - Python 3.10 is no longer supported. The web view could not start its worker there.
 
 ## [0.76.0] — 2026-12-25

@@ -53,30 +53,35 @@ def _resolve_manifest(manifest) -> Path:
 @click.option(
     "--force",
     is_flag=True,
-    help="Overwrite an existing private key file. Refused when its public key is one of this project's.",
+    help="Put the new key in place of an existing private key file; the key in it is kept beside it under another name.",
+)
+@click.option(
+    "--use",
+    type=click.Path(exists=True, dir_okay=False),
+    help="Make no new key: write the public key of this private key into the project (your next project).",
 )
 @click.option("--passphrase", is_flag=True, help="Ask for a passphrase for the private key.")
-def keygen_cmd(key, pub, force, passphrase):
+def keygen_cmd(key, pub, force, use, passphrase):
     """Generate an Ed25519 signing keypair.
 
     Writes the PRIVATE key (0600) to --key/$SCITEX_CLEW_SIGNING_KEY/~/.scitex/clew/
     signing.key — keep it OFF the repo tree and BACK IT UP — and the PUBLIC key to
     signed/signing.pub — COMMIT that so the gate can verify.
     """
-    from .._sources._key_change import private_pem, write_private_key
+    from .._sources._key_change import (
+        KeyFileProblem,
+        private_pem,
+        set_aside,
+        write_private_key,
+    )
     from .._sources._signing import _load_crypto, generate_keypair
     from ._change_key import ask_new_passphrase
 
+    if use and (key or force or passphrase):
+        raise click.UsageError("--use takes a key as it is: no --key, --force, --passphrase")
     key_path = Path(key) if key else _default_key_path()
     pub_path = Path(pub) if pub else _default_pub_path()
 
-    if key_path.exists() and not force:
-        raise click.ClickException(
-            f"private key already exists at {key_path}. Refusing to overwrite "
-            "(that would invalidate every manifest signed with the old key). "
-            "To change the key of a project use `clew change-key`. --force overwrites "
-            "a key file that belongs to no public key of this project."
-        )
     for place in (pub_path, pub_path.with_name("keys.json")):
         if os.path.lexists(place):  # with --force too: the old key would be lost
             raise click.ClickException(
@@ -84,14 +89,28 @@ def keygen_cmd(key, pub, force, passphrase):
                 "replace the current one. To change the key of a project use `clew "
                 "change-key`, which keeps the old public key with its end."
             )
-    if key_path.exists():
-        _refuse_a_key_in_use(key_path)
+    if use:
+        _use_existing_key(Path(use), pub_path)
+        return
+    if key_path.exists() and not force:
+        raise click.ClickException(
+            f"there is a private key already at {key_path}. To sign this project with "
+            f"it: `clew keygen --use {key_path}`. For another key: --key PATH, or "
+            "--force, which first keeps the present key under another name."
+        )
 
     new_pem, public_pem = generate_keypair()
     if passphrase:
         private = _load_crypto()[0].load_pem_private_key(new_pem, password=None)
         new_pem = private_pem(private, ask_new_passphrase())
 
+    if key_path.exists():
+        try:
+            kept = set_aside(key_path)
+        except (KeyFileProblem, OSError) as exc:
+            raise click.ClickException(f"{exc}; nothing was changed") from None
+        if kept:
+            click.echo(f"[KEPT] the private key that was in {key_path} -> {kept}")
     write_private_key(key_path, new_pem, overwrite=force)
     pub_path.parent.mkdir(parents=True, exist_ok=True)
     pub_path.write_bytes(public_pem)
@@ -101,33 +120,29 @@ def keygen_cmd(key, pub, force, passphrase):
     click.secho("Next: `clew sign` your sources.json, then commit signing.pub.", fg="cyan")
 
 
-def _refuse_a_key_in_use(key_path: Path) -> None:
-    """Stop when overwriting ``key_path`` would lose a key of this project."""
-    from .._sources._key_change import HasPassphrase, KeyFileProblem, load_private
-    from .._sources._keys import KeysProblem, load_keys
-    from .._exchange._signing import _raw_public, key_id_of
+def _use_existing_key(use: Path, pub_path: Path) -> None:
+    """Write the public key of the private key ``use`` into the project."""
+    from .._sources._key_change import (
+        KeyFileProblem,
+        key_id_of_file,
+        load_private,
+        public_of,
+        public_pem,
+    )
+    from ._change_key import ask_passphrase, private_key_home
 
-    project_pub = _default_pub_path()
-    if not (project_pub.exists() or project_pub.with_name("keys.json").exists()):
-        return
     try:
-        key_id = key_id_of(_raw_public(load_private(key_path).public_key()))
-        used = load_keys(project_pub).get(key_id) is not None
-    except HasPassphrase:
-        raise click.ClickException(
-            f"{key_path} has a passphrase, so it does not show whether it belongs to a "
-            "public key of this project. Move it away, or use another --key."
-        ) from None
-    except KeyFileProblem:  # it holds no key that could be lost
-        return
-    except (KeysProblem, RuntimeError) as exc:
+        key = public_of(load_private(use, ask_passphrase))
+    except (KeyFileProblem, RuntimeError) as exc:
         raise click.ClickException(str(exc)) from None
-    if used:
-        raise click.ClickException(
-            f"{key_path} is the private key of {key_id}, a public key of this project. "
-            "It is not overwritten, with --force either. To change the key of a "
-            "project use `clew change-key`."
-        )
+    pub_path.parent.mkdir(parents=True, exist_ok=True)
+    pub_path.write_bytes(public_pem(key))
+    click.secho(f"[OK] public key {key.id} -> {pub_path} (COMMIT this)", fg="green")
+    default = private_key_home() / "signing.key"
+    named = private_key_home() / f"signing-{key.id}.key"
+    found = named.is_file() or (default.is_file() and key_id_of_file(default) == key.id)
+    sign = "clew sign" if found else f"clew sign --key {use}"
+    click.secho(f"Next: `{sign}` your sources.json, then commit signing.pub.", fg="cyan")
 
 
 def _signing_key(mpath: Path, key):

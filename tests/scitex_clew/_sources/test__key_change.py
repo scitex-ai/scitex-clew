@@ -11,12 +11,16 @@ import pytest
 
 pytest.importorskip("cryptography")
 
+from cryptography.hazmat.primitives import serialization  # noqa: E402
+
 from scitex_clew._sources._key_change import (  # noqa: E402
     KeyFileProblem,
     change_key,
     find_private_key,
     key_id_of_file,
     load_private,
+    private_pem,
+    set_aside,
     write_private_key,
 )
 from scitex_clew._sources._keys import (  # noqa: E402
@@ -50,6 +54,10 @@ def _change(project, now=T0, reason="new laptop", **kwargs):
 def _stopped(project, step, **kwargs):
     with pytest.raises(Stopped):
         _change(project, after_step=_stop_after(step), **kwargs)
+
+
+def load_private_of(pair):
+    return serialization.load_pem_private_key(pair.private_pem, password=None)
 
 
 def _refusal(kind, function, *args, **kwargs):
@@ -298,6 +306,96 @@ def test_a_replaced_private_key_is_for_its_owner_only(tmp_path, open_umask):
     write_private_key(path, b"new", overwrite=True)
     # Assert
     assert (path.read_bytes(), path.stat().st_mode & 0o777) == (b"new", 0o600)
+
+
+def _kept(path):
+    """The name under which the key in ``path`` is kept, and whether it is the same."""
+    before = path.read_bytes()
+    kept = set_aside(path)
+    write_private_key(path, b"new", overwrite=True)
+    return kept and (kept.name, kept.read_bytes() == before)
+
+
+def test_a_replaced_key_is_kept_under_its_id(tmp_path):
+    # Arrange
+    pair, path = Pair(), tmp_path / "signing.key"
+    path.write_bytes(pair.private_pem)
+    # Act
+    kept = _kept(path)
+    # Assert
+    assert kept == (f"signing-{pair.id}.key", True)
+
+
+def test_a_key_that_is_kept_already_is_not_kept_twice(tmp_path):
+    # Arrange
+    pair, path = Pair(), tmp_path / "signing.key"
+    for name in ("signing.key", f"signing-{pair.id}.key"):
+        (tmp_path / name).write_bytes(pair.private_pem)
+    # Act
+    kept = _kept(path)
+    # Assert
+    assert (kept, len(list(tmp_path.iterdir()))) == ((f"signing-{pair.id}.key", True), 2)
+
+
+def test_keeping_a_key_replaces_no_other_file(tmp_path):
+    # Arrange — the name is taken by something else.
+    pair, path = Pair(), tmp_path / "signing.key"
+    path.write_bytes(pair.private_pem)
+    taken = tmp_path / f"signing-{pair.id}.key"
+    taken.write_bytes(b"something else")
+    # Act
+    kept = _kept(path)
+    # Assert
+    assert (kept, taken.read_bytes()) == (
+        (f"signing-{pair.id}-2.key", True),
+        b"something else",
+    )
+
+
+def test_a_key_in_a_file_with_its_own_id_is_kept_too(tmp_path):
+    # Arrange
+    pair = Pair()
+    path = tmp_path / f"signing-{pair.id}.key"
+    path.write_bytes(pair.private_pem)
+    # Act
+    kept = _kept(path)
+    # Assert
+    assert kept == (f"signing-{pair.id}-2.key", True)
+
+
+def test_two_keys_with_a_passphrase_are_both_kept(tmp_path):
+    # Arrange
+    path, names = tmp_path / "signing.key", []
+    for secret in (b"abc", b"def"):
+        path.unlink(missing_ok=True)
+        write_private_key(path, private_pem(load_private_of(Pair()), secret))
+        # Act
+        names.append(_kept(path))
+    # Assert
+    assert names == [
+        ("signing-unknown-id-with-passphrase.key", True),
+        ("signing-unknown-id-with-passphrase-2.key", True),
+    ]
+
+
+def test_a_private_key_in_another_format_is_kept(tmp_path):
+    # Arrange
+    path = tmp_path / "signing.key"
+    path.write_bytes(b"-----BEGIN OPENSSH PRIVATE KEY-----\nAAAA\n")
+    # Act
+    kept = _kept(path)
+    # Assert
+    assert kept == ("signing-unknown-id-other-format.key", True)
+
+
+def test_a_file_without_a_key_is_not_kept(tmp_path):
+    # Arrange
+    path = tmp_path / "signing.key"
+    path.write_bytes(b"")
+    # Act
+    kept = _kept(path)
+    # Assert
+    assert (kept, path.read_bytes()) == (None, b"new")
 
 
 def test_the_key_of_the_project_is_found_among_several(project):

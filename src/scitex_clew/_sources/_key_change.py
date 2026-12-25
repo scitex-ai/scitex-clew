@@ -36,11 +36,15 @@ from ._keys import (
 __all__ = [
     "Change",
     "HasPassphrase",
+    "NoUsableKey",
     "KeyFileProblem",
     "change_key",
     "find_private_key",
     "key_id_of_file",
     "load_private",
+    "public_of",
+    "public_pem",
+    "set_aside",
     "write_private_key",
 ]
 
@@ -54,6 +58,10 @@ class KeyFileProblem(ValueError):
 
 class HasPassphrase(KeyFileProblem):
     """The key file needs a passphrase, and nobody was asked for it."""
+
+
+class NoUsableKey(KeyFileProblem):
+    """The file was read, and holds no Ed25519 private key."""
 
 
 def write_private_key(path: Path, pem: bytes, *, overwrite: bool = False) -> None:
@@ -116,10 +124,48 @@ def load_private(path: Path, ask: AskPassphrase | None = None):
         except (TypeError, ValueError):
             raise KeyFileProblem(f"the passphrase does not fit {path}") from None
     except Exception:  # noqa: BLE001 - every kind means the same: no key
-        raise KeyFileProblem(f"{path} holds no private key that can be read") from None
+        raise NoUsableKey(f"{path} holds no private key that can be read") from None
     if not isinstance(key, ed25519.Ed25519PrivateKey):
-        raise KeyFileProblem(f"{path} is not an Ed25519 private key")
+        raise NoUsableKey(f"{path} is not an Ed25519 private key")
     return key
+
+
+def set_aside(path: Path) -> Path | None:
+    """Keep the private key in ``path`` under a second name, before ``path`` is replaced.
+
+    The name is ``signing-<id>.key`` beside it, where ``clew sign`` finds the
+    key. A key whose id cannot be seen gets a name that says so. Returns the
+    other name, None when the file holds nothing that looks like a key. No
+    existing file is replaced. KeyFileProblem: the file cannot be read.
+    """
+    path = Path(os.path.realpath(path))
+    key_id = None
+    try:
+        key_id = public_of(load_private(path)).id
+        name = f"signing-{key_id}"
+    except HasPassphrase:
+        name = "signing-unknown-id-with-passphrase"
+    except NoUsableKey:
+        if b"PRIVATE KEY" not in path.read_bytes():
+            return None
+        name = "signing-unknown-id-other-format"
+    number = 1
+    while True:
+        kept = path.with_name(f"{name}.key" if number == 1 else f"{name}-{number}.key")
+        number += 1
+        if kept == path:
+            continue
+        if key_id is not None and kept.is_file() and key_id_of_file(kept) == key_id:
+            return kept
+        try:
+            os.link(path, kept)
+        except FileExistsError:
+            continue
+        except OSError:  # a file system without hard links
+            if os.path.lexists(kept):
+                continue
+            os.rename(path, kept)
+        return kept
 
 
 def private_pem(key, passphrase: bytes | None = None) -> bytes:
@@ -135,7 +181,7 @@ def private_pem(key, passphrase: bytes | None = None) -> bytes:
     )
 
 
-def _public_of(private) -> Key:
+def public_of(private) -> Key:
     from .._exchange._signing import _raw_public, key_id_of
 
     raw = _raw_public(private.public_key())
@@ -145,7 +191,7 @@ def _public_of(private) -> Key:
 def key_id_of_file(path: Path) -> str | None:
     """The id of the key in ``path``, None when it cannot be known unasked."""
     try:
-        return _public_of(load_private(path)).id
+        return public_of(load_private(path)).id
     except KeyFileProblem:
         return None
 
@@ -212,7 +258,7 @@ def _keys_json(keys: list[Key]) -> bytes:
     return (text + "\n").encode("utf-8")
 
 
-def _public_pem(key: Key) -> bytes:
+def public_pem(key: Key) -> bytes:
     from .._exchange._signing import _crypto
 
     serialization, ed25519 = _crypto()
@@ -256,7 +302,7 @@ def change_key(
     keys = load_keys(pub_path, now)
     old = keys.main
     after = keys.get(old.replaced_by)
-    given = _public_of(load_private(use, ask)) if use else None
+    given = public_of(load_private(use, ask)) if use else None
 
     if keys.unfinished and after is not None and not after.ended(now):
         if given is not None and given.id != after.id:
@@ -266,7 +312,7 @@ def change_key(
             )
         private = _settle(home, after, old)
         after_step(3)
-        _write_public(pub_path, _public_pem(after))
+        _write_public(pub_path, public_pem(after))
         return Change(old, after, use or private, finished_earlier=True)
 
     if given is not None:
@@ -286,13 +332,13 @@ def change_key(
                     "Run the command without --passphrase to go on with it, or move "
                     "the file away to begin again"
                 )
-            new = _public_of(load_private(path, ask))
+            new = public_of(load_private(path, ask))
             if new.id != named or keys.get(new.id) is not None:
                 raise KeyFileProblem(f"{path} does not hold the new key its name says")
         else:
             _, ed25519 = _crypto()
             private = ed25519.Ed25519PrivateKey.generate()
-            new = _public_of(private)
+            new = public_of(private)
             pem = private_pem(private, new_passphrase() if new_passphrase else None)
             write_private_key(home / f"signing-{new.id}-replaces-{old.id}.key", pem)
     after_step(1)
@@ -306,7 +352,7 @@ def change_key(
     after_step(2)
     private_path = use or _settle(home, new, old)
     after_step(3)
-    _write_public(pub_path, _public_pem(new))
+    _write_public(pub_path, public_pem(new))
     return Change(ended, new, private_path)
 
 
