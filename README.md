@@ -77,7 +77,7 @@ clew.rerun("session_20250301_143022")           # re-execute in a sandbox and co
 uv pip install "scitex-clew[all]"
 ```
 
-Requires Python >= 3.10. Records go to PostgreSQL through
+Requires Python >= 3.11. Records go to PostgreSQL through
 `scitex_dev.store.host_store()`: `SCITEX_STORE_DSN` when set, otherwise a
 per-user local store under `~/.scitex/store/local`, created on first use. The
 local store needs the PostgreSQL server binaries (`initdb`, `pg_ctl`) from
