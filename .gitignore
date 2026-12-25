@@ -688,3 +688,9 @@ slurm_logs
 src/*/_docs/
 docs/sphinx/_build/
 .worktrees/
+
+# The pattern *old* above also fits names like folder and threshold.
+!src/**/*old*
+!tests/**/*old*
+!scripts/**/*old*
+**/.old/

@@ -19,9 +19,12 @@ SIF="${SCITEX_CI_SIF:-}"
 printf '%s  %s\n' "$EXPECTED" "$SIF" | sha256sum --check --status || { echo "::error::$SIF does not have the approved digest"; exit 1; }
 : "${RUNNER_TEMP:?job-owned runner temporary directory required}"
 STATE="$(mktemp -d "$RUNNER_TEMP/clew-${GITHUB_JOB:?}-${GITHUB_RUN_ID:?}-${GITHUB_RUN_ATTEMPT:?}.XXXXXX")"
+# The runner keeps what a job leaves there. What the job made for later is in the
+# checkout, not here. A folder that cannot be removed does not change the result.
+trap 'rm -rf -- "${STATE:?}" || true' EXIT
 mkdir -p "$STATE/apptainer-config" "$STATE/apptainer-tmp"
 # execve receives the whitelist directly; ephemeral OIDC values stay out of argv.
-exec /usr/bin/python3 -I -S - "$APPTAINER" "$SIF" "$STATE" "$INNER" "$@" <<'PY_EXEC'
+/usr/bin/python3 -I -S - "$APPTAINER" "$SIF" "$STATE" "$INNER" "$@" <<'PY_EXEC'
 import os
 import sys
 from pathlib import Path
