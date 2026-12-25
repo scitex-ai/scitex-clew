@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.76.0] — 2026-12-25
+
 ### Fixed
 - **Running a script again clears `STALE_LINEAGE` also after the time zone changed.** Records carry local time
   without its zone, and the newest run was found by comparing these texts. After a change of the zone, at
