@@ -168,7 +168,13 @@ def generate_private_key_file(path: str | Path) -> Ed25519Signer:
 def load_signer(path: str | Path) -> Ed25519Signer:
     """The signer for an Ed25519 private key file written by :func:`generate_private_key_file`."""
     serialization, ed25519 = _crypto()
-    private = serialization.load_pem_private_key(Path(path).read_bytes(), password=None)
+    try:
+        private = serialization.load_pem_private_key(Path(path).read_bytes(), password=None)
+    except TypeError:
+        raise TypeError(
+            f"{path} has a passphrase; an evidence bundle is signed with a key that "
+            "has none (`clew bundle keygen`)"
+        ) from None
     if not isinstance(private, ed25519.Ed25519PrivateKey):
         raise TypeError(f"{path} is not an Ed25519 private key")
     return Ed25519Signer(private)

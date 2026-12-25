@@ -1,0 +1,301 @@
+#!/usr/bin/env python3
+"""Changing the signing key: each step, each interruption, the files it leaves."""
+
+from __future__ import annotations
+
+import json
+import os
+from datetime import datetime, timezone
+
+import pytest
+
+pytest.importorskip("cryptography")
+
+from scitex_clew._sources._key_change import (  # noqa: E402
+    KeyFileProblem,
+    change_key,
+    find_private_key,
+    key_id_of_file,
+    load_private,
+    write_private_key,
+)
+from scitex_clew._sources._keys import (  # noqa: E402
+    KeysProblem,
+    load_keys,
+    signature_state,
+)
+
+from ._signed_project import Pair, Project  # noqa: E402
+
+T0 = datetime(2026, 12, 26, 3, 0, tzinfo=timezone.utc)
+T1 = datetime(2026, 12, 27, 3, 0, tzinfo=timezone.utc)
+
+
+class Stopped(Exception):
+    pass
+
+
+def _stop_after(step):
+    def after(done):
+        if done == step:
+            raise Stopped
+
+    return after
+
+
+def _change(project, now=T0, reason="new laptop", **kwargs):
+    return change_key(project.pub, project.keys_dir, reason, now=now, **kwargs)
+
+
+def _stopped(project, step, **kwargs):
+    with pytest.raises(Stopped):
+        _change(project, after_step=_stop_after(step), **kwargs)
+
+
+def _private_files(project):
+    return sorted(p.name for p in project.keys_dir.iterdir())
+
+
+@pytest.fixture
+def project(tmp_path):
+    return Project(tmp_path)
+
+
+@pytest.fixture
+def open_umask():
+    before = os.umask(0)
+    yield
+    os.umask(before)
+
+
+def test_the_new_key_is_current_and_the_old_one_ended(project):
+    # Arrange
+    old = project.key
+    # Act
+    done = _change(project)
+    # Assert
+    keys = load_keys(project.pub, T0)
+    assert (keys.main.id, keys.get(old.id).ends, [k.id for k in keys.current]) == (
+        done.new.id,
+        T0,
+        [done.new.id],
+    )
+
+
+def test_a_list_signed_before_the_change_does_not_count_after_it(project):
+    # Arrange
+    signed = project.key.sign()
+    # Act
+    _change(project)
+    # Assert
+    assert signature_state(signed, project.pub, T0).state == "ended"
+
+
+def test_the_file_of_keys_names_the_time_zone(project):
+    # Arrange
+    old = project.key
+    # Act
+    _change(project)
+    # Assert
+    entry = json.loads(project.keys_json.read_text())["keys"][0]
+    assert (entry["id"], entry["ends"]) == (old.id, "2026-12-26T03:00:00+00:00")
+
+
+@pytest.mark.parametrize("step", [1, 2, 3])
+def test_a_stopped_change_is_finished_without_a_third_key(project, step):
+    # Arrange
+    _stopped(project, step)
+    made = [n.removeprefix("signing-")[:16] for n in _private_files(project)]
+    # Act
+    _change(project, now=T1)
+    # Assert
+    assert ([load_keys(project.pub, T1).main.id], _private_files(project)) == (
+        made,
+        [f"signing-{made[0]}.key"],
+    )
+
+
+@pytest.mark.parametrize("step", [2, 3])
+def test_a_finished_change_keeps_its_first_end_and_reason(project, step):
+    # Arrange
+    old = project.key
+    _stopped(project, step)
+    # Act
+    done = _change(project, now=T1, reason="another")
+    # Assert
+    assert (done.finished_earlier, done.old.id, done.old.ends, done.old.reason) == (
+        True,
+        old.id,
+        T0,
+        "new laptop",
+    )
+
+
+@pytest.mark.parametrize("step", [2, 3])
+def test_in_a_stopped_change_the_old_key_has_ended_already(project, step):
+    # Arrange
+    signed = project.key.sign()
+    # Act
+    _stopped(project, step)
+    # Assert
+    assert signature_state(signed, project.pub, T1).state == "ended"
+
+
+def test_a_change_stopped_on_another_machine_can_be_finished_here(project):
+    # Arrange — the project is here, the private key is not.
+    _stopped(project, 3)
+    for path in list(project.keys_dir.iterdir()):
+        path.unlink()
+    # Act
+    done = _change(project, now=T1)
+    # Assert
+    assert (load_keys(project.pub, T1).main.id, done.private) == (done.new.id, None)
+
+
+def test_a_stopped_change_is_not_mixed_with_another_key(project):
+    # Arrange
+    _stopped(project, 2)
+    other = project.home / "other.key"
+    other.write_bytes(Pair().private_pem)
+    # Act
+    with pytest.raises(KeysProblem) as refused:
+        _change(project, use=other)
+    # Assert
+    assert "is not finished" in str(refused.value)
+
+
+def test_a_stopped_change_goes_on_with_its_key_that_has_a_passphrase(project):
+    # Arrange
+    _stopped(project, 1, new_passphrase=lambda: b"abc")
+    # Act
+    done = _change(project, ask=lambda path: b"abc")
+    # Assert
+    assert load_private(done.private, lambda path: b"abc") is not None
+
+
+def test_a_waiting_key_without_a_passphrase_is_not_taken_for_one_with_it(project):
+    # Arrange
+    _stopped(project, 1)
+    # Act
+    with pytest.raises(KeyFileProblem) as refused:
+        _change(project, new_passphrase=lambda: b"abc")
+    # Assert
+    assert "has no passphrase" in str(refused.value)
+
+
+def test_three_keys_in_a_row_are_all_kept(project):
+    # Arrange
+    first = project.key.id
+    second = _change(project).new.id
+    # Act
+    third = _change(project, now=T1).new.id
+    # Assert
+    keys = load_keys(project.pub, T1)
+    assert ({k.id for k in keys.keys}, [k.id for k in keys.current]) == (
+        {first, second, third},
+        [third],
+    )
+
+
+def test_a_second_project_takes_the_new_key(project, tmp_path):
+    # Arrange — two projects with the same key.
+    other = Project(tmp_path / "second")
+    other.pub.write_bytes(project.key.public_pem)
+    done = _change(project)
+    # Act
+    change_key(other.pub, project.keys_dir, "new laptop", use=done.private, now=T0)
+    # Assert
+    assert load_keys(other.pub, T0).main.id == done.new.id
+
+
+def test_a_key_that_ended_is_not_taken_again(project):
+    # Arrange
+    old = project.home / "old.key"
+    old.write_bytes(project.key.private_pem)
+    _change(project)
+    # Act
+    with pytest.raises(KeysProblem) as refused:
+        _change(project, now=T1, use=old)
+    # Assert
+    assert "ended on 2026-12-26 03:00 UTC" in str(refused.value)
+
+
+def test_the_current_key_does_not_replace_itself(project):
+    # Arrange
+    same = project.home / "same.key"
+    same.write_bytes(project.key.private_pem)
+    # Act
+    with pytest.raises(KeysProblem):
+        _change(project, use=same)
+    # Assert
+    assert not project.keys_json.exists()
+
+
+def test_nothing_changes_when_the_file_of_keys_cannot_be_used(project):
+    # Arrange
+    project.keys_json.write_text("{")
+    # Act
+    with pytest.raises(KeysProblem):
+        _change(project)
+    # Assert
+    assert (_private_files(project), project.keys_json.read_text()) == ([], "{")
+
+
+# --- private key files -----------------------------------------------------------
+
+
+def test_the_private_key_is_for_its_owner_only(project, open_umask):
+    # Arrange
+    folder = project.home / "new" / "folder"
+    # Act
+    done = change_key(project.pub, folder, "x", now=T0)
+    # Assert
+    modes = [p.stat().st_mode & 0o777 for p in (done.private, folder)]
+    assert modes == [0o600, 0o700]
+
+
+def test_a_folder_that_exists_keeps_its_mode(project, open_umask):
+    # Arrange
+    project.keys_dir.chmod(0o500 | 0o200)
+    # Act
+    _change(project)
+    # Assert
+    assert project.keys_dir.stat().st_mode & 0o777 == 0o700
+
+
+def test_an_existing_private_key_is_never_replaced(tmp_path):
+    # Arrange
+    path = tmp_path / "a.key"
+    path.write_bytes(b"mine")
+    # Act
+    with pytest.raises(FileExistsError):
+        write_private_key(path, b"other")
+    # Assert
+    assert ([p.name for p in tmp_path.iterdir()], path.read_bytes()) == (
+        ["a.key"],
+        b"mine",
+    )
+
+
+def test_a_replaced_private_key_is_for_its_owner_only(tmp_path, open_umask):
+    # Arrange
+    path = tmp_path / "a.key"
+    path.write_bytes(b"old")
+    path.chmod(0o644)
+    # Act
+    write_private_key(path, b"new", overwrite=True)
+    # Assert
+    assert (path.read_bytes(), path.stat().st_mode & 0o777) == (b"new", 0o600)
+
+
+def test_the_key_of_the_project_is_found_among_several(project):
+    # Arrange — signing.key belongs to another project.
+    (project.keys_dir / "signing.key").write_bytes(Pair().private_pem)
+    done = _change(project)
+    # Act
+    found = find_private_key(load_keys(project.pub, T0), project.keys_dir)
+    # Assert
+    assert (found, key_id_of_file(found)) == (done.private, done.new.id)
+
+
+# EOF

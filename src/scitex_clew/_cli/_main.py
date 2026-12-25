@@ -44,6 +44,7 @@ from ._notebook import execute_notebook_cmd
 from ._offline import declare_exception_cmd, declare_withheld_cmd, offline_run
 from ._records import records
 from ._recover import recover_journals, recover_quietly
+from ._change_key import change_key_cmd
 from ._signing import keygen_cmd, sign_cmd, verify_signatures_cmd
 from ._origin import origin_cmd
 from ._sources import (
@@ -107,7 +108,7 @@ COMMAND_CATEGORIES = [
             "show-origin",
         ],
     ),
-    ("Signing", ["keygen", "sign", "verify-signatures"]),
+    ("Signing", ["keygen", "change-key", "sign", "verify-signatures"]),
     ("Exchange", ["bundle", "records", "store"]),
     ("Citations", ["verify-citations", "citation"]),
     ("Hashing", ["hash-file", "hash-directory"]),
@@ -310,6 +311,7 @@ main.add_command(gate_completeness_cmd)
 main.add_command(grounding_cmd)
 main.add_command(origin_cmd)
 main.add_command(keygen_cmd)
+main.add_command(change_key_cmd)
 main.add_command(sign_cmd)
 main.add_command(verify_signatures_cmd)
 

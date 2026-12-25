@@ -314,16 +314,33 @@ CLI_HELP = {
         summary="Generate an Ed25519 signing keypair.",
         description=(
             "Writes the PRIVATE key (0600) to --key/$SCITEX_CLEW_SIGNING_KEY/~/.scitex/clew/\nsigning.key — keep it OFF the repo tree and BACK IT UP — and the PUBLIC key to\nsigned/signing.pub — COMMIT that so the gate can verify.",
+            "Without --passphrase whoever can read the private key file can sign with it.\nA project that already has a public key keeps it: see `clew change-key`.",
         ),
         examples=(
             Example("{prog} keygen", ""),
             Example("{prog} keygen --key ~/.keys/clew-signing.key", ""),
+            Example("{prog} keygen --passphrase", "asked for twice at the terminal"),
+        ),
+    ),
+    "change_key_cmd": CliHelp(
+        summary="End the project's signing key and put a new one in its place.",
+        description=(
+            "Makes a private key ~/.scitex/clew/signing-<id>.key, writes the end of the\nold public key into signed/keys.json and puts the new one into\nsigned/signing.pub. Lists signed with the old key no longer count: check them\nand sign them again. A change that stopped half-way is finished by running the\ncommand again.",
+            "Without --passphrase whoever can read the private key file can sign with it.",
+        ),
+        examples=(
+            Example("{prog} change-key --reason 'new laptop'", ""),
+            Example(
+                "{prog} change-key --reason 'new laptop' --use ~/.scitex/clew/signing-<id>.key",
+                "the same new key in a second project",
+            ),
         ),
     ),
     "sign_cmd": CliHelp(
         summary="Sign a source/exception MANIFEST with the private key.",
         description=(
             "MANIFEST defaults to the resolved sources manifest. Signs the canonical form\n(pretty-JSON minus the signature, sort_keys) and writes the manifest back in\nthat same canonical serialization with the signature attached.",
+            "Uses the private key on this machine that belongs to the project's current\npublic key, unless --key or $SCITEX_CLEW_SIGNING_KEY names one. A key that\nended is refused.",
         ),
         examples=(
             Example("{prog} sign", ""),
@@ -333,7 +350,8 @@ CLI_HELP = {
     "verify_signatures_cmd": CliHelp(
         summary="Verify a MANIFEST's signature against the committed public key (fail-loud).",
         description=(
-            "Exit 0 iff the signature is present AND verifies; nonzero otherwise (unsigned\nor tampered). MANIFEST defaults to the resolved sources manifest.",
+            "Exit 0 iff the signature is present AND made with a current key of the\nproject; nonzero otherwise (unsigned, signed with a key that ended, or a\nsignature that fits no known key). MANIFEST defaults to the resolved sources\nmanifest.",
+            "Inside a git repository it also names the first commit that holds exactly\nthis file. That date does not change the result.",
         ),
         examples=(
             Example("{prog} verify-signatures", ""),
