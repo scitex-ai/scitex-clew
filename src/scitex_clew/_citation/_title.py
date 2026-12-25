@@ -22,7 +22,8 @@ What it handles (each case has a test):
   ``ss``), diacritics dropped (``é`` -> ``e``), every dash and punctuation
   mark read as a word break, non-Latin letters kept.
 * Subtitles: a title equal to the other's leading part (subtitle omitted on
-  one side, any separator) matches.
+  one side, any separator) matches; :func:`has_main_title` finds a main title
+  that is too short a share of the whole for that.
 """
 
 from __future__ import annotations
@@ -31,6 +32,7 @@ import difflib
 import html
 import re
 import unicodedata
+from typing import Any
 
 #: Similarity at or above which two titles are the same title (clew's check).
 TITLE_MATCH_THRESHOLD = 0.9
@@ -165,6 +167,38 @@ def title_similarity(a: str | None, b: str | None) -> float:
     return round(difflib.SequenceMatcher(None, na, nb).ratio(), 3)
 
 
+#: Where a subtitle can begin in :func:`plain_text`: a colon, a dash between
+#: spaces, an em dash. A hyphen inside a word is none.
+_SUBTITLE_START = re.compile(r":\s|\s[-\u2013\u2014]\s|\u2014")
+
+#: Titles of parts that many volumes have. One author can write several of them
+#: in a year, so such a main title does not tell which work is meant.
+_HEADINGS = frozenset(
+    "abstract addendum afterword appendix comment commentary conclusion "
+    "conclusions correction corrigendum discussion editorial erratum foreword "
+    "introduction overview perspective preface reply response review summary "
+    "viewpoint".split()
+)
+
+
+def has_main_title(title: str | None, main: str | None) -> bool:
+    """True when ``title`` is the whole of ``main`` followed by a subtitle.
+
+    For a record that has no subtitle: what follows in ``title`` can then not
+    be checked against it, and the caller has to say so.
+    """
+    text, whole = plain_text(title), normalize_title(main)
+    return bool(whole) and any(
+        normalize_title(text[: m.start()]) == whole and fold(text[m.end() :])
+        for m in _SUBTITLE_START.finditer(text)
+    )
+
+
+def is_heading(title: str | None) -> bool:
+    """True for ``Introduction``, ``Editorial``, ...: no title of one work."""
+    return normalize_title(title) in _HEADINGS
+
+
 def titles_match(
     a: str | None, b: str | None, threshold: float = TITLE_MATCH_THRESHOLD
 ) -> bool:
@@ -172,10 +206,43 @@ def titles_match(
     return title_similarity(a, b) >= threshold
 
 
+#: Note of a title whose main part alone could be compared.
+SUBTITLE_NOT_CONFIRMED = "subtitle not confirmed: the record has none"
+
+
+def compare_title(
+    title: str | None, record: dict[str, Any], *, same_work: bool
+) -> dict[str, Any]:
+    """A bib title against a record's, with and without the record's subtitle.
+
+    Returns ``{"entry", "source", "match"}``, ``match`` None when either side
+    has no title. ``same_work``: first author and year match. Then an entry
+    "its title: a subtitle" matches a record that has no subtitle, and a
+    ``note`` says that the subtitle was not confirmed.
+    """
+    entry, source = plain_text(title), plain_text(record.get("title"))
+    main, subtitle = record.get("title"), record.get("subtitle")
+    out: dict[str, Any] = {"entry": entry or None, "source": source or None}
+    if not entry or not source:
+        return {**out, "match": None}
+    match = titles_match(entry, main) or (
+        bool(subtitle) and titles_match(entry, f"{main}: {subtitle}")
+    )
+    if not subtitle and has_main_title(title, main):
+        match = match or (same_work and not is_heading(main))
+        if match:
+            out["note"] = SUBTITLE_NOT_CONFIRMED
+    return {**out, "match": match}
+
+
 __all__ = [
+    "SUBTITLE_NOT_CONFIRMED",
     "SUBTITLE_PREFIX_SHARE",
     "TITLE_MATCH_THRESHOLD",
+    "compare_title",
     "fold",
+    "has_main_title",
+    "is_heading",
     "normalize_title",
     "plain_text",
     "title_similarity",

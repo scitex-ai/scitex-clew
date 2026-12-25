@@ -15,6 +15,12 @@ versions follow [Semantic Versioning](https://semver.org/).
   wrong source run. The order now comes from moments: each run also records its start in UTC and the offset of its
   clock (`clew_clock` in the metadata of the run), and for records of older versions the store knows when each
   was written (#464).
+- **A right reference "Title: Subtitle" is no longer reported as differing when the local copy of Crossref answers.**
+  Crossref keeps the subtitle apart from the title, and the local copy does not have it. When the title before the subtitle
+  is the whole title of the record, and first author and year match, the reference matches now. The check then says
+  "subtitle not confirmed: the record has none", so that nobody reads the subtitle as checked. Titles such as
+  "Introduction" or "Editorial" are not enough for that. Where a local copy has the subtitle, it is compared.
+  Nobody has to do anything; the next citation check clears an old wrong result.
 - The length of a run is right when the zone changed while it ran.
 - A file's time is compared with a run's start as a moment, not as local time.
 - The skill page on agentic reasoning said that a hook enforces `clew verify --strict` and that it cannot be
