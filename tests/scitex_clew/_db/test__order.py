@@ -21,7 +21,6 @@ from _zone_lab import Lab, summer_time_ends
 import scitex_clew as clew
 from scitex_clew import verify_chain
 from scitex_clew._chain._routes import parents_of, resolve_lineage, resolve_producer
-from scitex_clew._core._times import is_naive
 from scitex_clew._db import get_db, reset_db
 from scitex_clew._estimate import _duration_seconds
 from scitex_clew._estimate_queries import _query_runs_by_path
@@ -263,6 +262,8 @@ class TestOlderVersionsShareTheStore:
 
     def test_every_time_column_stays_local_time_without_a_zone(self, lab):
         # Arrange
+        from scitex_clew._core._times import is_naive
+
         lab.run("make", TOKYO)
         child = lab.run("plot", UTC)
         db = get_db()
