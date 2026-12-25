@@ -31,9 +31,10 @@ from __future__ import annotations
 import json
 import os
 import socket
-from datetime import datetime
 from pathlib import Path
 from typing import Any
+
+from .._core._times import local_stamp, now_iso
 
 GAPS_DIR_ENV = "SCITEX_CLEW_GAPS_DIR"
 
@@ -85,7 +86,8 @@ def record_gap(path: Any, reason: str, session_id: str | None) -> None:
             "event": "gap",
             "path": _key(target),
             "hash": digest,
-            "at": datetime.now().isoformat(),
+            "at": local_stamp(),
+            "at_utc": now_iso(),
             "reason": reason,
             "session_id": session_id or "",
         }
@@ -96,7 +98,7 @@ def resolve_gap(path: Any) -> None:
     """A later save of ``path`` WAS recorded: its earlier gap no longer applies."""
     if gap_for(path) is None:
         return
-    _append({"event": "resolved", "path": _key(path), "at": datetime.now().isoformat()})
+    _append({"event": "resolved", "path": _key(path), "at": local_stamp()})
 
 
 #: (directory, ledger signatures) -> {path: latest event}. The ledgers only

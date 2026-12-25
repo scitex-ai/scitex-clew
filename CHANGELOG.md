@@ -7,6 +7,32 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- **Running a script again clears `STALE_LINEAGE` also after the time zone changed.** Records carry local time
+  without its zone, and the newest run was found by comparing these texts. After a change of the zone, at
+  the end of summer time, between machines or containers in different zones, or after the clock was set back, an older
+  run could count as the newest: a claim stayed stale however often the script ran, or a run was linked to the
+  wrong source run. The order now comes from moments: each run also records its start in UTC and the offset of its
+  clock (`clew_clock` in the metadata of the run), and for records of older versions the store knows when each
+  was written (#464).
+- The length of a run is right when the zone changed while it ran.
+- A file's time is compared with a run's start as a moment, not as local time.
+
+### Added
+- Where the order of two old records cannot be known, Clew says so and names the runs, instead of choosing
+  silently: a warning, and `order_not_certain` in the result of a claim check. This concerns runs of older versions
+  that were copied from another store or declared by hand, and lie within about a day of each other. Running
+  the script again settles it.
+- Reading an offline manifest warns when a time in it names no zone; it is taken as local time of the reading machine.
+
+### Changed
+- Times shown to people are local time with the zone named (`2026-12-25 18:03:11 JST`), where it is known.
+- The start and end of a run in the evidence bundle and in the list for scitex-dataset are in UTC with the offset.
+
+Nobody has to do anything. The time columns of the store keep their form, no table changes and no record is
+rewritten, so older versions of Clew can go on using the same store. They still order runs by local time: where a store is
+used from several zones, set `TZ` to one zone for the older versions, or update them.
+
 ## [0.75.1] — 2026-12-25
 
 ### Fixed

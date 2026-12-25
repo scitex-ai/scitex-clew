@@ -22,9 +22,10 @@ Same status semantics and report as an offline step
 from __future__ import annotations
 
 import json
-from datetime import datetime
 from pathlib import Path
 from typing import Any
+
+from .._core._times import local_stamp
 
 #: ``runs.metadata`` key: list of ``{"path", "sha256", "reason", "declared_at"}``.
 WITHHELD_KEY = "withheld"
@@ -141,7 +142,7 @@ def declare_withheld(
         "path": resolved,
         "sha256": sha256,
         "reason": reason,
-        "declared_at": datetime.now().isoformat(),
+        "declared_at": local_stamp(),
     }
     for sid in runs:
         current = withheld_entries(db.get_run(sid))

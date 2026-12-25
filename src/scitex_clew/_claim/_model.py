@@ -9,11 +9,11 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from datetime import datetime
 from pathlib import Path
 
 from scitex_dev.store import ANY_REVISION
 
+from .._core._times import local_stamp
 from ._store import _open_store
 
 # Canonical claim types
@@ -548,7 +548,7 @@ def _update_claim_status(claim_id: str, status: str, db) -> None:
             {
                 "claim_id": claim_id,
                 "status": status,
-                "verified_at": datetime.now().isoformat(),
+                "verified_at": local_stamp(),
             },
             expected_revision=ANY_REVISION,
         )

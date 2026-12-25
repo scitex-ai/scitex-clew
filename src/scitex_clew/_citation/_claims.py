@@ -16,11 +16,11 @@ does, for every ``\cite``'d key). :func:`citation_entries` and
 from __future__ import annotations
 
 from collections.abc import Iterable
-from datetime import datetime
 from pathlib import Path
 
 from scitex_dev.store import ANY_REVISION
 
+from .._core._times import local_stamp
 from ._check import (
     CHECKED_OUTCOMES,
     OUTCOME_GROUP,
@@ -103,7 +103,7 @@ def register_citations(
             lines[key] = int(line) if line else None
             files[key] = str(Path(where).resolve()) if where else manuscript
     checks = check_citations(keys, list(bib_files), resolver)
-    now = datetime.now().isoformat()
+    now = local_stamp()
     with citations_store() as store:
         for check in checks:
             key = {"cite_key": check.cite_key}

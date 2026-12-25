@@ -5,9 +5,10 @@
 
 from __future__ import annotations
 
-from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Literal, Optional
+
+from .._core._times import now_iso
 
 PathMode = Literal["name", "relative", "absolute"]
 
@@ -122,7 +123,7 @@ def generate_dag_json(
         return {
             "nodes": [],
             "links": [],
-            "metadata": {"generated_at": datetime.now().isoformat(), "empty": True},
+            "metadata": {"generated_at": now_iso(), "empty": True},
         }
 
     # Collect runs data
@@ -217,7 +218,7 @@ def generate_dag_json(
         "nodes": nodes,
         "links": links,
         "metadata": {
-            "generated_at": datetime.now().isoformat(),
+            "generated_at": now_iso(),
             "target_file": target_file,
             "session_id": session_id,
             "num_runs": len(runs_data),
@@ -257,8 +258,6 @@ def _generate_dag_json_multi(
     level: int = 1,
 ) -> dict[str, Any]:
     """Generate JSON DAG for multiple targets."""
-    from datetime import datetime
-
     from .._db import get_db
 
     if claims:
@@ -273,14 +272,14 @@ def _generate_dag_json_multi(
         return {
             "nodes": [],
             "links": [],
-            "metadata": {"generated_at": datetime.now().isoformat(), "empty": True},
+            "metadata": {"generated_at": now_iso(), "empty": True},
         }
 
     if not dag.runs:
         return {
             "nodes": [],
             "links": [],
-            "metadata": {"generated_at": datetime.now().isoformat(), "empty": True},
+            "metadata": {"generated_at": now_iso(), "empty": True},
         }
 
     db = get_db()
@@ -356,7 +355,7 @@ def _generate_dag_json_multi(
         "nodes": nodes,
         "links": links,
         "metadata": {
-            "generated_at": datetime.now().isoformat(),
+            "generated_at": now_iso(),
             "target_files": target_files,
             "dag_mode": True,
             "topological_order": dag.topological_order,

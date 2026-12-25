@@ -47,13 +47,13 @@ from __future__ import annotations
 import hashlib
 import json
 from collections.abc import Mapping
-from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 from scitex_dev.store import ANY_REVISION
 
 from .._core._logging import getLogger
+from .._core._times import local_stamp
 from ._schema import ENVIRONMENTS_SCHEMA
 
 logger = getLogger(__name__)
@@ -117,7 +117,7 @@ class EnvironmentStoreMixin:
                         "format": REF_FORMAT,
                         "distributions": len(provenance),
                         "provenance": data.decode("utf-8"),
-                        "recorded_at": datetime.now().isoformat(),
+                        "recorded_at": str(local_stamp()),
                     },
                     expected_revision=ANY_REVISION,
                 )

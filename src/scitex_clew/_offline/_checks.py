@@ -10,9 +10,11 @@ or inconsistent manifest.
 from __future__ import annotations
 
 import re
-from datetime import date, datetime
+from datetime import date
 from pathlib import Path
 from typing import Any
+
+from .._core import _times
 
 _HEX64 = re.compile(r"^[0-9a-fA-F]{64}$")
 _KINDS = ("input", "output")
@@ -39,31 +41,15 @@ def _truthy(value: Any) -> bool:
     return bool(value)
 
 
-def to_local_iso(value: Any) -> str | None:
-    """Epoch seconds or ISO 8601 -> naive local ISO (how Clew stores times).
+def to_utc_iso(value: Any) -> str | None:
+    """Epoch seconds or ISO 8601 -> UTC with its offset (how Clew stores times).
 
-    Clew compares record times as naive local datetimes, so an aware time is
-    converted to local time and its offset dropped. Empty -> None.
+    A time without a zone is taken as local time of THIS machine. Empty -> None.
     """
-    if value is None:
-        return None
-    if isinstance(value, datetime):
-        dt = value
-    else:
-        text = str(value).strip()
-        if not text:
-            return None
-        try:
-            return datetime.fromtimestamp(float(text)).isoformat()
-        except ValueError:
-            pass
-        try:
-            dt = datetime.fromisoformat(text.replace("Z", "+00:00"))
-        except ValueError as exc:
-            raise OfflineManifestError(f"unreadable time {value!r}") from exc
-    if dt.tzinfo is not None:
-        dt = dt.astimezone().replace(tzinfo=None)
-    return dt.isoformat()
+    try:
+        return _times.to_utc_iso(value)
+    except ValueError as exc:
+        raise OfflineManifestError(str(exc)) from exc
 
 
 def _load_yaml(path: Path) -> dict[str, Any]:
@@ -193,7 +179,7 @@ def _missing_inputs(header: dict[str, Any], manifest: Path) -> list[str]:
 
 __all__ = [
     "OfflineManifestError",
-    "to_local_iso",
+    "to_utc_iso",
 ]
 
 # EOF

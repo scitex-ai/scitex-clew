@@ -19,10 +19,10 @@ import os
 import socket
 import subprocess
 from collections.abc import Iterable, Mapping
-from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from .._core._times import iso_of_epoch, now_iso, to_utc_iso
 from ._manifest import SCHEMA, SCHEMA_VERSION
 
 
@@ -130,7 +130,8 @@ def write_offline_manifest(
         hash); outputs are always hashed, since that is what links downstream
         sessions to this run.
     started_at, finished_at : str, optional
-        ISO times of the computation (default: unset / now).
+        ISO times of the computation (default: unset / now). A time without
+        a zone is taken as local time of this machine.
     status : str
         ``success`` or ``failed``.
     extra : mapping, optional
@@ -161,9 +162,7 @@ def write_offline_manifest(
                         "kind": kind,
                         "path": _rel(p, root),
                         "size": st.st_size,
-                        "mtime": datetime.fromtimestamp(st.st_mtime)
-                        .astimezone()
-                        .isoformat(),
+                        "mtime": iso_of_epoch(st.st_mtime),
                         "sha256": _sha256_file(p) if do_hash else "",
                     }
                 )
@@ -185,8 +184,8 @@ def write_offline_manifest(
         "status": status,
     }
     if started_at:
-        header["started_at"] = started_at
-    header["finished_at"] = finished_at or datetime.now().astimezone().isoformat()
+        header["started_at"] = to_utc_iso(started_at)
+    header["finished_at"] = to_utc_iso(finished_at) or now_iso()
     if script is not None:
         header["code"] = _code_identity(_at(root, script), root)
     cfg = [

@@ -138,6 +138,7 @@ def verify_chain(
         runs=run_verifications,
         status=status,
         pruned=pruned,
+        order_notes=list(getattr(db, "order_notes", [])),
     )
 
 

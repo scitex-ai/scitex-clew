@@ -21,8 +21,9 @@ provenance="exception")``) keeps the stricter rule: a missing file fails it.
 from __future__ import annotations
 
 import socket
-from datetime import datetime
 from typing import Any
+
+from .._core._times import local_stamp
 
 #: ``runs.metadata`` key of a run declared with :func:`declare_exception`.
 DECLARED_KEY = "declared_exception"
@@ -89,7 +90,7 @@ def declare_exception(
         {
             DECLARED_KEY: {
                 "reason": reason,
-                "declared_at": datetime.now().isoformat(),
+                "declared_at": local_stamp(),
                 "declared_on": socket.gethostname(),
             }
         },

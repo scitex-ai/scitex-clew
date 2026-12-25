@@ -9,11 +9,12 @@ import os
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Union
 
+from ._core._times import local_stamp
 from ._db import get_db
 from ._journal._lifecycle import install_signal_handlers, open_journal
 from ._db._file_hashes import _stat_size
 from ._hash import combine_hashes, hash_code, hash_file
-from ._tracker_batch import _MAX_UNBOUND, _captured_hash, _flush_pending, _now_iso
+from ._tracker_batch import _MAX_UNBOUND, _captured_hash, _flush_pending
 from ._tracker_batch import _explicit_external, warn_external_inputs
 from ._tracker_batch import explicit_links, note_links, write_links
 from ._tracker_batch import record_hashed_inputs as _record_hashed_inputs
@@ -182,7 +183,7 @@ class SessionTracker:
             external = _explicit_external(path)
             if external is not None:
                 self._external[path_str] = external
-            recorded_at = _now_iso()
+            recorded_at = local_stamp()
             # Queued, not committed: the session's rows reach the store in one
             # transaction (scitex_clew._db._deferred), not one commit per file.
             self._db.add_file_hash(

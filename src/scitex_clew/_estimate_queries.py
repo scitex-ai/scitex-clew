@@ -41,25 +41,23 @@ def _query_runs_by_field(db, field: str, value: str) -> List[dict]:
         WHERE {field} = ? AND finished_at IS NOT NULL
         ORDER BY started_at DESC
 
-    Sorted by the actual ``started_at`` DATA value (a real timestamp
-    column), not insertion/HLC order — matching the original
-    ``ORDER BY started_at DESC`` exactly.
+    Newest first by the moment ``started_at`` names (``_db/_order.py``), which
+    is what the SQL above meant.
     """
     matched = [
-        r.values
+        r
         for r in db._runs.rows()
         if r.values.get(field) == value and r.values.get("finished_at") is not None
     ]
-    matched.sort(key=lambda v: v.get("started_at") or "", reverse=True)
     return [
         {
-            "session_id": v.get("session_id"),
-            "started_at": v.get("started_at"),
-            "finished_at": v.get("finished_at"),
-            "status": v.get("status"),
-            "exit_code": v.get("exit_code"),
+            "session_id": r.values.get("session_id"),
+            "started_at": db.run_time(r, "started_at"),
+            "finished_at": db.run_time(r, "finished_at"),
+            "status": r.values.get("status"),
+            "exit_code": r.values.get("exit_code"),
         }
-        for v in matched
+        for r in db.newest_runs_first(matched)
     ]
 
 
@@ -165,6 +163,7 @@ def _cached_intermediate_hints(
         When provided, each unique file path is hashed at most once per
         call.  Pass ``None`` to disable caching.
     """
+    from ._db._order import newest_first, time_of
     from ._hash import hash_like
 
     hints: List[str] = []
@@ -172,7 +171,8 @@ def _cached_intermediate_hints(
 
     file_hash_rows = db._file_hashes.rows()
     started_at_by_session = {
-        r.values.get("session_id"): r.values.get("started_at") for r in db._runs.rows()
+        r.values.get("session_id"): db.run_time(r, "started_at")
+        for r in db._runs.rows()
     }
 
     for sid in session_ids:
@@ -203,8 +203,7 @@ def _cached_intermediate_hints(
             )
 
         # ORDER BY r.started_at DESC LIMIT 5 — scoped to THIS sid.
-        candidates.sort(key=lambda c: c[2] or "", reverse=True)
-        candidates = candidates[:5]
+        candidates = newest_first(candidates, when=lambda c: time_of(c[2]))[:5]
 
         for file_path, producer_session, _started_at in candidates:
             key = (file_path, producer_session)

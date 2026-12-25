@@ -242,6 +242,8 @@ class ChainVerification:
     #: The pruned graph the chain was verified over (``minimal=True``);
     #: ``None`` for the run-level closure.
     pruned: Any = None
+    #: Sentences: where the order of the runs is a guess, not known.
+    order_notes: list[str] = field(default_factory=list)
 
     @property
     def slice(self) -> Any:
@@ -272,6 +274,8 @@ class DAGVerification:
     #: ``{older session: later session}`` of the runs a whole-project check
     #: left out (see :mod:`._superseded`).
     superseded: dict[str, str] = field(default_factory=dict)
+    #: Sentences: where the order of the runs is a guess, not known.
+    order_notes: list[str] = field(default_factory=list)
 
     @property
     def slice(self) -> Any:

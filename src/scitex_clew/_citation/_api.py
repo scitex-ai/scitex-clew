@@ -4,12 +4,12 @@
 
 from __future__ import annotations
 
-from datetime import datetime
 from pathlib import Path
 from typing import Dict, List, Optional
 
 from scitex_dev.store import ANY_REVISION
 
+from .._core._times import local_stamp
 from .._db import get_db
 from ._heuristics import (
     classify_entry,
@@ -78,7 +78,7 @@ def add_citation(
 
     status = derive_status(resolved=resolved, is_stub=is_stub, doi=doi)
     meta_hash = metadata_hash(metadata)
-    verified_at = datetime.now().isoformat() if status == "verified" else None
+    verified_at = local_stamp() if status == "verified" else None
 
     citation = Citation(
         cite_key=cite_key,
@@ -119,7 +119,7 @@ def add_citation(
                 "metadata_json": metadata if metadata else None,
                 "metadata_hash": citation.metadata_hash,
                 "url": citation.url,
-                "registered_at": datetime.now().isoformat(),
+                "registered_at": local_stamp(),
                 "verified_at": citation.verified_at,
             },
             expected_revision=ANY_REVISION,

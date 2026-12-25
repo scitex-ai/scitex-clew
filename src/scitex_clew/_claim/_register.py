@@ -5,12 +5,12 @@ from __future__ import annotations
 
 import json
 import os
-from datetime import datetime
 from pathlib import Path
 from typing import List, Optional
 
 from scitex_dev.store import ANY_REVISION
 
+from .._core._times import local_stamp
 from .._db import get_db
 from .._db._paths import _find_project_root
 from ._batch import once_per_batch
@@ -377,7 +377,7 @@ def _register(
                     )
                 },
                 "status": "registered",
-                "registered_at": datetime.now().isoformat(),
+                "registered_at": local_stamp(),
                 "verified_at": None,
             },
             expected_revision=ANY_REVISION,

@@ -25,6 +25,7 @@ import datetime as _dt
 import json
 from pathlib import Path
 
+from .._db._order import choose_newest, moment_text, say_uncertain
 from ._canonical import sha256_file
 from ._citations import bundle_citations
 from ._precision import precision_of
@@ -34,7 +35,7 @@ __all__ = ["BUNDLE_SCHEMA", "BUNDLE_SCHEMA_VERSION", "build_bundle"]
 
 BUNDLE_SCHEMA = "scitex-clew.evidence-bundle"
 BUNDLE_SCHEMA_VERSION = "1.1.0"
-_RUN_PAGE = 1_000
+_EVERY_RUN = 1_000_000
 
 
 def _metadata(run: dict) -> dict:
@@ -45,13 +46,8 @@ def _metadata(run: dict) -> dict:
 
 
 def _all_runs(db) -> list[dict]:
-    runs, offset = [], 0
-    while True:
-        page = db.list_runs(limit=_RUN_PAGE, offset=offset)
-        runs.extend(page)
-        if len(page) < _RUN_PAGE:
-            return runs
-        offset += _RUN_PAGE
+    """Every run of the project, the one started last first."""
+    return db.list_runs(limit=_EVERY_RUN)
 
 
 def _portable_hash(recorded: str, path: Path) -> str:
@@ -130,8 +126,8 @@ def _run_entry(db, run: dict, root: Path) -> dict:
         "external_inputs": external,
         "run_dir": relative_or_none(run_dir, root) if run_dir else None,
         "status": run.get("status") or "unknown",
-        "started_at": run.get("started_at"),
-        "finished_at": run.get("finished_at"),
+        "started_at": moment_text(run.get("started_at")),
+        "finished_at": moment_text(run.get("finished_at")),
     }
 
 
@@ -147,25 +143,35 @@ def _is_current(entry: dict, root: Path) -> bool:
     return True
 
 
-def _select_current(entries: list[dict], root: Path) -> list[dict]:
-    """The newest current producer of each output (see module doc)."""
-    newest_first = sorted(entries, key=lambda e: e["started_at"] or "", reverse=True)
-    claimed: set[str] = set()
+def _select_current(entries: list[dict], root: Path, started: dict) -> list[dict]:
+    """The newest current producer of each output (see module doc).
+
+    ``entries`` are in the order of :func:`_all_runs`: newest first. Where that
+    order is a guess, it is said (``started``: ``{run_id: started_at}``).
+    """
+    claimed: dict[str, str] = {}
     keep = []
-    for entry in newest_first:
+    for entry in entries:
         if not _is_current(entry, root):
             continue
-        fresh = set(entry["outputs"]) - claimed
+        sid = entry["run_id"]
+        fresh = set(entry["outputs"]) - set(claimed)
+        for rel in sorted(set(entry["outputs"]) - fresh):
+            pair = [
+                {"session_id": s, "recorded_at": started.get(s)}
+                for s in (claimed[rel], sid)
+            ]
+            say_uncertain(None, rel, choose_newest(pair))
         if fresh:
             keep.append(entry)
-            claimed |= set(entry["outputs"])
+            claimed = {**dict.fromkeys(entry["outputs"], sid), **claimed}
     return keep
 
 
 def _edges(db, entries: list[dict]) -> list[dict]:
     ids = {e["run_id"] for e in entries}
     producer = {}
-    for e in sorted(entries, key=lambda e: e["started_at"] or ""):
+    for e in entries:  # oldest first: the newest producer stays
         for rel, digest in e["outputs"].items():
             producer[(rel, digest)] = e["run_id"]
     pairs = set()
@@ -270,10 +276,12 @@ def build_bundle(
         raise NotADirectoryError(f"clew project root is not a directory: {root}")
     with project_root_cm(root):
         db = get_db()
-        entries = [_run_entry(db, run, root) for run in _all_runs(db)]
+        runs = _all_runs(db)
+        entries = [_run_entry(db, run, root) for run in runs]
         if not all_runs:
-            entries = _select_current(entries, root)
-        entries.sort(key=lambda e: (e["started_at"] or "", e["run_id"]))
+            started = {r["session_id"]: r.get("started_at") for r in runs}
+            entries = _select_current(entries, root, started)
+        entries.reverse()  # oldest first
         edges = _edges(db, entries)
         claims = _claims(
             root, entries, include_source_references=include_source_references

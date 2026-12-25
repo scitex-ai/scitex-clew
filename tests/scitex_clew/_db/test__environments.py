@@ -132,7 +132,9 @@ class TestWrite:
         # Act
         db.add_run("s1", "/p/script.py", metadata=meta)
         # Assert
-        assert (_raw_meta(db, "s1"), _env_rows(db)) == ({"sdir_out": "/x"}, [])
+        meta = _raw_meta(db, "s1")
+        del meta["clew_clock"]  # added to every run, see _core/_times.py
+        assert (meta, _env_rows(db)) == ({"sdir_out": "/x"}, [])
 
 
 class TestRead:

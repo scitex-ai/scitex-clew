@@ -20,9 +20,9 @@ given in :mod:`scitex_clew._claim._supports` (no schema change).
 
 from __future__ import annotations
 
-from datetime import datetime
 from pathlib import Path
 
+from .._core._times import local_stamp
 from ._supports import SOURCE_CHANGE_KEY
 
 __all__ = ["SOURCE_CHANGE_KEY", "confirm_source", "describe", "source_change"]
@@ -73,7 +73,7 @@ def source_change(db, previous, session, source_file, source_hash):
     )
     if before is None or before["script_path"] == now["script_path"]:
         return None
-    since = open_notice["since"] if open_notice else datetime.now().isoformat()
+    since = open_notice["since"] if open_notice else local_stamp()
     return {"before": before, "now": now, "since": since}
 
 

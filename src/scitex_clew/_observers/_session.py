@@ -37,11 +37,11 @@ from __future__ import annotations
 
 import json
 import os
-from datetime import datetime
 from pathlib import Path
 from typing import Dict, List, Optional
 
 from .._core import getLogger
+from .._core._times import epoch_us
 from .._tracker import get_tracker, start_tracking, stop_tracking
 from ._store_down import forget_store_down, is_store_down, say_store_down
 
@@ -347,11 +347,9 @@ def unrecorded_outputs(
     if not root.is_dir():
         return []
     since = None
-    if started_at:
-        try:
-            since = datetime.fromisoformat(started_at).timestamp()
-        except ValueError:
-            since = None
+    moment = epoch_us(started_at)
+    if moment is not None:
+        since = moment / 1_000_000
     found: list[str] = []
     for path in root.rglob("*"):
         try:
@@ -391,7 +389,9 @@ def _warn_if_unrecorded_outputs(tracker) -> list[str]:
     sdir_out = meta.get("sdir_out")
     if not sdir_out:
         return []
-    started_at = meta.get("started_at") or run.get("started_at")
+    started_at = (
+        meta.get("started_at_utc") or meta.get("started_at") or run["started_at"]
+    )
     missing = unrecorded_outputs(
         sdir_out, started_at, set(getattr(tracker, "_outputs", {}) or {})
     )

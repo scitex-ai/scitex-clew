@@ -9,6 +9,8 @@ path for ever. Such a run is *superseded* when a later run
 * ended well, and
 * used another version of the script (another ``script_hash``).
 
+Where the order of the two runs is not certain, nothing is superseded.
+
 Runs of one unchanged script never supersede each other: they may be the tasks
 of an array job, told apart only by their environment. Runs without recorded
 arguments, notebooks, ``python -c`` and hand-declared steps are left alone.
@@ -18,6 +20,8 @@ from __future__ import annotations
 
 import json
 import os
+
+from .._db._order import choose_newest, say_uncertain
 
 
 def _invocation(run: dict) -> tuple | None:
@@ -54,7 +58,16 @@ def superseded_runs(runs: list[dict]) -> dict[str, str]:
             if run.get("status") == "success":
                 newest[key] = run
         elif later["script_hash"] != run["script_hash"]:
-            out[run["session_id"]] = later["session_id"]
+            choice = choose_newest(
+                [
+                    {"session_id": r["session_id"], "recorded_at": r.get("started_at")}
+                    for r in (later, run)
+                ]
+            )
+            if choice.certain:
+                out[run["session_id"]] = later["session_id"]
+            else:  # its outputs stay in the check
+                say_uncertain(None, run["script_path"], choice)
     return out
 
 
