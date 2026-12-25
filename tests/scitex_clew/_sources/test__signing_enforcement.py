@@ -17,10 +17,14 @@ import pytest
 
 pytest.importorskip("cryptography")
 
+from click.testing import CliRunner  # noqa: E402
+
 import scitex_clew as clew  # noqa: E402
+from scitex_clew._cli import main  # noqa: E402
 from scitex_clew._claim._register import list_claims  # noqa: E402
 from scitex_clew._db import get_db  # noqa: E402
 from scitex_clew._sources import is_grounded, load_sources_manifest  # noqa: E402
+from scitex_clew._sources._gate import unsourced_message  # noqa: E402
 from scitex_clew._sources._signing import (  # noqa: E402
     generate_keypair,
     sign_manifest,
@@ -200,3 +204,59 @@ def test_tampered_manifest_blocks_a_grounded_claim(tmp_path):
     grounded = is_grounded(claim, manifest, db)
     # Assert — tamper breaks the signature -> untrusted -> claim blocked.
     assert grounded is False
+
+
+# --- what the author of an unsourced claim is told ---------------------------
+
+
+def _unlisted_claim_under_a_signed_list(tmp_path):
+    """A valid signed list, and a claim whose run read a file outside it."""
+    manifest_path = _manifest_path(tmp_path)
+    listed = tmp_path / "listed.csv"
+    listed.write_text("x\n1\n")
+    register_source([listed], sources_path=manifest_path, root=tmp_path)
+    _sign_on_disk(manifest_path, _commit_pubkey(tmp_path))
+    typed = tmp_path / "typed.csv"
+    typed.write_text("x\n2\n")
+    out = tmp_path / "out.json"
+    out.write_text('{"n": 2}\n')
+    with clew.session() as run:
+        run.record_input(typed)
+        run.record_output(out)
+    clew.add_claim("paper.tex", "value", 1, "2", source_file=str(out))
+    claim = list_claims(limit=10)[0]
+    return claim, load_sources_manifest(manifest_path, root=tmp_path)
+
+
+def test_signed_list_is_not_offered_for_a_change(tmp_path):
+    # Arrange
+    claim, manifest = _unlisted_claim_under_a_signed_list(tmp_path)
+    # Act
+    text = unsourced_message(claim, manifest, get_db())
+    # Assert — registering would remove the signature.
+    assert "register-source" not in text and "declare-exception" not in text
+
+
+def test_message_under_a_signed_list_names_the_file_and_the_way_out(tmp_path):
+    # Arrange
+    claim, manifest = _unlisted_claim_under_a_signed_list(tmp_path)
+    # Act
+    text = unsourced_message(claim, manifest, get_db())
+    # Assert
+    assert str(tmp_path / "typed.csv") in text and "clew list-sources" in text
+
+
+def test_adding_to_a_signed_list_says_that_the_signature_is_gone(tmp_path):
+    # Arrange
+    _claim, manifest = _unlisted_claim_under_a_signed_list(tmp_path)
+    more = tmp_path / "more.csv"
+    more.write_text("x\n3\n")
+    # Act
+    result = CliRunner().invoke(
+        main, ["register-source", str(more), "--sources-path", str(manifest.path)]
+    )
+    # Assert
+    assert "no longer signed" in result.output
+
+
+# EOF
