@@ -165,13 +165,19 @@ def _record(work: Any) -> dict[str, Any] | None:
         year = int(year) if year not in (None, "") else None
     except (TypeError, ValueError):
         year = None
-    return {
+    record = {
         "doi": get("doi"),
         "title": get("title"),
         "authors": names,
         "year": year,
         "journal": journal,
     }
+    subtitle = get("subtitle")  # Crossref keeps it apart, as a list
+    if isinstance(subtitle, (list, tuple)):
+        subtitle = next((s for s in subtitle if s), None)
+    if subtitle:
+        record["subtitle"] = str(subtitle)
+    return record
 
 
 class SnapshotResolver:
@@ -344,19 +350,16 @@ def _crossref_record(payload: Any) -> dict[str, Any] | None:
         name = ", ".join(p for p in (family, given) if p) or author.get("name")
         if name:
             authors.append(name)
-    record = _record(
+    return _record(
         {
             "doi": message.get("DOI"),
             "title": first("title"),
+            "subtitle": first("subtitle"),
             "authors": authors,
             "year": year,
             "journal": first("container-title") or message.get("publisher"),
         }
     )
-    subtitle = first("subtitle")
-    if record is not None and subtitle:
-        record["subtitle"] = subtitle
-    return record
 
 
 class CrossrefResolver:
