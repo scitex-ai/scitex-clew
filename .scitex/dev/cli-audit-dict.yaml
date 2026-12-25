@@ -28,6 +28,10 @@ transitive_verbs:
   # word `clew records import --rebase` already uses; Moby has no entry.
   - rebase
 
+  # `clew change-key` — end the project's signing key and put a new one in its
+  # place. "change" is noun and verb; the verb is meant, with "key" its object.
+  - change
+
 intransitive_verbs:
   # `clew status` — git-status-like overview of verification state. The
   # action is a complete unit ("report the current verification state");
