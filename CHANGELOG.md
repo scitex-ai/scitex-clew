@@ -17,8 +17,13 @@ versions follow [Semantic Versioning](https://semver.org/).
   was written (#464).
 - The length of a run is right when the zone changed while it ran.
 - A file's time is compared with a run's start as a moment, not as local time.
+- The skill page on agentic reasoning said that a hook enforces `clew verify --strict` and that it cannot be
+  skipped. Clew does not install such a hook. The page now says that the project has to set it, and how.
 
 ### Added
+- Skill page "Forced use": Clew vouches only for what went through recorded sessions, so an AI agent has to be
+  forced to compute there, not asked. It describes three levels (asked, checked at the end, forced), how to set up
+  the check at the end today, what a forced setup needs, and what forcing does not do.
 - Where the order of two old records cannot be known, Clew says so and names the runs, instead of choosing
   silently: a warning, and `order_not_certain` in the result of a claim check. This concerns runs of older versions
   that were copied from another store or declared by hand, and lie within about a day of each other. Running
