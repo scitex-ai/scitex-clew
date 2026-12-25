@@ -25,6 +25,7 @@ from scitex_clew._claim._register import list_claims  # noqa: E402
 from scitex_clew._db import get_db  # noqa: E402
 from scitex_clew._sources import is_grounded, load_sources_manifest  # noqa: E402
 from scitex_clew._sources._gate import unsourced_message  # noqa: E402
+from scitex_clew._sources._grounding_api import is_claim_grounded  # noqa: E402
 from scitex_clew._sources._signing import (  # noqa: E402
     generate_keypair,
     sign_manifest,
@@ -244,6 +245,16 @@ def test_message_under_a_signed_list_names_the_file_and_the_way_out(tmp_path):
     text = unsourced_message(claim, manifest, get_db())
     # Assert
     assert str(tmp_path / "typed.csv") in text and "clew list-sources" in text
+
+
+def test_an_editor_is_given_the_advice_of_the_check(tmp_path):
+    # Arrange
+    claim, manifest = _unlisted_claim_under_a_signed_list(tmp_path)
+    said = unsourced_message(claim, manifest, get_db()).removeprefix("Unsourced: ")
+    # Act
+    verdict = is_claim_grounded(claim.claim_id, workdir=str(tmp_path))
+    # Assert
+    assert (verdict["reason"], verdict["fix_hint"]) == ("no_chain_match", said)
 
 
 def test_adding_to_a_signed_list_says_that_the_signature_is_gone(tmp_path):
