@@ -27,7 +27,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 - Where the order of two old records cannot be known, Clew says so and names the runs, instead of choosing
   silently: a warning, and `order_not_certain` in the result of a claim check. This concerns runs of older versions
   that were copied from another store or declared by hand, and lie within about a day of each other. Running
-  the script again settles it.
+  the script again settles it. The order of runs adopted from a worktree is known: their originals are in the same store.
 - Reading an offline manifest warns when a time in it names no zone; it is taken as local time of the reading machine.
 
 ### Changed

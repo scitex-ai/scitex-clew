@@ -464,6 +464,7 @@ def verify_all_claims(
                 unrecorded_reads=result.get("unrecorded_reads") or [],
                 changed_files=result.get("changed_files") or [],
                 source_change=result.get("source_change"),
+                order_not_certain=result.get("order_not_certain") or [],
                 source_references=result.get("source_references", []),
                 supports=result.get("supports", []),
                 facts=result.get("facts"),

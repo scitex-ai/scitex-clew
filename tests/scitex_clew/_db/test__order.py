@@ -16,11 +16,13 @@ import os
 from datetime import datetime, timedelta, timezone
 
 import pytest
+from click.testing import CliRunner
 from _zone_lab import Lab, summer_time_ends
 
 import scitex_clew as clew
 from scitex_clew import verify_chain
 from scitex_clew._chain._routes import parents_of, resolve_lineage, resolve_producer
+from scitex_clew._cli._main import main as clew_cli
 from scitex_clew._db import get_db, reset_db
 from scitex_clew._estimate import _duration_seconds
 from scitex_clew._estimate_queries import _query_runs_by_path
@@ -202,6 +204,50 @@ class TestAnOrderNobodyKnows:
         lineage = resolve_lineage(["reader"], db=db)
         # Assert
         assert lineage.uncertain_order == [("reader", path)]
+
+    def _two_claims(self, lab, doubtful: str, claims=("a", "b")) -> None:
+        """Claims on ``a.json`` and ``b.json``; the runs of one are in doubt."""
+        db = get_db()
+        for name in ("a", "b"):
+            (lab.root / f"{name}.json").write_text("1")
+            for hour in ("10", "13") if name == doubtful else ("10",):
+                at = f"2026-12-01T{hour}:00:00"
+                _imported_run(db, f"{name}{hour}", lab.path(f"{name}.json"), at)
+        for cid in claims:
+            source = lab.path(f"{cid[0]}.json")
+            clew.add_claim("p.tex", "text", 1, "v", source, claim_id=cid)
+
+    @pytest.mark.parametrize("doubtful", ["a", "b"])
+    def test_a_check_of_all_claims_tells_only_the_claim_in_doubt(self, lab, doubtful):
+        # Arrange
+        self._two_claims(lab, doubtful)
+        # Act
+        result = clew.verify_all_claims()
+        # Assert
+        assert [c.claim_id for c in result.claims if c.order_not_certain] == [doubtful]
+
+    def test_the_text_of_a_check_names_a_file_once(self, lab, caplog):
+        # Arrange: three claims rest on the file in doubt
+        self._two_claims(lab, "a", claims=("a1", "a2", "a3", "b"))
+        caplog.clear()
+        # Act
+        shown = CliRunner().invoke(clew_cli, ["verify"]).output
+        # Assert
+        assert ((shown + caplog.text).count("is not certain"), "3 claims" in shown) == (
+            1,
+            True,
+        )
+
+    def test_a_second_check_in_the_same_process_says_it_again(self, lab):
+        # Arrange
+        db, path = get_db(), lab.path("a.json")
+        _imported_run(db, "one", path, "2026-12-01T10:00:00")
+        _imported_run(db, "two", path, "2026-12-01T13:00:00")
+        first = verify_chain(path)
+        # Act
+        second = verify_chain(path)
+        # Assert
+        assert second.order_notes == first.order_notes != []
 
     def test_records_more_than_a_day_apart_are_in_a_known_order(self, lab):
         # Arrange

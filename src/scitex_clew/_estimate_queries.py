@@ -170,9 +170,10 @@ def _cached_intermediate_hints(
     seen: set = set()
 
     file_hash_rows = db._file_hashes.rows()
+    runs = db._runs.rows()
     started_at_by_session = {
-        r.values.get("session_id"): db.run_time(r, "started_at")
-        for r in db._runs.rows()
+        r.values.get("session_id"): at
+        for r, at in zip(runs, db.run_times(runs, "started_at"))
     }
 
     for sid in session_ids:

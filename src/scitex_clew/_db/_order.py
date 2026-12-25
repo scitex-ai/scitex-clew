@@ -29,7 +29,8 @@ HOW THE ORDER IS DECIDED
    clock, but its ``started_at`` was written at once: the distance between that
    text and the write moment IS the offset it had (:func:`clock_of_run`).
 3. An old run whose row was copied later (an import, an adopted worktree, a
-   declared offline run) says only "within about a day". When it overlaps with
+   declared offline run) is looked up where it was copied from, when that is in
+   the same store. Else it says only "within about a day". When it overlaps with
    the other record the order is NOT CERTAIN: a guess is used (local time of
    this machine), and Clew says so (:func:`say_uncertain`).
 
@@ -44,6 +45,7 @@ import json
 import time
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, replace
+from datetime import datetime, timedelta
 from typing import Any
 
 from .._core._logging import getLogger
@@ -72,6 +74,7 @@ __all__ = [
     "seconds_between",
     "time_of",
     "time_of_row",
+    "westmost_text",
 ]
 
 _SECOND = 1_000_000
@@ -355,6 +358,12 @@ def seconds_between(start: Any, end: Any) -> float | None:
     return None
 
 
+def westmost_text(moment: float) -> str:
+    """The local time text at ``moment`` (microseconds, UTC) in the westmost zone."""
+    since = datetime(1970, 1, 1) + timedelta(microseconds=moment + _WESTMOST)
+    return since.isoformat()
+
+
 def moment_text(value: Any) -> str | None:
     """A recorded time for a reader outside: with its offset, where that is known.
 
@@ -369,15 +378,16 @@ def moment_text(value: Any) -> str | None:
     return str(value)
 
 
-#: Statements already logged in this process.
+#: Files already spoken of in the log of this process.
 _said: set[str] = set()
 
 
 def say_uncertain(db, path: str, choice: Choice) -> None:
-    """Say that the order behind ``choice`` is not certain (once per process).
+    """Say that the order behind ``choice`` is not certain (in the log once per file).
 
     A pass that collects notes (``PassRecords.order_notes``) also gets it, so
-    that the result of a check carries it.
+    that the result of a check carries it. A pass whose caller shows the notes
+    itself (``reports_notes``) logs nothing.
     """
     if choice.certain:
         return
@@ -399,8 +409,8 @@ def say_uncertain(db, path: str, choice: Choice) -> None:
     notes = getattr(db, "order_notes", None)
     if isinstance(notes, list) and note not in notes:
         notes.append(note)
-    if note not in _said:
-        _said.add(note)
+    if path not in _said and not getattr(db, "reports_notes", False):
+        _said.add(path)
         logger.warning(f"clew: {note}")
 
 

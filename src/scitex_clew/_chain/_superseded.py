@@ -42,10 +42,11 @@ def _invocation(run: dict) -> tuple | None:
     return script, tuple(str(a) for a in argv[1:]), meta.get("cwd")
 
 
-def superseded_runs(runs: list[dict]) -> dict[str, str]:
+def superseded_runs(runs: list[dict], db=None) -> dict[str, str]:
     """``{older session: the later session that replaced it}``.
 
-    ``runs`` are run records, newest first (``list_runs``).
+    ``runs`` are run records, newest first (``list_runs``). ``db`` collects
+    what is to be said where their order is not certain.
     """
     newest: dict[tuple, dict] = {}
     out: dict[str, str] = {}
@@ -67,7 +68,7 @@ def superseded_runs(runs: list[dict]) -> dict[str, str]:
             if choice.certain:
                 out[run["session_id"]] = later["session_id"]
             else:  # its outputs stay in the check
-                say_uncertain(None, run["script_path"], choice)
+                say_uncertain(db, run["script_path"], choice)
     return out
 
 
@@ -80,7 +81,7 @@ def project_outputs(db, *, rerun: bool = False) -> tuple[list[str], dict[str, st
     way are named.
     """
     runs = db.list_runs(limit=10_000)
-    older = superseded_runs(runs)
+    older = superseded_runs(runs, db)
     written = {
         r["session_id"]: list(db.get_file_hashes(r["session_id"], role="output"))
         for r in runs

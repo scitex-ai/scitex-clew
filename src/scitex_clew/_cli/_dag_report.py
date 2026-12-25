@@ -25,6 +25,7 @@ def _dag_payload(result) -> dict:
         "num_edges": len(result.edges),
         "topological_order": result.topological_order,
         "superseded": result.superseded,
+        **({"order_notes": result.order_notes} if result.order_notes else {}),
         "runs": [
             {
                 "session_id": r.session_id,

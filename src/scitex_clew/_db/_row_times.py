@@ -7,8 +7,11 @@ of each row, whose clock says which moment a time column means.
 
 from __future__ import annotations
 
+import json
+import re
 from collections.abc import Iterable
-from datetime import timedelta
+from dataclasses import replace
+from math import isfinite
 from typing import Any
 
 from .._core._times import Stamp, is_naive, parse
@@ -20,19 +23,47 @@ from ._order import (
     newest_first,
     time_of,
     time_of_row,
+    westmost_text,
 )
+from ._relocate import relocated
 from ._schema import resolve_node_id
 
 __all__ = ["RowTimesMixin"]
 
-#: How far the texts of two times can be apart although the moments are equal
-#: (from 12 h west to 14 h east of UTC).
-_TEXT_SLACK = timedelta(hours=26)
-
-
 #: More runs than this are asked for in one query, fewer one by one: a run is
 #: found by its key at once, a search reads the whole table.
 _ONE_BY_ONE = 20
+
+
+#: What a copy of a run has in common with its original. ``combined_hash`` is
+#: the digest over path and hash of every input and output, made at its end.
+_SAME_IN_A_COPY = ("started_at", "finished_at", "script_hash", "combined_hash")
+
+
+#: The metadata of a run is long, and only this one text of it is needed.
+_PROJECT_ROOT = re.compile(r'"project_root": ("(?:[^"\\]|\\.)*")')
+
+
+def _root_of(run: dict) -> str:
+    found = _PROJECT_ROOT.search(run.get("metadata") or "")
+    return json.loads(found.group(1)) if found else ""
+
+
+def _is_the_same_run(copy: dict, original: dict) -> bool:
+    """Whether two rows of one session id are one run, recorded in two projects.
+
+    The name alone proves nothing. Start, end, script and the contents of all
+    files must be the same, and the script at the same place in its checkout.
+    """
+    if not copy.get("combined_hash"):
+        return False
+    if any(copy.get(name) != original.get(name) for name in _SAME_IN_A_COPY):
+        return False
+    here, there = _root_of(copy), _root_of(original)
+    script = copy.get("script_path")
+    return bool(script and here and there) and script == relocated(
+        original.get("script_path"), there, here
+    )
 
 
 class RowTimesMixin:
@@ -49,13 +80,51 @@ class RowTimesMixin:
             rows = self._runs.search(query)
         else:
             rows = [r for sid in missing if (r := self._runs.get((sid,))) is not None]
-        found = {}
-        for row in rows:
-            sid, clock = row.values["session_id"], clock_of_run(row)
-            found[sid] = clock
-            if not clock.running:
-                self._clocks[sid] = clock  # a closed run stays as it is
+        found = self._clocks_from(rows)
         return {sid: found.get(sid, self._clocks.get(sid)) for sid in wanted}
+
+    def _clocks_from(self, rows) -> dict[str, RunClock]:
+        """``{session: its clock}`` of run rows that were read already."""
+        found: dict[str, RunClock] = {}
+        silent: dict[str, Any] = {}
+        for row in rows:
+            sid, started = row.values["session_id"], row.values.get("started_at")
+            clock = self._clocks.get(sid)
+            if clock is None:
+                clock = clock_of_run(row)
+                if not clock.offsets and is_naive(started):
+                    silent[sid] = row
+            found[sid] = clock
+        for sid, offsets in self._offsets_of_originals(silent).items():
+            found[sid] = replace(found[sid], offsets=offsets)
+        # a closed run stays as it is
+        self._clocks.update({s: c for s, c in found.items() if not c.running})
+        return found
+
+    def _offsets_of_originals(self, silent: dict[str, Any]) -> dict[str, tuple]:
+        """The offsets of copied runs, from the runs they were copied from.
+
+        A run adopted from a worktree has the write moments of the copying. Its
+        original is still in the store under the worktree's own project, with
+        its own moments. Only the run itself counts (:func:`_is_the_same_run`),
+        and nothing but the offset of its clock is taken from there.
+        """
+        if not silent:
+            return {}
+        from scitex_dev.store import Query, is_in
+
+        query = Query().where(
+            # this column has an index
+            is_in("started_at", sorted({r.values["started_at"] for r in silent.values()})),
+            is_in("session_id", sorted(silent)),
+        )
+        out: dict[str, tuple] = {}
+        for row in self._runs.search_other_projects(query.with_hidden()):
+            sid = row.values["session_id"]
+            offsets = clock_of_run(row).offsets
+            if offsets and _is_the_same_run(silent[sid].values, row.values):
+                out.setdefault(sid, offsets)
+        return out
 
     def clock_of(self, session_id: str) -> RunClock | None:
         """The clock of one run, None when there is no such run."""
@@ -89,39 +158,41 @@ class RowTimesMixin:
         pairs = list(zip(rows, self.times_of(rows, name)))
         return newest_first(pairs, when=lambda pair: time_of(pair[1]))
 
-    @staticmethod
-    def run_time(row, name: str) -> RecordedAt | None:
-        """``started_at`` / ``finished_at`` of a RUN row, with its place in the order."""
-        text = row.values.get(name)
-        if text is None:
-            return None
-        return RecordedAt(text, time_of_row(row, name, clock_of_run(row)))
+    def run_times(self, rows, name: str) -> list[RecordedAt | None]:
+        """``started_at`` / ``finished_at`` of RUN rows, with their place in the order."""
+        clocks = self._clocks_from(rows)
+        return [
+            None
+            if (text := r.values.get(name)) is None
+            else RecordedAt(text, time_of_row(r, name, clocks[r.values["session_id"]]))
+            for r in rows
+        ]
+
+    def run_time(self, row, name: str) -> RecordedAt | None:
+        return self.run_times([row], name)[0]
 
     def newest_runs_first(self, rows) -> list:
         """Run rows, the one started last first."""
-        return newest_first(
-            rows, when=lambda r: time_of(self.run_time(r, "started_at"))
-        )
+        pairs = list(zip(rows, self.run_times(rows, "started_at")))
+        return [r for r, _ in newest_first(pairs, when=lambda pair: time_of(pair[1]))]
 
     def _runs_page(self, query, limit: int, offset: int) -> list:
         """The run rows ``offset .. offset + limit``, newest first.
 
-        SQL can only order the texts. The first ``n`` texts name a moment that
-        every one of the ``n`` newest runs has reached, give or take the zones;
-        so those runs are among the rows with a text up to 26 hours older, and
-        only these are read.
+        SQL can only order the texts. A run with an older text than the first
+        ``n`` belongs to the page only when it started after one of them: its
+        clock was further west. The westmost zone says how old its text can be,
+        and only the rows up to there are read.
         """
         from scitex_dev.store import gte, lte
 
         n = limit + offset
         by_text = query.ordered_by("started_at", descending=True)
         rows = self._runs.search(by_text.limited(n))
-        oldest = (
-            parse(rows[-1].values.get("started_at")) if len(rows) == n and n else None
-        )
-        if oldest is not None:
-            last = rows[-1].values["started_at"]
-            since = (oldest.replace(tzinfo=None) - _TEXT_SLACK).isoformat()
+        last = rows[-1].values.get("started_at") if len(rows) == n and n else None
+        if parse(last) is not None:
+            began = [t.when.lo for t in self.run_times(rows, "started_at")]
+            since = westmost_text(min(lo for lo in began if isfinite(lo)))
             seen = {r.values["session_id"] for r in rows}
             more = by_text.where(lte("started_at", last), gte("started_at", since))
             rows += [

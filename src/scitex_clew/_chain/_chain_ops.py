@@ -63,6 +63,8 @@ def verify_chain(
     # check share each run's rows instead of re-reading them (see
     # ._pass_cache); a run is read once however many steps consult it.
     db = pass_records(db_factory())
+    if hasattr(db, "order_notes"):
+        db.order_notes = []  # a pass over many claims: each gets its own notes
     target = str(Path(target).resolve())
 
     # The leaf is the session that produced the bytes now on disk (falling
