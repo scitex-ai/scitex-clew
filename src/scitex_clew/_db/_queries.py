@@ -17,10 +17,12 @@ guarantee. See ``_schema.py`` and the PR body.
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
 from typing import Any, Dict, List, Optional
 
 from scitex_dev.store import NEW_RECORD
+
+from .._core._times import local_stamp
+from ._order import newest_first, time_of_row
 
 
 class VerificationQueryMixin:
@@ -53,7 +55,7 @@ class VerificationQueryMixin:
                 "session_id": session_id,
                 "level": level,
                 "status": status,
-                "verified_at": datetime.now().isoformat(),
+                "verified_at": str(local_stamp()),
             },
             expected_revision=NEW_RECORD,
         )
@@ -99,7 +101,8 @@ class VerificationQueryMixin:
         from scitex_dev.store import Query, eq
 
         rows = self._verifications.search(Query().where(eq("session_id", session_id)))
-        rows.sort(key=lambda r: r.values.get("verified_at") or "", reverse=True)
+        # A check has its own clock: its run may have been made in another zone.
+        rows = newest_first(rows, when=lambda r: time_of_row(r, "verified_at", None))
         return [
             {
                 "level": r.values.get("level"),

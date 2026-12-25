@@ -7,8 +7,10 @@ from collections.abc import Iterable, Mapping
 from pathlib import Path
 from typing import Dict, List, Optional, Union
 
+from .._core._times import shown
 from .._db import get_db
 from .._db._paths import _find_project_root, with_project_root
+from ._chain_findings import add_chain_findings
 from ._classify import _classify_claim  # noqa: F401 - imported from here by _gate_plugin
 from ._model import (
     ClaimVerification,
@@ -161,7 +163,7 @@ def _verify_own(claim, db, hash_cache, chain_cache, env_cache, records) -> dict:
                 # verify without its record: UNVERIFIED in both modes.
                 result["provenance_gap"] = gap
                 result["details"].append(
-                    f"Provenance gap: saved at {gap.get('at')} without a record "
+                    f"Provenance gap: saved at {shown(gap.get('at_utc') or gap.get('at'))} without a record "
                     f"({gap.get('reason')}); re-save it with the store available"
                 )
                 _update_claim_status(claim.claim_id, "unrecorded", db)
@@ -225,38 +227,7 @@ def _verify_own(claim, db, hash_cache, chain_cache, env_cache, records) -> dict:
                     f"this machine: {missing_external[:5]}"
                 )
             _check_environment(result, chain, env_cache)
-            from .._chain._child_processes import child_process_findings
-
-            children = child_process_findings(
-                chain.runs, db if records is None else records
-            )
-            if children:
-                result["child_processes"] = children
-                result["details"].extend(
-                    f"child process: {c['message']}" for c in children
-                )
-            from .._chain._unrecorded_reads import unrecorded_read_findings
-
-            unrecorded = unrecorded_read_findings(
-                chain.runs, db if records is None else records
-            )
-            if unrecorded:
-                result["unrecorded_reads"] = unrecorded
-                result["details"].extend(
-                    f"unrecorded read: {u['message']}" for u in unrecorded
-                )
-            from .._chain._types import exception_nodes
-
-            exceptions = exception_nodes(chain.runs)
-            if exceptions:
-                # A hand-declared step on the lineage: reported, and the claim
-                # reads "exception" (never "verified") when the rest holds.
-                result["exceptions"] = exceptions
-                for e in exceptions:
-                    result["details"].append(
-                        f"Lineage passes through hand-declared step "
-                        f"{e['session_id']} (not re-run): {e['reason']}"
-                    )
+            add_chain_findings(result, chain, db if records is None else records)
             # "no_lineage": no recorded run produced the source at all.
             # Anything else that is not verified is a lineage that EXISTS but
             # no longer holds (changed upstream input, failed run, ...).
@@ -493,6 +464,7 @@ def verify_all_claims(
                 unrecorded_reads=result.get("unrecorded_reads") or [],
                 changed_files=result.get("changed_files") or [],
                 source_change=result.get("source_change"),
+                order_not_certain=result.get("order_not_certain") or [],
                 source_references=result.get("source_references", []),
                 supports=result.get("supports", []),
                 facts=result.get("facts"),

@@ -20,6 +20,8 @@ from typing import Dict, List, Optional
 
 from scitex_dev.store import ANY_REVISION
 
+from .._core._times import local_stamp, stamp_of
+from ._order import newest_first, time_of
 from ._record_views import RecordViewsMixin, decode_record
 
 
@@ -128,7 +130,8 @@ class FileHashMixin(RecordViewsMixin):
             close, or at exit. The row is identical either way — it carries
             the time it was recorded, not the time it was flushed.
         recorded_at : str, optional
-            ISO time the file was recorded (default: now).
+            Time the file was recorded (default: now). Without a zone it
+            is taken as local time of this machine.
         journal : SessionJournal, optional
             With ``defer``: the session journal the queued row is also
             appended to, so a killed process cannot lose it
@@ -153,7 +156,7 @@ class FileHashMixin(RecordViewsMixin):
                 "size_bytes": size_bytes,
                 "frozen": frozen,
                 "host": host,
-                "recorded_at": recorded_at or _now_iso(),
+                "recorded_at": str(stamp_of(recorded_at) or local_stamp()),
                 "derived_from": (
                     json.dumps(list(derived_from)) if derived_from is not None else None
                 ),
@@ -190,7 +193,7 @@ class FileHashMixin(RecordViewsMixin):
                     "size_bytes": None,
                     "frozen": False,
                     "host": host,
-                    "recorded_at": _now_iso(),
+                    "recorded_at": str(local_stamp()),
                 },
                 expected_revision=ANY_REVISION,
             )
@@ -207,8 +210,9 @@ class FileHashMixin(RecordViewsMixin):
         Filtered in SQL: a client-side scan of the table per session made
         ``verify`` cost (runs in the pruned graph) x (rows in the project).
         """
+        rows = self.newest_rows_first(self._rows_for_session(session_id, None))
         return [
-            decode_record(r.values) for r in self._rows_for_session(session_id, None)
+            {**decode_record(r.values), "recorded_at": at} for r, at in reversed(rows)
         ]
 
     def find_producer_records(
@@ -244,30 +248,38 @@ class FileHashMixin(RecordViewsMixin):
                 eq("role", "output"), is_in("file_path", list(resolved_to_original))
             )
         )
-        rows.sort(key=lambda r: r.values.get("recorded_at") or "", reverse=True)
         result: dict[str, list[dict[str, str | None]]] = {}
-        for r in rows:
+        for r, at in self._newest_per_path(rows):
             stored = r.values.get("file_path")
             key = resolved_to_original.get(stored, stored)
             result.setdefault(key, []).append(
                 {
                     "session_id": r.values.get("session_id"),
                     "hash": r.values.get("hash"),
-                    "recorded_at": r.values.get("recorded_at"),
+                    "recorded_at": at,
                 }
             )
         return result
 
+    def _newest_per_path(self, rows) -> list[tuple]:
+        """``[(row, its RecordedAt), ...]``: path by path, the newest row first."""
+        by_path: dict[str, list] = {}
+        for pair in zip(rows, self.times_of(rows)):
+            by_path.setdefault(pair[0].values.get("file_path"), []).append(pair)
+        return [
+            pair
+            for pairs in by_path.values()
+            for pair in newest_first(pairs, when=lambda p: time_of(p[1]))
+        ]
+
     def _rows_for_session(self, session_id: str, role: str | None):
-        """A session's rows (optionally one role), in record order — in SQL."""
+        """A session's rows (optionally one role), filtered in SQL."""
         from scitex_dev.store import Query, eq
 
         query = Query().where(eq("session_id", session_id))
         if role is not None:
             query = query.where(eq("role", role))
-        return self._file_hashes.search(
-            query.ordered_by("recorded_at", descending=False)
-        )
+        return self._file_hashes.search(query)
 
     def find_session_by_file(
         self,
@@ -298,8 +310,9 @@ class FileHashMixin(RecordViewsMixin):
         if role is not None:
             query = query.where(eq("role", role))
         rows = self._file_hashes.search(query)
-        rows.sort(key=lambda r: r.values.get("recorded_at") or "", reverse=True)
-        return _dedup([r.values.get("session_id") for r in rows])
+        return _dedup(
+            [r.values.get("session_id") for r, _ in self.newest_rows_first(rows)]
+        )
 
     def find_sessions_by_files(
         self,
@@ -346,9 +359,8 @@ class FileHashMixin(RecordViewsMixin):
                 eq("role", role), is_in("file_path", list(resolved_to_original))
             )
         )
-        rows.sort(key=lambda r: r.values.get("recorded_at") or "", reverse=True)
         result: dict[str, list[str]] = {}
-        for r in rows:
+        for r, _ in self._newest_per_path(rows):
             stored = r.values.get("file_path")
             fp = resolved_to_original.get(stored, stored)
             session_id = r.values.get("session_id")
@@ -367,12 +379,6 @@ def _dedup(items: list[str]) -> list[str]:
             seen.add(item)
             result.append(item)
     return result
-
-
-def _now_iso() -> str:
-    from datetime import datetime
-
-    return datetime.now().isoformat()
 
 
 def _stat_size(path: str) -> int | None:

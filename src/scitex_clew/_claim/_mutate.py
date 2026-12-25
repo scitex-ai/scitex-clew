@@ -4,11 +4,11 @@
 
 from __future__ import annotations
 
-from datetime import datetime
 from pathlib import Path
 
 from scitex_dev.store import ANY_REVISION
 
+from .._core._times import local_stamp
 from .._db import get_db
 from .._db._paths import with_project_root
 from ._model import _file_path_matches_prefix, _resolve_claim
@@ -150,7 +150,7 @@ def supersede_claim(claim_id_or_location: str) -> bool:
             {
                 "claim_id": claim.claim_id,
                 "status": "superseded",
-                "verified_at": datetime.now().isoformat(),
+                "verified_at": local_stamp(),
             },
             expected_revision=ANY_REVISION,
         )
@@ -181,7 +181,7 @@ def supersede_claims_by_prefix(file_path_prefix: str) -> int:
 
     store = _open_store()
     try:
-        now = datetime.now().isoformat()
+        now = local_stamp()
         updated = 0
         for row in store.rows():
             if _file_path_matches_prefix(row.values["file_path"], resolved_prefix):

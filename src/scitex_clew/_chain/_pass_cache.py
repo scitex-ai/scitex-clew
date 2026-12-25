@@ -41,6 +41,10 @@ class PassRecords(RecordViewsMixin):
         self._files: dict[str, list[dict]] = {}
         self._runs: dict[str, dict | None] = {}
         self._producers: dict[str, list[dict]] = {}
+        #: What this pass had to say about an order that is not certain.
+        self.order_notes: list[str] = []
+        #: The caller shows ``order_notes`` itself, so the log need not.
+        self.reports_notes = False
 
     def __getattr__(self, name: str) -> Any:
         # Only reached for attributes not defined here: pass through.

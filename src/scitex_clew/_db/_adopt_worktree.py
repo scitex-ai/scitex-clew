@@ -166,8 +166,9 @@ def _rebind(mdb, plan: dict, main_claims: list[dict], registered: dict[str, dict
     """Claims of the main scope on touched paths, matched by disk bytes."""
     touched = {v["file_path"] for v in plan["file_hashes"] if v["role"] == "output"}
     producers: dict[str, list[dict]] = {}
-    for row in mdb._file_hashes.rows():
-        values = row.values
+    rows = mdb._file_hashes.rows()
+    for row, at in zip(rows, mdb.times_of(rows)):
+        values = {**row.values, "recorded_at": at}
         if values.get("role") == "output" and values.get("file_path") in touched:
             producers.setdefault(values["file_path"], []).append(values)
     for values in plan["file_hashes"]:

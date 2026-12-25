@@ -55,11 +55,11 @@ import os
 import re
 import socket
 import threading
-from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 from .._core._logging import getLogger
+from .._core._times import local_stamp
 
 logger = getLogger(__name__)
 
@@ -130,10 +130,6 @@ def own_paths() -> set[str]:
         return set(_OWN)
 
 
-def _now() -> str:
-    return datetime.now().isoformat()
-
-
 class SessionJournal:
     """Append-only journal of ONE session (see module doc).
 
@@ -177,7 +173,7 @@ class SessionJournal:
             "pid": pid,
             "host": _machine(),
             "row_host": row_host,
-            "started_at": _now(),
+            "started_at": local_stamp(),
         }
         fd = None
         try:
@@ -250,7 +246,7 @@ class SessionJournal:
                     "hash": digest,
                     "size": size,
                     "external": external,
-                    "at": _now(),
+                    "at": local_stamp(),
                 }
             )
 
@@ -261,7 +257,7 @@ class SessionJournal:
 
     def signal(self, signum: int) -> None:
         """A terminating signal arrived (written from the signal handler)."""
-        self._append({"k": "x", "signal": int(signum), "at": _now()})
+        self._append({"k": "x", "signal": int(signum), "at": local_stamp()})
 
     # ---------------------------------------------------------------- close
     def close(self, *, delete: bool) -> None:

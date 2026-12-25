@@ -5,12 +5,12 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from .._core._times import now_iso, shown
 
 
 def get_timestamp() -> str:
-    """Get current timestamp for footer."""
-    return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    """This moment for the footer: local time, its zone named."""
+    return shown(now_iso())
 
 
 def get_html_template(title: str, mermaid_code: str) -> str:

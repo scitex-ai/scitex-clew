@@ -23,16 +23,16 @@ order does not matter: lineage is resolved when verifying.
 from __future__ import annotations
 
 import socket
-from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+from .._core._times import CLOCK_KEY, clock_record, iso_of_epoch, local_stamp, stamp_of
 from ._manifest import (
     SCHEMA,
     OfflineRun,
     read_offline_manifest,
     relative_to_root,
-    to_local_iso,
+    to_utc_iso,
 )
 
 #: ``runs.metadata`` key of an ingested offline run.
@@ -52,8 +52,8 @@ def _local_path(root: Path, path: str, remote_root: str | None) -> tuple[str, bo
 def _times(run: OfflineRun) -> tuple[str | None, str | None]:
     header = run.header
     nested = header.get("run") if isinstance(header.get("run"), dict) else {}
-    started = to_local_iso(header.get("started_at") or nested.get("started_at"))
-    finished = to_local_iso(header.get("finished_at") or nested.get("finished_at"))
+    started = to_utc_iso(header.get("started_at") or nested.get("started_at"))
+    finished = to_utc_iso(header.get("finished_at") or nested.get("finished_at"))
     return started, finished
 
 
@@ -61,7 +61,7 @@ def _fallback_time(run: OfflineRun, finished: str | None, started: str | None) -
     """Record time for a file with no ``mtime``: the run's end, else the manifest's mtime."""
     if finished or started:
         return finished or started  # type: ignore[return-value]
-    return datetime.fromtimestamp(run.manifest_path.stat().st_mtime).isoformat()
+    return iso_of_epoch(run.manifest_path.stat().st_mtime)
 
 
 def _metadata(run: OfflineRun, root: Path, summary: dict[str, Any]) -> dict[str, Any]:
@@ -103,7 +103,7 @@ def _metadata(run: OfflineRun, root: Path, summary: dict[str, Any]) -> dict[str,
             "header": {k: v for k, v in h.items() if k not in ("config", "code")},
             "external_files": summary["external_files"],
             "warnings": list(run.warnings),
-            "ingested_at": datetime.now().isoformat(),
+            "ingested_at": local_stamp(),
             "ingested_on": socket.gethostname(),
             **keep,
         },
@@ -223,14 +223,18 @@ def ingest_offline_run(
         exit_code=1 if failed else 0,
     )
     # The run's own times, not the ingest time.
+    begun, ended = stamp_of(started or fallback), stamp_of(finished or fallback)
     db._runs.put(
         {
             "session_id": run.session_id,
-            "started_at": started or fallback,
-            "finished_at": finished or fallback,
+            "started_at": str(begun),
+            "finished_at": str(ended),
         },
         expected_revision=ANY_REVISION,
     )
+    files = [stamp_of(f.mtime or fallback) for f, _, _ in rows]
+    clock = clock_record(begun, ended, *files)
+    db.merge_run_metadata(run.session_id, {CLOCK_KEY: clock})
     return summary
 
 

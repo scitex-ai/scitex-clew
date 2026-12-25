@@ -71,6 +71,7 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+from .._core._times import is_naive
 from .._hash import STAT_HASH_PREFIX
 from ._checks import (
     _KINDS,
@@ -81,7 +82,7 @@ from ._checks import (
     _missing_inputs,
     _sha256,
     _truthy,
-    to_local_iso,
+    to_utc_iso,
 )
 
 #: Schema name written by :func:`scitex_clew.write_offline_manifest`.
@@ -100,8 +101,9 @@ class OfflineFile:
     role: str  # free label, e.g. "raw_ecog_h5"
     path: str  # as written in files.csv
     size: int | None
-    mtime: str | None  # naive local ISO time, or None
+    mtime: str | None  # UTC, offset written out, or None
     sha256: str | None  # lowercase hex, or None (size-only)
+    zone_guessed: bool = False  # mtime named no zone: taken as local time here
 
     @property
     def weak(self) -> bool:
@@ -230,10 +232,13 @@ def _read_files(path: Path) -> tuple[list[OfflineFile], dict[str, int]]:
                     f"{where}: a file needs sha256, or at least size"
                 )
             try:
-                mtime = to_local_iso(row.get("mtime"))
+                mtime = to_utc_iso(row.get("mtime"))
             except OfflineManifestError as exc:
                 raise OfflineManifestError(f"{where}: {exc}") from exc
-            files.append(OfflineFile(kind, role or kind, row["path"], size, mtime, sha))
+            guessed = is_naive(row.get("mtime"))
+            files.append(
+                OfflineFile(kind, role or kind, row["path"], size, mtime, sha, guessed)
+            )
     return files, rows
 
 
@@ -299,6 +304,16 @@ def read_offline_manifest(manifest: str | Path) -> OfflineRun:
             f"was written: {', '.join(run.missing_inputs[:5])}"
         )
 
+    guessed = [k for k in ("started_at", "finished_at") if is_naive(header.get(k))]
+    n_files = sum(1 for f in files if f.zone_guessed)
+    if n_files:
+        guessed.append(f"the mtime of {n_files} file(s)")
+    if guessed:
+        run.warnings.append(
+            f"no time zone given for {', '.join(guessed)}: taken as local time of "
+            "this machine; write the offset, as in 2026-12-25T18:03:00+09:00"
+        )
+
     weak_out = sum(1 for f in run.outputs if f.weak)
     if weak_out:
         run.warnings.append(
@@ -352,7 +367,7 @@ __all__ = [
     "OfflineRun",
     "read_offline_manifest",
     "relative_to_root",
-    "to_local_iso",
+    "to_utc_iso",
 ]
 
 # EOF

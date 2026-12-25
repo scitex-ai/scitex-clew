@@ -19,6 +19,7 @@ from pathlib import Path
 import pytest
 import scitex_clew as clew
 from click.testing import CliRunner
+from scitex_dev.store import ANY_REVISION
 from scitex_clew._chain._routes import resolve_producer
 from scitex_clew._cli import _exit_codes as codes
 from scitex_clew._cli._main import main as clew_cli
@@ -158,6 +159,85 @@ class TestAdoptWithoutConflict:
             claims = clew.list_claims()
         # Assert
         assert (report["claims"], claims) == (1, [])
+
+
+class TestTheOrderOfAdoptedRuns:
+    """The copy has new write moments; those of the original are still there."""
+
+    def _adopted(self, base):
+        """Two runs of an older version of Clew, minutes apart, both adopted."""
+        main, wt = _repo(base, main_recorded=False, wt_sid="first")
+        _run(wt, "second", "worktree")
+        with project_root(wt):
+            db = get_db()
+            for sid in ("first", "second"):
+                meta = json.loads(db._runs.get((sid,)).values["metadata"] or "{}")
+                meta.pop("clew_clock", None)
+                meta["project_root"] = str(wt)  # as a session records it
+                db._runs.put({"session_id": sid, "metadata": json.dumps(meta)},
+                             expected_revision=ANY_REVISION)  # fmt: skip
+        reset_db()
+        _merge_output(main, wt)
+        adopt_worktree(wt)
+        return main
+
+    def test_is_known_from_the_original(self, base):
+        # Arrange
+        main = self._adopted(base)
+        # Act
+        with project_root(main):
+            chain = clew.verify_chain(main / OUT)
+        # Assert
+        assert ([r.session_id for r in chain.runs], chain.order_notes) == (
+            ["second"], [])  # fmt: skip
+
+    def test_is_known_in_the_list_of_runs_too(self, base):
+        # Arrange
+        main = self._adopted(base)
+        # Act
+        with project_root(main):
+            runs = get_db().list_runs()
+        # Assert
+        assert [r["started_at"].when.exact for r in runs] == [True, True]
+
+    @pytest.mark.parametrize(
+        "other",
+        [{"combined_hash": "0" * 64}, {"script_hash": "0" * 64},
+         {"script_path": "/elsewhere/make.py"}, {"finished_at": None}],
+        ids=["other files", "other script", "other place", "not ended"],
+    )  # fmt: skip
+    def test_a_run_that_differs_is_not_the_original(self, base, other):
+        # Arrange: same session id and start, but not the same run
+        main = self._adopted(base)
+        with project_root(main.parent / "repo" / ".worktrees" / "rerun"):
+            db = get_db()
+            for sid in ("first", "second"):
+                db._runs.put({"session_id": sid, **other},
+                             expected_revision=ANY_REVISION)  # fmt: skip
+        reset_db()
+        # Act
+        with project_root(main):
+            chain = clew.verify_chain(main / OUT)
+        # Assert
+        assert "not certain" in "".join(chain.order_notes)
+
+    def test_without_the_original_the_note_stays(self, base):
+        # Arrange: the same two copies, from a store that is not this one
+        main = self._adopted(base)
+        with project_root(main):
+            db = get_db()
+            for store in (db._runs, db._file_hashes):
+                for row in store.rows():
+                    sid = row.values["session_id"]
+                    store.put({**row.values, "session_id": f"{sid} from elsewhere"},
+                              expected_revision=ANY_REVISION)  # fmt: skip
+                    key = (sid,) if store is db._runs else (
+                        sid, row.values["file_path"], row.values["role"])  # fmt: skip
+                    store.hide(key, expected_revision=ANY_REVISION)
+            # Act
+            chain = clew.verify_chain(main / OUT)
+        # Assert
+        assert "not certain" in "".join(chain.order_notes)
 
 
 class TestHistoryIsKept:

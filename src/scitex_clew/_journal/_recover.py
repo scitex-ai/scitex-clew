@@ -39,11 +39,12 @@ from __future__ import annotations
 import fcntl
 import os
 import signal
-from datetime import datetime
+import time
 from pathlib import Path
 from typing import Any
 
 from .._core._logging import getLogger
+from .._core._times import local_stamp, stamp_of
 from ._file import journal_dir, own_paths, read_events, store_fingerprint
 
 logger = getLogger(__name__)
@@ -83,7 +84,7 @@ def _lock_dead(path: Path) -> int | None:
 
 def _sweep_temps(directory: Path) -> None:
     """Remove unpublished temp journals whose creator died before the rename."""
-    now = datetime.now().timestamp()
+    now = time.time()
     for temp in directory.glob(".*.jsonl.tmp"):
         try:
             if now - temp.stat().st_mtime < _STALE_TEMP_SECONDS:
@@ -323,7 +324,7 @@ def _signal_name(signum: int | None) -> str | None:
 def _recovery_meta(report: dict, parts: dict) -> dict[str, Any]:
     sig = parts["signal"]
     meta = {
-        "recovered_at": datetime.now().isoformat(),
+        "recovered_at": local_stamp(),
         "journal_pid": report["pid"],
         "rows_replayed": report["rows_replayed"],
         "captured_inputs": report["captured_inputs"],
@@ -341,13 +342,17 @@ def _close_killed(db, sid: str, path: Path, parts: dict, report: dict) -> str:
 
     sig = parts["signal"]
     try:
-        ended = datetime.fromtimestamp(path.stat().st_mtime).isoformat()
+        ended = path.stat().st_mtime
     except OSError:
-        ended = datetime.now().isoformat()
+        ended = time.time()
+    # as the clock of the run would have shown it, whoever recovers it
+    clock = db.clock_of(sid)
+    offset = clock.offsets[0] if clock and clock.offsets else None
+    ended = stamp_of(ended, offset_s=None if offset is None else offset // 1_000_000)
     db._runs.put(
         {
             "session_id": sid,
-            "finished_at": sig.get("at") if sig else ended,
+            "finished_at": sig.get("at") if sig else str(ended),
             "status": KILLED,
             "exit_code": -int(sig["signal"]) if sig else None,
         },

@@ -425,7 +425,7 @@ class TestGetTimestamp:
         assert isinstance(ts, str)
 
     def test_format_YYYY_MM_DD_HH_MM_SS(self):
-        """Timestamp must match 'YYYY-MM-DD HH:MM:SS'."""
+        """Timestamp must match "YYYY-MM-DD HH:MM:SS ZONE"."""
         # Arrange
         import re
 
@@ -433,7 +433,7 @@ class TestGetTimestamp:
 
         ts = get_timestamp()
         # Act
-        pattern = r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$"
+        pattern = r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} \S+$"
         # Assert
         assert re.match(pattern, ts), f"Timestamp '{ts}' doesn't match expected format"
 

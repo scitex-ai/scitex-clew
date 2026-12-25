@@ -17,7 +17,9 @@ Binding rule (content hash + record time, never path alone)
 -----------------------------------------------------------
 An input row ``(B, P, h_in, t_in)`` is bound to the producer whose OUTPUT row
 for the same path has hash ``h_in`` (:func:`scitex_clew._hash.hashes_match`)
-and was recorded no later than ``t_in``; among those, the newest wins. So:
+and was recorded no later than ``t_in``; among those, the newest wins. Which
+record is the newer one is decided by the store (:mod:`scitex_clew._db._order`),
+never by comparing the texts of two times. So:
 
 * a run that overwrites ``P`` with different bytes AFTER B loaded it is never
   B's parent (its hash differs) — B is not silently re-parented;
@@ -32,6 +34,10 @@ and was recorded no later than ``t_in``; among those, the newest wins. So:
     before B loaded them (edited out of band, or the producer never ran
     through clew). Flagged, never guessed.
 
+When the store cannot tell the order, the best guess is used and it is SAID that
+the order is not certain (a warning, and
+:attr:`LineageResolution.uncertain_order`).
+
 Traversal is bounded (``visited`` dedup + ``max_depth``), so dense or cyclic
 graphs return quickly instead of hanging.
 """
@@ -41,10 +47,10 @@ from __future__ import annotations
 from collections import defaultdict, deque
 from collections.abc import Iterable
 from dataclasses import dataclass, field
-from datetime import datetime
 from pathlib import Path
 from typing import Dict, List, Optional, Set, Tuple
 
+from .._db._order import Choice, choose_newest, say_uncertain
 from .._hash import hashes_match
 
 # A generous default: real provenance chains are shallow, but we never want to
@@ -87,19 +93,13 @@ class LineageResolution:
     all_ids: set[str]
     bindings: list[InputBinding] = field(default_factory=list)
     unbound_inputs: dict[str, list[UnboundInput]] = field(default_factory=dict)
+    #: ``(session, file)`` of the inputs whose producer is a guess, because the
+    #: order of the runs that wrote the file is not certain.
+    uncertain_order: list[tuple[str, str]] = field(default_factory=list)
 
     def roots_first(self) -> list[str]:
         """Session ids ordered sources-first (see :func:`order_roots_first`)."""
         return order_roots_first(self.adjacency, self.all_ids)
-
-
-def _parse_time(value: str | None) -> datetime | None:
-    if not value:
-        return None
-    try:
-        return datetime.fromisoformat(value)
-    except ValueError:
-        return None
 
 
 def bind_input(
@@ -114,9 +114,10 @@ def bind_input(
     Parameters
     ----------
     producers : iterable of dict
-        Output records for the input's path, NEWEST-FIRST, each with
-        ``session_id`` / ``hash`` / ``recorded_at`` (as returned by
-        ``VerificationDB.find_producer_records``).
+        Output records for the input's path, each with ``session_id`` /
+        ``hash`` / ``recorded_at`` (as returned, newest first, by
+        ``VerificationDB.find_producer_records``; its times carry their place
+        in the store's order).
     consumer_session : str
         The loading session (never its own parent).
     input_hash : str
@@ -133,6 +134,22 @@ def bind_input(
         these bytes before the load, or when the consumer itself wrote them
         before reading them back (see :func:`self_produced`).
     """
+    return choose_producer(
+        producers,
+        consumer_session=consumer_session,
+        input_hash=input_hash,
+        input_recorded_at=input_recorded_at,
+    ).session_id
+
+
+def choose_producer(
+    producers: Iterable[dict[str, str | None]],
+    *,
+    consumer_session: str,
+    input_hash: str | None,
+    input_recorded_at: str | None = None,
+) -> Choice:
+    """:func:`bind_input`, and whether the order behind the answer is certain."""
     producers = list(producers)
     if self_produced(
         producers,
@@ -140,19 +157,14 @@ def bind_input(
         input_hash=input_hash,
         input_recorded_at=input_recorded_at,
     ):
-        return None
-    t_in = _parse_time(input_recorded_at)
-    for rec in producers:
-        sid = rec.get("session_id")
-        if not sid or sid == consumer_session:
-            continue
-        if not hashes_match(rec.get("hash"), input_hash):
-            continue
-        t_out = _parse_time(rec.get("recorded_at"))
-        if t_in is not None and t_out is not None and t_out > t_in:
-            continue
-        return sid
-    return None
+        return Choice(None)
+    same_bytes = [
+        rec
+        for rec in producers
+        if rec.get("session_id") not in (None, "", consumer_session)
+        and hashes_match(rec.get("hash"), input_hash)
+    ]
+    return choose_newest(same_bytes, before=input_recorded_at)
 
 
 def self_produced(
@@ -174,24 +186,26 @@ def self_produced(
     the read: a run that reads a parent's file and then rewrites identical
     bytes keeps that parent.
     """
-    t_in = _parse_time(input_recorded_at)
-    if t_in is None:
+    if input_recorded_at is None:
         return False
-    for rec in producers:
-        if rec.get("session_id") != consumer_session:
-            continue
-        if not hashes_match(rec.get("hash"), input_hash):
-            continue
-        t_out = _parse_time(rec.get("recorded_at"))
-        if t_out is not None and t_out <= t_in:
-            return True
-    return False
+    own = [
+        rec
+        for rec in producers
+        if rec.get("session_id") == consumer_session
+        and rec.get("recorded_at") is not None
+        and hashes_match(rec.get("hash"), input_hash)
+    ]
+    return choose_newest(own, before=input_recorded_at).session_id is not None
 
 
 def _session_bindings(
-    db, session_id: str
+    db, session_id: str, in_doubt: list[tuple[str, str]] | None = None
 ) -> tuple[list[InputBinding], list[UnboundInput]]:
-    """Bind each input of ``session_id`` to the producer of its bytes."""
+    """Bind each input of ``session_id`` to the producer of its bytes.
+
+    ``in_doubt`` receives ``(session, file)`` where the order is not certain.
+    """
+    in_doubt = [] if in_doubt is None else in_doubt
     inputs = db.get_file_records(session_id, role="input")
     if not inputs:
         return [], []
@@ -210,12 +224,16 @@ def _session_bindings(
         ):
             continue  # the run read back what it wrote: no upstream producer
         producers = [p for p in recorded if p.get("session_id") != session_id]
-        parent = bind_input(
+        choice = choose_producer(
             producers,
             consumer_session=session_id,
             input_hash=rec.get("hash"),
             input_recorded_at=rec.get("recorded_at"),
         )
+        parent = choice.session_id
+        if not choice.certain:
+            say_uncertain(db, path, choice)
+            in_doubt.append((session_id, path))
         if parent is not None:
             bindings.append(InputBinding(session_id, parent, path, rec.get("hash")))
         else:
@@ -254,6 +272,7 @@ def resolve_lineage(
     adjacency: dict[str, list[str]] = {}
     all_ids: set[str] = set()
     visited: set[str] = set()
+    in_doubt: list[tuple[str, str]] = []
     all_bindings: list[InputBinding] = []
     unbound_inputs: dict[str, list[UnboundInput]] = {}
     queue: deque = deque((sid, 0) for sid in leaf_session_ids)
@@ -266,7 +285,7 @@ def resolve_lineage(
         all_ids.add(sid)
 
         if depth < max_depth:
-            bindings, unbound = _session_bindings(db, sid)
+            bindings, unbound = _session_bindings(db, sid, in_doubt)
         else:
             bindings, unbound = [], []
         all_bindings.extend(bindings)
@@ -287,6 +306,7 @@ def resolve_lineage(
         all_ids=all_ids,
         bindings=all_bindings,
         unbound_inputs=unbound_inputs,
+        uncertain_order=in_doubt,
     )
 
 
@@ -323,10 +343,11 @@ def resolve_producer(
     if not records:
         return None
     if content_hash:
-        for rec in records:
-            if hashes_match(rec.get("hash"), content_hash):
-                return rec.get("session_id")
-    return records[0].get("session_id")
+        same_bytes = [r for r in records if hashes_match(r.get("hash"), content_hash)]
+        records = same_bytes or records
+    choice = choose_newest(records)
+    say_uncertain(db, resolved, choice)
+    return choice.session_id
 
 
 def current_hash_or_none(file_path: str) -> str | None:

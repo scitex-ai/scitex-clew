@@ -7,6 +7,8 @@ import json
 
 import click
 
+from scitex_clew._core._times import shown
+
 
 def _exit_code(result: dict) -> int:
     """The gate's own code when it fails (never weaker than ``clew verify``);
@@ -45,7 +47,9 @@ def emit_levels(
         click.echo(json.dumps(result, indent=2, ensure_ascii=False, default=str))
         return _exit_code(result)
     premium = " (premium)" if result["levels"][level]["premium"] else ""
-    click.echo(f"Verification up to level {level}{premium} at {result['verified_at']}")
+    click.echo(
+        f"Verification up to level {level}{premium} at {shown(result['verified_at'])}"
+    )
     for entry in result["claims"]:
         click.echo(
             f"  [{entry['verdict'].upper()} L{entry['achieved_level']}] "

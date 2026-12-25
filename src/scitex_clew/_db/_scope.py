@@ -535,6 +535,17 @@ class ProjectScopedStore(DeferredWritesMixin):
         self.flush()
         return self._store.search(query.where(eq(PROJECT_FIELD, self._project)))
 
+    def search_other_projects(self, query):
+        """Rows matching ``query`` in the other projects of this store.
+
+        Only for a fact about a record this project already holds a copy of
+        (when its original was written). Never to answer from other projects.
+        """
+        from scitex_dev.store import ne
+
+        self.flush()
+        return self._store.search(query.where(ne(PROJECT_FIELD, self._project)))
+
     def batch(self):
         """One durable transaction for many writes (``Store.batch``).
 

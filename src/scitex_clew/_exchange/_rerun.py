@@ -57,6 +57,7 @@ import tempfile
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+from .._core._times import epoch_us
 from ._canonical import sha256_bytes, sha256_file
 from ._citations import recheck_citations as _recheck_citations
 from ._precision import recompute_claim
@@ -103,7 +104,9 @@ def rerun_env(work: Path) -> dict[str, str]:
 
 def topological_runs(runs: list[dict], edges: list[dict]) -> list[dict]:
     by_id = {r["run_id"]: r for r in runs}
-    order_key = {r["run_id"]: (r.get("started_at") or "", r["run_id"]) for r in runs}
+    order_key = {
+        r["run_id"]: (epoch_us(r.get("started_at")) or 0, r["run_id"]) for r in runs
+    }
     parents: dict[str, set[str]] = {rid: set() for rid in by_id}
     for e in edges:
         if e.get("parent") in by_id and e.get("child") in by_id:

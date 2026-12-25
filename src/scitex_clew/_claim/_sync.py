@@ -34,12 +34,12 @@ from __future__ import annotations
 import json
 from collections.abc import Iterable, Mapping
 from dataclasses import asdict, dataclass, field, fields
-from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 from scitex_dev.store import ANY_REVISION
 
+from .._core._times import local_stamp
 from .._db._paths import project_root as _project_root_cm
 from ._batch import claims_batch
 from ._model import CLAIM_TYPES, Claim, _generate_claim_id, _row_to_claim
@@ -326,7 +326,7 @@ def sync_claims(
         with claims_batch():
             for kwargs in to_register:
                 add_claim(**kwargs)
-            now = datetime.now().isoformat()
+            now = local_stamp()
             store = _open_store()
             try:
                 for cid in report.withdrawn:
