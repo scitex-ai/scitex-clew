@@ -17,15 +17,14 @@ interfaces:
 
 # scitex-clew
 
-Hash-based verification tracking for reproducible science. Provenance goes to the per-host PostgreSQL store. Auto-integrates with `@stx.session` and `stx.io` when scitex is present.
+Hash-based verification for reproducible science, recorded by `@stx.session` and `stx.io`.
 
 ## Why clew — the broken-twin incident
 
 Two same-named scripts once both looked like the source of one table;
 the wrong one fabricated timestamps and showed near-chance numbers.
 Claim→source binding makes "which code produced this value" have one
-answer, so clew registration is mandatory for every manuscript value
-(ADR-0021). The full story is in the package README.
+answer, so every manuscript value must be registered (ADR-0021; story in the README).
 
 ## Forced, not asked
 
