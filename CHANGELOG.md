@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.75.1] — 2026-12-25
+
 ### Fixed
 - **Where the list of original data is signed, an unsourced claim is no longer answered with "register it".**
   Registering removes the signature, and then every claim is unsourced. The message names the file the chain
