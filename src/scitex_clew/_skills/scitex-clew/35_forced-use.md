@@ -65,6 +65,9 @@ Clew has no single command for this yet. Build it from what the agent can
 * It does not make a result correct. It makes it traceable.
 * A script can still save a constant that it did not compute. Change the input
   data and re-run the claim graph: a value that does not move needs a look.
+* Data that ship inside an installed library (example data sets, for instance)
+  are not in the record, so the graph shows the script but not these data. Save
+  a copy as a project file first and read that.
 * It has a price: more steps, and some questions stay open.
 
 ## Say which level was used
