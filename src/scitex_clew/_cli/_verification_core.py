@@ -88,6 +88,18 @@ def _echo_verify_all_human(result) -> None:
             click.echo(
                 f"      exception: {e['session_id']} (not re-run) — {e['reason']}"
             )
+    _echo_order_not_certain(result.claims)
+
+
+def _echo_order_not_certain(claims) -> None:
+    """Name each file whose newest run is a guess: once, not once per claim."""
+    files: dict[str, tuple[str, set]] = {}
+    for c in claims:
+        for note in getattr(c, "order_not_certain", None) or []:
+            file = note.split(" is not certain", 1)[0]
+            files.setdefault(file, (note, set()))[1].add(c.claim_id)
+    for note, ids in files.values():
+        click.echo(f"  note ({len(ids)} claim{'s'[: len(ids) > 1]}): {note}")
 
 
 @click.command(cls=SpecCommand, help_spec=CLI_HELP["status"])

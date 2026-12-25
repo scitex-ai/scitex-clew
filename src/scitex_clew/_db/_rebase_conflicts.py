@@ -35,7 +35,9 @@ from __future__ import annotations
 
 import os
 
+from .._core._times import shown
 from .._hash import hash_file, hashes_match
+from ._order import choose_newest, say_uncertain
 from ._relocate import relocated
 
 __all__ = [
@@ -150,14 +152,15 @@ def plan_rebind(
             claim.get("source_hash"), disk
         ):
             continue
-        best = max(matching, key=lambda r: str(r.get("recorded_at") or ""))
+        choice = choose_newest(matching)
+        say_uncertain(None, path, choice)
         known, value = _value_for(claim, disk, registered or {})
         changes.append(
             {
                 "claim_id": claim.get("claim_id"),
                 "path": path,
                 "from_session": bound,
-                "to_session": best.get("session_id"),
+                "to_session": choice.session_id,
                 "from_hash": claim.get("source_hash"),
                 "to_hash": disk,
                 "from_value": claim.get("claim_value"),
@@ -201,7 +204,7 @@ def format_conflicts(conflicts: list[dict]) -> list[str]:
         lines.append(f"CONFLICT {c['kind']} {c['key']}{role}")
         for s in c["sides"]:
             lines.append(f"  [{s['side']}] session {s['session_id']} at "
-                         f"{s['recorded_at']} hash {s['hash']}")  # fmt: skip
+                         f"{shown(s['recorded_at'])} hash {s['hash']}")  # fmt: skip
     return lines
 
 

@@ -206,6 +206,7 @@ def verify_dag(
         topological_order=topo_order,
         pruned=pruned,
         superseded=superseded,
+        order_notes=list(getattr(db, "order_notes", [])),
     )
 
 

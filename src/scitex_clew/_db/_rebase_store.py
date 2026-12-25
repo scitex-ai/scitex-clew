@@ -43,10 +43,10 @@ from __future__ import annotations
 
 import json
 import os
-from datetime import datetime
 from pathlib import Path
 
 from .._core._logging import getLogger
+from .._core._times import local_stamp
 from ._rebase_conflicts import (
     RebaseConflictError,
     apply_rebind,
@@ -113,7 +113,7 @@ def write_marker(root: str | os.PathLike, project: str) -> bool:
         "schema": MARKER_SCHEMA,
         "project_root": str(root),
         "project": project,
-        "recorded_at": datetime.now().isoformat(timespec="seconds"),
+        "recorded_at": local_stamp()[:19],
     }
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -357,10 +357,10 @@ def _rebind_plan(db, scope: str, old: str, new: str):
     """Claims on moved output paths, matched to the producers after the move."""
     from .._claim._store import _new_store
 
-    producers: dict[str, list[dict]] = {}
-    moved_paths = set()
-    for row in db._file_hashes.rows():
-        values = row.values
+    producers, moved_paths = {}, set()
+    rows = db._file_hashes.rows()
+    for row, at in zip(rows, db.times_of(rows)):
+        values = {**row.values, "recorded_at": at}
         if values.get("role") != "output":
             continue
         target = relocated(values.get("file_path"), old, new)

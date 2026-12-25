@@ -99,11 +99,14 @@ apptainer path. Abstain (`null` + reason) only after an honest reproduction
 attempt genuinely fails. Mechanism + limits: the `scitexification` (Stage
 4.0) and `scitex-agent-container` (nested-apptainer builds) skills.
 
-**The gate is harness-enforced — you cannot skip it.** A `Stop` hook runs
-`clew verify --strict` at every turn-end and REFUSES `DONE` while any
-submitted answer is unverified, feeding the failure back to you. There is no
-"declare DONE anyway": you either reproduce-and-verify, or abstain. Running
-`clew verify` early and often is how you avoid being blocked at the end.
+**The gate has to be forced from outside.** Installing Clew does not do it:
+unless your project or container runs `clew verify --strict` when you want to
+finish (a `Stop` hook) or before a merge, nothing stops a `DONE` over
+unverified answers. Look whether such a hook is set; if not, run the check
+yourself and tell the person that it is not forced. How to set it up, and why
+asking an agent is not enough: [35_forced-use.md](35_forced-use.md). Where the
+gate is in place you either reproduce and verify, or abstain; running
+`clew verify` early and often keeps you from being blocked at the end.
 
 Use `--strict` whenever the task expects the answer to come from an actual
 computation: it rejects a source whose hash matches but which no

@@ -40,16 +40,17 @@ of this file to respect the project's 512-line limit; see
 from __future__ import annotations
 
 import json
-from datetime import datetime
 from typing import Any, Dict, List, Optional
 
 from scitex_dev.store import ANY_REVISION, Store, WriterPolicy
 
+from .._core._times import CLOCK_KEY, Stamp, clock_record, local_stamp
 from ._chain import ChainMixin
 from ._content_queries import ContentQueryMixin
 from ._environments import EnvironmentStoreMixin
 from ._explicit import explicit_db, store_target
 from ._file_hashes import FileHashMixin
+from ._order import RunClock
 
 #: Re-exported: several modules import these from ``._db._core``.
 from ._paths import (  # noqa: F401
@@ -59,6 +60,7 @@ from ._paths import (  # noqa: F401
 )
 from ._queries import VerificationQueryMixin
 from ._relocate import RelocationMixin
+from ._row_times import RowTimesMixin
 from ._schema import (
     FILE_HASHES_SCHEMA,
     RUNS_SCHEMA,
@@ -82,6 +84,7 @@ class VerificationDB(
     RelocationMixin,
     ChainMixin,
     EnvironmentStoreMixin,
+    RowTimesMixin,
 ):
     """
     Store-backed database for tracking session runs and file hashes.
@@ -170,6 +173,8 @@ class VerificationDB(
         self._opener = _open
         self._lazy: dict[str, ProjectScopedStore] = {}
         self._env_cache: dict[str, dict] = {}
+        self._clocks: dict[str, RunClock] = {}
+        self._opened: dict[str, Stamp] = {}  # runs this process started
         if project is None:
             # The environment's project: if its directory moved since these
             # records were written, re-key them onto the current root before
@@ -229,11 +234,12 @@ class VerificationDB(
             provenance='exception' for operator accountability). E.g.
             '4.1 TB gPAC job, recipe-known, never re-run'. NULL for tracked nodes.
         """
+        started_at = local_stamp()
         values = {
             "session_id": session_id,
             "script_path": script_path,
             "script_hash": script_hash,
-            "started_at": datetime.now().isoformat(),
+            "started_at": str(started_at),
             # A re-registration (add_run called again for an existing
             # session_id) FULL-REPLACES the row under the original
             # `INSERT OR REPLACE` semantics — terminal fields reset.
@@ -246,11 +252,15 @@ class VerificationDB(
             "combined_hash": None,
             # package provenance is stored once per environment and
             # referenced here (``_environments.py``)
-            "metadata": self._metadata_json(metadata),
+            "metadata": self._metadata_json(
+                {**(metadata or {}), CLOCK_KEY: clock_record(started_at)}
+            ),
             "provenance": provenance,
             "exception_reason": exception_reason,
         }
         self._runs.put(values, expected_revision=ANY_REVISION)
+        self._opened[session_id] = started_at
+        self._clocks.pop(session_id, None)
 
     def finish_run(
         self,
@@ -273,17 +283,21 @@ class VerificationDB(
         combined_hash : str, optional
             Combined hash of all inputs/outputs
         """
-        finished_at = datetime.now().isoformat()
+        finished_at = local_stamp()
         self._runs.put(
             {
                 "session_id": session_id,
-                "finished_at": finished_at,
+                "finished_at": str(finished_at),
                 "status": status,
                 "exit_code": exit_code,
                 "combined_hash": combined_hash,
             },
             expected_revision=ANY_REVISION,
         )
+        opened = self._opened.pop(session_id, None)
+        if opened is not None and opened.offset_s != finished_at.offset_s:
+            clock = clock_record(opened, finished_at)  # it changed meanwhile
+            self.merge_run_metadata(session_id, {CLOCK_KEY: clock})
 
     def merge_run_metadata(self, session_id: str, extra: dict[str, Any]) -> bool:
         """Merge ``extra`` into a run's JSON metadata (list values extend).
@@ -323,6 +337,8 @@ class VerificationDB(
         """A run row as a dict, its package-provenance reference resolved."""
         out = {name: row.values.get(name) for name in RUNS_SCHEMA.fields}
         out["metadata"] = self._resolve_metadata(out["metadata"])
+        for name in ("started_at", "finished_at"):
+            out[name] = self.run_time(row, name)
         return out
 
     def list_runs(
@@ -332,7 +348,7 @@ class VerificationDB(
         offset: int = 0,
     ) -> list[dict[str, Any]]:
         """
-        List runs with optional filtering.
+        List runs with optional filtering, the newest first.
 
         Parameters
         ----------
@@ -351,16 +367,14 @@ class VerificationDB(
         """
         from scitex_dev.store import Query, eq, is_in
 
-        # Filtered, ordered and paged in SQL: only the page is decoded.
-        query = Query().ordered_by("started_at", descending=True)
+        query = Query()
         if status == "failed":
             from .._chain._verify_ops import FAILED_RUN_STATUSES
 
             query = query.where(is_in("status", sorted(FAILED_RUN_STATUSES)))
         elif status:
             query = query.where(eq("status", status))
-        page = self._runs.search(query.limited(limit, offset=offset))
-        return [self._run_dict(r) for r in page]
+        return [self._run_dict(r) for r in self._runs_page(query, limit, offset)]
 
     # -------------------------------------------------------------------------
     # File hash operations — implemented in FileHashMixin (_file_hashes.py)

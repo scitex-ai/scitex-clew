@@ -150,6 +150,8 @@ class VerifyPass:
         self.chain_cache: dict = {}
         self.env_cache = env_cache if env_cache is not None else {}
         self.records = pass_records(self.db)
+        if hasattr(self.records, "reports_notes"):
+            self.records.reports_notes = True  # the result of each claim has them
         self._memo: dict[str, ClaimOutcome] = {}
         self._stack: list[str] = []
         self._cycle: set[str] = set()

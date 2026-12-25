@@ -19,10 +19,11 @@ observable result live, at query time, without needing a backfill pass.
 
 from __future__ import annotations
 
-from datetime import datetime
 from typing import Dict, List
 
 from scitex_dev.store import ANY_REVISION, NEW_RECORD
+
+from .._core._times import local_stamp
 
 
 class ChainMixin:
@@ -65,7 +66,7 @@ class ChainMixin:
         from scitex_dev.store import Query, eq
 
         children = self._runs.search(Query().where(eq("parent_session", session_id)))
-        children.sort(key=lambda r: r.values.get("started_at") or "")
+        children = reversed(self.newest_runs_first(children))
         return [r.values.get("session_id") for r in children]
 
     def set_parent(self, session_id: str, parent_session: str) -> None:
@@ -116,7 +117,7 @@ class ChainMixin:
             {
                 "session_id": session_id,
                 "parent_session": parent_session,
-                "recorded_at": datetime.now().isoformat(),
+                "recorded_at": str(local_stamp()),
             },
             expected_revision=NEW_RECORD,
         )
@@ -136,9 +137,11 @@ class ChainMixin:
         """
         from scitex_dev.store import Query, eq
 
-        edges = self._session_parents.search(Query().where(eq("session_id", session_id)))
-        edges.sort(key=lambda r: r.values.get("recorded_at") or "")
-        return [r.values.get("parent_session") for r in edges]
+        edges = self._session_parents.search(
+            Query().where(eq("session_id", session_id))
+        )
+        edges = reversed(self.newest_rows_first(edges))
+        return [r.values.get("parent_session") for r, _ in edges]
 
     def get_dag(self, session_ids: List[str]) -> tuple:
         """BFS backward from leaf sessions to collect the full DAG.

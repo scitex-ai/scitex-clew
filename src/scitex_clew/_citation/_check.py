@@ -54,7 +54,7 @@ from typing import Any
 
 from ._identifier import entry_doi
 from ._resolve import KIND_ONLINE, Resolver, ResolverUnavailable
-from ._title import fold, plain_text, titles_match
+from ._title import compare_title, fold, plain_text
 
 #: Check outcome -> the reader state (display bucket) it is shown in.
 OUTCOME_GROUP: dict[str, str] = {
@@ -274,16 +274,6 @@ def format_reference(fields: dict[str, str]) -> str:
 # -- comparison -------------------------------------------------------------------
 
 
-def _title_match(entry_title: str, record: dict[str, Any]) -> bool:
-    """The entry's title against the record's, with and without its subtitle."""
-    title = record.get("title")
-    candidates = [title]
-    subtitle = record.get("subtitle")
-    if subtitle:
-        candidates.append(f"{title}: {subtitle}")
-    return any(titles_match(entry_title, c) for c in candidates if c)
-
-
 def _year_of(value: Any) -> int | None:
     match = re.search(r"\d{4}", str(value or ""))
     return int(match.group(0)) if match else None
@@ -295,26 +285,16 @@ def compare_fields(fields: dict[str, str], record: dict[str, Any]) -> dict[str, 
     Returns ``{field: {"entry", "source", "match", "note"}}`` for
     :data:`COMPARED_FIELDS`. ``match`` is True/False, or None when either side
     lacks the field (not compared). Authors compare the first author's family
-    name; years may differ by one (online-first vs issue year).
+    name; years may differ by one (online-first vs issue year). A record without
+    a subtitle matches an entry "its title: a subtitle" when author and year
+    match too; the note says that the subtitle was not confirmed.
     """
-    out: dict[str, dict] = {}
-
-    entry_title = plain_text(fields.get("title"))
-    source_title = plain_text(record.get("title"))
-    out["title"] = {
-        "entry": entry_title or None,
-        "source": source_title or None,
-        "match": _title_match(entry_title, record)
-        if entry_title and source_title
-        else None,
-    }
-
     entry_authors = split_bib_authors(fields.get("author"))
     source_authors = [str(a) for a in (record.get("authors") or []) if str(a).strip()]
     author_match: bool | None = None
     if entry_authors and source_authors:
         author_match = family_name(entry_authors[0]) == family_name(source_authors[0])
-    out["authors"] = {
+    authors = {
         "entry": entry_authors[0] if entry_authors else None,
         "source": source_authors[0] if source_authors else None,
         "match": author_match,
@@ -328,13 +308,16 @@ def compare_fields(fields: dict[str, str], record: dict[str, Any]) -> dict[str, 
         year_match = abs(entry_year - source_year) <= 1
         if year_match and entry_year != source_year:
             note = "within one year (online and print years can differ)"
-    out["year"] = {
+    year = {
         "entry": entry_year,
         "source": source_year,
         "match": year_match,
         **({"note": note} if note else {}),
     }
-    return out
+
+    same_work = bool(author_match and year_match)
+    title = compare_title(fields.get("title"), record, same_work=same_work)
+    return {"title": title, "authors": authors, "year": year}
 
 
 # -- the check ----------------------------------------------------------------------
@@ -438,6 +421,8 @@ def check_entry(
     else:
         outcome = "matched"
     reason = reasons[outcome]
+    if outcome == "matched" and compared["title"].get("note"):
+        reason = f"{reason} ({compared['title']['note']})"
     superseded = record.get("superseded")
     if outcome == "matched" and base["resolver_kind"] == KIND_ONLINE:
         if superseded:

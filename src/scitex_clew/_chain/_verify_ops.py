@@ -182,9 +182,11 @@ def _resolve_target(db, target: str) -> str | None:
     resolved = str(Path(target).resolve())
 
     # Try as script path
-    for run in db.list_runs(limit=100):
-        if run.get("script_path") == resolved:
-            return run["session_id"]
+    from .._db._row_times import latest_run_of_script
+
+    ran = latest_run_of_script(db, resolved, db.list_runs(limit=100))
+    if ran is not None:
+        return ran
 
     # Try as artifact (output) path: the producer of the bytes on disk now.
     from ._routes import current_hash_or_none, resolve_producer

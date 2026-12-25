@@ -33,7 +33,6 @@ from __future__ import annotations
 
 import statistics
 from dataclasses import asdict, dataclass, field
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import List, Optional
 
@@ -116,26 +115,13 @@ class EstimateResult:
 # ---------------------------------------------------------------------------
 
 
-def _parse_iso(s: str) -> Optional[datetime]:
-    """Parse an ISO-8601 timestamp string into a datetime (UTC-naive)."""
-    if not s:
-        return None
-    try:
-        # Python 3.7+: fromisoformat handles "YYYY-MM-DDTHH:MM:SS.ffffff"
-        # Strip trailing Z if present for compatibility.
-        return datetime.fromisoformat(s.rstrip("Z"))
-    except (ValueError, TypeError):
-        return None
-
-
 def _duration_seconds(started_at: str, finished_at: str) -> Optional[float]:
-    """Return wall-clock seconds for a completed run, or None on parse error."""
-    start = _parse_iso(started_at)
-    end = _parse_iso(finished_at)
-    if start is None or end is None:
-        return None
-    delta = (end - start).total_seconds()
-    return delta if delta >= 0 else None
+    """Seconds a completed run took (a change of zone in between is no time),
+    or None when that cannot be told."""
+    from ._db._order import seconds_between
+
+    delta = seconds_between(started_at, finished_at)
+    return delta if delta is not None and delta >= 0 else None
 
 
 def _percentile(values: List[float], pct: float) -> float:

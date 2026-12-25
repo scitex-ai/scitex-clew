@@ -15,18 +15,12 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
+from ._core._times import local_stamp
 from ._db._file_hashes import _stat_size
 from ._links import absolute, link_entries, merge_link_entries
 
-
 #: Queued inputs that force a producer-binding flush (see _flush_pending).
 _MAX_UNBOUND = 500
-
-
-def _now_iso() -> str:
-    from datetime import datetime
-
-    return datetime.now().isoformat()
 
 
 def _captured_hash(path_str: str) -> str | None:
@@ -64,7 +58,7 @@ def record_hashed_inputs(
         info = external.get(path_str)
         if info is not None:
             tracker._external[path_str] = info
-        recorded_at = _now_iso()
+        recorded_at = local_stamp()
         db.add_file_hash(
             session_id=tracker.session_id,
             file_path=path_str,
@@ -103,7 +97,7 @@ def bind_producers(
             producers.get(path_str, []),
             consumer_session=session_id,
             input_hash=file_hash,
-            input_recorded_at=recorded_at,
+            input_recorded_at=db.time_being_recorded(session_id, recorded_at),
         )
         if producer is not None:
             bound.append(producer)

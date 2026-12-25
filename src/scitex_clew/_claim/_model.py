@@ -9,11 +9,11 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from datetime import datetime
 from pathlib import Path
 
 from scitex_dev.store import ANY_REVISION
 
+from .._core._times import local_stamp
 from ._store import _open_store
 
 # Canonical claim types
@@ -313,6 +313,8 @@ class ClaimVerification:
     #: ``{"value", "record", "sentence"}``: does the value match its file, and
     #: is a run known that made the file (see :mod:`._facts`).
     facts: dict | None = None
+    #: Sentences: where the order of the runs behind the claim is a guess.
+    order_not_certain: list[str] = field(default_factory=list)
 
     @property
     def is_verified(self) -> bool:
@@ -338,6 +340,7 @@ class ClaimVerification:
             "unrecorded_reads": self.unrecorded_reads,
             **({"changed_files": self.changed_files} if self.changed_files else {}),
             **({"source_change": self.source_change} if self.source_change else {}),
+            **({"order_not_certain": self.order_not_certain} if self.order_not_certain else {}),
             **({"source_references": self.source_references} if self.source_references else {}),
             **({"supports": self.supports} if self.supports else {}),
         }
@@ -548,7 +551,7 @@ def _update_claim_status(claim_id: str, status: str, db) -> None:
             {
                 "claim_id": claim_id,
                 "status": status,
-                "verified_at": datetime.now().isoformat(),
+                "verified_at": local_stamp(),
             },
             expected_revision=ANY_REVISION,
         )

@@ -7,6 +7,46 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.76.0] — 2026-12-25
+
+### Fixed
+- **Running a script again clears `STALE_LINEAGE` also after the time zone changed.** Records carry local time
+  without its zone, and the newest run was found by comparing these texts. After a change of the zone, at
+  the end of summer time, between machines or containers in different zones, or after the clock was set back, an older
+  run could count as the newest: a claim stayed stale however often the script ran, or a run was linked to the
+  wrong source run. The order now comes from moments: each run also records its start in UTC and the offset of its
+  clock (`clew_clock` in the metadata of the run), and for records of older versions the store knows when each
+  was written (#464).
+- **A right reference "Title: Subtitle" is no longer reported as differing when the local copy of Crossref answers.**
+  Crossref keeps the subtitle apart from the title, and the local copy does not have it. When the title before the subtitle
+  is the whole title of the record, and first author and year match, the reference matches now. The check then says
+  "subtitle not confirmed: the record has none", so that nobody reads the subtitle as checked. Titles such as
+  "Introduction" or "Editorial" are not enough for that. Where a local copy has the subtitle, it is compared.
+  Nobody has to do anything; the next citation check clears an old wrong result.
+- The list of runs works with a run whose start is empty or unreadable (such a run stands last).
+- The length of a run is right when the zone changed while it ran.
+- A file's time is compared with a run's start as a moment, not as local time.
+- The skill page on agentic reasoning said that a hook enforces `clew verify --strict` and that it cannot be
+  skipped. Clew does not install such a hook. The page now says that the project has to set it, and how.
+
+### Added
+- Skill page "Forced use": Clew vouches only for what went through recorded sessions, so an AI agent has to be
+  forced to compute there, not asked. It describes three levels (asked, checked at the end, forced), how to set up
+  the check at the end today, what a forced setup needs, and what forcing does not do.
+- Where the order of two old records cannot be known, Clew says so and names the runs, instead of choosing
+  silently: a warning, and `order_not_certain` in the result of a claim check. This concerns runs of older versions
+  that were copied from another store or declared by hand, and lie within about a day of each other. Running
+  the script again settles it. The order of runs adopted from a worktree is known: their originals are in the same store.
+- Reading an offline manifest warns when a time in it names no zone; it is taken as local time of the reading machine.
+
+### Changed
+- Times shown to people are local time with the zone named (`2026-12-25 18:03:11 JST`), where it is known.
+- The start and end of a run in the evidence bundle and in the list for scitex-dataset are in UTC with the offset.
+
+Nobody has to do anything. The time columns of the store keep their form, no table changes and no record is
+rewritten, so older versions of Clew can go on using the same store. They still order runs by local time: where a store is
+used from several zones, set `TZ` to one zone for the older versions, or update them.
+
 ## [0.75.1] — 2026-12-25
 
 ### Fixed

@@ -53,8 +53,9 @@ class ContentQueryMixin:
         if role is not None:
             query = query.where(eq("role", role))
         rows = self._file_hashes.search(query)
-        rows.sort(key=lambda r: r.values.get("recorded_at") or "", reverse=True)
-        return _dedup([r.values.get("session_id") for r in rows])
+        return _dedup(
+            [r.values.get("session_id") for r, _ in self.newest_rows_first(rows)]
+        )
 
     def hosts_for_hash(self, content_hash: str) -> list[str]:
         """Return the distinct known hosts that recorded a given content hash.

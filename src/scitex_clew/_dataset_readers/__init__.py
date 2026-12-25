@@ -68,6 +68,8 @@ def records_from_db(db, root: Path, paths: Sequence[str]) -> dict[str, list[dict
 
     Newest run first. A path no run read is absent from the result.
     """
+    from .._db._order import moment_text
+
     absolute = {str((root / p).resolve()): p for p in paths}
     sessions = db.find_sessions_by_files(list(absolute), role="input")
     out: dict[str, list[dict]] = {}
@@ -84,7 +86,7 @@ def records_from_db(db, root: Path, paths: Sequence[str]) -> dict[str, list[dict
                 {
                     "script": _display_path(run.get("script_path"), root),
                     "run_id": session_id,
-                    "started_at": run.get("started_at"),
+                    "started_at": moment_text(run.get("started_at")),
                     "status": run.get("status"),
                 }
             )
