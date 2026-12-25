@@ -7,6 +7,12 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- **Where the list of original data is signed, an unsourced claim is no longer answered with "register it".**
+  Registering removes the signature, and then every claim is unsourced. The message names the file the chain
+  starts from and says to compute the value from a listed file; the list is changed by its author only.
+- `clew register-source` says when the list has lost its signature by the change.
+
 ## [0.75.0] — 2026-12-25
 
 ### Changed

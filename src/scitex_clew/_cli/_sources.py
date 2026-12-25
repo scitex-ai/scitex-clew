@@ -111,8 +111,23 @@ def register_source_cmd(
         )
         return
     click.secho(f"[OK] registered {len(paths)} source(s) -> {path}", fg="green")
+    _say_unsigned(path)
     for e in entries:
         click.echo(f"  {e['reason']:<9} {e['path']}  {e['sha256'][:12]}...")
+
+
+def _say_unsigned(path) -> None:
+    """A changed list lost its signature; under a signing.pub nothing counts then."""
+    from .._sources import load_sources_manifest
+
+    manifest = load_sources_manifest(path)
+    if manifest is not None and manifest.signing_enforced and not manifest.trusted:
+        click.secho(
+            "[!] The list is no longer signed, so every claim is unsourced until "
+            "its author signs it again: clew sign",
+            fg="yellow",
+            err=True,
+        )
 
 
 @click.command("list-sources", cls=SpecCommand, help_spec=CLI_HELP['list_sources_cmd'])

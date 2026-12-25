@@ -161,6 +161,17 @@ def unsourced_message(claim, manifest: SourcesManifest, db) -> str:
         return "Unsourced: a claim it rests on reaches no registered source"
     shown = " ".join(shlex.quote(p) for p in starts[:_SHOWN_STARTS])
     more = len(starts) - _SHOWN_STARTS
+    if manifest.signing_enforced:
+        # Adding to a signed list removes its signature, and then NO claim is
+        # sourced any more: that step belongs to the author, not to whoever
+        # (often an agent) reads this line.
+        return (
+            f"Unsourced: its chain starts from {shown}"
+            + (f" (and {more} more)" if more > 0 else "")
+            + ", not from the signed list of this project's original data. "
+            "Compute the value in a recorded run from a file of the list (shown by: "
+            "clew list-sources). Only the author changes the list, and signs it again"
+        )
     return (
         "Unsourced: its chain starts from no registered source. If these data "
         f"are the right ones, register them: clew register-source {shown}"
