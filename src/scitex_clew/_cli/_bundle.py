@@ -231,7 +231,7 @@ def export(
         return
     try:
         signer = load_signer(sign_key) if sign_key else None
-    except SigningUnavailable as exc:
+    except (SigningUnavailable, TypeError) as exc:
         raise click.ClickException(str(exc)) from exc
     document = build_bundle(
         root, all_runs=all_runs, include_source_references=include_source_references

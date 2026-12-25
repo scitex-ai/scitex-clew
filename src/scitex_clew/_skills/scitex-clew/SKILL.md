@@ -52,7 +52,7 @@ scitex_clew.status(...)
 * [06](06_minimal-pruned-graph-and-claim-values.md) — pruned graph + claim value-vs-source; [07](07_evidence-provider.md) — live-paper evidence ([28](28_live-paper-supplement.md): supplement); [08](08_evidence-bundle.md) — signed bundle; [09](09_moving-records-between-stores.md) — move records between stores
 * [10_common-workflows.md](10_common-workflows.md), [12_mcp-tools-for-ai-agents.md](12_mcp-tools-for-ai-agents.md) — workflows + MCP access
 * [11](11_host-project-store.md) — a host's per-project store for a block: `clew.project_store(dsn, project_scope=...)`, `clew.store_target(name)`; per-thread, no env mutation
-* [13](13_registered-source-gate.md) — registered-source whitelist + amber `unsourced` verdict: `clew register-source`, hash-pinned manifest, signing, `clew grounding`, exit `17`
+* [13](13_registered-source-gate.md) — registered sources, the `unsourced` verdict, signing, `clew grounding`, exit `17`; [36](36_several-public-keys.md) — several public keys
 * [15_zero-dep-session.md](15_zero-dep-session.md) — `clew.session()`, the zero-dependency recorder (fallback for `@stx.session`)
 * [16_unconscious-capture.md](16_unconscious-capture.md), [17_killed-runs-journal.md](17_killed-runs-journal.md), [31](31_child-processes.md) — capture, kills, child processes
 * [18_moving-the-project-directory.md](18_moving-the-project-directory.md) — lineage follows a moved or copied project: `clew store list-roots` / `clew store rebase`
