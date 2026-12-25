@@ -13,6 +13,12 @@ versions follow [Semantic Versioning](https://semver.org/).
   the check at the end today, what a forced setup needs, and what forcing does not do.
 
 ### Fixed
+- **A right reference "Title: Subtitle" is no longer reported as differing when the local copy of Crossref answers.**
+  Crossref keeps the subtitle apart from the title, and the local copy does not have it. When the title before the subtitle
+  is the whole title of the record, and first author and year match, the reference matches now. The check then says
+  "subtitle not confirmed: the record has none", so that nobody reads the subtitle as checked. Titles such as
+  "Introduction" or "Editorial" are not enough for that. Where a local copy has the subtitle, it is compared.
+  Nobody has to do anything; the next citation check clears an old wrong result.
 - The skill page on agentic reasoning said that a hook enforces `clew verify --strict` and that it cannot be
   skipped. Clew does not install such a hook. The page now says that the project has to set it, and how.
 
