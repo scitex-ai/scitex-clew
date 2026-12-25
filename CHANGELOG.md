@@ -7,6 +7,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- Python 3.10 is no longer supported. The web view could not start its worker there.
+
 ## [0.76.0] — 2026-12-25
 
 ### Fixed
