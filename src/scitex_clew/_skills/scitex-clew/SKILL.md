@@ -27,6 +27,12 @@ Claim→source binding makes "which code produced this value" have one
 answer, so clew registration is mandatory for every manuscript value
 (ADR-0021). The full story is in the package README.
 
+## Forced, not asked
+
+Clew vouches only for what went through recorded sessions. An AI agent that is
+only *asked* to use SciTeX leaves most of its shell work unrecorded, so make the
+recorded way the only way: [35_forced-use.md](35_forced-use.md).
+
 ## Installation & import
 
 `pip install scitex-clew` provides `import scitex_clew`; installing `scitex`
@@ -56,6 +62,7 @@ scitex_clew.status(...)
 * [32_claim-sync.md](32_claim-sync.md) — `sync_claims` / `clew claim sync`: one registrar's current claim set; unlisted claims withdrawn
 * [20_env-vars.md](20_env-vars.md), [14_grouping.md](14_grouping.md) — env vars + DAG-node grouping
 * [21](21_agentic-reasoning.md) — when AI agents should call Clew
+* [35](35_forced-use.md) — **forced use**: asking an agent is not enough; finish check, CI check, data only through recorded runs
 * [23](23_offline-runs.md) — other machines: shared DSN or `clew records import --rebase`; `declare-exception` / `declare-withheld`; `offline-run write|validate|ingest`; exception nodes, exit `25` warning
 * [22](22_agentic-reasoning-examples.md) — anti-patterns, a worked example
 * [25](25_source-references.md) — hash-pinned rectangles and time ranges within project artifacts

@@ -7,6 +7,15 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- Skill page "Forced use": Clew vouches only for what went through recorded sessions, so an AI agent has to be
+  forced to compute there, not asked. It describes three levels (asked, checked at the end, forced), how to set up
+  the check at the end today, what a forced setup needs, and what forcing does not do.
+
+### Fixed
+- The skill page on agentic reasoning said that a hook enforces `clew verify --strict` and that it cannot be
+  skipped. Clew does not install such a hook. The page now says that the project has to set it, and how.
+
 ## [0.75.1] — 2026-12-25
 
 ### Fixed
