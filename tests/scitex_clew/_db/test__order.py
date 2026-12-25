@@ -182,6 +182,52 @@ def _imported_run(db, sid: str, path: str, at: str) -> None:
     )  # fmt: skip
 
 
+class TestRunsWithoutAUsableStart:
+    """Such a run stands last in the list, and hides no other run."""
+
+    #: the last two are placeholders: no date in every zone
+    STARTS = ("", "not a time", "0001-01-01T00:00:00", "9999-12-31T23:59:59")
+
+    def _pages(self, size: int, total: int) -> list[str]:
+        pages = [
+            get_db().list_runs(limit=size, offset=i) for i in range(0, total, size)
+        ]
+        return [r["session_id"] for page in pages for r in page]
+
+    @pytest.mark.parametrize("size", [1, 2, 10])
+    def test_a_run_that_was_only_finished_is_listed_last(self, lab, size):
+        # Arrange: the record of its start never reached the store
+        ran = [lab.run("make", tz) for tz in (UTC, TOKYO)]
+        get_db().finish_run("only-finished")
+        # Act
+        listed = self._pages(size, 3)
+        # Assert
+        assert listed == [*ran[::-1], "only-finished"]
+
+    @pytest.mark.parametrize("size", [1, 2, 10])
+    def test_an_unreadable_start_is_listed_last(self, lab, size):
+        # Arrange: as a text it is greater than every date
+        ran = [lab.run("make", tz) for tz in (UTC, TOKYO)]
+        _imported_run(get_db(), "unreadable", lab.path("z.json"), "not a time")
+        # Act
+        listed = self._pages(size, 3)
+        # Assert
+        assert listed == [*ran[::-1], "unreadable"]
+
+    @pytest.mark.parametrize("size", [1, 2, 10])
+    def test_every_run_is_listed_once_whatever_the_starts_are(self, lab, size):
+        # Arrange
+        db, sids = get_db(), {"only-finished", lab.run("make", UTC)}
+        db.finish_run("only-finished")
+        for i, start in enumerate(self.STARTS):
+            _imported_run(db, f"start-{i}", lab.path("z.json"), start)
+            sids.add(f"start-{i}")
+        # Act
+        listed = self._pages(size, len(sids))
+        # Assert
+        assert sorted(listed) == sorted(sids)
+
+
 class TestAnOrderNobodyKnows:
     def test_the_check_says_that_the_order_is_not_certain(self, lab):
         # Arrange: two copied old records, three hours apart, zones unknown

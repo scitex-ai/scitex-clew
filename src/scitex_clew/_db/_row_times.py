@@ -11,7 +11,6 @@ import json
 import re
 from collections.abc import Iterable
 from dataclasses import replace
-from math import isfinite
 from typing import Any
 
 from .._core._times import Stamp, is_naive, parse
@@ -182,17 +181,22 @@ class RowTimesMixin:
         SQL can only order the texts. A run with an older text than the first
         ``n`` belongs to the page only when it started after one of them: its
         clock was further west. The westmost zone says how old its text can be,
-        and only the rows up to there are read.
+        and only the rows up to there are read. A run without a readable start
+        stands last; its text has no place in the order, so then all are read.
         """
         from scitex_dev.store import gte, lte
 
         n = limit + offset
         by_text = query.ordered_by("started_at", descending=True)
         rows = self._runs.search(by_text.limited(n))
-        last = rows[-1].values.get("started_at") if len(rows) == n and n else None
-        if parse(last) is not None:
-            began = [t.when.lo for t in self.run_times(rows, "started_at")]
-            since = westmost_text(min(lo for lo in began if isfinite(lo)))
+        texts = [r.values.get("started_at") for r in rows]
+        if n and len(rows) == n and not all(map(parse, texts)):
+            rows = self._runs.search(by_text)
+        elif n and len(rows) == n:
+            last = texts[-1]
+            since = westmost_text(
+                min(t.when.lo for t in self.run_times(rows, "started_at"))
+            )
             seen = {r.values["session_id"] for r in rows}
             more = by_text.where(lte("started_at", last), gte("started_at", since))
             rows += [

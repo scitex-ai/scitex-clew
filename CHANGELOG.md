@@ -21,6 +21,7 @@ versions follow [Semantic Versioning](https://semver.org/).
   "subtitle not confirmed: the record has none", so that nobody reads the subtitle as checked. Titles such as
   "Introduction" or "Editorial" are not enough for that. Where a local copy has the subtitle, it is compared.
   Nobody has to do anything; the next citation check clears an old wrong result.
+- The list of runs works with a run whose start is empty or unreadable (such a run stands last).
 - The length of a run is right when the zone changed while it ran.
 - A file's time is compared with a run's start as a moment, not as local time.
 - The skill page on agentic reasoning said that a hook enforces `clew verify --strict` and that it cannot be

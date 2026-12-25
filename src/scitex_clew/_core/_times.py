@@ -119,7 +119,11 @@ def clock_record(started_at: Stamp, *others: Stamp | None) -> dict[str, Any]:
 
 
 def parse(text: Any) -> datetime | None:
-    """``text`` as a datetime (with its zone, when it names one), or None."""
+    """``text`` as a datetime (with its zone, when it names one), or None.
+
+    None too in the years 1 and 9999: such a date is a placeholder, and in
+    another zone it may be no date at all.
+    """
     if isinstance(text, datetime):
         return text
     if not isinstance(text, str) or not text.strip():
@@ -128,9 +132,10 @@ def parse(text: Any) -> datetime | None:
     if text.endswith(("Z", "z")):  # read by Python itself only since 3.11
         text = text[:-1] + "+00:00"
     try:
-        return datetime.fromisoformat(text)
+        moment = datetime.fromisoformat(text)
     except ValueError:
         return None
+    return None if moment.year in (1, 9999) else moment
 
 
 def is_naive(text: Any) -> bool:
