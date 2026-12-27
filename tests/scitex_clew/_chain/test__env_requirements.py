@@ -30,6 +30,7 @@ import scitex_clew as clew
 from scitex_clew._chain._env_requirements import (
     current_distribution,
     environment_findings,
+    merge_requirements,
     record_fingerprint,
 )
 from scitex_clew._chain._prune import build_pruned_graph
@@ -179,6 +180,32 @@ def edited_site(sites, tmp_path):
     return _edit(site)
 
 
+SIBLING = NAME + "_gpu"
+
+
+def _sibling_wheelhouse(base: Path) -> Path:
+    """A second distribution that ships the probe's file with other content."""
+    project = _project(base / "sibling", "VALUE = 'the other build'\n")
+    (project / "probe_backend.py").write_text(
+        BACKEND.replace(f'"{NAME}", "1.0.0"', f'"{SIBLING}", "2.0.0"')
+        .replace("os.path.join(HERE, NAME)", f'os.path.join(HERE, "{NAME}")')
+        .replace('f"{NAME}/{f}"', f'f"{NAME}/{{f}}"')
+    )
+    return _wheelhouse(project, base / "wh_sibling")
+
+
+@pytest.fixture(scope="session")
+def shared_site(sites):
+    """The release, then its sibling over it (tensorflow / tensorflow-cpu)."""
+    base = sites["release"].parents[2]
+    wheels = _sibling_wheelhouse(base)
+    first = base / "shared" / "lib" / "site-packages"
+    shutil.copytree(sites["release"], first)
+    second = _pip_install(base, "sibling_only", "--find-links", str(wheels), SIBLING)
+    shutil.copytree(second, first, dirs_exist_ok=True)
+    return first
+
+
 def _dist(site: Path):
     found = [d for d in distributions(path=[str(site)]) if d.metadata["Name"] == NAME]
     if len(found) != 1:
@@ -269,6 +296,61 @@ class TestRecordedProvenance:
         (finding,) = environment_findings(requirements, check_current=False)
         # Assert
         assert "local dir" in finding["message"]
+
+
+    def test_edit_message_says_how_to_repair_it(self, edited_site):
+        # Arrange
+        requirements = _recorded(edited_site)
+        # Act
+        (finding,) = environment_findings(requirements, check_current=False)
+        # Assert
+        assert "--force-reinstall" in finding["message"]
+
+
+records_shared_files = pytest.mark.skipif(
+    not hasattr(session_dp, "_overwritten_by"),
+    reason="needs a scitex-session after 0.12.0, which records overwritten_by",
+)
+
+
+class TestSharedFiles:
+    @records_shared_files
+    def test_file_of_another_release_is_no_finding(self, shared_site):
+        # Arrange
+        requirements = _recorded(shared_site)
+        # Act
+        findings = environment_findings(requirements, check_current=False)
+        # Assert
+        assert findings == []
+
+    @records_shared_files
+    def test_other_release_is_required_too(self, shared_site):
+        # Arrange
+        info = session_dp.distribution_provenance(_dist(shared_site))
+        run = {"packages": {NAME: "1.0.0"}, "package_provenance": {NAME: info}}
+        # Act
+        merged = merge_requirements(["S1"], {"S1": run})
+        # Assert
+        assert merged["packages"] == {NAME: "1.0.0", SIBLING: "2.0.0"}
+
+    def test_shared_file_here_is_not_edited_here(self, sites, shared_site, installed_here):
+        # Arrange
+        requirements = _recorded(sites["release"])
+        installed_here(shared_site)
+        # Act
+        findings = environment_findings(requirements, cache={})
+        # Assert
+        assert findings == []
+
+    def test_shared_file_edited_by_hand_is_flagged(self, shared_site, tmp_path):
+        # Arrange
+        site = tmp_path / "hand" / "lib" / "site-packages"
+        shutil.copytree(shared_site, site)
+        requirements = _recorded(_edit(site))
+        # Act
+        findings = environment_findings(requirements, check_current=False)
+        # Assert
+        assert _kinds(findings) == ["edited_after_install"]
 
 
 class TestAgainstThisEnvironment:
