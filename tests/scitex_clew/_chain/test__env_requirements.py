@@ -307,7 +307,14 @@ class TestRecordedProvenance:
         assert "--force-reinstall" in finding["message"]
 
 
+records_shared_files = pytest.mark.skipif(
+    not hasattr(session_dp, "_overwritten_by"),
+    reason="needs a scitex-session after 0.12.0, which records overwritten_by",
+)
+
+
 class TestSharedFiles:
+    @records_shared_files
     def test_file_of_another_release_is_no_finding(self, shared_site):
         # Arrange
         requirements = _recorded(shared_site)
@@ -316,6 +323,7 @@ class TestSharedFiles:
         # Assert
         assert findings == []
 
+    @records_shared_files
     def test_other_release_is_required_too(self, shared_site):
         # Arrange
         info = session_dp.distribution_provenance(_dist(shared_site))
