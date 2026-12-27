@@ -7,6 +7,12 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Two released packages with the same files no longer stop a strict check** (`tensorflow` and `tensorflow-cpu`).
+  Needs the scitex-session release that records `overwritten_by`; the other package is then listed among the
+  requirements too. The message on a file that was really edited says how to repair it.
+
 ### Added
 - **A project can have several public keys.** `clew change-key --reason '...'` makes a new signing key, puts its public
   key into `signed/signing.pub` and writes the end of the old one into `signed/keys.json`. A list signed with a key that

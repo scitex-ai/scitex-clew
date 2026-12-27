@@ -20,7 +20,10 @@ says which of those requirements are NOT reproducible from the record:
 ``edited_after_install``
     an index install whose files were edited (or overwritten / deleted)
     after installation: the version and fingerprint still match the release,
-    the code that ran did not.
+    the code that ran did not. A file that another index install in the same
+    folder ships too (``tensorflow`` / ``tensorflow-cpu``) and overwrote is no
+    edit: scitex-session records it as ``overwritten_by``, and
+    ``merge_requirements`` lists the other distribution as required.
 ``content_differs``
     the same version is installed HERE with a different fingerprint: this
     environment holds other code under the recorded name and version (the
@@ -137,6 +140,43 @@ def _modified_files(dist, record: str) -> list[str]:
     return sorted(modified)
 
 
+def _overwritten_by(dist, base: str, paths) -> dict[str, dict]:
+    """``{name: record}`` of the other index installs that own the content now
+    found at ``paths`` (see module doc). Reads the other ``RECORD`` files, so
+    it is called only when a file differs from its own."""
+    from importlib.metadata import distributions
+
+    wanted = set(paths)
+    owners: dict[str, dict] = {}
+    for other in distributions(path=[base]):
+        record = other.read_text("RECORD")
+        name = other.metadata["Name"]
+        if not record or not name or name == dist.metadata["Name"]:
+            continue
+        if other.read_text("direct_url.json"):
+            continue  # not from an index: its content is not a release either
+        owned = []
+        for path, recorded, _size in _record_rows(record):
+            if path not in wanted or not recorded:
+                continue
+            algorithm, _, expected = recorded.partition("=")
+            try:
+                if _file_digest(os.path.join(base, path), algorithm) == expected:
+                    owned.append(path)
+            except (OSError, ValueError):
+                continue
+        if owned:
+            wanted.difference_update(owned)
+            owners[name] = {
+                "version": other.version,
+                "fingerprint": record_fingerprint(record),
+                "files": sorted(owned),
+            }
+        if not wanted:
+            break
+    return owners
+
+
 def current_distribution(name: str, cache: dict | None = None) -> dict | None:
     """``{"version", "fingerprint", "modified_files"}`` of ``name`` as
     installed in THIS interpreter's environment (None when not installed)."""
@@ -152,12 +192,15 @@ def current_distribution(name: str, cache: dict | None = None) -> dict | None:
         record = dist.read_text("RECORD") or ""
         direct_url = json.loads(dist.read_text("direct_url.json") or "{}")
         editable = bool((direct_url.get("dir_info") or {}).get("editable"))
+        modified = [] if editable or not record else _modified_files(dist, record)
+        if modified:
+            owners = _overwritten_by(dist, str(dist.locate_file("")), modified)
+            taken = {path for owner in owners.values() for path in owner["files"]}
+            modified = [path for path in modified if path not in taken]
         state = {
             "version": dist.version,
             "fingerprint": None if editable else record_fingerprint(record),
-            "modified_files": []
-            if editable or not record
-            else _modified_files(dist, record),
+            "modified_files": modified,
         }
     if cache is not None:
         cache[name] = state
@@ -189,7 +232,8 @@ def non_reproducible_reason(info: dict) -> tuple[str, str] | None:
             "edited_after_install",
             f"{total} installed file(s) edited, overwritten or deleted after "
             f"installation (e.g. {modified[0]}): the index release differs "
-            "from the code that ran",
+            "from the code that ran. Install it again "
+            "(pip install --force-reinstall --no-deps) and run the script again",
         )
     return None
 
@@ -226,6 +270,8 @@ def merge_requirements(runs, environment: dict) -> dict:
         for dist, info in recorded.items():
             if not isinstance(info, dict):
                 continue
+            for other, owner in (info.get("overwritten_by") or {}).items():
+                versions.setdefault(other, set()).add(str(owner.get("version")))
             entries = provenance.setdefault(dist, [])
             same = next((e for e in entries if _same_record(e, info)), None)
             if same is None:
@@ -245,7 +291,7 @@ def merge_requirements(runs, environment: dict) -> dict:
 
 
 def _same_record(a: dict, b: dict) -> bool:
-    keys = ("version", "source", "url", "fingerprint", "modified_files")
+    keys = ("version", "source", "url", "fingerprint", "modified_files", "overwritten_by")
     return all(a.get(k) == b.get(k) for k in keys)
 
 
