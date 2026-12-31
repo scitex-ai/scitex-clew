@@ -31,6 +31,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 - Keep the original signing key private when saving a backup.
+- Record ordinary `open()` reads of project files when the project is under `/dev/shm`.
 
 ## [0.76.0] — 2026-12-25
 
