@@ -32,6 +32,7 @@ versions follow [Semantic Versioning](https://semver.org/).
 ### Fixed
 - Keep the original signing key private when saving a backup.
 - Record ordinary `open()` reads of project files when the project is under `/dev/shm`.
+- Report lint as not checked when its configuration cannot be used, so `clew verify --lint --strict` fails.
 
 ## [0.76.0] — 2026-12-25
 
