@@ -335,8 +335,7 @@ def test_the_backup_of_an_existing_private_key_is_for_its_owner_only(tmp_path):
     # Act
     kept = set_aside(path)
     # Assert
-    assert kept.read_bytes() == private
-    assert kept.stat().st_mode & 0o777 == 0o600
+    assert (kept.read_bytes(), kept.stat().st_mode & 0o777) == (private, 0o600)
 
 
 def test_a_key_that_is_kept_already_is_not_kept_twice(tmp_path):
