@@ -1,0 +1,571 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="../../../">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>scitex_clew._lint._project &mdash; SciTeX Clew v0.77.0</title>
+      <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=b86133f3" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/sphinx_autodoc_typehints.css?v=057ac668" />
+
+
+      <script src="../../../_static/jquery.js?v=5d32c60e"></script>
+      <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="../../../_static/documentation_options.js?v=78179080"></script>
+      <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
+      <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
+      <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
+      <script src="../../../_static/copybutton.js?v=f281be69"></script>
+    <script src="../../../_static/js/theme.js"></script>
+    <link rel="index" title="Index" href="../../../genindex.html" />
+    <link rel="search" title="Search" href="../../../search.html" />
+</head>
+
+<body class="wy-body-for-nav">
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+
+
+          <a href="../../../index.html" class="icon icon-home">
+            SciTeX Clew
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="../../../search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Getting Started</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../installation.html">Installation</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../installation.html#basic-installation">Basic Installation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../installation.html#with-cli-mcp-server-and-all-optional-parts">With CLI, MCP Server and all optional parts</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../installation.html#development-installation">Development Installation</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../../quickstart.html">Quickstart</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../quickstart.html#python-api">Python API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../quickstart.html#five-node-classes">Five Node Classes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../quickstart.html#three-verification-modes">Three Verification Modes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../quickstart.html#cli">CLI</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../quickstart.html#mcp-server">MCP Server</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Concepts</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../concepts.html">Concepts</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../concepts.html#five-node-classes">Five Node Classes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../concepts.html#three-verification-modes">Three Verification Modes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../concepts.html#dag-as-research-logic">DAG as Research Logic</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../concepts.html#how-it-works">How It Works</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../concepts.html#verification-caching-guarantee">Verification Caching Guarantee</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../concepts.html#architecture">Architecture</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../../verify-claim-contract.html">The verify_claim Consumer Contract</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../verify-claim-contract.html#signature-one-positional-no-commit-argument-no-checkout">Signature — one positional, no commit argument, no checkout</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../verify-claim-contract.html#return-shape">Return shape</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../verify-claim-contract.html#two-status-vocabularies">Two status vocabularies</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../verify-claim-contract.html#claims-json-enrichment-and-precedence">claims.json enrichment and precedence</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../verify-claim-contract.html#database-selection-precedence">Database selection precedence</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../../grouping.html">Grouping</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../grouping.html#built-in-groupers">Built-in groupers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../grouping.html#python-api">Python API</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../grouping.html#spec-schema">Spec schema</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../grouping.html#custom-groupers">Custom groupers</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../grouping.html#merkle-roots">Merkle roots</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../grouping.html#grouping-invariants">Grouping invariants</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../../cli.html">CLI Reference</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../cli.html#overview">Overview</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../cli.html#core-commands">Core Commands</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../cli.html#introspection">Introspection</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../cli.html#mcp-subcommands">MCP Subcommands</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../../mcp.html">MCP Server</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../mcp.html#installation">Installation</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../mcp.html#starting-the-server">Starting the Server</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../mcp.html#mcp-client-configuration">MCP Client Configuration</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../mcp.html#available-tools">Available Tools</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../mcp.html#diagnostics">Diagnostics</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">API Reference</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../api/scitex_clew.html">scitex_clew</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.status"><code class="docutils literal notranslate"><span class="pre">status()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.run"><code class="docutils literal notranslate"><span class="pre">run()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.chain"><code class="docutils literal notranslate"><span class="pre">chain()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.prune"><code class="docutils literal notranslate"><span class="pre">prune()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.dag"><code class="docutils literal notranslate"><span class="pre">dag()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.rerun"><code class="docutils literal notranslate"><span class="pre">rerun()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.rerun_dag"><code class="docutils literal notranslate"><span class="pre">rerun_dag()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.rerun_claims"><code class="docutils literal notranslate"><span class="pre">rerun_claims()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.list_runs"><code class="docutils literal notranslate"><span class="pre">list_runs()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.stats"><code class="docutils literal notranslate"><span class="pre">stats()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.estimate"><code class="docutils literal notranslate"><span class="pre">estimate()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.add_claim"><code class="docutils literal notranslate"><span class="pre">add_claim()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.add_claims"><code class="docutils literal notranslate"><span class="pre">add_claims()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.claims_batch"><code class="docutils literal notranslate"><span class="pre">claims_batch()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.list_claims"><code class="docutils literal notranslate"><span class="pre">list_claims()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.verify_claim"><code class="docutils literal notranslate"><span class="pre">verify_claim()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.verify_all_claims"><code class="docutils literal notranslate"><span class="pre">verify_all_claims()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.export_claims_json"><code class="docutils literal notranslate"><span class="pre">export_claims_json()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.export_manuscript_claims"><code class="docutils literal notranslate"><span class="pre">export_manuscript_claims()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.export_manuscript_tex"><code class="docutils literal notranslate"><span class="pre">export_manuscript_tex()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.export_manuscript_hints"><code class="docutils literal notranslate"><span class="pre">export_manuscript_hints()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.export_live_paper_bundle"><code class="docutils literal notranslate"><span class="pre">export_live_paper_bundle()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.register_intermediate"><code class="docutils literal notranslate"><span class="pre">register_intermediate()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.remove_claim"><code class="docutils literal notranslate"><span class="pre">remove_claim()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.supersede_claim"><code class="docutils literal notranslate"><span class="pre">supersede_claim()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.sync_claims"><code class="docutils literal notranslate"><span class="pre">sync_claims()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec"><code class="docutils literal notranslate"><span class="pre">ClaimSpec</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec.file_path"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.file_path</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec.claim_type"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.claim_type</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec.claim_id"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.claim_id</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec.line_number"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.line_number</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec.claim_value"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.claim_value</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec.source_file"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.source_file</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec.source_session"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.source_session</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec.value"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.value</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec.source_keys"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.source_keys</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec.tolerance"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.tolerance</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec.metadata"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.metadata</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec.source_references"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.source_references</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec.supports"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.supports</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec.from_dict"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.from_dict()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec.__init__"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.__init__()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.confirm_source"><code class="docutils literal notranslate"><span class="pre">confirm_source()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.claim_diff"><code class="docutils literal notranslate"><span class="pre">claim_diff()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.origin"><code class="docutils literal notranslate"><span class="pre">origin()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.add_citation"><code class="docutils literal notranslate"><span class="pre">add_citation()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.list_citations"><code class="docutils literal notranslate"><span class="pre">list_citations()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.verify_citations"><code class="docutils literal notranslate"><span class="pre">verify_citations()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.verify_all_citations"><code class="docutils literal notranslate"><span class="pre">verify_all_citations()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.register_citations"><code class="docutils literal notranslate"><span class="pre">register_citations()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.check_citations"><code class="docutils literal notranslate"><span class="pre">check_citations()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.title_similarity"><code class="docutils literal notranslate"><span class="pre">title_similarity()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.normalize_title"><code class="docutils literal notranslate"><span class="pre">normalize_title()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.register_source"><code class="docutils literal notranslate"><span class="pre">register_source()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.unregister_source"><code class="docutils literal notranslate"><span class="pre">unregister_source()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.list_sources"><code class="docutils literal notranslate"><span class="pre">list_sources()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.is_grounded"><code class="docutils literal notranslate"><span class="pre">is_grounded()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.is_claim_grounded"><code class="docutils literal notranslate"><span class="pre">is_claim_grounded()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.load_sources_manifest"><code class="docutils literal notranslate"><span class="pre">load_sources_manifest()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.resolve_sources_path"><code class="docutils literal notranslate"><span class="pre">resolve_sources_path()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest"><code class="docutils literal notranslate"><span class="pre">SourcesManifest</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest.schema"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.schema</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest.root"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.root</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest.path"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.path</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest.entries"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.entries</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest.signature"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.signature</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest.signing_enforced"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.signing_enforced</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest.signature_valid"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.signature_valid</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest.signature_state"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.signature_state</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest.found"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.found</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest.valid_entries"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.valid_entries</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest.invalid_entries"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.invalid_entries</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest.trusted"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.trusted</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest.problem"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.problem</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest.active"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.active</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest.anchor_paths"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.anchor_paths()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest.pinned_for"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.pinned_for()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest.__init__"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.__init__()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.verify_levels"><code class="docutils literal notranslate"><span class="pre">verify_levels()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.claim_level_history"><code class="docutils literal notranslate"><span class="pre">claim_level_history()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.verdict_of"><code class="docutils literal notranslate"><span class="pre">verdict_of()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.lint_project"><code class="docutils literal notranslate"><span class="pre">lint_project()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.write_source_version"><code class="docutils literal notranslate"><span class="pre">write_source_version()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.stamp"><code class="docutils literal notranslate"><span class="pre">stamp()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.list_stamps"><code class="docutils literal notranslate"><span class="pre">list_stamps()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.check_stamp"><code class="docutils literal notranslate"><span class="pre">check_stamp()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.git_state"><code class="docutils literal notranslate"><span class="pre">git_state()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.verify_git"><code class="docutils literal notranslate"><span class="pre">verify_git()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.capture_source_references"><code class="docutils literal notranslate"><span class="pre">capture_source_references()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.verify_source_references"><code class="docutils literal notranslate"><span class="pre">verify_source_references()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.hash_file"><code class="docutils literal notranslate"><span class="pre">hash_file()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.hash_directory"><code class="docutils literal notranslate"><span class="pre">hash_directory()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.mermaid"><code class="docutils literal notranslate"><span class="pre">mermaid()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.init_examples"><code class="docutils literal notranslate"><span class="pre">init_examples()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.on_session_start"><code class="docutils literal notranslate"><span class="pre">on_session_start()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.on_session_close"><code class="docutils literal notranslate"><span class="pre">on_session_close()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.recover_journals"><code class="docutils literal notranslate"><span class="pre">recover_journals()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.project_root"><code class="docutils literal notranslate"><span class="pre">project_root()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.project_root_info"><code class="docutils literal notranslate"><span class="pre">project_root_info()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.rebase_store"><code class="docutils literal notranslate"><span class="pre">rebase_store()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.recorded_roots"><code class="docutils literal notranslate"><span class="pre">recorded_roots()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.adopt_worktree"><code class="docutils literal notranslate"><span class="pre">adopt_worktree()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.declare_exception"><code class="docutils literal notranslate"><span class="pre">declare_exception()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.declare_withheld"><code class="docutils literal notranslate"><span class="pre">declare_withheld()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ingest_offline_run"><code class="docutils literal notranslate"><span class="pre">ingest_offline_run()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.read_offline_manifest"><code class="docutils literal notranslate"><span class="pre">read_offline_manifest()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.write_offline_manifest"><code class="docutils literal notranslate"><span class="pre">write_offline_manifest()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.project_store"><code class="docutils literal notranslate"><span class="pre">project_store()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.store_target"><code class="docutils literal notranslate"><span class="pre">store_target()</span></code></a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Examples</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../examples.html">Examples</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="../../../examples.html#example-1-basic-verification">Example 1: Basic Verification</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../examples.html#example-2-chain-verification">Example 2: Chain Verification</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../examples.html#example-3-mermaid-diagram">Example 3: Mermaid Diagram</a></li>
+</ul>
+</li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="../../../index.html">SciTeX Clew</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="../../../index.html" class="icon icon-home" aria-label="Home"></a></li>
+          <li class="breadcrumb-item"><a href="../../index.html">Module code</a></li>
+      <li class="breadcrumb-item active">scitex_clew._lint._project</li>
+      <li class="wy-breadcrumbs-aside">
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+
+  <h1>Source code for scitex_clew._lint._project</h1><div class="highlight"><pre>
+<span></span><span class="ch">#!/usr/bin/env python3</span>
+<span class="sd">"""``lint_project``: run the SciTeX linter over the project, claims in view.</span>
+
+<span class="sd">Clew says that a number came from this script and this data. The linter says</span>
+<span class="sd">whether the script follows the rules that make such a record possible. Files,</span>
+<span class="sd">rules, severities and exclusions are the linter's own (``scitex_dev.linter``);</span>
+<span class="sd">this module adds one thing: which file stands behind which claim.</span>
+
+<span class="sd">A result that covers nothing must not read as a clean one, so whatever was not</span>
+<span class="sd">checked is part of the report. The linter returns no finding for a file that</span>
+<span class="sd">does not parse, and none for a notebook cell with IPython syntax.</span>
+<span class="sd">"""</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
+
+<span class="kn">import</span><span class="w"> </span><span class="nn">ast</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">warnings</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
+
+<span class="kn">from</span><span class="w"> </span><span class="nn">.._claim._store</span><span class="w"> </span><span class="kn">import</span> <span class="n">with_shared_claims_store</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.._db._paths</span><span class="w"> </span><span class="kn">import</span> <span class="n">_find_project_root</span><span class="p">,</span> <span class="n">with_project_root</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">._waivers</span><span class="w"> </span><span class="kn">import</span> <span class="n">configuration_waivers</span><span class="p">,</span> <span class="n">hidden_findings</span>
+
+<span class="n">__all__</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"lint_project"</span><span class="p">]</span>
+
+<span class="n">_CODE_SUFFIXES</span> <span class="o">=</span> <span class="p">(</span><span class="s2">".py"</span><span class="p">,</span> <span class="s2">".ipynb"</span><span class="p">)</span>
+
+
+<div class="viewcode-block" id="lint_project">
+<a class="viewcode-back" href="../../../api/scitex_clew.html#scitex_clew.lint_project">[docs]</a>
+<span class="nd">@with_project_root</span>
+<span class="nd">@with_shared_claims_store</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">lint_project</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Lint the project (``project_root=``, default: the one clew uses here).</span>
+
+<span class="sd">    Returns</span>
+<span class="sd">    -------</span>
+<span class="sd">    dict</span>
+<span class="sd">        ``ok`` is True only when the check ran, every file could be read and no</span>
+<span class="sd">        file behind a claim has an error. ``status`` is ``checked``,</span>
+<span class="sd">        ``incomplete`` or ``not_checked``, with the ``reason`` of the last two.</span>
+<span class="sd">        ``behind_claims`` and ``other_files`` count ``files``, ``errors`` and</span>
+<span class="sd">        ``warnings``; ``errors`` lists the errors behind claims with the</span>
+<span class="sd">        ``claims`` that depend on the file. ``unreadable``, ``left_out``,</span>
+<span class="sd">        ``claims_without_script`` and ``skipped_rules`` name what was not</span>
+<span class="sd">        checked, and ``waived`` what the project told the linter to ignore:</span>
+<span class="sd">        the ``# stx-allow`` comments that hide a finding (listed behind</span>
+<span class="sd">        claims, counted elsewhere) and its configuration. A waiver is no</span>
+<span class="sd">        error. Paths are relative to ``project_root``; ``command`` lists the</span>
+<span class="sd">        findings of all files.</span>
+<span class="sd">    """</span>
+    <span class="n">root</span> <span class="o">=</span> <span class="n">_find_project_root</span><span class="p">()</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span>
+    <span class="n">report</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s2">"ok"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
+        <span class="s2">"status"</span><span class="p">:</span> <span class="s2">"not_checked"</span><span class="p">,</span>
+        <span class="s2">"reason"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="s2">"project_root"</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">root</span><span class="p">),</span>
+        <span class="s2">"command"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"scitex-dev linter validate-files </span><span class="si">{</span><span class="n">root</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+        <span class="s2">"scitex_dev"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span>
+        <span class="s2">"rule_packages"</span><span class="p">:</span> <span class="p">{},</span>
+        <span class="o">**</span><span class="n">_empty_findings</span><span class="p">(),</span>
+        <span class="s2">"unreadable"</span><span class="p">:</span> <span class="p">[],</span>
+        <span class="s2">"left_out"</span><span class="p">:</span> <span class="p">[],</span>
+        <span class="s2">"claims_without_script"</span><span class="p">:</span> <span class="p">[],</span>
+        <span class="s2">"skipped_rules"</span><span class="p">:</span> <span class="p">[],</span>
+    <span class="p">}</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">_check</span><span class="p">(</span><span class="n">root</span><span class="p">,</span> <span class="n">report</span><span class="p">)</span>
+    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>  <span class="c1"># noqa: BLE001 - reported as "not checked", never clean</span>
+        <span class="n">report</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">_empty_findings</span><span class="p">(),</span> <span class="n">reason</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">exc</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">_line</span><span class="p">(</span><span class="n">exc</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+    <span class="n">report</span><span class="p">[</span><span class="s2">"ok"</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">report</span><span class="p">[</span><span class="s2">"status"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"checked"</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">report</span><span class="p">[</span><span class="s2">"behind_claims"</span><span class="p">][</span><span class="s2">"errors"</span><span class="p">]</span>
+    <span class="p">)</span>
+    <span class="k">return</span> <span class="n">report</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_empty_findings</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+    <span class="k">return</span> <span class="p">{</span>
+        <span class="s2">"behind_claims"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"files"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span> <span class="s2">"errors"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span> <span class="s2">"warnings"</span><span class="p">:</span> <span class="mi">0</span><span class="p">},</span>
+        <span class="s2">"other_files"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"files"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span> <span class="s2">"errors"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span> <span class="s2">"warnings"</span><span class="p">:</span> <span class="mi">0</span><span class="p">},</span>
+        <span class="s2">"errors"</span><span class="p">:</span> <span class="p">[],</span>
+        <span class="s2">"waived"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"behind_claims"</span><span class="p">:</span> <span class="p">[],</span> <span class="s2">"other_files"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span> <span class="s2">"configuration"</span><span class="p">:</span> <span class="p">{}},</span>
+    <span class="p">}</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_check</span><span class="p">(</span><span class="n">root</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="n">report</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Fill ``report``; anything raised here means that nothing was checked."""</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">scitex_dev.linter</span><span class="w"> </span><span class="kn">import</span> <span class="n">__version__</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">scitex_dev.linter._collect</span><span class="w"> </span><span class="kn">import</span> <span class="n">collect_files</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">scitex_dev.linter._health</span><span class="w"> </span><span class="kn">import</span> <span class="n">skipped_categories</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">scitex_dev.linter.checker</span><span class="w"> </span><span class="kn">import</span> <span class="n">lint_file</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">scitex_dev.linter.config</span><span class="w"> </span><span class="kn">import</span> <span class="n">load_config</span>
+
+    <span class="n">report</span><span class="p">[</span><span class="s2">"scitex_dev"</span><span class="p">]</span> <span class="o">=</span> <span class="n">__version__</span>
+    <span class="n">report</span><span class="p">[</span><span class="s2">"rule_packages"</span><span class="p">]</span> <span class="o">=</span> <span class="n">_rule_packages</span><span class="p">()</span>
+    <span class="n">config</span> <span class="o">=</span> <span class="n">load_config</span><span class="p">(</span><span class="n">start_path</span><span class="o">=</span><span class="nb">str</span><span class="p">(</span><span class="n">root</span><span class="p">))</span>
+    <span class="n">waived</span> <span class="o">=</span> <span class="n">report</span><span class="p">[</span><span class="s2">"waived"</span><span class="p">]</span>
+    <span class="n">waived</span><span class="p">[</span><span class="s2">"configuration"</span><span class="p">]</span> <span class="o">=</span> <span class="n">configuration_waivers</span><span class="p">(</span><span class="n">config</span><span class="p">)</span>
+    <span class="n">files</span> <span class="o">=</span> <span class="n">collect_files</span><span class="p">(</span><span class="n">root</span><span class="p">,</span> <span class="n">config</span><span class="o">=</span><span class="n">config</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">files</span><span class="p">:</span>
+        <span class="n">report</span><span class="p">[</span><span class="s2">"reason"</span><span class="p">]</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"no Python file or notebook to check in </span><span class="si">{</span><span class="n">root</span><span class="si">}</span><span class="s2">"</span>
+        <span class="k">return</span>
+    <span class="n">behind</span><span class="p">,</span> <span class="n">without_script</span> <span class="o">=</span> <span class="n">_files_behind_claims</span><span class="p">()</span>
+    <span class="n">report</span><span class="p">[</span><span class="s2">"claims_without_script"</span><span class="p">]</span> <span class="o">=</span> <span class="n">without_script</span>
+
+    <span class="k">for</span> <span class="n">file</span> <span class="ow">in</span> <span class="n">files</span><span class="p">:</span>
+        <span class="n">claims</span> <span class="o">=</span> <span class="n">behind</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">file</span><span class="o">.</span><span class="n">resolve</span><span class="p">()),</span> <span class="p">[])</span>
+        <span class="n">group</span> <span class="o">=</span> <span class="n">report</span><span class="p">[</span><span class="s2">"behind_claims"</span> <span class="k">if</span> <span class="n">claims</span> <span class="k">else</span> <span class="s2">"other_files"</span><span class="p">]</span>
+        <span class="n">shown</span> <span class="o">=</span> <span class="n">_shown</span><span class="p">(</span><span class="n">file</span><span class="p">,</span> <span class="n">root</span><span class="p">)</span>
+        <span class="n">reason</span><span class="p">,</span> <span class="n">some_cells_only</span> <span class="o">=</span> <span class="n">_unreadable</span><span class="p">(</span><span class="n">file</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">reason</span><span class="p">:</span>
+            <span class="n">report</span><span class="p">[</span><span class="s2">"unreadable"</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                <span class="p">{</span>
+                    <span class="s2">"file"</span><span class="p">:</span> <span class="n">shown</span><span class="p">,</span>
+                    <span class="s2">"reason"</span><span class="p">:</span> <span class="n">reason</span><span class="p">,</span>
+                    <span class="s2">"some_cells_only"</span><span class="p">:</span> <span class="n">some_cells_only</span><span class="p">,</span>
+                    <span class="s2">"claims"</span><span class="p">:</span> <span class="n">claims</span><span class="p">,</span>
+                <span class="p">}</span>
+            <span class="p">)</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">some_cells_only</span><span class="p">:</span>
+                <span class="k">continue</span>
+        <span class="n">group</span><span class="p">[</span><span class="s2">"files"</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
+        <span class="n">issues</span> <span class="o">=</span> <span class="n">lint_file</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">file</span><span class="p">),</span> <span class="n">config</span><span class="o">=</span><span class="n">config</span><span class="p">)</span>
+        <span class="n">hidden</span> <span class="o">=</span> <span class="n">hidden_findings</span><span class="p">(</span><span class="n">file</span><span class="p">,</span> <span class="n">issues</span><span class="p">,</span> <span class="n">config</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">claims</span><span class="p">:</span>
+            <span class="n">waived</span><span class="p">[</span><span class="s2">"behind_claims"</span><span class="p">]</span> <span class="o">+=</span> <span class="p">[</span>
+                <span class="p">{</span><span class="s2">"file"</span><span class="p">:</span> <span class="n">shown</span><span class="p">,</span> <span class="o">**</span><span class="n">entry</span><span class="p">,</span> <span class="s2">"claims"</span><span class="p">:</span> <span class="n">claims</span><span class="p">}</span> <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">hidden</span>
+            <span class="p">]</span>
+        <span class="k">else</span><span class="p">:</span>
+            <span class="n">waived</span><span class="p">[</span><span class="s2">"other_files"</span><span class="p">]</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="n">hidden</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">issue</span> <span class="ow">in</span> <span class="n">issues</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">issue</span><span class="o">.</span><span class="n">rule</span><span class="o">.</span><span class="n">severity</span> <span class="o">==</span> <span class="s2">"warning"</span><span class="p">:</span>
+                <span class="n">group</span><span class="p">[</span><span class="s2">"warnings"</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
+            <span class="k">elif</span> <span class="n">issue</span><span class="o">.</span><span class="n">rule</span><span class="o">.</span><span class="n">severity</span> <span class="o">==</span> <span class="s2">"error"</span><span class="p">:</span>
+                <span class="n">group</span><span class="p">[</span><span class="s2">"errors"</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
+                <span class="k">if</span> <span class="n">claims</span><span class="p">:</span>
+                    <span class="n">report</span><span class="p">[</span><span class="s2">"errors"</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                        <span class="p">{</span>
+                            <span class="s2">"file"</span><span class="p">:</span> <span class="n">shown</span><span class="p">,</span>
+                            <span class="s2">"line"</span><span class="p">:</span> <span class="n">issue</span><span class="o">.</span><span class="n">line</span><span class="p">,</span>
+                            <span class="s2">"rule"</span><span class="p">:</span> <span class="n">issue</span><span class="o">.</span><span class="n">rule</span><span class="o">.</span><span class="n">id</span><span class="p">,</span>
+                            <span class="s2">"message"</span><span class="p">:</span> <span class="n">_line</span><span class="p">(</span><span class="n">issue</span><span class="o">.</span><span class="n">rule</span><span class="o">.</span><span class="n">message</span><span class="p">),</span>
+                            <span class="s2">"source_line"</span><span class="p">:</span> <span class="n">issue</span><span class="o">.</span><span class="n">source_line</span><span class="o">.</span><span class="n">strip</span><span class="p">(),</span>
+                            <span class="s2">"claims"</span><span class="p">:</span> <span class="n">claims</span><span class="p">,</span>
+                        <span class="p">}</span>
+                    <span class="p">)</span>
+    <span class="n">report</span><span class="p">[</span><span class="s2">"left_out"</span><span class="p">]</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="p">{</span>
+            <span class="s2">"file"</span><span class="p">:</span> <span class="n">_shown</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">),</span> <span class="n">root</span><span class="p">),</span>
+            <span class="s2">"reason"</span><span class="p">:</span> <span class="n">_why_left_out</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">path</span><span class="p">),</span> <span class="n">root</span><span class="p">),</span>
+            <span class="s2">"claims"</span><span class="p">:</span> <span class="n">claims</span><span class="p">,</span>
+        <span class="p">}</span>
+        <span class="k">for</span> <span class="n">path</span><span class="p">,</span> <span class="n">claims</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">behind</span><span class="o">.</span><span class="n">items</span><span class="p">())</span>
+    <span class="p">]</span>
+    <span class="n">report</span><span class="p">[</span><span class="s2">"skipped_rules"</span><span class="p">]</span> <span class="o">=</span> <span class="n">skipped_categories</span><span class="p">()</span>
+
+    <span class="c1"># Skipped cells of a notebook that no claim rests on are listed, no more.</span>
+    <span class="n">unread</span> <span class="o">=</span> <span class="p">[</span>
+        <span class="n">u</span> <span class="k">for</span> <span class="n">u</span> <span class="ow">in</span> <span class="n">report</span><span class="p">[</span><span class="s2">"unreadable"</span><span class="p">]</span> <span class="k">if</span> <span class="n">u</span><span class="p">[</span><span class="s2">"claims"</span><span class="p">]</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">u</span><span class="p">[</span><span class="s2">"some_cells_only"</span><span class="p">]</span>
+    <span class="p">]</span>
+    <span class="n">nothing_behind</span> <span class="o">=</span> <span class="ow">not</span> <span class="n">report</span><span class="p">[</span><span class="s2">"behind_claims"</span><span class="p">][</span><span class="s2">"files"</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">unread</span><span class="p">:</span>
+        <span class="n">report</span><span class="o">.</span><span class="n">update</span><span class="p">(</span>
+            <span class="n">status</span><span class="o">=</span><span class="s2">"incomplete"</span><span class="p">,</span> <span class="n">reason</span><span class="o">=</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">unread</span><span class="p">)</span><span class="si">}</span><span class="s2"> file(s) could not be read"</span>
+        <span class="p">)</span>
+    <span class="k">elif</span> <span class="n">nothing_behind</span> <span class="ow">and</span> <span class="p">(</span><span class="n">report</span><span class="p">[</span><span class="s2">"left_out"</span><span class="p">]</span> <span class="ow">or</span> <span class="n">without_script</span><span class="p">):</span>
+        <span class="n">report</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">status</span><span class="o">=</span><span class="s2">"incomplete"</span><span class="p">,</span> <span class="n">reason</span><span class="o">=</span><span class="s2">"no file behind a claim was checked"</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="n">report</span><span class="p">[</span><span class="s2">"status"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"checked"</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_files_behind_claims</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]],</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]]:</span>
+<span class="w">    </span><span class="sd">"""``({file: [claim ids]}, [claims with no recorded script])``.</span>
+
+<span class="sd">    The files are the scripts of the runs in a claim's graph (the one ``clew</span>
+<span class="sd">    verify`` checks) and the project modules those runs loaded.</span>
+<span class="sd">    """</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">.._chain._prune</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_pruned_graph</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">.._chain._prune_targets</span><span class="w"> </span><span class="kn">import</span> <span class="n">_claim_lookup</span><span class="p">,</span> <span class="n">_claim_seeds</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">.._claim</span><span class="w"> </span><span class="kn">import</span> <span class="n">list_claims</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">.._db</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_db</span>
+
+    <span class="n">db</span> <span class="o">=</span> <span class="n">get_db</span><span class="p">()</span>
+    <span class="n">lookup</span> <span class="o">=</span> <span class="n">_claim_lookup</span><span class="p">(</span><span class="n">preload</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+    <span class="n">by_seed</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">tuple</span><span class="p">,</span> <span class="nb">set</span><span class="p">[</span><span class="nb">str</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="n">behind</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]]</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="n">without_script</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">claim</span> <span class="ow">in</span> <span class="n">list_claims</span><span class="p">(</span><span class="n">limit</span><span class="o">=</span><span class="mi">10_000</span><span class="p">):</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">seeds</span> <span class="o">=</span> <span class="n">_claim_seeds</span><span class="p">(</span><span class="n">claim</span><span class="p">,</span> <span class="nb">set</span><span class="p">(),</span> <span class="n">lookup</span><span class="p">)</span>
+        <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>  <span class="c1"># rests on a claim that is not registered</span>
+            <span class="n">without_script</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">claim</span><span class="o">.</span><span class="n">claim_id</span><span class="p">)</span>
+            <span class="k">continue</span>
+        <span class="n">files</span><span class="p">:</span> <span class="nb">set</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+        <span class="k">for</span> <span class="n">seed</span> <span class="ow">in</span> <span class="n">seeds</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">seed</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">by_seed</span><span class="p">:</span>
+                <span class="n">by_seed</span><span class="p">[</span><span class="n">seed</span><span class="p">]</span> <span class="o">=</span> <span class="n">_code_files</span><span class="p">(</span><span class="n">build_pruned_graph</span><span class="p">([],</span> <span class="n">seeds</span><span class="o">=</span><span class="p">[</span><span class="n">seed</span><span class="p">],</span> <span class="n">db</span><span class="o">=</span><span class="n">db</span><span class="p">))</span>
+            <span class="n">files</span> <span class="o">|=</span> <span class="n">by_seed</span><span class="p">[</span><span class="n">seed</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">seeds</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">files</span><span class="p">:</span>
+            <span class="n">without_script</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">claim</span><span class="o">.</span><span class="n">claim_id</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">file</span> <span class="ow">in</span> <span class="n">files</span><span class="p">:</span>
+            <span class="n">behind</span><span class="o">.</span><span class="n">setdefault</span><span class="p">(</span><span class="n">file</span><span class="p">,</span> <span class="p">[])</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">claim</span><span class="o">.</span><span class="n">claim_id</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">behind</span><span class="p">,</span> <span class="n">without_script</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_code_files</span><span class="p">(</span><span class="n">graph</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">set</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+    <span class="n">scripts</span> <span class="o">=</span> <span class="p">{</span><span class="n">script</span><span class="p">[</span><span class="s2">"path"</span><span class="p">]</span> <span class="k">for</span> <span class="n">script</span> <span class="ow">in</span> <span class="n">graph</span><span class="o">.</span><span class="n">scripts</span><span class="o">.</span><span class="n">values</span><span class="p">()}</span>
+    <span class="n">modules</span> <span class="o">=</span> <span class="p">{</span><span class="n">f</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">graph</span><span class="o">.</span><span class="n">files</span> <span class="k">if</span> <span class="n">f</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span><span class="o">.</span><span class="n">endswith</span><span class="p">(</span><span class="n">_CODE_SUFFIXES</span><span class="p">)}</span>
+    <span class="k">return</span> <span class="p">{</span><span class="nb">str</span><span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">f</span><span class="p">)</span><span class="o">.</span><span class="n">resolve</span><span class="p">())</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">scripts</span> <span class="o">|</span> <span class="n">modules</span><span class="p">}</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_why_left_out</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="n">root</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">path</span><span class="o">.</span><span class="n">is_file</span><span class="p">():</span>
+        <span class="k">return</span> <span class="s2">"no longer there"</span>
+    <span class="k">if</span> <span class="n">path</span><span class="o">.</span><span class="n">suffix</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">_CODE_SUFFIXES</span><span class="p">:</span>
+        <span class="k">return</span> <span class="s2">"not Python"</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">path</span><span class="o">.</span><span class="n">is_relative_to</span><span class="p">(</span><span class="n">root</span><span class="p">):</span>
+        <span class="k">return</span> <span class="s2">"outside the project"</span>
+    <span class="k">return</span> <span class="s2">"excluded by the configuration of the linter"</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_unreadable</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">[</span><span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="nb">bool</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""``(why the linter would silently skip this, only some cells of it)``."""</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">text</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">path</span><span class="o">.</span><span class="n">suffix</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span> <span class="o">!=</span> <span class="s2">".ipynb"</span><span class="p">:</span>
+            <span class="n">_parse</span><span class="p">(</span><span class="n">text</span><span class="p">,</span> <span class="n">path</span><span class="o">.</span><span class="n">name</span><span class="p">)</span>
+            <span class="k">return</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">False</span>
+        <span class="n">cells</span> <span class="o">=</span> <span class="p">[</span><span class="n">_code_of</span><span class="p">(</span><span class="n">cell</span><span class="p">)</span> <span class="k">for</span> <span class="n">cell</span> <span class="ow">in</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">text</span><span class="p">)[</span><span class="s2">"cells"</span><span class="p">]]</span>
+    <span class="k">except</span> <span class="p">(</span><span class="ne">OSError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">,</span> <span class="ne">SyntaxError</span><span class="p">,</span> <span class="ne">KeyError</span><span class="p">,</span> <span class="ne">TypeError</span><span class="p">)</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">exc</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">_line</span><span class="p">(</span><span class="n">exc</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="kc">False</span>
+    <span class="n">skipped</span> <span class="o">=</span> <span class="p">[</span><span class="nb">str</span><span class="p">(</span><span class="n">n</span><span class="p">)</span> <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">code</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">cells</span><span class="p">)</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">_cell_is_read</span><span class="p">(</span><span class="n">code</span><span class="p">)]</span>
+    <span class="k">if</span> <span class="n">skipped</span><span class="p">:</span>
+        <span class="k">return</span> <span class="sa">f</span><span class="s2">"not plain Python in cell </span><span class="si">{</span><span class="s1">', '</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">skipped</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span> <span class="kc">True</span>
+    <span class="k">return</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">False</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_code_of</span><span class="p">(</span><span class="n">cell</span><span class="p">:</span> <span class="nb">dict</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="n">source</span> <span class="o">=</span> <span class="n">cell</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"source"</span><span class="p">,</span> <span class="s2">""</span><span class="p">)</span> <span class="k">if</span> <span class="n">cell</span><span class="p">[</span><span class="s2">"cell_type"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"code"</span> <span class="k">else</span> <span class="s2">""</span>
+    <span class="k">return</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">source</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_cell_is_read</span><span class="p">(</span><span class="n">code</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""False when a cell holds code that the linter skips.</span>
+
+<span class="sd">    A cell of nothing but ``%matplotlib inline`` or ``!pip list`` has no Python</span>
+<span class="sd">    to check; one that mixes such a line with Python is skipped as a whole.</span>
+<span class="sd">    """</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">_parse</span><span class="p">(</span><span class="n">code</span><span class="p">)</span>
+    <span class="k">except</span> <span class="p">(</span><span class="ne">SyntaxError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">):</span>
+        <span class="n">lines</span> <span class="o">=</span> <span class="p">[</span><span class="n">line</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">for</span> <span class="n">line</span> <span class="ow">in</span> <span class="n">code</span><span class="o">.</span><span class="n">splitlines</span><span class="p">()]</span>
+        <span class="k">return</span> <span class="nb">all</span><span class="p">(</span><span class="n">x</span><span class="p">[:</span><span class="mi">1</span><span class="p">]</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">""</span><span class="p">,</span> <span class="s2">"#"</span><span class="p">,</span> <span class="s2">"!"</span><span class="p">,</span> <span class="s2">"%"</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">lines</span><span class="p">)</span> <span class="ow">and</span> <span class="s2">"</span><span class="si">%%</span><span class="s2">"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">code</span>
+    <span class="k">return</span> <span class="kc">True</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_parse</span><span class="p">(</span><span class="n">source</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">name</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"cell"</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="k">with</span> <span class="n">warnings</span><span class="o">.</span><span class="n">catch_warnings</span><span class="p">():</span>
+        <span class="n">warnings</span><span class="o">.</span><span class="n">simplefilter</span><span class="p">(</span><span class="s2">"ignore"</span><span class="p">)</span>
+        <span class="n">ast</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">filename</span><span class="o">=</span><span class="n">name</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_rule_packages</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">importlib.metadata</span><span class="w"> </span><span class="kn">import</span> <span class="n">entry_points</span>
+
+    <span class="n">points</span> <span class="o">=</span> <span class="n">entry_points</span><span class="p">(</span><span class="n">group</span><span class="o">=</span><span class="s2">"scitex_dev.linter.plugins"</span><span class="p">)</span>
+    <span class="n">found</span> <span class="o">=</span> <span class="p">{</span><span class="n">p</span><span class="o">.</span><span class="n">dist</span><span class="o">.</span><span class="n">name</span><span class="p">:</span> <span class="n">p</span><span class="o">.</span><span class="n">dist</span><span class="o">.</span><span class="n">version</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">points</span> <span class="k">if</span> <span class="n">p</span><span class="o">.</span><span class="n">dist</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">}</span>
+    <span class="k">return</span> <span class="nb">dict</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">found</span><span class="o">.</span><span class="n">items</span><span class="p">()))</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_shown</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="n">root</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="k">return</span> <span class="nb">str</span><span class="p">(</span><span class="n">path</span><span class="o">.</span><span class="n">relative_to</span><span class="p">(</span><span class="n">root</span><span class="p">))</span> <span class="k">if</span> <span class="n">path</span><span class="o">.</span><span class="n">is_relative_to</span><span class="p">(</span><span class="n">root</span><span class="p">)</span> <span class="k">else</span> <span class="nb">str</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_line</span><span class="p">(</span><span class="n">text</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+    <span class="k">return</span> <span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="nb">str</span><span class="p">(</span><span class="n">text</span><span class="p">)</span><span class="o">.</span><span class="n">split</span><span class="p">())</span>
+
+
+<span class="c1"># EOF</span>
+</pre></div>
+
+           </div>
+          </div>
+          <footer>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright 2024-2026, Yusuke Watanabe.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script>
+
+</body>
+</html>

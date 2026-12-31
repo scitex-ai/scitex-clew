@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 # Timestamp: "2026-02-01 08:39:47 (ywatanabe)"
-# File: /home/ywatanabe/proj/scitex-python/examples/scitex/verify/03_source_b.py
+# File: examples/sequential/03_source_b.py
 
 
 """Generate source data B."""

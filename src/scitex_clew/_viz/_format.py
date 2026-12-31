@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Timestamp: "2026-02-01 (ywatanabe)"
-# File: /home/ywatanabe/proj/scitex-python/src/scitex/verify/_viz/_format.py
+# File: src/scitex_clew/_viz/_format.py
 """Formatting functions for verification output."""
 
 from __future__ import annotations

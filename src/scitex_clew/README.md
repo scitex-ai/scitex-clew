@@ -1,7 +1,7 @@
 <!-- ---
 !-- Timestamp: 2026-03-11
 !-- Author: ywatanabe
-!-- File: /home/ywatanabe/proj/scitex-python/src/scitex/clew/README.md
+!-- File: /workspace/scitex-python/src/scitex/clew/README.md
 !-- --- -->
 
 # scitex.clew — Reproducibility Verification

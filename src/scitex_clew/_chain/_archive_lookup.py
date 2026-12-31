@@ -11,7 +11,7 @@ Why this exists
 shared HPC filesystems where a single PAC run emits ~6 loose files.
 
 Clew records the **absolute path** of every tracked artifact at save time
-(e.g. ``/scratch/run_out/result.csv``). Once the enclosing directory is
+(e.g. ``/workspace/result.csv``). Once the enclosing directory is
 archived and the loose copy removed, those paths no longer ``exists()`` — so
 ``verify_file`` would report every artifact as ``MISSING`` even though the
 bytes are intact and byte-identical inside the ``.tar.gz``. That is a silent

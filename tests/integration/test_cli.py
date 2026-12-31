@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Timestamp: "2026-03-14 (ywatanabe)"
-# File: /home/ywatanabe/proj/scitex-clew/tests/test__cli.py
+# File: tests/integration/test_cli.py
 """Tests for scitex_clew._cli modules.
 
 Strategy

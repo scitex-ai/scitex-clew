@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Timestamp: "2026-02-01 (ywatanabe)"
-# File: /home/ywatanabe/proj/scitex-python/examples/scitex/verify/08_analyze.py
+# File: examples/sequential/08_analyze.py
 
 """Analyze merged data and generate report."""
 

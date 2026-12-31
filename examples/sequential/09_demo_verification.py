@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Timestamp: "2026-02-01 (ywatanabe)"
-# File: /home/ywatanabe/proj/scitex-python/examples/scitex/verify/09_demo_verification.py
+# File: examples/sequential/09_demo_verification.py
 
 """Demo verification states: rerun, break chain, and visualize DAG."""
 

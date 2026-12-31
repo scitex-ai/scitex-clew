@@ -29,7 +29,7 @@ concurrency:
 jobs:
   import-smoke:
     name: import-smoke-on-ubuntu-py3-12
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - name: Install uv
@@ -51,7 +51,7 @@ jobs:
         run: .github/ci/native-job.sh .venv/bin/scitex-clew --help
   dep-hygiene-smoke:
     name: dep-hygiene-smoke
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - name: Install uv
@@ -73,7 +73,7 @@ jobs:
     name: pytest-matrix-on-ubuntu-py${{ matrix.python-version }}
     # CI_CHECKS_RUNS_ON names the machines for the checks of public repositories.
     # The fallback has Docker too, which this job needs.
-    runs-on: ${{ fromJSON(vars.CI_CHECKS_RUNS_ON || '["ubuntu-latest"]') }}
+    runs-on: ${{ fromJSON(vars.CI_CHECKS_RUNS_ON || '["ubuntu-24.04"]') }}
     # Bound a hung leg instead of letting it run to GitHub's 6 h default.
     # Measured 2026-12-03 over 88 successful pytest-matrix legs (30 runs of
     # pr-ci.yml + release-ci.yml, 2026-11-27..12-03, started_at->completed_at):
@@ -153,7 +153,7 @@ jobs:
 
   audit:
     name: audit
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4

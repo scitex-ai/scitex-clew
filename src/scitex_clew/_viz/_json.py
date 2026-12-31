@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Timestamp: "2026-02-01 (ywatanabe)"
-# File: /home/ywatanabe/proj/scitex-python/src/scitex/verify/_viz/_json.py
+# File: src/scitex_clew/_viz/_json.py
 """JSON graph export for verification DAG."""
 
 from __future__ import annotations

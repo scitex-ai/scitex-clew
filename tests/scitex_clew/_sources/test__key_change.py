@@ -326,6 +326,19 @@ def test_a_replaced_key_is_kept_under_its_id(tmp_path):
     assert kept == (f"signing-{pair.id}.key", True)
 
 
+def test_the_backup_of_an_existing_private_key_is_for_its_owner_only(tmp_path):
+    # Arrange
+    path = tmp_path / "signing.key"
+    private = Pair().private_pem
+    path.write_bytes(private)
+    path.chmod(0o644)
+    # Act
+    kept = set_aside(path)
+    # Assert
+    assert kept.read_bytes() == private
+    assert kept.stat().st_mode & 0o777 == 0o600
+
+
 def test_a_key_that_is_kept_already_is_not_kept_twice(tmp_path):
     # Arrange
     pair, path = Pair(), tmp_path / "signing.key"

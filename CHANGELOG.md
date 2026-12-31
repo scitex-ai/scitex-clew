@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.77.0] - 2027-01-01
+
 ### Added
 - **A project can have several public keys.** `clew change-key --reason '...'` makes a new signing key, puts its public
   key into `signed/signing.pub` and writes the end of the old one into `signed/keys.json`. A list signed with a key that
@@ -26,6 +28,9 @@ versions follow [Semantic Versioning](https://semver.org/).
   `clew change-key`. `--force` no longer destroys a private key: it keeps the one it replaces beside it, as
   `signing-<id>.key`.
 - Python 3.10 is no longer supported. The web view could not start its worker there.
+
+### Fixed
+- Keep the original signing key private when saving a backup.
 
 ## [0.76.0] — 2026-12-25
 

@@ -5,32 +5,33 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Index &mdash; SciTeX Clew v0.0.0</title>
+  <title>Index &mdash; SciTeX Clew v0.77.0</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="_static/copybutton.css?v=76b2166b" />
+      <link rel="stylesheet" type="text/css" href="_static/sphinx_autodoc_typehints.css?v=057ac668" />
 
-  
+
       <script src="_static/jquery.js?v=5d32c60e"></script>
       <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="_static/documentation_options.js?v=7026087e"></script>
+      <script src="_static/documentation_options.js?v=78179080"></script>
       <script src="_static/doctools.js?v=fd6eb6e6"></script>
       <script src="_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="_static/clipboard.min.js?v=a7894cd8"></script>
       <script src="_static/copybutton.js?v=f281be69"></script>
     <script src="_static/js/theme.js"></script>
     <link rel="index" title="Index" href="#" />
-    <link rel="search" title="Search" href="search.html" /> 
+    <link rel="search" title="Search" href="search.html" />
 </head>
 
-<body class="wy-body-for-nav"> 
+<body class="wy-body-for-nav">
   <div class="wy-grid-for-nav">
     <nav data-toggle="wy-nav-shift" class="wy-nav-side">
       <div class="wy-side-scroll">
         <div class="wy-side-nav-search" >
 
-          
-          
+
+
           <a href="index.html" class="icon icon-home">
             SciTeX Clew
           </a>
@@ -46,9 +47,7 @@
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="installation.html">Installation</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="installation.html#basic-installation">Basic Installation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="installation.html#with-cli-support">With CLI Support</a></li>
-<li class="toctree-l2"><a class="reference internal" href="installation.html#with-mcp-server">With MCP Server</a></li>
-<li class="toctree-l2"><a class="reference internal" href="installation.html#all-optional-dependencies">All Optional Dependencies</a></li>
+<li class="toctree-l2"><a class="reference internal" href="installation.html#with-cli-mcp-server-and-all-optional-parts">With CLI, MCP Server and all optional parts</a></li>
 <li class="toctree-l2"><a class="reference internal" href="installation.html#development-installation">Development Installation</a></li>
 </ul>
 </li>
@@ -76,7 +75,7 @@
 <li class="toctree-l2"><a class="reference internal" href="verify-claim-contract.html#signature-one-positional-no-commit-argument-no-checkout">Signature — one positional, no commit argument, no checkout</a></li>
 <li class="toctree-l2"><a class="reference internal" href="verify-claim-contract.html#return-shape">Return shape</a></li>
 <li class="toctree-l2"><a class="reference internal" href="verify-claim-contract.html#two-status-vocabularies">Two status vocabularies</a></li>
-<li class="toctree-l2"><a class="reference internal" href="verify-claim-contract.html#claims-json-v1-3-enrichment-and-precedence">claims.json v1.3 enrichment and precedence</a></li>
+<li class="toctree-l2"><a class="reference internal" href="verify-claim-contract.html#claims-json-enrichment-and-precedence">claims.json enrichment and precedence</a></li>
 <li class="toctree-l2"><a class="reference internal" href="verify-claim-contract.html#database-selection-precedence">Database selection precedence</a></li>
 </ul>
 </li>
@@ -111,6 +110,7 @@
 <li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.status"><code class="docutils literal notranslate"><span class="pre">status()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.run"><code class="docutils literal notranslate"><span class="pre">run()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.chain"><code class="docutils literal notranslate"><span class="pre">chain()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.prune"><code class="docutils literal notranslate"><span class="pre">prune()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.dag"><code class="docutils literal notranslate"><span class="pre">dag()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.rerun"><code class="docutils literal notranslate"><span class="pre">rerun()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.rerun_dag"><code class="docutils literal notranslate"><span class="pre">rerun_dag()</span></code></a></li>
@@ -119,22 +119,54 @@
 <li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.stats"><code class="docutils literal notranslate"><span class="pre">stats()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.estimate"><code class="docutils literal notranslate"><span class="pre">estimate()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.add_claim"><code class="docutils literal notranslate"><span class="pre">add_claim()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.add_claims"><code class="docutils literal notranslate"><span class="pre">add_claims()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.claims_batch"><code class="docutils literal notranslate"><span class="pre">claims_batch()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.list_claims"><code class="docutils literal notranslate"><span class="pre">list_claims()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.verify_claim"><code class="docutils literal notranslate"><span class="pre">verify_claim()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.verify_all_claims"><code class="docutils literal notranslate"><span class="pre">verify_all_claims()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.export_claims_json"><code class="docutils literal notranslate"><span class="pre">export_claims_json()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.export_manuscript_claims"><code class="docutils literal notranslate"><span class="pre">export_manuscript_claims()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.export_manuscript_tex"><code class="docutils literal notranslate"><span class="pre">export_manuscript_tex()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.export_manuscript_hints"><code class="docutils literal notranslate"><span class="pre">export_manuscript_hints()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.export_live_paper_bundle"><code class="docutils literal notranslate"><span class="pre">export_live_paper_bundle()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.register_intermediate"><code class="docutils literal notranslate"><span class="pre">register_intermediate()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.remove_claim"><code class="docutils literal notranslate"><span class="pre">remove_claim()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.supersede_claim"><code class="docutils literal notranslate"><span class="pre">supersede_claim()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.sync_claims"><code class="docutils literal notranslate"><span class="pre">sync_claims()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.ClaimSpec"><code class="docutils literal notranslate"><span class="pre">ClaimSpec</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.ClaimSpec.file_path"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.file_path</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.ClaimSpec.claim_type"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.claim_type</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.ClaimSpec.claim_id"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.claim_id</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.ClaimSpec.line_number"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.line_number</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.ClaimSpec.claim_value"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.claim_value</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.ClaimSpec.source_file"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.source_file</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.ClaimSpec.source_session"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.source_session</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.ClaimSpec.value"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.value</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.ClaimSpec.source_keys"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.source_keys</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.ClaimSpec.tolerance"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.tolerance</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.ClaimSpec.metadata"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.metadata</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.ClaimSpec.source_references"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.source_references</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.ClaimSpec.supports"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.supports</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.ClaimSpec.from_dict"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.from_dict()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.ClaimSpec.__init__"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.__init__()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.confirm_source"><code class="docutils literal notranslate"><span class="pre">confirm_source()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.claim_diff"><code class="docutils literal notranslate"><span class="pre">claim_diff()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.origin"><code class="docutils literal notranslate"><span class="pre">origin()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.add_citation"><code class="docutils literal notranslate"><span class="pre">add_citation()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.list_citations"><code class="docutils literal notranslate"><span class="pre">list_citations()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.verify_citations"><code class="docutils literal notranslate"><span class="pre">verify_citations()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.verify_all_citations"><code class="docutils literal notranslate"><span class="pre">verify_all_citations()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.register_citations"><code class="docutils literal notranslate"><span class="pre">register_citations()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.check_citations"><code class="docutils literal notranslate"><span class="pre">check_citations()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.title_similarity"><code class="docutils literal notranslate"><span class="pre">title_similarity()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.normalize_title"><code class="docutils literal notranslate"><span class="pre">normalize_title()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.register_source"><code class="docutils literal notranslate"><span class="pre">register_source()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.unregister_source"><code class="docutils literal notranslate"><span class="pre">unregister_source()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.list_sources"><code class="docutils literal notranslate"><span class="pre">list_sources()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.is_grounded"><code class="docutils literal notranslate"><span class="pre">is_grounded()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.is_claim_grounded"><code class="docutils literal notranslate"><span class="pre">is_claim_grounded()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.load_sources_manifest"><code class="docutils literal notranslate"><span class="pre">load_sources_manifest()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.resolve_sources_path"><code class="docutils literal notranslate"><span class="pre">resolve_sources_path()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.SourcesManifest"><code class="docutils literal notranslate"><span class="pre">SourcesManifest</span></code></a><ul>
@@ -145,24 +177,49 @@
 <li class="toctree-l3"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.SourcesManifest.signature"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.signature</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.SourcesManifest.signing_enforced"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.signing_enforced</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.SourcesManifest.signature_valid"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.signature_valid</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.SourcesManifest.signature_state"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.signature_state</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.SourcesManifest.found"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.found</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.SourcesManifest.valid_entries"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.valid_entries</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.SourcesManifest.invalid_entries"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.invalid_entries</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.SourcesManifest.trusted"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.trusted</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.SourcesManifest.problem"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.problem</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.SourcesManifest.active"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.active</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.SourcesManifest.anchor_paths"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.anchor_paths()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.SourcesManifest.pinned_for"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.pinned_for()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.SourcesManifest.__init__"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.__init__()</span></code></a></li>
 </ul>
 </li>
+<li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.verify_levels"><code class="docutils literal notranslate"><span class="pre">verify_levels()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.claim_level_history"><code class="docutils literal notranslate"><span class="pre">claim_level_history()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.verdict_of"><code class="docutils literal notranslate"><span class="pre">verdict_of()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.lint_project"><code class="docutils literal notranslate"><span class="pre">lint_project()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.write_source_version"><code class="docutils literal notranslate"><span class="pre">write_source_version()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.stamp"><code class="docutils literal notranslate"><span class="pre">stamp()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.list_stamps"><code class="docutils literal notranslate"><span class="pre">list_stamps()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.check_stamp"><code class="docutils literal notranslate"><span class="pre">check_stamp()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.git_state"><code class="docutils literal notranslate"><span class="pre">git_state()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.verify_git"><code class="docutils literal notranslate"><span class="pre">verify_git()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.capture_source_references"><code class="docutils literal notranslate"><span class="pre">capture_source_references()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.verify_source_references"><code class="docutils literal notranslate"><span class="pre">verify_source_references()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.hash_file"><code class="docutils literal notranslate"><span class="pre">hash_file()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.hash_directory"><code class="docutils literal notranslate"><span class="pre">hash_directory()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.mermaid"><code class="docutils literal notranslate"><span class="pre">mermaid()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.init_examples"><code class="docutils literal notranslate"><span class="pre">init_examples()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.on_session_start"><code class="docutils literal notranslate"><span class="pre">on_session_start()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.on_session_close"><code class="docutils literal notranslate"><span class="pre">on_session_close()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.recover_journals"><code class="docutils literal notranslate"><span class="pre">recover_journals()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.project_root"><code class="docutils literal notranslate"><span class="pre">project_root()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.project_root_info"><code class="docutils literal notranslate"><span class="pre">project_root_info()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.rebase_store"><code class="docutils literal notranslate"><span class="pre">rebase_store()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.recorded_roots"><code class="docutils literal notranslate"><span class="pre">recorded_roots()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.adopt_worktree"><code class="docutils literal notranslate"><span class="pre">adopt_worktree()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.declare_exception"><code class="docutils literal notranslate"><span class="pre">declare_exception()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.declare_withheld"><code class="docutils literal notranslate"><span class="pre">declare_withheld()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.ingest_offline_run"><code class="docutils literal notranslate"><span class="pre">ingest_offline_run()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.read_offline_manifest"><code class="docutils literal notranslate"><span class="pre">read_offline_manifest()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.write_offline_manifest"><code class="docutils literal notranslate"><span class="pre">write_offline_manifest()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.project_store"><code class="docutils literal notranslate"><span class="pre">project_store()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="api/scitex_clew.html#scitex_clew.store_target"><code class="docutils literal notranslate"><span class="pre">store_target()</span></code></a></li>
 </ul>
 </li>
 </ul>
@@ -192,14 +249,14 @@
       <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
       <li class="breadcrumb-item active">Index</li>
       <li class="wy-breadcrumbs-aside">
-              <a href="https://github.com/ywatanabe1989/scitex-clew/blob/main/docs/sphinx/genindex" class="fa fa-github"> Edit on GitHub</a>
+              <a href="https://github.com/scitex-ai/scitex-clew/blob/main/docs/sphinx/genindex" class="fa fa-github"> Edit on GitHub</a>
       </li>
   </ul>
   <hr/>
 </div>
           <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
            <div itemprop="articleBody">
-             
+
 
 <h1 id="index">Index</h1>
 
@@ -209,10 +266,13 @@
  | <a href="#C"><strong>C</strong></a>
  | <a href="#D"><strong>D</strong></a>
  | <a href="#E"><strong>E</strong></a>
+ | <a href="#F"><strong>F</strong></a>
+ | <a href="#G"><strong>G</strong></a>
  | <a href="#H"><strong>H</strong></a>
  | <a href="#I"><strong>I</strong></a>
  | <a href="#L"><strong>L</strong></a>
  | <a href="#M"><strong>M</strong></a>
+ | <a href="#N"><strong>N</strong></a>
  | <a href="#O"><strong>O</strong></a>
  | <a href="#P"><strong>P</strong></a>
  | <a href="#R"><strong>R</strong></a>
@@ -220,13 +280,18 @@
  | <a href="#T"><strong>T</strong></a>
  | <a href="#U"><strong>U</strong></a>
  | <a href="#V"><strong>V</strong></a>
- 
+ | <a href="#W"><strong>W</strong></a>
+
 </div>
 <h2 id="_">_</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="api/scitex_clew.html#scitex_clew.SourcesManifest.__init__">__init__() (scitex_clew.SourcesManifest method)</a>
+      <li><a href="api/scitex_clew.html#scitex_clew.ClaimSpec.__init__">__init__() (scitex_clew.ClaimSpec method)</a>
+
+      <ul>
+        <li><a href="api/scitex_clew.html#scitex_clew.SourcesManifest.__init__">(scitex_clew.SourcesManifest method)</a>
 </li>
+      </ul></li>
   </ul></td>
 </tr></table>
 
@@ -237,9 +302,13 @@
 </li>
       <li><a href="api/scitex_clew.html#scitex_clew.add_citation">add_citation() (in module scitex_clew)</a>
 </li>
+      <li><a href="api/scitex_clew.html#scitex_clew.add_claim">add_claim() (in module scitex_clew)</a>
+</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="api/scitex_clew.html#scitex_clew.add_claim">add_claim() (in module scitex_clew)</a>
+      <li><a href="api/scitex_clew.html#scitex_clew.add_claims">add_claims() (in module scitex_clew)</a>
+</li>
+      <li><a href="api/scitex_clew.html#scitex_clew.adopt_worktree">adopt_worktree() (in module scitex_clew)</a>
 </li>
       <li><a href="api/scitex_clew.html#scitex_clew.SourcesManifest.anchor_paths">anchor_paths() (scitex_clew.SourcesManifest method)</a>
 </li>
@@ -249,11 +318,31 @@
 <h2 id="C">C</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/scitex_clew.html#scitex_clew.capture_source_references">capture_source_references() (in module scitex_clew)</a>
+</li>
       <li><a href="api/scitex_clew.html#scitex_clew.chain">chain() (in module scitex_clew)</a>
+</li>
+      <li><a href="api/scitex_clew.html#scitex_clew.check_citations">check_citations() (in module scitex_clew)</a>
+</li>
+      <li><a href="api/scitex_clew.html#scitex_clew.check_stamp">check_stamp() (in module scitex_clew)</a>
+</li>
+      <li><a href="api/scitex_clew.html#scitex_clew.claim_diff">claim_diff() (in module scitex_clew)</a>
+</li>
+      <li><a href="api/scitex_clew.html#scitex_clew.ClaimSpec.claim_id">claim_id (scitex_clew.ClaimSpec attribute)</a>
 </li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="api/scitex_clew.html#scitex_clew.check_stamp">check_stamp() (in module scitex_clew)</a>
+      <li><a href="api/scitex_clew.html#scitex_clew.claim_level_history">claim_level_history() (in module scitex_clew)</a>
+</li>
+      <li><a href="api/scitex_clew.html#scitex_clew.ClaimSpec.claim_type">claim_type (scitex_clew.ClaimSpec attribute)</a>
+</li>
+      <li><a href="api/scitex_clew.html#scitex_clew.ClaimSpec.claim_value">claim_value (scitex_clew.ClaimSpec attribute)</a>
+</li>
+      <li><a href="api/scitex_clew.html#scitex_clew.claims_batch">claims_batch() (in module scitex_clew)</a>
+</li>
+      <li><a href="api/scitex_clew.html#scitex_clew.ClaimSpec">ClaimSpec (class in scitex_clew)</a>
+</li>
+      <li><a href="api/scitex_clew.html#scitex_clew.confirm_source">confirm_source() (in module scitex_clew)</a>
 </li>
   </ul></td>
 </tr></table>
@@ -262,6 +351,12 @@
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/scitex_clew.html#scitex_clew.dag">dag() (in module scitex_clew)</a>
+</li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/scitex_clew.html#scitex_clew.declare_exception">declare_exception() (in module scitex_clew)</a>
+</li>
+      <li><a href="api/scitex_clew.html#scitex_clew.declare_withheld">declare_withheld() (in module scitex_clew)</a>
 </li>
   </ul></td>
 </tr></table>
@@ -273,11 +368,39 @@
 </li>
       <li><a href="api/scitex_clew.html#scitex_clew.estimate">estimate() (in module scitex_clew)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/scitex_clew.html#scitex_clew.export_claims_json">export_claims_json() (in module scitex_clew)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/scitex_clew.html#scitex_clew.export_live_paper_bundle">export_live_paper_bundle() (in module scitex_clew)</a>
+</li>
       <li><a href="api/scitex_clew.html#scitex_clew.export_manuscript_claims">export_manuscript_claims() (in module scitex_clew)</a>
+</li>
+      <li><a href="api/scitex_clew.html#scitex_clew.export_manuscript_hints">export_manuscript_hints() (in module scitex_clew)</a>
+</li>
+      <li><a href="api/scitex_clew.html#scitex_clew.export_manuscript_tex">export_manuscript_tex() (in module scitex_clew)</a>
+</li>
+  </ul></td>
+</tr></table>
+
+<h2 id="F">F</h2>
+<table style="width: 100%" class="indextable genindextable"><tr>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/scitex_clew.html#scitex_clew.ClaimSpec.file_path">file_path (scitex_clew.ClaimSpec attribute)</a>
+</li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/scitex_clew.html#scitex_clew.SourcesManifest.found">found (scitex_clew.SourcesManifest attribute)</a>
+</li>
+      <li><a href="api/scitex_clew.html#scitex_clew.ClaimSpec.from_dict">from_dict() (scitex_clew.ClaimSpec class method)</a>
+</li>
+  </ul></td>
+</tr></table>
+
+<h2 id="G">G</h2>
+<table style="width: 100%" class="indextable genindextable"><tr>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/scitex_clew.html#scitex_clew.git_state">git_state() (in module scitex_clew)</a>
 </li>
   </ul></td>
 </tr></table>
@@ -297,11 +420,15 @@
 <h2 id="I">I</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/scitex_clew.html#scitex_clew.ingest_offline_run">ingest_offline_run() (in module scitex_clew)</a>
+</li>
       <li><a href="api/scitex_clew.html#scitex_clew.init_examples">init_examples() (in module scitex_clew)</a>
 </li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/scitex_clew.html#scitex_clew.SourcesManifest.invalid_entries">invalid_entries (scitex_clew.SourcesManifest property)</a>
+</li>
+      <li><a href="api/scitex_clew.html#scitex_clew.is_claim_grounded">is_claim_grounded() (in module scitex_clew)</a>
 </li>
       <li><a href="api/scitex_clew.html#scitex_clew.is_grounded">is_grounded() (in module scitex_clew)</a>
 </li>
@@ -311,14 +438,18 @@
 <h2 id="L">L</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/scitex_clew.html#scitex_clew.ClaimSpec.line_number">line_number (scitex_clew.ClaimSpec attribute)</a>
+</li>
+      <li><a href="api/scitex_clew.html#scitex_clew.lint_project">lint_project() (in module scitex_clew)</a>
+</li>
       <li><a href="api/scitex_clew.html#scitex_clew.list_citations">list_citations() (in module scitex_clew)</a>
 </li>
       <li><a href="api/scitex_clew.html#scitex_clew.list_claims">list_claims() (in module scitex_clew)</a>
 </li>
-      <li><a href="api/scitex_clew.html#scitex_clew.list_runs">list_runs() (in module scitex_clew)</a>
-</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/scitex_clew.html#scitex_clew.list_runs">list_runs() (in module scitex_clew)</a>
+</li>
       <li><a href="api/scitex_clew.html#scitex_clew.list_sources">list_sources() (in module scitex_clew)</a>
 </li>
       <li><a href="api/scitex_clew.html#scitex_clew.list_stamps">list_stamps() (in module scitex_clew)</a>
@@ -333,6 +464,8 @@
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/scitex_clew.html#scitex_clew.mermaid">mermaid() (in module scitex_clew)</a>
 </li>
+      <li><a href="api/scitex_clew.html#scitex_clew.ClaimSpec.metadata">metadata (scitex_clew.ClaimSpec attribute)</a>
+</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
       <li>
@@ -345,6 +478,14 @@
   </ul></td>
 </tr></table>
 
+<h2 id="N">N</h2>
+<table style="width: 100%" class="indextable genindextable"><tr>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/scitex_clew.html#scitex_clew.normalize_title">normalize_title() (in module scitex_clew)</a>
+</li>
+  </ul></td>
+</tr></table>
+
 <h2 id="O">O</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
@@ -354,6 +495,8 @@
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/scitex_clew.html#scitex_clew.on_session_start">on_session_start() (in module scitex_clew)</a>
 </li>
+      <li><a href="api/scitex_clew.html#scitex_clew.origin">origin() (in module scitex_clew)</a>
+</li>
   </ul></td>
 </tr></table>
 
@@ -362,9 +505,19 @@
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/scitex_clew.html#scitex_clew.SourcesManifest.path">path (scitex_clew.SourcesManifest attribute)</a>
 </li>
+      <li><a href="api/scitex_clew.html#scitex_clew.SourcesManifest.pinned_for">pinned_for() (scitex_clew.SourcesManifest method)</a>
+</li>
+      <li><a href="api/scitex_clew.html#scitex_clew.SourcesManifest.problem">problem (scitex_clew.SourcesManifest property)</a>
+</li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="api/scitex_clew.html#scitex_clew.SourcesManifest.pinned_for">pinned_for() (scitex_clew.SourcesManifest method)</a>
+      <li><a href="api/scitex_clew.html#scitex_clew.project_root">project_root() (in module scitex_clew)</a>
+</li>
+      <li><a href="api/scitex_clew.html#scitex_clew.project_root_info">project_root_info() (in module scitex_clew)</a>
+</li>
+      <li><a href="api/scitex_clew.html#scitex_clew.project_store">project_store() (in module scitex_clew)</a>
+</li>
+      <li><a href="api/scitex_clew.html#scitex_clew.prune">prune() (in module scitex_clew)</a>
 </li>
   </ul></td>
 </tr></table>
@@ -372,16 +525,26 @@
 <h2 id="R">R</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/scitex_clew.html#scitex_clew.read_offline_manifest">read_offline_manifest() (in module scitex_clew)</a>
+</li>
+      <li><a href="api/scitex_clew.html#scitex_clew.rebase_store">rebase_store() (in module scitex_clew)</a>
+</li>
+      <li><a href="api/scitex_clew.html#scitex_clew.recorded_roots">recorded_roots() (in module scitex_clew)</a>
+</li>
+      <li><a href="api/scitex_clew.html#scitex_clew.recover_journals">recover_journals() (in module scitex_clew)</a>
+</li>
+      <li><a href="api/scitex_clew.html#scitex_clew.register_citations">register_citations() (in module scitex_clew)</a>
+</li>
       <li><a href="api/scitex_clew.html#scitex_clew.register_intermediate">register_intermediate() (in module scitex_clew)</a>
 </li>
       <li><a href="api/scitex_clew.html#scitex_clew.register_source">register_source() (in module scitex_clew)</a>
 </li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/scitex_clew.html#scitex_clew.remove_claim">remove_claim() (in module scitex_clew)</a>
 </li>
       <li><a href="api/scitex_clew.html#scitex_clew.rerun">rerun() (in module scitex_clew)</a>
 </li>
-  </ul></td>
-  <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/scitex_clew.html#scitex_clew.rerun_claims">rerun_claims() (in module scitex_clew)</a>
 </li>
       <li><a href="api/scitex_clew.html#scitex_clew.rerun_dag">rerun_dag() (in module scitex_clew)</a>
@@ -409,11 +572,21 @@
       </ul></li>
       <li><a href="api/scitex_clew.html#scitex_clew.SourcesManifest.signature">signature (scitex_clew.SourcesManifest attribute)</a>
 </li>
+      <li><a href="api/scitex_clew.html#scitex_clew.SourcesManifest.signature_state">signature_state (scitex_clew.SourcesManifest attribute)</a>
+</li>
       <li><a href="api/scitex_clew.html#scitex_clew.SourcesManifest.signature_valid">signature_valid (scitex_clew.SourcesManifest attribute)</a>
+</li>
+      <li><a href="api/scitex_clew.html#scitex_clew.SourcesManifest.signing_enforced">signing_enforced (scitex_clew.SourcesManifest attribute)</a>
+</li>
+      <li><a href="api/scitex_clew.html#scitex_clew.ClaimSpec.source_file">source_file (scitex_clew.ClaimSpec attribute)</a>
+</li>
+      <li><a href="api/scitex_clew.html#scitex_clew.ClaimSpec.source_keys">source_keys (scitex_clew.ClaimSpec attribute)</a>
 </li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="api/scitex_clew.html#scitex_clew.SourcesManifest.signing_enforced">signing_enforced (scitex_clew.SourcesManifest attribute)</a>
+      <li><a href="api/scitex_clew.html#scitex_clew.ClaimSpec.source_references">source_references (scitex_clew.ClaimSpec attribute)</a>
+</li>
+      <li><a href="api/scitex_clew.html#scitex_clew.ClaimSpec.source_session">source_session (scitex_clew.ClaimSpec attribute)</a>
 </li>
       <li><a href="api/scitex_clew.html#scitex_clew.SourcesManifest">SourcesManifest (class in scitex_clew)</a>
 </li>
@@ -423,7 +596,13 @@
 </li>
       <li><a href="api/scitex_clew.html#scitex_clew.status">status() (in module scitex_clew)</a>
 </li>
+      <li><a href="api/scitex_clew.html#scitex_clew.store_target">store_target() (in module scitex_clew)</a>
+</li>
       <li><a href="api/scitex_clew.html#scitex_clew.supersede_claim">supersede_claim() (in module scitex_clew)</a>
+</li>
+      <li><a href="api/scitex_clew.html#scitex_clew.ClaimSpec.supports">supports (scitex_clew.ClaimSpec attribute)</a>
+</li>
+      <li><a href="api/scitex_clew.html#scitex_clew.sync_claims">sync_claims() (in module scitex_clew)</a>
 </li>
   </ul></td>
 </tr></table>
@@ -431,6 +610,12 @@
 <h2 id="T">T</h2>
 <table style="width: 100%" class="indextable genindextable"><tr>
   <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/scitex_clew.html#scitex_clew.title_similarity">title_similarity() (in module scitex_clew)</a>
+</li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/scitex_clew.html#scitex_clew.ClaimSpec.tolerance">tolerance (scitex_clew.ClaimSpec attribute)</a>
+</li>
       <li><a href="api/scitex_clew.html#scitex_clew.SourcesManifest.trusted">trusted (scitex_clew.SourcesManifest property)</a>
 </li>
   </ul></td>
@@ -449,15 +634,37 @@
   <td style="width: 33%; vertical-align: top;"><ul>
       <li><a href="api/scitex_clew.html#scitex_clew.SourcesManifest.valid_entries">valid_entries (scitex_clew.SourcesManifest property)</a>
 </li>
+      <li><a href="api/scitex_clew.html#scitex_clew.ClaimSpec.value">value (scitex_clew.ClaimSpec attribute)</a>
+</li>
+      <li><a href="api/scitex_clew.html#scitex_clew.verdict_of">verdict_of() (in module scitex_clew)</a>
+</li>
       <li><a href="api/scitex_clew.html#scitex_clew.verify_all_citations">verify_all_citations() (in module scitex_clew)</a>
+</li>
+      <li><a href="api/scitex_clew.html#scitex_clew.verify_all_claims">verify_all_claims() (in module scitex_clew)</a>
 </li>
   </ul></td>
   <td style="width: 33%; vertical-align: top;"><ul>
-      <li><a href="api/scitex_clew.html#scitex_clew.verify_all_claims">verify_all_claims() (in module scitex_clew)</a>
-</li>
       <li><a href="api/scitex_clew.html#scitex_clew.verify_citations">verify_citations() (in module scitex_clew)</a>
 </li>
       <li><a href="api/scitex_clew.html#scitex_clew.verify_claim">verify_claim() (in module scitex_clew)</a>
+</li>
+      <li><a href="api/scitex_clew.html#scitex_clew.verify_git">verify_git() (in module scitex_clew)</a>
+</li>
+      <li><a href="api/scitex_clew.html#scitex_clew.verify_levels">verify_levels() (in module scitex_clew)</a>
+</li>
+      <li><a href="api/scitex_clew.html#scitex_clew.verify_source_references">verify_source_references() (in module scitex_clew)</a>
+</li>
+  </ul></td>
+</tr></table>
+
+<h2 id="W">W</h2>
+<table style="width: 100%" class="indextable genindextable"><tr>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/scitex_clew.html#scitex_clew.write_offline_manifest">write_offline_manifest() (in module scitex_clew)</a>
+</li>
+  </ul></td>
+  <td style="width: 33%; vertical-align: top;"><ul>
+      <li><a href="api/scitex_clew.html#scitex_clew.write_source_version">write_source_version() (in module scitex_clew)</a>
 </li>
   </ul></td>
 </tr></table>
@@ -477,7 +684,7 @@
   Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
     <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
     provided by <a href="https://readthedocs.org">Read the Docs</a>.
-   
+
 
 </footer>
         </div>
@@ -488,7 +695,7 @@
       jQuery(function () {
           SphinxRtdTheme.Navigation.enable(true);
       });
-  </script> 
+  </script>
 
 </body>
 </html>

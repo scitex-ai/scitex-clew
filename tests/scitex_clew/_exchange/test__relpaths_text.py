@@ -7,18 +7,18 @@ from pathlib import Path
 import pytest
 from scitex_clew._exchange._relpaths import portable_text, text_without_host_paths
 
-ROOT = Path("/home/u/proj/x")
+ROOT = Path("/workspace/projects/x")
 
 
 @pytest.mark.parametrize(
     ("text", "expected"),
     [
-        ("source changed: /home/u/proj/x/data/a.json", "source changed: data/a.json"),
-        ("missing /home/u/proj/x/data/a.json.", "missing data/a.json."),
-        ("at /home/u/proj/x/paper.tex:L10 here", "at paper.tex:L10 here"),
-        ("'/home/u/proj/x/r/out.csv' differs", "'r/out.csv' differs"),
-        ("(/home/u/proj/x/a.json, /home/u/proj/x/b.json)", "(a.json, b.json)"),
-        ("root /home/u/proj/x is clean", "root . is clean"),
+        ("source changed: /workspace/projects/x/data/a.json", "source changed: data/a.json"),
+        ("missing /workspace/projects/x/data/a.json.", "missing data/a.json."),
+        ("at /workspace/projects/x/paper.tex:L10 here", "at paper.tex:L10 here"),
+        ("'/workspace/projects/x/r/out.csv' differs", "'r/out.csv' differs"),
+        ("(/workspace/projects/x/a.json, /workspace/projects/x/b.json)", "(a.json, b.json)"),
+        ("root /workspace/projects/x is clean", "root . is clean"),
         (
             "value[/n_rows]: claimed 3 vs source 2",
             "value[/n_rows]: claimed 3 vs source 2",
@@ -38,8 +38,8 @@ def test_in_project_tokens_become_relative(text, expected):
     "text",
     [
         "source changed: /mnt/shared/data/a.json",
-        "sibling /home/u/proj/x2/data/a.json differs",
-        "see https://example.org/home/u/proj/x/a.json",
+        "sibling /workspace/projects/x2/data/a.json differs",
+        "see https://example.org/workspace/projects/x/a.json",
         "1/2 of runs and/or ./data/a.json or ~/a.json",
         "pointer /auc not found",
         "",

@@ -12,7 +12,7 @@ jobs:
     # suppress the tag-push and release workflows when the auto-commit
     # is the most recent commit on develop at release time.
     if: "!contains(github.event.head_commit.message, 'docs(sphinx_html): refresh from CI build')"
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     permissions:
       contents: write
     steps:
@@ -31,9 +31,9 @@ jobs:
       - name: Build Sphinx HTML (warnings fail PRs only)
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then
-            .github/ci/native-job.sh sphinx-build -W -b html docs/sphinx docs/sphinx/_build/html
+            .github/ci/native-job.sh sphinx-build -W -b html -d "$RUNNER_TEMP/clew-doctrees" docs/sphinx docs/sphinx/_build/html
           else
-            .github/ci/native-job.sh sphinx-build -b html docs/sphinx docs/sphinx/_build/html
+            .github/ci/native-job.sh sphinx-build -b html -d "$RUNNER_TEMP/clew-doctrees" docs/sphinx docs/sphinx/_build/html
           fi
 
       - name: Refresh src/scitex_clew/_sphinx_html/ (develop push only)
@@ -42,9 +42,15 @@ jobs:
         # so the branch history stays linear-via-PR.
         if: github.event_name == 'push' && github.ref == 'refs/heads/develop'
         run: |
-          rm -rf src/scitex_clew/_sphinx_html
-          cp -rf docs/sphinx/_build/html src/scitex_clew/_sphinx_html
-          touch src/scitex_clew/_sphinx_html/.nojekyll
+          bundle=docs/sphinx/_build/html
+          cp -f src/scitex_clew/_sphinx_html/_static/LICENSE-*.txt "$bundle/_static/"
+          rm -rf "$bundle/_static/css/fonts" "$bundle/_sources"
+          rm -f "$bundle/.buildinfo"
+          if rg -l '/home/|/scratch/' "$bundle"; then
+            exit 1
+          fi
+          touch "$bundle/.nojekyll"
+          rsync -a --delete "$bundle/" src/scitex_clew/_sphinx_html/
 
       - name: Commit refreshed HTML if it changed (develop push only)
         continue-on-error: true

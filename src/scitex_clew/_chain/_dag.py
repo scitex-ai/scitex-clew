@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Timestamp: "2026-05-05 (ywatanabe)"
-# File: /home/ywatanabe/proj/scitex-python/src/scitex/clew/_chain/_dag.py
+# File: src/scitex_clew/_chain/_dag.py
 """DAG topological sort, multi-target DAG verification, and strict-mode
 failure attribution (F2).
 """

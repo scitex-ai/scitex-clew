@@ -1,7 +1,7 @@
 #!/bin/bash
 # -*- coding: utf-8 -*-
 # Timestamp: "2026-02-01 (ywatanabe)"
-# File: /home/ywatanabe/proj/scitex-python/examples/scitex/verify/00_run_all.sh
+# File: examples/sequential/00_run_all.sh
 
 # ==============================================================================
 # SciTeX Verify Module - Run All Examples

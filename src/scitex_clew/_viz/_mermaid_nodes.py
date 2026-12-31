@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Timestamp: "2026-02-01 (ywatanabe)"
-# File: /home/ywatanabe/proj/scitex-python/src/scitex/clew/_viz/_mermaid_nodes.py
+# File: src/scitex_clew/_viz/_mermaid_nodes.py
 """Node-building helpers for Mermaid DAG diagrams."""
 
 from __future__ import annotations
