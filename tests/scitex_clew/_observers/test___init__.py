@@ -13,6 +13,8 @@ import logging
 import os
 import sys
 import types
+from concurrent.futures import ThreadPoolExecutor
+from threading import Barrier, BrokenBarrierError
 
 import pytest
 from scitex_clew._db._paths import project_root
@@ -256,6 +258,33 @@ def test_register_with_scitex_io_is_idempotent(fake_scitex_io):
     register_with_scitex_io()
     # Assert
     assert len(fake_scitex_io["save"]) == 1
+
+
+def test_register_with_scitex_io_is_idempotent_across_threads(fake_scitex_io):
+    # Arrange
+    # Older scitex-io accepts duplicate hooks. Pause a save registration so
+    # an unguarded call can reach it before the first call records completion.
+    save_registrations = Barrier(2)
+
+    def register_post_save_hook(hook):
+        fake_scitex_io["save"].append(hook)
+        try:
+            save_registrations.wait(timeout=1)
+        except BrokenBarrierError:
+            pass  # The second caller is waiting for the registration lock.
+
+    sys.modules["scitex_io"].register_post_save_hook = register_post_save_hook
+    # Act
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        first = pool.submit(register_with_scitex_io)
+        second = pool.submit(register_with_scitex_io)
+        registered = (first.result(), second.result())
+
+    # Assert
+    assert (registered, fake_scitex_io) == (
+        (True, True),
+        {"save": [on_io_save], "load": [on_io_load]},
+    )
 
 
 # --- scitex-session lifecycle-hook registry seam ----------------------------

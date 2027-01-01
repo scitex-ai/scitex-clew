@@ -7,6 +7,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- Register scitex-io hooks only once when Clew starts during the first save.
+
 ## [0.77.0] - 2027-01-01
 
 ### Added
