@@ -22,6 +22,7 @@ from ._external import ExternalPolicy, external_info, is_package_metadata
 from ._frames import not_a_run_read
 from ._modules import attributes, is_unloaded
 from ._native import NativeOpenCapture
+from ._writes import WriteCapture
 
 logger = getLogger("scitex_clew._capture")
 
@@ -88,7 +89,11 @@ def _under(path: str, root: str) -> bool:
 
 
 class RunCapture(
-    ChildProcessCapture, ConfigReadCapture, CodeExecCapture, NativeOpenCapture
+    ChildProcessCapture,
+    ConfigReadCapture,
+    CodeExecCapture,
+    NativeOpenCapture,
+    WriteCapture,
 ):
     """File-access and code capture for ONE tracked session (see module doc)."""
 
@@ -139,6 +144,7 @@ class RunCapture(
         self._init_children()
         self._init_config_reads()
         self._init_native()
+        self._init_writes()
 
     # ----------------------------------------------------------------- filter
 
@@ -150,7 +156,7 @@ class RunCapture(
         return decision[0]
 
     def scope(
-        self, path: str, *, code: bool = False
+        self, path: str, *, code: bool = False, follow_final: bool = True
     ) -> tuple[str, bool, str | None] | None:
         """``(resolved, external, via)`` for ``path``, or None when out of scope.
 
@@ -158,7 +164,8 @@ class RunCapture(
         reached through an in-project symlink whose target lies outside);
         ``via`` is then the in-project path used, else None. ``code=True``
         scopes a source file the run EXECUTED (``.py`` allowed; see
-        :mod:`scitex_clew._capture._code`).
+        :mod:`scitex_clew._capture._code`). Rename operations set
+        ``follow_final=False`` because they act on the directory entry.
         """
         if _is_system(path):
             return None
@@ -166,7 +173,11 @@ class RunCapture(
             return None
         lexical = os.path.normpath(path)
         lexically_in = _under(lexical, self._root_lexical) or _under(lexical, self.root)
-        real = os.path.realpath(path)
+        if follow_final:
+            real = os.path.realpath(path)
+        else:
+            parent, name = os.path.split(path)
+            real = os.path.join(os.path.realpath(parent), name)
         if real == self.root:
             return None
         if not _under(real, self.root):
@@ -280,22 +291,6 @@ class RunCapture(
         except Exception as exc:  # noqa: BLE001 - must never break the user's open()
             self._fail(f"open capture: {type(exc).__name__}: {exc}")
 
-    def _on_rename(self, args: tuple) -> None:
-        try:
-            if os.getpid() != self.pid or len(args) < 2:
-                return
-            src, dst = self._decide(args[0]), self._decide(args[1])
-            if src is None or dst is None:
-                return
-            if src[0] not in self.writes and src[0] not in self._external_writes:
-                return
-            if dst[1]:
-                self._external_writes.add(dst[0])
-            else:
-                self._note_write(dst[0])
-        except Exception as exc:  # noqa: BLE001
-            self._fail(f"rename capture: {type(exc).__name__}: {exc}")
-
     def _record_read(
         self, real: str, *, via: str | None = None, external: bool = False
     ) -> None:
@@ -338,15 +333,6 @@ class RunCapture(
         if journal is not None:
             size = signature[0] if signature is not None else None
             journal.captured_read(real, digest, size, self.external.get(real))
-
-    def _note_write(self, real: str) -> None:
-        """Remember a write target (hashed at close); journal it once."""
-        if real in self.writes:
-            return
-        self.writes.add(real)
-        journal = getattr(self.tracker, "_journal", None)
-        if journal is not None:
-            journal.captured_write(real)
 
     def hash_at_open(self, real: str) -> str | None:
         """The hash taken when ``real`` was opened, if its bytes are unchanged.
@@ -474,28 +460,12 @@ class RunCapture(
                 except Exception as exc:  # noqa: BLE001
                     self._fail(f"record inputs: {type(exc).__name__}: {exc}")
             outputs = self._record_writes(hash_file)
+            self._record_rename_links()
             if self.links:
                 self.tracker.note_links(self.links.values())
         finally:
             _tls.busy = False
         return self.summary(outputs)
-
-    def _record_writes(self, hash_file) -> list[str]:
-        recorded = self.tracker._outputs
-        outputs: list[str] = []
-        with self.tracker._db._file_hashes.batch():
-            for real in sorted(self.writes):
-                if not os.path.isfile(real):
-                    continue  # temp file removed / renamed away
-                try:
-                    if real in recorded and recorded[real] == hash_file(real):
-                        outputs.append(real)  # stx.io.save already recorded it
-                        continue
-                    if self.tracker.record_output(real):
-                        outputs.append(real)
-                except Exception as exc:  # noqa: BLE001
-                    self._fail(f"record output {real}: {type(exc).__name__}: {exc}")
-        return outputs
 
     def summary(self, outputs: list[str] | None = None) -> dict[str, Any]:
         def listed(items):
