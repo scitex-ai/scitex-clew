@@ -133,44 +133,63 @@ def conflict(source):
 
 @contextmanager
 def _managed_schema():
-    """A schema under the managed contract: NOLOGIN owner + DML-only login."""
-    from scitex_dev.store import StoreTarget
-    from scitex_dev.store._provision import DEFAULT_OWNER_ROLE, DEFAULT_WRITER_ROLE
+    """Provision roles unique to this schema on the shared test cluster.
 
-    name = f"clewrec_{uuid.uuid4().hex[:12]}"
-    login, password = f"clewrec_login_{uuid.uuid4().hex[:8]}", uuid.uuid4().hex
-    created = []
-    with _connect() as conn:
-        for role in (DEFAULT_OWNER_ROLE, DEFAULT_WRITER_ROLE):
-            found = conn.execute("SELECT 1 FROM pg_roles WHERE rolname=%s", (role,))
-            if found.fetchone() is None:
-                conn.execute(f"CREATE ROLE {role} NOLOGIN")
-                created.append(role)
+    The default role pair makes scitex-dev treat schemas used by parallel
+    tests as managed, even when those tests expect to create their own tables.
+    """
+    from psycopg import sql
+    from scitex_dev.store import StoreTarget
+
+    suffix = uuid.uuid4().hex[:12]
+    name = f"clewrec_{suffix}"
+    owner, writer = f"clewrec_owner_{suffix}", f"clewrec_writer_{suffix}"
+    login, password = f"clewrec_login_{suffix}", uuid.uuid4().hex
+    schema, owner_id, writer_id, login_id = map(
+        sql.Identifier, (name, owner, writer, login)
+    )
+    with _connect() as conn, conn.transaction():
+        conn.execute(sql.SQL("CREATE ROLE {} NOLOGIN").format(owner_id))
+        conn.execute(sql.SQL("CREATE ROLE {} NOLOGIN").format(writer_id))
         conn.execute(
-            f"CREATE ROLE {login} LOGIN PASSWORD '{password}' IN ROLE {DEFAULT_WRITER_ROLE}"
+            sql.SQL("CREATE ROLE {} LOGIN PASSWORD {} IN ROLE {}").format(
+                login_id, sql.Literal(password), writer_id
+            )
         )
-        conn.execute(f'CREATE SCHEMA "{name}"')
-        conn.execute(f'GRANT USAGE, CREATE ON SCHEMA "{name}" TO {DEFAULT_OWNER_ROLE}')
-        conn.execute(f'GRANT USAGE ON SCHEMA "{name}" TO {DEFAULT_WRITER_ROLE}')
+        conn.execute(sql.SQL("CREATE SCHEMA {}").format(schema))
+        conn.execute(
+            sql.SQL("GRANT USAGE, CREATE ON SCHEMA {} TO {}").format(schema, owner_id)
+        )
+        conn.execute(
+            sql.SQL("GRANT USAGE ON SCHEMA {} TO {}").format(schema, writer_id)
+        )
     try:
         yield (
             name,
             _dsn(name, login, password),
             StoreTarget.postgres(_dsn(name), pkg="scitex_clew"),
             login,
+            owner,
+            writer,
         )
     finally:
-        with _connect() as conn:
-            conn.execute(f'DROP SCHEMA IF EXISTS "{name}" CASCADE')
-            for role in (login, *created):
-                conn.execute(f"DROP OWNED BY {role}")
-                conn.execute(f"DROP ROLE {role}")
+        with _connect() as conn, conn.transaction():
+            conn.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(schema))
+            for role in (login_id, writer_id, owner_id):
+                conn.execute(sql.SQL("DROP OWNED BY {}").format(role))
+                conn.execute(sql.SQL("DROP ROLE {}").format(role))
 
 
-def _owners(admin, schemas):
+def _owners(admin, schemas, owner, writer):
     from scitex_dev.store import inspect_store_acl
 
-    return {t: o for s in schemas for t, o in inspect_store_acl(admin, s).table_owners}
+    return {
+        table: role
+        for schema in schemas
+        for table, role in inspect_store_acl(
+            admin, schema, owner_role=owner, writer_role=writer
+        ).table_owners
+    }
 
 
 @pytest.fixture(scope="module")
@@ -182,13 +201,13 @@ def managed(source):
     schemas = list(_schemas().values())
     with (
         _env(SCITEX_CLEW_AUTO_EXPORT_CLAIMS="0"),
-        _managed_schema() as (name, login_dsn, admin, login),
+        _managed_schema() as (name, login_dsn, admin, login, owner, writer),
     ):
         with _store(login_dsn, TGT_SCOPE):
             unprovisioned = _cli("records", "import", str(source["out"]), catch=True)
         for schema in schemas:
-            provision_store_acl(admin, schema)
-        before = _owners(admin, schemas)
+            provision_store_acl(admin, schema, owner_role=owner, writer_role=writer)
+        before = _owners(admin, schemas, owner, writer)
         with _connect() as conn:
             can_create = conn.execute(
                 "SELECT has_schema_privilege(%s, %s, 'CREATE')", (login, name)
@@ -196,10 +215,10 @@ def managed(source):
         with _store(login_dsn, TGT_SCOPE):
             result = _cli("records", "import", str(source["out"]), "--json")
             verify, claims = _verify_view(), _claim_view()
-        after = _owners(admin, schemas)
+        after = _owners(admin, schemas, owner, writer)
     return {"unprovisioned": unprovisioned, "before": before, "after": after,
             "can_create": can_create, "result": result, "claims": claims,
-            "verify": verify}  # fmt: skip
+            "verify": verify, "owner": owner}  # fmt: skip
 
 
 # ---------------------------------------------------------------------------
@@ -482,6 +501,22 @@ def test_write_once_conflict_writes_nothing_else(conflict, source):
 # ---------------------------------------------------------------------------
 # managed store: NOLOGIN owner + DML-only login
 # ---------------------------------------------------------------------------
+def test_managed_fixture_allows_store_creation_in_other_schemas():
+    # Arrange
+    import scitex_clew as clew
+
+    # Act — both schemas share this cluster, as they do under parallel pytest.
+    with (
+        _managed_schema(),
+        _schema() as other_schema,
+        _store(_dsn(other_schema), TGT_SCOPE),
+    ):
+        claim = clew.add_claim("paper.tex", "value", 1, "7", claim_id="unrelated")
+
+    # Assert
+    assert claim.claim_id == "unrelated"
+
+
 def test_unprovisioned_managed_store_refuses_instead_of_ddl(managed):
     # Arrange
     result = managed["unprovisioned"]
@@ -540,6 +575,6 @@ def test_managed_tables_stay_owned_by_the_nologin_owner(managed):
     # Arrange
     owners = set(managed["after"].values())
     # Act
-    expected = {"scitex_store_owner"}
+    expected = {managed["owner"]}
     # Assert
     assert owners == expected
