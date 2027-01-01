@@ -144,6 +144,7 @@ class RunCapture(
         self._init_children()
         self._init_config_reads()
         self._init_native()
+        self._init_writes()
 
     # ----------------------------------------------------------------- filter
 
@@ -459,6 +460,7 @@ class RunCapture(
                 except Exception as exc:  # noqa: BLE001
                     self._fail(f"record inputs: {type(exc).__name__}: {exc}")
             outputs = self._record_writes(hash_file)
+            self._record_rename_links()
             if self.links:
                 self.tracker.note_links(self.links.values())
         finally:
