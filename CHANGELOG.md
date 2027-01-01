@@ -7,6 +7,12 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- Keep temporary symlink names out of new run records when an atomic save
+  renames them. The bug affects Clew 0.24.3 through 0.77.0 when scitex-io
+  0.16.8 or later creates the link this way. A run that already recorded a
+  temporary name needs to be recorded again.
+
 ## [0.77.0] - 2027-01-01
 
 ### Added
