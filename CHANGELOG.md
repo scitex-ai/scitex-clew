@@ -7,6 +7,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- Verification pages no longer load files from other hosts.
+
 ## [0.77.0] - 2027-01-01
 
 ### Added
