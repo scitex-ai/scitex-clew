@@ -5,32 +5,33 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>scitex_clew._claim._verify &mdash; SciTeX Clew v0.0.0</title>
+  <title>scitex_clew._claim._verify &mdash; SciTeX Clew v0.77.0</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/sphinx_autodoc_typehints.css?v=057ac668" />
 
-  
+
       <script src="../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../_static/documentation_options.js?v=7026087e"></script>
+      <script src="../../../_static/documentation_options.js?v=78179080"></script>
       <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
       <script src="../../../_static/copybutton.js?v=f281be69"></script>
     <script src="../../../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../../../genindex.html" />
-    <link rel="search" title="Search" href="../../../search.html" /> 
+    <link rel="search" title="Search" href="../../../search.html" />
 </head>
 
-<body class="wy-body-for-nav"> 
+<body class="wy-body-for-nav">
   <div class="wy-grid-for-nav">
     <nav data-toggle="wy-nav-shift" class="wy-nav-side">
       <div class="wy-side-scroll">
         <div class="wy-side-nav-search" >
 
-          
-          
+
+
           <a href="../../../index.html" class="icon icon-home">
             SciTeX Clew
           </a>
@@ -46,9 +47,7 @@
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="../../../installation.html">Installation</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../../installation.html#basic-installation">Basic Installation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../installation.html#with-cli-support">With CLI Support</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../installation.html#with-mcp-server">With MCP Server</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../installation.html#all-optional-dependencies">All Optional Dependencies</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../installation.html#with-cli-mcp-server-and-all-optional-parts">With CLI, MCP Server and all optional parts</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../installation.html#development-installation">Development Installation</a></li>
 </ul>
 </li>
@@ -76,7 +75,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../verify-claim-contract.html#signature-one-positional-no-commit-argument-no-checkout">Signature — one positional, no commit argument, no checkout</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../verify-claim-contract.html#return-shape">Return shape</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../verify-claim-contract.html#two-status-vocabularies">Two status vocabularies</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../verify-claim-contract.html#claims-json-v1-3-enrichment-and-precedence">claims.json v1.3 enrichment and precedence</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../verify-claim-contract.html#claims-json-enrichment-and-precedence">claims.json enrichment and precedence</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../verify-claim-contract.html#database-selection-precedence">Database selection precedence</a></li>
 </ul>
 </li>
@@ -111,6 +110,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.status"><code class="docutils literal notranslate"><span class="pre">status()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.run"><code class="docutils literal notranslate"><span class="pre">run()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.chain"><code class="docutils literal notranslate"><span class="pre">chain()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.prune"><code class="docutils literal notranslate"><span class="pre">prune()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.dag"><code class="docutils literal notranslate"><span class="pre">dag()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.rerun"><code class="docutils literal notranslate"><span class="pre">rerun()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.rerun_dag"><code class="docutils literal notranslate"><span class="pre">rerun_dag()</span></code></a></li>
@@ -119,22 +119,54 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.stats"><code class="docutils literal notranslate"><span class="pre">stats()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.estimate"><code class="docutils literal notranslate"><span class="pre">estimate()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.add_claim"><code class="docutils literal notranslate"><span class="pre">add_claim()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.add_claims"><code class="docutils literal notranslate"><span class="pre">add_claims()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.claims_batch"><code class="docutils literal notranslate"><span class="pre">claims_batch()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.list_claims"><code class="docutils literal notranslate"><span class="pre">list_claims()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.verify_claim"><code class="docutils literal notranslate"><span class="pre">verify_claim()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.verify_all_claims"><code class="docutils literal notranslate"><span class="pre">verify_all_claims()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.export_claims_json"><code class="docutils literal notranslate"><span class="pre">export_claims_json()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.export_manuscript_claims"><code class="docutils literal notranslate"><span class="pre">export_manuscript_claims()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.export_manuscript_tex"><code class="docutils literal notranslate"><span class="pre">export_manuscript_tex()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.export_manuscript_hints"><code class="docutils literal notranslate"><span class="pre">export_manuscript_hints()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.export_live_paper_bundle"><code class="docutils literal notranslate"><span class="pre">export_live_paper_bundle()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.register_intermediate"><code class="docutils literal notranslate"><span class="pre">register_intermediate()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.remove_claim"><code class="docutils literal notranslate"><span class="pre">remove_claim()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.supersede_claim"><code class="docutils literal notranslate"><span class="pre">supersede_claim()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.sync_claims"><code class="docutils literal notranslate"><span class="pre">sync_claims()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec"><code class="docutils literal notranslate"><span class="pre">ClaimSpec</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec.file_path"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.file_path</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec.claim_type"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.claim_type</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec.claim_id"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.claim_id</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec.line_number"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.line_number</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec.claim_value"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.claim_value</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec.source_file"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.source_file</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec.source_session"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.source_session</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec.value"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.value</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec.source_keys"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.source_keys</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec.tolerance"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.tolerance</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec.metadata"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.metadata</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec.source_references"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.source_references</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec.supports"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.supports</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec.from_dict"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.from_dict()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec.__init__"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.__init__()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.confirm_source"><code class="docutils literal notranslate"><span class="pre">confirm_source()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.claim_diff"><code class="docutils literal notranslate"><span class="pre">claim_diff()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.origin"><code class="docutils literal notranslate"><span class="pre">origin()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.add_citation"><code class="docutils literal notranslate"><span class="pre">add_citation()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.list_citations"><code class="docutils literal notranslate"><span class="pre">list_citations()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.verify_citations"><code class="docutils literal notranslate"><span class="pre">verify_citations()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.verify_all_citations"><code class="docutils literal notranslate"><span class="pre">verify_all_citations()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.register_citations"><code class="docutils literal notranslate"><span class="pre">register_citations()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.check_citations"><code class="docutils literal notranslate"><span class="pre">check_citations()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.title_similarity"><code class="docutils literal notranslate"><span class="pre">title_similarity()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.normalize_title"><code class="docutils literal notranslate"><span class="pre">normalize_title()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.register_source"><code class="docutils literal notranslate"><span class="pre">register_source()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.unregister_source"><code class="docutils literal notranslate"><span class="pre">unregister_source()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.list_sources"><code class="docutils literal notranslate"><span class="pre">list_sources()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.is_grounded"><code class="docutils literal notranslate"><span class="pre">is_grounded()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.is_claim_grounded"><code class="docutils literal notranslate"><span class="pre">is_claim_grounded()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.load_sources_manifest"><code class="docutils literal notranslate"><span class="pre">load_sources_manifest()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.resolve_sources_path"><code class="docutils literal notranslate"><span class="pre">resolve_sources_path()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest"><code class="docutils literal notranslate"><span class="pre">SourcesManifest</span></code></a><ul>
@@ -145,24 +177,49 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest.signature"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.signature</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest.signing_enforced"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.signing_enforced</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest.signature_valid"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.signature_valid</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest.signature_state"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.signature_state</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest.found"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.found</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest.valid_entries"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.valid_entries</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest.invalid_entries"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.invalid_entries</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest.trusted"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.trusted</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest.problem"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.problem</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest.active"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.active</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest.anchor_paths"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.anchor_paths()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest.pinned_for"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.pinned_for()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest.__init__"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.__init__()</span></code></a></li>
 </ul>
 </li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.verify_levels"><code class="docutils literal notranslate"><span class="pre">verify_levels()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.claim_level_history"><code class="docutils literal notranslate"><span class="pre">claim_level_history()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.verdict_of"><code class="docutils literal notranslate"><span class="pre">verdict_of()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.lint_project"><code class="docutils literal notranslate"><span class="pre">lint_project()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.write_source_version"><code class="docutils literal notranslate"><span class="pre">write_source_version()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.stamp"><code class="docutils literal notranslate"><span class="pre">stamp()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.list_stamps"><code class="docutils literal notranslate"><span class="pre">list_stamps()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.check_stamp"><code class="docutils literal notranslate"><span class="pre">check_stamp()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.git_state"><code class="docutils literal notranslate"><span class="pre">git_state()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.verify_git"><code class="docutils literal notranslate"><span class="pre">verify_git()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.capture_source_references"><code class="docutils literal notranslate"><span class="pre">capture_source_references()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.verify_source_references"><code class="docutils literal notranslate"><span class="pre">verify_source_references()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.hash_file"><code class="docutils literal notranslate"><span class="pre">hash_file()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.hash_directory"><code class="docutils literal notranslate"><span class="pre">hash_directory()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.mermaid"><code class="docutils literal notranslate"><span class="pre">mermaid()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.init_examples"><code class="docutils literal notranslate"><span class="pre">init_examples()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.on_session_start"><code class="docutils literal notranslate"><span class="pre">on_session_start()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.on_session_close"><code class="docutils literal notranslate"><span class="pre">on_session_close()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.recover_journals"><code class="docutils literal notranslate"><span class="pre">recover_journals()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.project_root"><code class="docutils literal notranslate"><span class="pre">project_root()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.project_root_info"><code class="docutils literal notranslate"><span class="pre">project_root_info()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.rebase_store"><code class="docutils literal notranslate"><span class="pre">rebase_store()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.recorded_roots"><code class="docutils literal notranslate"><span class="pre">recorded_roots()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.adopt_worktree"><code class="docutils literal notranslate"><span class="pre">adopt_worktree()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.declare_exception"><code class="docutils literal notranslate"><span class="pre">declare_exception()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.declare_withheld"><code class="docutils literal notranslate"><span class="pre">declare_withheld()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ingest_offline_run"><code class="docutils literal notranslate"><span class="pre">ingest_offline_run()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.read_offline_manifest"><code class="docutils literal notranslate"><span class="pre">read_offline_manifest()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.write_offline_manifest"><code class="docutils literal notranslate"><span class="pre">write_offline_manifest()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.project_store"><code class="docutils literal notranslate"><span class="pre">project_store()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.store_target"><code class="docutils literal notranslate"><span class="pre">store_target()</span></code></a></li>
 </ul>
 </li>
 </ul>
@@ -199,18 +256,22 @@
 </div>
           <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
            <div itemprop="articleBody">
-             
+
   <h1>Source code for scitex_clew._claim._verify</h1><div class="highlight"><pre>
 <span></span><span class="ch">#!/usr/bin/env python3</span>
-<span class="c1"># -*- coding: utf-8 -*-</span>
 <span class="sd">"""Claim verification — verify_claim, verify_all_claims, verify_claims_dag."""</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">__future__</span><span class="w"> </span><span class="kn">import</span> <span class="n">annotations</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">collections.abc</span><span class="w"> </span><span class="kn">import</span> <span class="n">Iterable</span><span class="p">,</span> <span class="n">Mapping</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">List</span><span class="p">,</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Union</span>
 
+<span class="kn">from</span><span class="w"> </span><span class="nn">.._core._times</span><span class="w"> </span><span class="kn">import</span> <span class="n">shown</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.._db</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_db</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.._db._paths</span><span class="w"> </span><span class="kn">import</span> <span class="n">_find_project_root</span><span class="p">,</span> <span class="n">with_project_root</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">._chain_findings</span><span class="w"> </span><span class="kn">import</span> <span class="n">add_chain_findings</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">._classify</span><span class="w"> </span><span class="kn">import</span> <span class="n">_classify_claim</span>  <span class="c1"># noqa: F401 - imported from here by _gate_plugin</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">._model</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
     <span class="n">ClaimVerification</span><span class="p">,</span>
     <span class="n">VerificationResult</span><span class="p">,</span>
@@ -219,16 +280,22 @@
     <span class="n">_update_claim_status</span><span class="p">,</span>
 <span class="p">)</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">._register</span><span class="w"> </span><span class="kn">import</span> <span class="n">list_claims</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">._store</span><span class="w"> </span><span class="kn">import</span> <span class="n">with_shared_claims_store</span>
 
 
 <div class="viewcode-block" id="verify_claim">
 <a class="viewcode-back" href="../../../api/scitex_clew.html#scitex_clew.verify_claim">[docs]</a>
+<span class="nd">@with_project_root</span>
+<span class="nd">@with_shared_claims_store</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">verify_claim</span><span class="p">(</span>
     <span class="n">claim_id_or_location</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-    <span class="n">hash_cache</span><span class="p">:</span> <span class="s2">"Optional[Dict[str, str]]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="n">chain_cache</span><span class="p">:</span> <span class="s2">"Optional[Dict[str, object]]"</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Dict</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Verify a specific claim by checking its source against the verification chain.</span>
+    <span class="n">hash_cache</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">chain_cache</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">object</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">env_cache</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">records</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+    <span class="n">_pass</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Verify a claim: its own sources, then the claims it rests on.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
@@ -246,11 +313,31 @@
 <span class="sd">        multiple claims is executed at most once per :func:`verify_all_claims`</span>
 <span class="sd">        pass. Pass ``None`` (default) to disable memoization — direct callers</span>
 <span class="sd">        are unaffected.</span>
+<span class="sd">    env_cache : dict or None, optional</span>
+<span class="sd">        Per-pass cache of this environment's installed distributions (see</span>
+<span class="sd">        :func:`scitex_clew._chain._env_requirements.current_distribution`).</span>
+<span class="sd">    records : PassRecords or None, optional</span>
+<span class="sd">        Per-pass read cache of the provenance store</span>
+<span class="sd">        (:func:`scitex_clew._chain._pass_cache.pass_records`). When provided,</span>
+<span class="sd">        a run shared by several claims' pruned graphs is read from the store once</span>
+<span class="sd">        per pass. ``None`` (default) uses a cache scoped to this claim.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
 <span class="sd">    dict</span>
 <span class="sd">        Verification result with claim details and chain status.</span>
+<span class="sd">        ``environment_findings`` lists the pruned graph's environment requirements</span>
+<span class="sd">        that are not reproducible from the record (a distribution installed</span>
+<span class="sd">        from a local build, edited after installation, or with other content</span>
+<span class="sd">        here under the same version); empty when all are reproducible.</span>
+<span class="sd">        ``child_processes`` lists the programs its runs started whose reads</span>
+<span class="sd">        were not recorded (absent when there are none).</span>
+<span class="sd">        ``supports`` (when the claim has supports) holds one finding per</span>
+<span class="sd">        support (see :mod:`._support_pass`); ``_pass`` is the</span>
+<span class="sd">        :class:`~._support_pass.VerifyPass` that memoises upstream claims</span>
+<span class="sd">        (one is made when omitted).</span>
+<span class="sd">        ``facts`` says apart whether the value matches its file and whether a</span>
+<span class="sd">        run is known that made the file (see :mod:`._facts`).</span>
 <span class="sd">    """</span>
     <span class="n">db</span> <span class="o">=</span> <span class="n">get_db</span><span class="p">()</span>
     <span class="n">_ensure_claims_table</span><span class="p">(</span><span class="n">db</span><span class="p">)</span>
@@ -261,13 +348,61 @@
             <span class="s2">"status"</span><span class="p">:</span> <span class="s2">"not_found"</span><span class="p">,</span>
             <span class="s2">"message"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"No claim found for '</span><span class="si">{</span><span class="n">claim_id_or_location</span><span class="si">}</span><span class="s2">'"</span><span class="p">,</span>
         <span class="p">}</span>
+    <span class="n">result</span> <span class="o">=</span> <span class="n">_verify_own</span><span class="p">(</span><span class="n">claim</span><span class="p">,</span> <span class="n">db</span><span class="p">,</span> <span class="n">hash_cache</span><span class="p">,</span> <span class="n">chain_cache</span><span class="p">,</span> <span class="n">env_cache</span><span class="p">,</span> <span class="n">records</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">claim</span><span class="o">.</span><span class="n">supports</span><span class="p">:</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">._support_pass</span><span class="w"> </span><span class="kn">import</span> <span class="n">VerifyPass</span><span class="p">,</span> <span class="n">apply_support_status</span>
 
+        <span class="k">if</span> <span class="n">_pass</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">_pass</span> <span class="o">=</span> <span class="n">VerifyPass</span><span class="p">(</span><span class="n">hash_cache</span><span class="o">=</span><span class="n">hash_cache</span><span class="p">,</span> <span class="n">env_cache</span><span class="o">=</span><span class="n">env_cache</span><span class="p">)</span>
+        <span class="n">result</span><span class="p">[</span><span class="s2">"supports"</span><span class="p">]</span> <span class="o">=</span> <span class="n">_pass</span><span class="o">.</span><span class="n">support_findings</span><span class="p">(</span><span class="n">claim</span><span class="p">)</span>
+        <span class="n">apply_support_status</span><span class="p">(</span><span class="n">claim</span><span class="p">,</span> <span class="n">result</span><span class="p">,</span> <span class="n">db</span><span class="p">)</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">._facts</span><span class="w"> </span><span class="kn">import</span> <span class="n">claim_facts</span>
+
+    <span class="n">result</span><span class="p">[</span><span class="s2">"facts"</span><span class="p">]</span> <span class="o">=</span> <span class="n">claim_facts</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="n">db</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">result</span></div>
+
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_verify_own</span><span class="p">(</span><span class="n">claim</span><span class="p">,</span> <span class="n">db</span><span class="p">,</span> <span class="n">hash_cache</span><span class="p">,</span> <span class="n">chain_cache</span><span class="p">,</span> <span class="n">env_cache</span><span class="p">,</span> <span class="n">records</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">dict</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""A claim's own check: source references, source file, value and chain."""</span>
     <span class="n">result</span> <span class="o">=</span> <span class="p">{</span>
         <span class="s2">"claim"</span><span class="p">:</span> <span class="n">claim</span><span class="o">.</span><span class="n">to_dict</span><span class="p">(),</span>
         <span class="s2">"source_verified"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
         <span class="s2">"chain_verified"</span><span class="p">:</span> <span class="kc">False</span><span class="p">,</span>
         <span class="s2">"details"</span><span class="p">:</span> <span class="p">[],</span>
     <span class="p">}</span>
+
+    <span class="k">if</span> <span class="n">claim</span><span class="o">.</span><span class="n">source_references</span><span class="p">:</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">.._core._source_reference</span><span class="w"> </span><span class="kn">import</span> <span class="n">verify_source_references</span>
+
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">references</span> <span class="o">=</span> <span class="n">verify_source_references</span><span class="p">(</span>
+                <span class="n">claim</span><span class="o">.</span><span class="n">source_references</span><span class="p">,</span> <span class="n">_find_project_root</span><span class="p">(),</span> <span class="n">hash_cache</span><span class="o">=</span><span class="n">hash_cache</span>
+            <span class="p">)</span>
+        <span class="k">except</span> <span class="p">(</span><span class="ne">OSError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">)</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+            <span class="n">result</span><span class="p">[</span><span class="s2">"source_reference_error"</span><span class="p">]</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">error</span><span class="p">)</span>
+            <span class="n">result</span><span class="p">[</span><span class="s2">"details"</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"Source references could not be verified."</span><span class="p">)</span>
+            <span class="n">_update_claim_status</span><span class="p">(</span><span class="n">claim</span><span class="o">.</span><span class="n">claim_id</span><span class="p">,</span> <span class="s2">"suspect"</span><span class="p">,</span> <span class="n">db</span><span class="p">)</span>
+            <span class="n">result</span><span class="p">[</span><span class="s2">"claim"</span><span class="p">][</span><span class="s2">"status"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"suspect"</span>
+            <span class="k">return</span> <span class="n">result</span>
+        <span class="n">result</span><span class="p">[</span><span class="s2">"source_references"</span><span class="p">]</span> <span class="o">=</span> <span class="n">references</span>
+        <span class="n">failed</span> <span class="o">=</span> <span class="p">{</span><span class="n">ref</span><span class="p">[</span><span class="s2">"status"</span><span class="p">]</span> <span class="k">for</span> <span class="n">ref</span> <span class="ow">in</span> <span class="n">references</span><span class="p">}</span> <span class="o">-</span> <span class="p">{</span><span class="s2">"verified"</span><span class="p">}</span>
+        <span class="k">if</span> <span class="n">failed</span><span class="p">:</span>
+            <span class="k">if</span> <span class="s2">"missing"</span> <span class="ow">in</span> <span class="n">failed</span><span class="p">:</span>
+                <span class="n">result</span><span class="p">[</span><span class="s2">"details"</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"One or more source references are missing."</span><span class="p">)</span>
+            <span class="k">if</span> <span class="s2">"mismatch"</span> <span class="ow">in</span> <span class="n">failed</span><span class="p">:</span>
+                <span class="n">result</span><span class="p">[</span><span class="s2">"details"</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"One or more source reference hashes differ."</span><span class="p">)</span>
+            <span class="n">status</span> <span class="o">=</span> <span class="s2">"mismatch"</span> <span class="k">if</span> <span class="s2">"mismatch"</span> <span class="ow">in</span> <span class="n">failed</span> <span class="k">else</span> <span class="s2">"missing"</span>
+            <span class="n">_update_claim_status</span><span class="p">(</span><span class="n">claim</span><span class="o">.</span><span class="n">claim_id</span><span class="p">,</span> <span class="n">status</span><span class="p">,</span> <span class="n">db</span><span class="p">)</span>
+            <span class="n">result</span><span class="p">[</span><span class="s2">"claim"</span><span class="p">][</span><span class="s2">"status"</span><span class="p">]</span> <span class="o">=</span> <span class="n">status</span>
+            <span class="k">return</span> <span class="n">result</span>
+
+    <span class="k">if</span> <span class="n">claim</span><span class="o">.</span><span class="n">source_change</span><span class="p">:</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">._source_change</span><span class="w"> </span><span class="kn">import</span> <span class="n">describe</span>
+
+        <span class="n">message</span> <span class="o">=</span> <span class="n">describe</span><span class="p">(</span><span class="n">claim</span><span class="o">.</span><span class="n">source_change</span><span class="p">)</span>
+        <span class="n">result</span><span class="p">[</span><span class="s2">"source_change"</span><span class="p">]</span> <span class="o">=</span> <span class="p">{</span><span class="o">**</span><span class="n">claim</span><span class="o">.</span><span class="n">source_change</span><span class="p">,</span> <span class="s2">"message"</span><span class="p">:</span> <span class="n">message</span><span class="p">}</span>
+        <span class="n">result</span><span class="p">[</span><span class="s2">"details"</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"source changed: </span><span class="si">{</span><span class="n">message</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 
     <span class="c1"># Check source file exists and hash matches</span>
     <span class="k">if</span> <span class="n">claim</span><span class="o">.</span><span class="n">source_file</span><span class="p">:</span>
@@ -278,14 +413,25 @@
             <span class="n">result</span><span class="p">[</span><span class="s2">"claim"</span><span class="p">][</span><span class="s2">"status"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"missing"</span>
             <span class="k">return</span> <span class="n">result</span>
 
-        <span class="kn">from</span><span class="w"> </span><span class="nn">.._hash</span><span class="w"> </span><span class="kn">import</span> <span class="n">hash_file</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">.._hash</span><span class="w"> </span><span class="kn">import</span> <span class="n">hash_file</span><span class="p">,</span> <span class="n">hashes_match</span>
 
         <span class="n">current_hash</span> <span class="o">=</span> <span class="n">hash_file</span><span class="p">(</span><span class="n">source_path</span><span class="p">,</span> <span class="n">hash_cache</span><span class="o">=</span><span class="n">hash_cache</span><span class="p">)</span>
-        <span class="k">if</span> <span class="p">(</span>
-            <span class="n">claim</span><span class="o">.</span><span class="n">source_hash</span>
-            <span class="ow">and</span> <span class="n">current_hash</span><span class="p">[:</span> <span class="nb">len</span><span class="p">(</span><span class="n">claim</span><span class="o">.</span><span class="n">source_hash</span><span class="p">)]</span>
-            <span class="o">==</span> <span class="n">claim</span><span class="o">.</span><span class="n">source_hash</span><span class="p">[:</span> <span class="nb">len</span><span class="p">(</span><span class="n">current_hash</span><span class="p">)]</span>
-        <span class="p">):</span>
+        <span class="k">if</span> <span class="n">hashes_match</span><span class="p">(</span><span class="n">claim</span><span class="o">.</span><span class="n">source_hash</span><span class="p">,</span> <span class="n">current_hash</span><span class="p">):</span>
+            <span class="kn">from</span><span class="w"> </span><span class="nn">.._observers._gaps</span><span class="w"> </span><span class="kn">import</span> <span class="n">gap_for</span>
+
+            <span class="n">gap</span> <span class="o">=</span> <span class="n">gap_for</span><span class="p">(</span><span class="n">source_path</span><span class="p">,</span> <span class="n">current_hash</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">gap</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="c1"># This exact content was saved while the store was</span>
+                <span class="c1"># unavailable, so no record backs it. A claim must never</span>
+                <span class="c1"># verify without its record: UNVERIFIED in both modes.</span>
+                <span class="n">result</span><span class="p">[</span><span class="s2">"provenance_gap"</span><span class="p">]</span> <span class="o">=</span> <span class="n">gap</span>
+                <span class="n">result</span><span class="p">[</span><span class="s2">"details"</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">"Provenance gap: saved at </span><span class="si">{</span><span class="n">shown</span><span class="p">(</span><span class="n">gap</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'at_utc'</span><span class="p">)</span><span class="w"> </span><span class="ow">or</span><span class="w"> </span><span class="n">gap</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'at'</span><span class="p">))</span><span class="si">}</span><span class="s2"> without a record "</span>
+                    <span class="sa">f</span><span class="s2">"(</span><span class="si">{</span><span class="n">gap</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">'reason'</span><span class="p">)</span><span class="si">}</span><span class="s2">); re-save it with the store available"</span>
+                <span class="p">)</span>
+                <span class="n">_update_claim_status</span><span class="p">(</span><span class="n">claim</span><span class="o">.</span><span class="n">claim_id</span><span class="p">,</span> <span class="s2">"unrecorded"</span><span class="p">,</span> <span class="n">db</span><span class="p">)</span>
+                <span class="n">result</span><span class="p">[</span><span class="s2">"claim"</span><span class="p">][</span><span class="s2">"status"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"unrecorded"</span>
+                <span class="k">return</span> <span class="n">result</span>
             <span class="n">result</span><span class="p">[</span><span class="s2">"source_verified"</span><span class="p">]</span> <span class="o">=</span> <span class="kc">True</span>
             <span class="n">result</span><span class="p">[</span><span class="s2">"details"</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"Source file hash matches"</span><span class="p">)</span>
         <span class="k">else</span><span class="p">:</span>
@@ -296,7 +442,21 @@
             <span class="n">result</span><span class="p">[</span><span class="s2">"claim"</span><span class="p">][</span><span class="s2">"status"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"mismatch"</span>
             <span class="k">return</span> <span class="n">result</span>
 
-    <span class="c1"># Verify the chain if we have a source file</span>
+    <span class="c1"># The claimed VALUE: text vs registered value, a located value vs its</span>
+    <span class="c1"># source, and a locator-free value justified by search or reported</span>
+    <span class="c1"># unchecked (see _claim._value_check). A contradicted value stops here.</span>
+    <span class="k">if</span> <span class="n">claim</span><span class="o">.</span><span class="n">source_file</span><span class="p">:</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">._value_check</span><span class="w"> </span><span class="kn">import</span> <span class="n">check_claim_value</span>
+
+        <span class="n">stop_status</span> <span class="o">=</span> <span class="n">check_claim_value</span><span class="p">(</span><span class="n">claim</span><span class="p">,</span> <span class="n">result</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">stop_status</span><span class="p">:</span>
+            <span class="n">_update_claim_status</span><span class="p">(</span><span class="n">claim</span><span class="o">.</span><span class="n">claim_id</span><span class="p">,</span> <span class="n">stop_status</span><span class="p">,</span> <span class="n">db</span><span class="p">)</span>
+            <span class="n">result</span><span class="p">[</span><span class="s2">"claim"</span><span class="p">][</span><span class="s2">"status"</span><span class="p">]</span> <span class="o">=</span> <span class="n">stop_status</span>
+            <span class="k">return</span> <span class="n">result</span>
+
+    <span class="c1"># Verify the chain if we have a source file. Only the claim's minimal</span>
+    <span class="c1"># pruned graph is checked: the runs and files on a path to the source, so a</span>
+    <span class="c1"># changed sibling output elsewhere in a run never stales this claim.</span>
     <span class="k">if</span> <span class="n">claim</span><span class="o">.</span><span class="n">source_file</span><span class="p">:</span>
         <span class="kn">from</span><span class="w"> </span><span class="nn">.._chain</span><span class="w"> </span><span class="kn">import</span> <span class="n">verify_chain</span>
 
@@ -307,34 +467,92 @@
             <span class="k">if</span> <span class="n">chain_cache</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">chain_key</span> <span class="ow">in</span> <span class="n">chain_cache</span><span class="p">:</span>
                 <span class="n">chain</span> <span class="o">=</span> <span class="n">chain_cache</span><span class="p">[</span><span class="n">chain_key</span><span class="p">]</span>
             <span class="k">else</span><span class="p">:</span>
-                <span class="n">chain</span> <span class="o">=</span> <span class="n">verify_chain</span><span class="p">(</span><span class="n">claim</span><span class="o">.</span><span class="n">source_file</span><span class="p">)</span>
+                <span class="n">chain</span> <span class="o">=</span> <span class="n">verify_chain</span><span class="p">(</span>
+                    <span class="n">claim</span><span class="o">.</span><span class="n">source_file</span><span class="p">,</span>
+                    <span class="n">minimal</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+                    <span class="n">db_factory</span><span class="o">=</span><span class="n">get_db</span> <span class="k">if</span> <span class="n">records</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="n">records</span><span class="p">),</span>
+                <span class="p">)</span>
                 <span class="k">if</span> <span class="n">chain_cache</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
                     <span class="n">chain_cache</span><span class="p">[</span><span class="n">chain_key</span><span class="p">]</span> <span class="o">=</span> <span class="n">chain</span>
             <span class="n">result</span><span class="p">[</span><span class="s2">"chain_verified"</span><span class="p">]</span> <span class="o">=</span> <span class="n">chain</span><span class="o">.</span><span class="n">is_verified</span>
+            <span class="kn">from</span><span class="w"> </span><span class="nn">.._chain._types</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+                <span class="n">changed_files</span><span class="p">,</span>
+                <span class="n">missing_external_paths</span><span class="p">,</span>
+                <span class="n">only_external_missing</span><span class="p">,</span>
+            <span class="p">)</span>
+
+            <span class="n">missing_external</span> <span class="o">=</span> <span class="n">missing_external_paths</span><span class="p">(</span><span class="n">chain</span><span class="o">.</span><span class="n">runs</span><span class="p">)</span>
+            <span class="k">if</span> <span class="n">missing_external</span><span class="p">:</span>
+                <span class="n">result</span><span class="p">[</span><span class="s2">"external_missing"</span><span class="p">]</span> <span class="o">=</span> <span class="n">missing_external</span>
+                <span class="n">result</span><span class="p">[</span><span class="s2">"external_only"</span><span class="p">]</span> <span class="o">=</span> <span class="n">only_external_missing</span><span class="p">(</span><span class="n">chain</span><span class="o">.</span><span class="n">runs</span><span class="p">)</span>
+                <span class="n">result</span><span class="p">[</span><span class="s2">"details"</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+                    <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">missing_external</span><span class="p">)</span><span class="si">}</span><span class="s2"> external input(s) missing on "</span>
+                    <span class="sa">f</span><span class="s2">"this machine: </span><span class="si">{</span><span class="n">missing_external</span><span class="p">[:</span><span class="mi">5</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
+                <span class="p">)</span>
+            <span class="n">_check_environment</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="n">chain</span><span class="p">,</span> <span class="n">env_cache</span><span class="p">)</span>
+            <span class="n">add_chain_findings</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="n">chain</span><span class="p">,</span> <span class="n">db</span> <span class="k">if</span> <span class="n">records</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">records</span><span class="p">)</span>
+            <span class="c1"># "no_lineage": no recorded run produced the source at all.</span>
+            <span class="c1"># Anything else that is not verified is a lineage that EXISTS but</span>
+            <span class="c1"># no longer holds (changed upstream input, failed run, ...).</span>
+            <span class="n">result</span><span class="p">[</span><span class="s2">"chain_status"</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span>
+                <span class="s2">"no_lineage"</span> <span class="k">if</span> <span class="ow">not</span> <span class="n">chain</span><span class="o">.</span><span class="n">runs</span> <span class="k">else</span> <span class="n">chain</span><span class="o">.</span><span class="n">status</span><span class="o">.</span><span class="n">value</span>
+            <span class="p">)</span>
             <span class="k">if</span> <span class="n">chain</span><span class="o">.</span><span class="n">is_verified</span><span class="p">:</span>
                 <span class="n">result</span><span class="p">[</span><span class="s2">"details"</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Chain verified (</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">chain</span><span class="o">.</span><span class="n">runs</span><span class="p">)</span><span class="si">}</span><span class="s2"> runs)"</span><span class="p">)</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="n">result</span><span class="p">[</span><span class="s2">"details"</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
                     <span class="sa">f</span><span class="s2">"Chain verification failed (</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">chain</span><span class="o">.</span><span class="n">failed_runs</span><span class="p">)</span><span class="si">}</span><span class="s2"> failed runs)"</span>
                 <span class="p">)</span>
+                <span class="n">changed</span> <span class="o">=</span> <span class="n">changed_files</span><span class="p">(</span><span class="n">chain</span><span class="o">.</span><span class="n">runs</span><span class="p">,</span> <span class="n">_find_project_root</span><span class="p">()</span><span class="o">.</span><span class="n">resolve</span><span class="p">())</span>
+                <span class="k">if</span> <span class="n">changed</span><span class="p">:</span>
+                    <span class="n">result</span><span class="p">[</span><span class="s2">"changed_files"</span><span class="p">]</span> <span class="o">=</span> <span class="n">changed</span>
         <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
+            <span class="c1"># Never OK: a claim whose lineage could not be checked is not a</span>
+            <span class="c1"># verified claim (it classifies as VERIFY_ERROR in both modes).</span>
+            <span class="n">result</span><span class="p">[</span><span class="s2">"chain_status"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"error"</span>
+            <span class="n">result</span><span class="p">[</span><span class="s2">"chain_error"</span><span class="p">]</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span>
             <span class="n">result</span><span class="p">[</span><span class="s2">"details"</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Chain verification error: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 
-    <span class="c1"># Update status</span>
-    <span class="k">if</span> <span class="n">result</span><span class="p">[</span><span class="s2">"source_verified"</span><span class="p">]</span> <span class="ow">and</span> <span class="n">result</span><span class="p">[</span><span class="s2">"chain_verified"</span><span class="p">]:</span>
+    <span class="c1"># Update status. A claim whose stated value could not be checked, or whose</span>
+    <span class="c1"># runs have unrecorded reads (their own or a program's), is not "verified" (green)</span>
+    <span class="c1"># whatever its hash and chain say: it is "suspect".</span>
+    <span class="k">if</span> <span class="p">(</span>
+        <span class="n">result</span><span class="p">[</span><span class="s2">"source_verified"</span><span class="p">]</span>
+        <span class="ow">and</span> <span class="n">result</span><span class="p">[</span><span class="s2">"chain_verified"</span><span class="p">]</span>
+        <span class="ow">and</span> <span class="s2">"value_unchecked"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">result</span>
+        <span class="ow">and</span> <span class="s2">"child_processes"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">result</span>
+        <span class="ow">and</span> <span class="s2">"unrecorded_reads"</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">result</span>
+    <span class="p">):</span>
         <span class="n">_update_claim_status</span><span class="p">(</span><span class="n">claim</span><span class="o">.</span><span class="n">claim_id</span><span class="p">,</span> <span class="s2">"verified"</span><span class="p">,</span> <span class="n">db</span><span class="p">)</span>
         <span class="n">result</span><span class="p">[</span><span class="s2">"claim"</span><span class="p">][</span><span class="s2">"status"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"verified"</span>
     <span class="k">elif</span> <span class="n">result</span><span class="p">[</span><span class="s2">"source_verified"</span><span class="p">]:</span>
         <span class="n">_update_claim_status</span><span class="p">(</span><span class="n">claim</span><span class="o">.</span><span class="n">claim_id</span><span class="p">,</span> <span class="s2">"suspect"</span><span class="p">,</span> <span class="n">db</span><span class="p">)</span>
         <span class="n">result</span><span class="p">[</span><span class="s2">"claim"</span><span class="p">][</span><span class="s2">"status"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"suspect"</span>
 
-    <span class="k">return</span> <span class="n">result</span></div>
+    <span class="k">return</span> <span class="n">result</span>
 
 
+<span class="k">def</span><span class="w"> </span><span class="nf">_check_environment</span><span class="p">(</span><span class="n">result</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">chain</span><span class="p">,</span> <span class="n">env_cache</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Record the claim's pruned-graph non-reproducible environment requirements."""</span>
+    <span class="n">pruned</span> <span class="o">=</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">chain</span><span class="p">,</span> <span class="s2">"pruned"</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">pruned</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">chain</span><span class="o">.</span><span class="n">runs</span><span class="p">:</span>
+        <span class="k">return</span>
+    <span class="n">findings</span> <span class="o">=</span> <span class="n">pruned</span><span class="o">.</span><span class="n">environment_findings</span><span class="p">(</span><span class="n">cache</span><span class="o">=</span><span class="n">env_cache</span><span class="p">)</span>
+    <span class="n">result</span><span class="p">[</span><span class="s2">"environment_findings"</span><span class="p">]</span> <span class="o">=</span> <span class="n">findings</span>
+    <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">findings</span><span class="p">:</span>
+        <span class="n">result</span><span class="p">[</span><span class="s2">"details"</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
+            <span class="sa">f</span><span class="s2">"environment: </span><span class="si">{</span><span class="n">f</span><span class="p">[</span><span class="s1">'distribution'</span><span class="p">]</span><span class="si">}</span><span class="s2">==</span><span class="si">{</span><span class="n">f</span><span class="p">[</span><span class="s1">'version'</span><span class="p">]</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">f</span><span class="p">[</span><span class="s1">'kind'</span><span class="p">]</span><span class="si">}</span><span class="s2">: "</span>
+            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">f</span><span class="p">[</span><span class="s1">'message'</span><span class="p">]</span><span class="si">}</span><span class="s2">"</span>
+        <span class="p">)</span>
 
+
+<span class="nd">@with_project_root</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">verify_claims_dag</span><span class="p">(</span>
-    <span class="n">file_path</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="n">claim_type</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">file_path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">claim_type</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="o">*</span><span class="p">,</span>
+    <span class="n">minimal</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+    <span class="n">level</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">1</span><span class="p">,</span>
 <span class="p">):</span>
 <span class="w">    </span><span class="sd">"""Build a unified DAG from all claims, tracing each back to its source.</span>
 
@@ -344,16 +562,20 @@
 <span class="sd">        Filter claims by manuscript file path.</span>
 <span class="sd">    claim_type : str, optional</span>
 <span class="sd">        Filter claims by type.</span>
+<span class="sd">    minimal : bool, optional</span>
+<span class="sd">        Restrict to the claims' file-level pruned graph (see</span>
+<span class="sd">        :mod:`scitex_clew._chain._prune`).</span>
+<span class="sd">    level : int, optional</span>
+<span class="sd">        Prune level when ``minimal``.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
 <span class="sd">    DAGVerification</span>
 <span class="sd">        Unified verification result covering all claim source chains merged.</span>
 <span class="sd">    """</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">.._chain</span><span class="w"> </span><span class="kn">import</span> <span class="n">DAGVerification</span><span class="p">,</span> <span class="n">VerificationStatus</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">.._chain</span><span class="w"> </span><span class="kn">import</span> <span class="n">verify_dag</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">.._chain</span><span class="w"> </span><span class="kn">import</span> <span class="n">DAGVerification</span><span class="p">,</span> <span class="n">VerificationStatus</span><span class="p">,</span> <span class="n">verify_dag</span>
 
-    <span class="n">claims</span> <span class="o">=</span> <span class="n">list_claims</span><span class="p">(</span><span class="n">file_path</span><span class="o">=</span><span class="n">file_path</span><span class="p">,</span> <span class="n">claim_type</span><span class="o">=</span><span class="n">claim_type</span><span class="p">)</span>
+    <span class="n">claims</span> <span class="o">=</span> <span class="n">list_claims</span><span class="p">(</span><span class="n">file_path</span><span class="o">=</span><span class="n">file_path</span><span class="p">,</span> <span class="n">claim_type</span><span class="o">=</span><span class="n">claim_type</span><span class="p">,</span> <span class="n">limit</span><span class="o">=</span><span class="mi">10_000</span><span class="p">)</span>
 
     <span class="c1"># Collect unique source files from claims</span>
     <span class="n">source_files</span> <span class="o">=</span> <span class="p">[]</span>
@@ -370,89 +592,37 @@
             <span class="n">topological_order</span><span class="o">=</span><span class="p">[],</span>
         <span class="p">)</span>
 
-    <span class="k">return</span> <span class="n">verify_dag</span><span class="p">(</span><span class="n">source_files</span><span class="p">)</span>
-
-
-<span class="k">def</span><span class="w"> </span><span class="nf">_classify_claim</span><span class="p">(</span><span class="n">result</span><span class="p">:</span> <span class="n">Dict</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">strict</span><span class="p">:</span> <span class="nb">bool</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""Classify a single ``verify_claim`` result into an exit code.</span>
-
-<span class="sd">    Maps the per-claim verification outcome onto the documented fail-loud</span>
-<span class="sd">    exit-code contract in :mod:`scitex_clew._cli._exit_codes`. Returns the</span>
-<span class="sd">    code for *this one claim* (the caller reduces over the whole set).</span>
-
-<span class="sd">    Decision tree (per claim):</span>
-
-<span class="sd">    * No ``source_file`` linked → ``UNVERIFIED`` (the fabrication case: a</span>
-<span class="sd">      claim registered against nothing computable — exactly the hand-coded</span>
-<span class="sd">      ``results.json`` story).</span>
-<span class="sd">    * Source file gone → ``SOURCE_MISSING``.</span>
-<span class="sd">    * Stored hash != current hash → ``HASH_MISMATCH``.</span>
-<span class="sd">    * Source hash matches but the claim was never marked verified</span>
-<span class="sd">      (``verified_at`` is null AND status is still ``registered``) →</span>
-<span class="sd">      ``UNVERIFIED``.</span>
-<span class="sd">    * Source verified:</span>
-<span class="sd">        * non-strict → ``OK`` (hash match is the bar).</span>
-<span class="sd">        * strict and chain NOT verified → ``NO_LINEAGE`` (hand-written</span>
-<span class="sd">          leaf, no ``@stx.session`` provenance upstream).</span>
-<span class="sd">        * strict and chain verified → ``OK``.</span>
-<span class="sd">    """</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">.._cli._exit_codes</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
-        <span class="n">HASH_MISMATCH</span><span class="p">,</span>
-        <span class="n">NO_LINEAGE</span><span class="p">,</span>
-        <span class="n">OK</span><span class="p">,</span>
-        <span class="n">SOURCE_MISSING</span><span class="p">,</span>
-        <span class="n">UNVERIFIED</span><span class="p">,</span>
-    <span class="p">)</span>
-
-    <span class="n">claim</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"claim"</span><span class="p">,</span> <span class="p">{})</span>
-    <span class="n">status</span> <span class="o">=</span> <span class="n">claim</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"status"</span><span class="p">)</span>
-    <span class="n">source_file</span> <span class="o">=</span> <span class="n">claim</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"source_file"</span><span class="p">)</span>
-    <span class="n">verified_at</span> <span class="o">=</span> <span class="n">claim</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"verified_at"</span><span class="p">)</span>
-
-    <span class="c1"># No computable source at all — the canonical fabrication case.</span>
-    <span class="k">if</span> <span class="ow">not</span> <span class="n">source_file</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">UNVERIFIED</span>
-
-    <span class="k">if</span> <span class="n">status</span> <span class="o">==</span> <span class="s2">"missing"</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">SOURCE_MISSING</span>
-    <span class="k">if</span> <span class="n">status</span> <span class="o">==</span> <span class="s2">"mismatch"</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">HASH_MISMATCH</span>
-
-    <span class="k">if</span> <span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"source_verified"</span><span class="p">):</span>
-        <span class="k">if</span> <span class="n">strict</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"chain_verified"</span><span class="p">):</span>
-            <span class="k">return</span> <span class="n">NO_LINEAGE</span>
-        <span class="k">return</span> <span class="n">OK</span>
-
-    <span class="c1"># Source linked but neither verified nor explicitly failed: it was</span>
-    <span class="c1"># never put through a real verification pass (verified_at null).</span>
-    <span class="k">if</span> <span class="ow">not</span> <span class="n">verified_at</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">UNVERIFIED</span>
-
-    <span class="c1"># Fallback — any other not-verified state is treated as unverified.</span>
-    <span class="k">return</span> <span class="n">UNVERIFIED</span>
+    <span class="k">return</span> <span class="n">verify_dag</span><span class="p">(</span><span class="n">source_files</span><span class="p">,</span> <span class="n">minimal</span><span class="o">=</span><span class="n">minimal</span><span class="p">,</span> <span class="n">level</span><span class="o">=</span><span class="n">level</span><span class="p">)</span>
 
 
 <div class="viewcode-block" id="verify_all_claims">
 <a class="viewcode-back" href="../../../api/scitex_clew.html#scitex_clew.verify_all_claims">[docs]</a>
+<span class="nd">@with_project_root</span>
+<span class="nd">@with_shared_claims_store</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">verify_all_claims</span><span class="p">(</span>
-    <span class="n">file_path</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="n">claim_type</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">file_path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">claim_type</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="o">*</span><span class="p">,</span>
     <span class="n">strict</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-    <span class="n">config</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Path</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<span class="p">)</span> <span class="o">-&gt;</span> <span class="s2">"VerificationResult"</span><span class="p">:</span>
+    <span class="n">config</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">severity_overrides</span><span class="p">:</span> <span class="n">Mapping</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">object</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">require_support</span><span class="p">:</span> <span class="n">Iterable</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">VerificationResult</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Verify every registered claim and reduce to a fail-loud result.</span>
 
 <span class="sd">    This is the reusable core behind ``clew verify`` (claim-set mode). It</span>
 <span class="sd">    re-verifies each claim (re-hashing its source and, in ``strict`` mode,</span>
-<span class="sd">    checking upstream ``@stx.session`` lineage), updates each claim's stored</span>
-<span class="sd">    status as a side effect (via :func:`verify_claim`), and reduces the</span>
-<span class="sd">    per-claim outcomes to a single :class:`VerificationResult`.</span>
+<span class="sd">    checking upstream ``@stx.session`` lineage), then the claims it rests on</span>
+<span class="sd">    (its ``supports``, upstream first, each verified once per pass), updates</span>
+<span class="sd">    each claim's stored status as a side effect (via :func:`verify_claim`),</span>
+<span class="sd">    and reduces the per-claim outcomes to a single :class:`VerificationResult`.</span>
 
 <span class="sd">    Parameters</span>
 <span class="sd">    ----------</span>
 <span class="sd">    file_path : str, optional</span>
-<span class="sd">        Restrict to claims registered against this manuscript path.</span>
+<span class="sd">        Restrict to claims registered against this manuscript path. The</span>
+<span class="sd">        claims they rest on are verified whatever their path, but are</span>
+<span class="sd">        reported (and counted) only when they match.</span>
 <span class="sd">    claim_type : str, optional</span>
 <span class="sd">        Restrict to claims of this type.</span>
 <span class="sd">    strict : bool, optional</span>
@@ -464,6 +634,15 @@
 <span class="sd">    config : str or pathlib.Path, optional</span>
 <span class="sd">        Explicit ``.scitex/clew`` config file/dir overriding the resolved</span>
 <span class="sd">        user/project severity map (see :mod:`scitex_clew._core._config`).</span>
+<span class="sd">    severity_overrides : mapping, optional</span>
+<span class="sd">        ``{pattern_key: severity}`` applied over the config, like</span>
+<span class="sd">        ``resolve_severity(overrides=...)``. A pattern set here keeps that</span>
+<span class="sd">        severity under ``strict`` (``{"env_not_reproducible": "warning"}``</span>
+<span class="sd">        verifies strictly without failing a claim on its environment).</span>
+<span class="sd">    require_support : iterable of str, optional</span>
+<span class="sd">        Claim types that must rest on supports (e.g. ``["text"]``): such a</span>
+<span class="sd">        claim with none is ``UNSUPPORTED`` (an error). ``None`` (default)</span>
+<span class="sd">        reads ``verify.require_support`` from the config; off when unset.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
@@ -478,23 +657,18 @@
         <span class="n">KEY_BY_CODE</span><span class="p">,</span>
         <span class="n">NO_CLAIMS</span><span class="p">,</span>
         <span class="n">OK</span><span class="p">,</span>
-        <span class="n">UNSOURCED</span><span class="p">,</span>
         <span class="n">classify_exit</span><span class="p">,</span>
         <span class="n">name_of</span><span class="p">,</span>
         <span class="n">reason_of</span><span class="p">,</span>
         <span class="n">resolve_severity</span><span class="p">,</span>
     <span class="p">)</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">._support_pass</span><span class="w"> </span><span class="kn">import</span> <span class="n">VerifyPass</span><span class="p">,</span> <span class="n">resolve_require_support</span>
 
-    <span class="n">severities</span> <span class="o">=</span> <span class="n">resolve_severity</span><span class="p">(</span><span class="n">explicit</span><span class="o">=</span><span class="n">config</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="n">strict</span><span class="p">)</span>
-
-    <span class="c1"># Registered-source gate (opt-in): load the manifest ONCE per pass. When</span>
-    <span class="c1"># absent -&gt; None -&gt; gate inactive (zero behavior change). A malformed</span>
-    <span class="c1"># manifest fails loud (ValueError) rather than silently disabling the gate.</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">.._sources</span><span class="w"> </span><span class="kn">import</span> <span class="n">is_grounded</span><span class="p">,</span> <span class="n">load_sources_manifest</span>
-
-    <span class="n">manifest</span> <span class="o">=</span> <span class="n">load_sources_manifest</span><span class="p">()</span>
-    <span class="n">gate_active</span> <span class="o">=</span> <span class="n">manifest</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">manifest</span><span class="o">.</span><span class="n">active</span>
+    <span class="n">severities</span> <span class="o">=</span> <span class="n">resolve_severity</span><span class="p">(</span>
+        <span class="n">explicit</span><span class="o">=</span><span class="n">config</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="n">strict</span><span class="p">,</span> <span class="n">overrides</span><span class="o">=</span><span class="n">severity_overrides</span>
+    <span class="p">)</span>
     <span class="n">severity_view</span> <span class="o">=</span> <span class="p">{</span><span class="n">KEY_BY_CODE</span><span class="p">[</span><span class="n">code</span><span class="p">]:</span> <span class="n">lvl</span><span class="o">.</span><span class="n">value</span> <span class="k">for</span> <span class="n">code</span><span class="p">,</span> <span class="n">lvl</span> <span class="ow">in</span> <span class="n">severities</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
+    <span class="n">required</span> <span class="o">=</span> <span class="n">resolve_require_support</span><span class="p">(</span><span class="n">require_support</span><span class="p">,</span> <span class="n">config</span><span class="p">)</span>
 
     <span class="n">claims</span> <span class="o">=</span> <span class="n">list_claims</span><span class="p">(</span><span class="n">file_path</span><span class="o">=</span><span class="n">file_path</span><span class="p">,</span> <span class="n">claim_type</span><span class="o">=</span><span class="n">claim_type</span><span class="p">,</span> <span class="n">limit</span><span class="o">=</span><span class="mi">10_000</span><span class="p">)</span>
 
@@ -514,62 +688,51 @@
             <span class="n">warnings</span><span class="o">=</span><span class="n">warnings</span><span class="p">,</span>
         <span class="p">)</span>
 
-    <span class="c1"># Perf B: one hash_cache per pass so a source file shared by N claims is</span>
-    <span class="c1"># hashed exactly once (O(D) instead of O(C·D)).  The cache is fresh every</span>
-    <span class="c1"># call to verify_all_claims so a file changed between two independent passes</span>
-    <span class="c1"># is always re-hashed — no stale entries leak across passes.</span>
-    <span class="kn">from</span><span class="w"> </span><span class="nn">.._chain._hash_cache</span><span class="w"> </span><span class="kn">import</span> <span class="n">new_hash_cache</span>
+    <span class="c1"># One pass: per-pass hash / chain / environment / store-read caches, the</span>
+    <span class="c1"># registered-source gate loaded once, and the memo that verifies each</span>
+    <span class="c1"># claim (a reported one or an upstream support) exactly once.</span>
+    <span class="n">verify_pass</span> <span class="o">=</span> <span class="n">VerifyPass</span><span class="p">(</span>
+        <span class="n">strict</span><span class="o">=</span><span class="n">strict</span><span class="p">,</span> <span class="n">severities</span><span class="o">=</span><span class="n">severities</span><span class="p">,</span> <span class="n">require_support</span><span class="o">=</span><span class="n">required</span>
+    <span class="p">)</span>
 
-    <span class="n">hash_cache</span> <span class="o">=</span> <span class="n">new_hash_cache</span><span class="p">()</span>
-    <span class="c1"># Strict-mode chain memo: in strict mode, verify_chain(source_file) walks</span>
-    <span class="c1"># upstream provenance — O(depth) per unique source.  Claims sharing one</span>
-    <span class="c1"># source_file would otherwise re-walk the same chain O(C) times.  The memo</span>
-    <span class="c1"># is keyed by str(resolved source_file) and populated on first encounter so</span>
-    <span class="c1"># each unique chain is walked at most once per pass.  A fresh dict is</span>
-    <span class="c1"># created each call so no stale entries leak across independent passes.</span>
-    <span class="n">chain_cache</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">object</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
-
-    <span class="n">per_claim</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">ClaimVerification</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
-    <span class="n">per_codes</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">per_claim</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="n">ClaimVerification</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="n">per_codes</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
     <span class="n">verified</span> <span class="o">=</span> <span class="mi">0</span>
-    <span class="n">counts</span><span class="p">:</span> <span class="n">Dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
-
-    <span class="n">db</span> <span class="o">=</span> <span class="n">get_db</span><span class="p">()</span>
+    <span class="n">counts</span><span class="p">:</span> <span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">int</span><span class="p">]</span> <span class="o">=</span> <span class="p">{}</span>
 
     <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">claims</span><span class="p">:</span>
-        <span class="n">result</span> <span class="o">=</span> <span class="n">verify_claim</span><span class="p">(</span><span class="n">c</span><span class="o">.</span><span class="n">claim_id</span><span class="p">,</span> <span class="n">hash_cache</span><span class="o">=</span><span class="n">hash_cache</span><span class="p">,</span> <span class="n">chain_cache</span><span class="o">=</span><span class="n">chain_cache</span><span class="p">)</span>
-        <span class="n">code</span> <span class="o">=</span> <span class="n">_classify_claim</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="n">strict</span><span class="p">)</span>
-
-        <span class="c1"># Source gate: an otherwise-OK (link-verified) claim whose chain reaches</span>
-        <span class="c1"># NO registered source is DEMOTED to UNSOURCED. Hash/lineage failures</span>
-        <span class="c1"># already carry a stronger code and are never overridden here.</span>
-        <span class="n">gate_status</span> <span class="o">=</span> <span class="kc">None</span>
-        <span class="k">if</span> <span class="n">gate_active</span> <span class="ow">and</span> <span class="n">code</span> <span class="o">==</span> <span class="n">OK</span><span class="p">:</span>
-            <span class="k">if</span> <span class="ow">not</span> <span class="n">is_grounded</span><span class="p">(</span><span class="n">c</span><span class="p">,</span> <span class="n">manifest</span><span class="p">,</span> <span class="n">db</span><span class="p">):</span>
-                <span class="n">code</span> <span class="o">=</span> <span class="n">UNSOURCED</span>
-                <span class="n">gate_status</span> <span class="o">=</span> <span class="s2">"unsourced"</span>
-
-        <span class="n">per_codes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">code</span><span class="p">)</span>
-        <span class="n">cname</span> <span class="o">=</span> <span class="n">name_of</span><span class="p">(</span><span class="n">code</span><span class="p">)</span>
+        <span class="n">o</span> <span class="o">=</span> <span class="n">verify_pass</span><span class="o">.</span><span class="n">outcome</span><span class="p">(</span><span class="n">c</span><span class="o">.</span><span class="n">claim_id</span><span class="p">,</span> <span class="n">c</span><span class="p">)</span>
+        <span class="n">per_codes</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">o</span><span class="o">.</span><span class="n">warnings</span><span class="p">)</span>
+        <span class="n">per_codes</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">o</span><span class="o">.</span><span class="n">code</span><span class="p">)</span>
+        <span class="n">cname</span> <span class="o">=</span> <span class="n">name_of</span><span class="p">(</span><span class="n">o</span><span class="o">.</span><span class="n">code</span><span class="p">)</span>
         <span class="n">counts</span><span class="p">[</span><span class="n">cname</span><span class="p">]</span> <span class="o">=</span> <span class="n">counts</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">cname</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span>
-        <span class="k">if</span> <span class="n">code</span> <span class="o">==</span> <span class="n">OK</span><span class="p">:</span>
+        <span class="k">if</span> <span class="n">o</span><span class="o">.</span><span class="n">code</span> <span class="o">==</span> <span class="n">OK</span><span class="p">:</span>
             <span class="n">verified</span> <span class="o">+=</span> <span class="mi">1</span>
-
+        <span class="n">result</span> <span class="o">=</span> <span class="n">o</span><span class="o">.</span><span class="n">result</span>
         <span class="n">rclaim</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"claim"</span><span class="p">,</span> <span class="p">{})</span>
-        <span class="n">sev</span> <span class="o">=</span> <span class="s2">"ok"</span> <span class="k">if</span> <span class="n">code</span> <span class="o">==</span> <span class="n">OK</span> <span class="k">else</span> <span class="n">severities</span><span class="p">[</span><span class="n">code</span><span class="p">]</span><span class="o">.</span><span class="n">value</span>
         <span class="n">per_claim</span><span class="o">.</span><span class="n">append</span><span class="p">(</span>
             <span class="n">ClaimVerification</span><span class="p">(</span>
                 <span class="n">claim_id</span><span class="o">=</span><span class="n">c</span><span class="o">.</span><span class="n">claim_id</span><span class="p">,</span>
                 <span class="n">location</span><span class="o">=</span><span class="n">c</span><span class="o">.</span><span class="n">location</span><span class="p">,</span>
                 <span class="n">claim_value</span><span class="o">=</span><span class="n">c</span><span class="o">.</span><span class="n">claim_value</span><span class="p">,</span>
-                <span class="n">status</span><span class="o">=</span><span class="n">gate_status</span> <span class="ow">or</span> <span class="n">rclaim</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"status"</span><span class="p">,</span> <span class="n">c</span><span class="o">.</span><span class="n">status</span><span class="p">),</span>
+                <span class="n">status</span><span class="o">=</span><span class="n">o</span><span class="o">.</span><span class="n">status</span> <span class="ow">or</span> <span class="n">rclaim</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"status"</span><span class="p">,</span> <span class="n">c</span><span class="o">.</span><span class="n">status</span><span class="p">),</span>
                 <span class="n">source_file</span><span class="o">=</span><span class="n">rclaim</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"source_file"</span><span class="p">,</span> <span class="n">c</span><span class="o">.</span><span class="n">source_file</span><span class="p">),</span>
                 <span class="n">source_session</span><span class="o">=</span><span class="n">rclaim</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"source_session"</span><span class="p">,</span> <span class="n">c</span><span class="o">.</span><span class="n">source_session</span><span class="p">),</span>
                 <span class="n">source_verified</span><span class="o">=</span><span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"source_verified"</span><span class="p">,</span> <span class="kc">False</span><span class="p">),</span>
                 <span class="n">chain_verified</span><span class="o">=</span><span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"chain_verified"</span><span class="p">,</span> <span class="kc">False</span><span class="p">),</span>
                 <span class="n">outcome</span><span class="o">=</span><span class="n">cname</span><span class="p">,</span>
-                <span class="n">severity</span><span class="o">=</span><span class="n">sev</span><span class="p">,</span>
+                <span class="n">severity</span><span class="o">=</span><span class="s2">"ok"</span> <span class="k">if</span> <span class="n">o</span><span class="o">.</span><span class="n">code</span> <span class="o">==</span> <span class="n">OK</span> <span class="k">else</span> <span class="n">severities</span><span class="p">[</span><span class="n">o</span><span class="o">.</span><span class="n">code</span><span class="p">]</span><span class="o">.</span><span class="n">value</span><span class="p">,</span>
                 <span class="n">details</span><span class="o">=</span><span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"details"</span><span class="p">,</span> <span class="p">[]),</span>
+                <span class="n">environment</span><span class="o">=</span><span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"environment_findings"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[],</span>
+                <span class="n">exceptions</span><span class="o">=</span><span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"exceptions"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[],</span>
+                <span class="n">child_processes</span><span class="o">=</span><span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"child_processes"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[],</span>
+                <span class="n">unrecorded_reads</span><span class="o">=</span><span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"unrecorded_reads"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[],</span>
+                <span class="n">changed_files</span><span class="o">=</span><span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"changed_files"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[],</span>
+                <span class="n">source_change</span><span class="o">=</span><span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"source_change"</span><span class="p">),</span>
+                <span class="n">order_not_certain</span><span class="o">=</span><span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"order_not_certain"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[],</span>
+                <span class="n">source_references</span><span class="o">=</span><span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"source_references"</span><span class="p">,</span> <span class="p">[]),</span>
+                <span class="n">supports</span><span class="o">=</span><span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"supports"</span><span class="p">,</span> <span class="p">[]),</span>
+                <span class="n">facts</span><span class="o">=</span><span class="n">result</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"facts"</span><span class="p">),</span>
             <span class="p">)</span>
         <span class="p">)</span>
 
@@ -606,7 +769,7 @@
   Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
     <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
     provided by <a href="https://readthedocs.org">Read the Docs</a>.
-   
+
 
 </footer>
         </div>
@@ -617,7 +780,7 @@
       jQuery(function () {
           SphinxRtdTheme.Navigation.enable(true);
       });
-  </script> 
+  </script>
 
 </body>
 </html>

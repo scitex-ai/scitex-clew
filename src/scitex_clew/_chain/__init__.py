@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Timestamp: "2026-02-01 (ywatanabe)"
-# File: /home/ywatanabe/proj/scitex-python/src/scitex/clew/_chain/__init__.py
+# File: src/scitex_clew/_chain/__init__.py
 """Dependency chain tracking and verification."""
 
 from __future__ import annotations

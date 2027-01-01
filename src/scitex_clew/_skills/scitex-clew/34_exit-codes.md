@@ -32,7 +32,7 @@ item), `2` a usage error (unknown option, ambiguous project).
 | `clew bundle rerun` | everything reproduced | the bundle holds no run | `1` something did not; `30` `--strict` and a cited record is absent |
 | `clew gate-completeness` | answers and grounded claims match one to one | no answer and no grounded claim | `1` they do not match |
 | `clew verify-citations` | every key is verified | - | `14`, `15`, `16`; `20` no keys |
-| `clew verify-signatures` | signed and valid | - | `1` unsigned, invalid, or no manifest or key |
+| `clew verify-signatures` | signed with a current key | - | `1` unsigned, signed with a key that ended, a signature that fits no known key, `keys.json` cannot be used, or no manifest or key |
 | `clew offline-run validate` | valid manifest | - | `1` invalid |
 | `clew mcp doctor` | the server can start | a dependency is missing or the server does not load | - |
 

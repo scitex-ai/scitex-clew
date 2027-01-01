@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Timestamp: "2026-02-01 (ywatanabe)"
-# File: /home/ywatanabe/proj/scitex-python/examples/scitex/verify/02_preprocess_a.py
+# File: examples/sequential/02_preprocess_a.py
 
 """Preprocess data A with config."""
 

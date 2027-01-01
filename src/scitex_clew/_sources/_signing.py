@@ -74,15 +74,30 @@ def generate_keypair() -> Tuple[bytes, bytes]:
 
 
 def sign_manifest(manifest: Dict[str, Any], private_pem: bytes) -> Dict[str, str]:
-    """Sign the manifest's canonical bytes; return the ``{"algo","sig"}`` dict.
+    """Sign the manifest's canonical bytes; return the signature block.
 
     The caller assigns the result to ``manifest["signature"]`` and writes the
     manifest back (in the same canonical serialization).
     """
     serialization, _ = _load_crypto()
     private = serialization.load_pem_private_key(private_pem, password=None)
+    return sign_with(manifest, private)
+
+
+def sign_with(manifest: Dict[str, Any], private) -> Dict[str, str]:
+    """As :func:`sign_manifest`, with a private key that is loaded already.
+
+    ``key_id`` tells a reader which key to look for. It is not part of what is
+    signed and proves nothing.
+    """
+    from .._exchange._signing import _raw_public, key_id_of
+
     sig = private.sign(canonical_bytes(manifest))
-    return {"algo": "ed25519", "sig": base64.b64encode(sig).decode("ascii")}
+    return {
+        "algo": "ed25519",
+        "sig": base64.b64encode(sig).decode("ascii"),
+        "key_id": key_id_of(_raw_public(private.public_key())),
+    }
 
 
 def verify_manifest(manifest: Dict[str, Any], public_pem: bytes) -> bool:

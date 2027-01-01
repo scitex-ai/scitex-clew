@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Timestamp: "2026-02-01 (ywatanabe)"
-# File: /home/ywatanabe/proj/scitex-python/src/scitex/clew/_chain/_types.py
+# File: src/scitex_clew/_chain/_types.py
 """Verification dataclasses and enumerations."""
 
 from __future__ import annotations

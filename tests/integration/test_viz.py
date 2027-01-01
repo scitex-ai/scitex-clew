@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Timestamp: "2026-03-14 (TestDeveloperAgent)"
-# File: /home/ywatanabe/proj/scitex-clew/tests/test__viz.py
+# File: tests/integration/test_viz.py
 """Tests for scitex_clew._viz subpackage.
 
 Covers:

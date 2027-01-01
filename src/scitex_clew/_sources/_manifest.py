@@ -122,6 +122,8 @@ class SourcesManifest:
     # is trusted as before (opt-in — zero behavior change until a key is added).
     signing_enforced: bool = False
     signature_valid: Optional[bool] = None
+    #: Whose signature it is (:class:`._keys.SignatureState`), when checked.
+    signature_state: Optional[Any] = None
     #: False for a manifest that was asked for but does not exist.
     found: bool = True
 
@@ -156,6 +158,8 @@ class SourcesManifest:
                 "`clew register-source FILE ...` and signs the list with `clew sign`"
             )
         if not self.trusted:
+            if self.signature_state is not None:
+                return f"the source manifest {self.path} {self.signature_state.text}"
             return (
                 f"the source manifest {self.path} has no valid signature for the "
                 "committed signing.pub: re-sign it with `clew sign`"
@@ -224,7 +228,11 @@ def find_signing_pub(
     candidates = [_signing_pub_of(owner), sources_path.parent / "signing.pub"]
     if root is None:
         candidates.append(_signing_pub_of(_find_project_root()))
-    return next((p for p in candidates if p.exists()), None)
+    # keys.json alone still says that lists are signed here (see _keys).
+    return next(
+        (p for p in candidates if p.exists() or p.with_name("keys.json").exists()),
+        None,
+    )
 
 
 def _signing_pub_of(root: Path) -> Path:
@@ -296,31 +304,31 @@ def verify_signature(raw: dict, signature: Optional[str]) -> bool:
 
 def _check_manifest_signature(
     raw: dict, pubkey_path: Optional[Path]
-) -> Tuple[bool, Optional[bool]]:
+) -> Tuple[bool, Optional[bool], Optional[Any]]:
     """Determine signature-enforcement state for a manifest.
 
     Enforcement is OPT-IN: it activates only when a public key is committed
     (``pubkey_path``, see :func:`find_signing_pub`). Returns
-    ``(signing_enforced, signature_valid)``:
+    ``(signing_enforced, signature_valid, signature_state)``:
 
-    * no committed pubkey -> ``(False, None)`` — signing NOT enforced (zero
+    * no committed pubkey -> ``(False, None, None)`` — signing NOT enforced (zero
       behavior change; the manifest stays trusted as before).
-    * pubkey present -> ``(True, <Ed25519 verify result>)`` — the manifest must
-      carry a valid signature over its canonical form, else it is untrusted and
-      anchors nothing.
+    * pubkey present -> ``(True, <signed by a current key>, <state>)`` — the
+      manifest must carry a valid signature by a current key of the project
+      (:func:`._keys.signature_state`), else it is untrusted and anchors nothing.
 
     Fails CLOSED: if a pubkey is committed but verification is unavailable
     (python-cryptography / the ``[all]`` extra not installed here), returns
-    ``(True, False)`` — an unverifiable manifest is untrusted, so signing cannot
+    ``(True, False, None)`` — an unverifiable manifest is untrusted, so signing cannot
     be bypassed by dropping the crypto dependency.
     """
     if pubkey_path is None:
-        return False, None
+        return False, None, None
 
     try:
-        from ._signing import is_signed, verify_manifest
+        from ._keys import signature_state
 
-        valid = verify_manifest(raw, pubkey_path.read_bytes())
+        state = signature_state(raw, pubkey_path)
     except RuntimeError as exc:  # pragma: no cover - only when [all] is absent
         _log.warning(
             "clew: signing.pub is committed at %s but signature verification is "
@@ -329,22 +337,16 @@ def _check_manifest_signature(
             pubkey_path,
             exc,
         )
-        return True, False
+        return True, False, None
 
-    if not valid:
-        why = (
-            "is UNSIGNED"
-            if not is_signed(raw)
-            else "has an INVALID signature (tampered or wrong key)"
-        )
+    if not state.valid:
         _log.warning(
-            "clew: manifest %s under an enforcing signing.pub (%s) — its anchors "
-            "are UNTRUSTED and every claim will be unsourced until it is re-signed "
-            "with `clew sign`.",
-            why,
+            "clew: the source manifest %s. Until then every claim is unsourced "
+            "(signing.pub: %s).",
+            state.text,
             pubkey_path,
         )
-    return True, bool(valid)
+    return True, state.valid, state
 
 
 def load_sources_manifest(
@@ -457,7 +459,7 @@ def load_sources_manifest(
             )
         )
 
-    signing_enforced, signature_valid = _check_manifest_signature(raw, pubkey_path)
+    signing_enforced, signature_valid, state = _check_manifest_signature(raw, pubkey_path)
     manifest = SourcesManifest(
         schema=schema,
         root=root_path,
@@ -466,6 +468,7 @@ def load_sources_manifest(
         signature=signature,
         signing_enforced=signing_enforced,
         signature_valid=signature_valid,
+        signature_state=state,
     )
     if manifest.trusted:  # a signature problem was warned about above
         _warn_problem(manifest)

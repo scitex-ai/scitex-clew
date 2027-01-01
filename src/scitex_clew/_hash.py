@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Timestamp: "2026-02-01 (ywatanabe)"
-# File: /home/ywatanabe/proj/scitex-python/src/scitex/verify/_hash.py
+# File: src/scitex_clew/_hash.py
 """File and directory hashing utilities for verification."""
 
 from __future__ import annotations

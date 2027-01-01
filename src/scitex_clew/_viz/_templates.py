@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Timestamp: "2026-02-01 (ywatanabe)"
-# File: /home/ywatanabe/proj/scitex-python/src/scitex/verify/_viz/_templates.py
+# File: src/scitex_clew/_viz/_templates.py
 """HTML templates for verification DAG visualization."""
 
 from __future__ import annotations

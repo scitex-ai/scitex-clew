@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Timestamp: "2026-02-01 (ywatanabe)"
-# File: /home/ywatanabe/proj/scitex-python/src/scitex/verify/_viz/__init__.py
+# File: src/scitex_clew/_viz/__init__.py
 """Visualization subpackage for verification status.
 
 Provides multiple visualization backends:

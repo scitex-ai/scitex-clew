@@ -1,7 +1,7 @@
 ---
 description: |
   [TOPIC] Registered-source gate + the `unsourced` verdict
-  [DETAILS] Opt-in, hash-pinned source whitelist: a claim is green only if its provenance chain traces to a human-registered source, else it gets the amber `unsourced` verdict (exit 17). Covers the manifest, `clew register-source`, `clew grounding`, signing (`clew keygen` / `sign` / `verify-signatures`), and opt-in + monotonic semantics.
+  [DETAILS] Opt-in, hash-pinned source whitelist: a claim is green only if its provenance chain traces to a human-registered source, else it gets the amber `unsourced` verdict (exit 17). Covers the manifest, `clew register-source`, `clew grounding`, signing (`clew keygen` / `change-key` / `sign` / `verify-signatures`), and opt-in + monotonic semantics.
 tags: [scitex-clew-registered-source-gate]
 ---
 
@@ -68,13 +68,21 @@ signed manifest counts; with an unsigned or changed one every claim is
 
 ```bash
 clew keygen               # private key: ~/.scitex/clew/signing.key; public key: signed/signing.pub
+clew keygen --use FILE    # your next project: the same private key, no new one
 clew sign                 # sign the manifest; repeat after every change of the manifest
-clew verify-signatures    # exit 0 = signed and valid
+clew verify-signatures    # exit 0 = signed with a current key
 ```
 
 Commit `signing.pub` and `sources.json`; never commit the private key. Needs
 `pip install 'scitex-clew[sign]'`: without it a signed project's claims all
 read `unsourced`.
+
+Without a passphrase, whoever can read the private key file can sign with it.
+`clew keygen --passphrase` asks for one twice, and `clew sign` then asks once.
+It can only be typed at a terminal: there is no option and no variable for it.
+
+To change the key, or to have more than one: `clew change-key`, see
+[36_several-public-keys.md](36_several-public-keys.md).
 
 ## The verdict (precedence)
 

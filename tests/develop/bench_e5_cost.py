@@ -31,6 +31,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 import time
 import uuid
 from pathlib import Path
@@ -284,7 +285,7 @@ def run_cold(base: Path, admin_dsn: str, n: int, repeats: int) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--configs", nargs="*", default=list(CONFIGS))
-    parser.add_argument("--base", default="/scratch/ywatanabe/clew-e5/bench")
+    parser.add_argument("--base", default=str(Path(tempfile.gettempdir()) / "clew-bench"))
     parser.add_argument("--out", default=None)
     parser.add_argument("--label", default="")
     parser.add_argument("--cold", nargs="*", type=int, default=[10, 1000])

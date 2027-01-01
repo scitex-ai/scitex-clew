@@ -92,7 +92,11 @@ def _check(root: Path, report: dict) -> None:
 
     report["scitex_dev"] = __version__
     report["rule_packages"] = _rule_packages()
-    config = load_config(start_path=str(root))
+    # The loader can warn and fall back to other settings. A clean report
+    # must reflect the project's requested configuration.
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", UserWarning)
+        config = load_config(start_path=str(root))
     waived = report["waived"]
     waived["configuration"] = configuration_waivers(config)
     files = collect_files(root, config=config)

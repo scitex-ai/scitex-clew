@@ -20,7 +20,7 @@ jobs:
     name: pytest-matrix-on-ubuntu-py${{ matrix.python-version }}
     # CI_CHECKS_RUNS_ON names the machines for the checks of public repositories.
     # The fallback has Docker too, which this job needs.
-    runs-on: ${{ fromJSON(vars.CI_CHECKS_RUNS_ON || '["ubuntu-latest"]') }}
+    runs-on: ${{ fromJSON(vars.CI_CHECKS_RUNS_ON || '["ubuntu-24.04"]') }}
     # Same bound and measurement as pr-ci.yml `tests`: 88 successful legs
     # (2026-11-27..12-03) had median 19.3 min, p90 46.9, slowest 74.9;
     # 150 = 2x the slowest green leg, instead of GitHub's 6 h default.
@@ -83,7 +83,7 @@ jobs:
 
   audit:
     name: audit
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-# File: /home/ywatanabe/proj/scitex-clew/src/scitex_clew/__main__.py
+# File: src/scitex_clew/__main__.py
 
 """Entry point for `python -m scitex_clew`.
 

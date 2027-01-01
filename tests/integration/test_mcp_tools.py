@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Timestamp: "2026-03-14 (ywatanabe)"
-# File: /home/ywatanabe/proj/scitex-clew/tests/test__mcp_tools.py
+# File: tests/integration/test_mcp_tools.py
 """Tests for scitex_clew._mcp.tools and _mcp.server modules.
 
 Strategy

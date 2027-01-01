@@ -89,7 +89,7 @@ def portable_text(text: str | None, root: Path) -> str | None:
     """``text`` with each absolute in-project path token made project-relative.
 
     The :func:`portable_path` rule applied to prose (a verify detail such as
-    ``source changed: /home/u/proj/data/a.json``): a token inside ``root``
+    ``source changed: /workspace/projects/data/a.json``): a token inside ``root``
     becomes its repo-relative path (``data/a.json``; the root itself
     ``.``), a token outside it is left exactly as written, and every other
     character is untouched. A sentence-ending ``.`` is not part of a path.

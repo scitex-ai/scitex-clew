@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Timestamp: "2026-02-09 (ywatanabe)"
-# File: /home/ywatanabe/proj/scitex-python/src/scitex/verify/_node_class.py
+# File: src/scitex_clew/_core/_node_class.py
 """Semantic node classification for verification DAG nodes.
 
 Five classes classify pipeline nodes by their role:
