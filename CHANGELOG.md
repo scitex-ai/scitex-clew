@@ -9,6 +9,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 - Register scitex-io hooks only once when Clew starts during the first save.
+- Save claim verification results in one transaction per pass to speed up TeX export for large manuscripts (#463).
+- Compare an explicitly cited subtitle with the registry subtitle when the main titles match (#462).
 
 ## [0.77.0] - 2027-01-01
 
