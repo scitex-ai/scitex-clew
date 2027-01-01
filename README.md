@@ -47,6 +47,49 @@ find his way back through the labyrinth.
 
 ## Quick Start
 
+### Try it first
+
+Write a local record of the input and output of one calculation, using invented data. The example uses an offline manifest and needs no database.
+
+```bash
+pip install scitex-clew
+```
+
+Copy this into `example.py` and run `python example.py`.
+
+```python
+import csv
+from pathlib import Path
+
+from scitex_clew import write_offline_manifest
+
+Path("measurements.csv").write_text("reading\n10\n14\n", encoding="utf-8")
+with open("measurements.csv", encoding="utf-8") as source:
+    values = [int(row["reading"]) for row in csv.DictReader(source)]
+Path("summary.txt").write_text(f"Mean: {sum(values) / len(values):g}\n", encoding="utf-8")
+
+manifest = write_offline_manifest(
+    "record", step="mean", reason="Example run",
+    inputs={"measurements": ["measurements.csv"]},
+    outputs={"summary": ["summary.txt"]},
+)
+print(manifest)
+print(Path("summary.txt").read_text().strip())
+```
+
+It prints:
+
+```text
+record/manifest.yaml
+Mean: 12
+```
+
+Tested with 0.76.0.
+
+### Recorded runs
+
+These calls use an existing Clew run or output file and need PostgreSQL for the stored run records. See [Installation](#installation) below.
+
 ```python
 import scitex_clew as clew
 
