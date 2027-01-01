@@ -1,2 +1,6 @@
 # Sphinx-generated docs bundle — exclude from GitHub language stats.
 src/*/_sphinx_html/** linguist-generated
+
+# Keep upstream bundles byte-for-byte and omit generated minified diffs.
+src/scitex_clew/_viz/_vendor/mermaid/mermaid.min.js -text -diff linguist-vendored
+src/scitex_clew/_viz/_vendor/fontawesome/css/all.min.css -text -diff linguist-vendored

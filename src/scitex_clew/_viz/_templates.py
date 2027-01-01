@@ -5,7 +5,38 @@
 
 from __future__ import annotations
 
+import re
+from base64 import b64encode
+from functools import cache
+from pathlib import Path
+
 from .._core._times import now_iso, shown
+
+_VENDOR = Path(__file__).with_name("_vendor")
+_FONT_URL = re.compile(r"url\(\.\./webfonts/([\w-]+\.(woff2|ttf))\)")
+
+
+@cache
+def _embedded_assets() -> str:
+    """Embed package assets so the exported HTML is a single portable file."""
+    mermaid = _VENDOR / "mermaid"
+    fontawesome = _VENDOR / "fontawesome"
+
+    def inline_font(match: re.Match[str]) -> str:
+        font = (fontawesome / "webfonts" / match[1]).read_bytes()
+        return f"url(data:font/{match[2]};base64,{b64encode(font).decode('ascii')})"
+
+    javascript = b64encode((mermaid / "mermaid.min.js").read_bytes()).decode("ascii")
+    stylesheet = (fontawesome / "css" / "all.min.css").read_text(encoding="utf-8")
+    stylesheet = _FONT_URL.sub(inline_font, stylesheet)
+    css = b64encode(stylesheet.encode("utf-8")).decode("ascii")
+    mermaid_license = (mermaid / "LICENSE").read_text(encoding="utf-8")
+    fontawesome_license = (fontawesome / "LICENSE").read_text(encoding="utf-8")
+    return (
+        f"<!-- Mermaid\n{mermaid_license}\nFont Awesome Free\n{fontawesome_license}\n-->\n"
+        f'<script src="data:text/javascript;base64,{javascript}"></script>\n'
+        f'<link rel="stylesheet" href="data:text/css;base64,{css}">'
+    )
 
 
 def get_timestamp() -> str:
@@ -36,8 +67,7 @@ def get_html_template(title: str, mermaid_code: str) -> str:
 <head>
     <meta charset="UTF-8">
     <title>{title}</title>
-    <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    {_embedded_assets()}
     <style>
         :root {{
             --verified-bg: #d4edda;

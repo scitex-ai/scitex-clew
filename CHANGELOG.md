@@ -7,6 +7,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- Verification pages no longer load files from other hosts.
+
 ### Fixed
 - Register scitex-io hooks only once when Clew starts during the first save.
 - Save claim verification results in one transaction per pass to speed up TeX export for large manuscripts (#463).
