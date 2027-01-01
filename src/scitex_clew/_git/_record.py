@@ -196,12 +196,12 @@ def claim_record(*paths: str | None) -> dict | None:
     return {**state, "files": _cached_file_states(str(root), files)}
 
 
-def describe(state: dict | None) -> dict | None:
+def describe(state: dict | None, *, repository_url: str | None = None) -> dict | None:
     """A recorded repository state plus a short hash and web links.
 
     The shape Live Paper and the CLI show: ``commit`` / ``short`` /
     ``committed_at`` / ``branch`` / ``dirty`` / ``repository_url`` /
-    ``commit_url`` / ``history_url`` (links None without a web remote).
+    ``commit_url`` / ``history_url`` (links None unless the commit is on a declared public origin).
     """
     if not state or not state.get("head"):
         return None
@@ -213,7 +213,12 @@ def describe(state: dict | None) -> dict | None:
         "committed_at": state.get("committed_at"),
         "branch": state.get("branch"),
         "dirty": state.get("dirty"),
-        **web_links(state.get("remote_url"), head, start=state.get("root")),
+        **web_links(
+            state.get("remote_url"),
+            head,
+            start=state.get("root"),
+            repository_url=repository_url,
+        ),
     }
 
 

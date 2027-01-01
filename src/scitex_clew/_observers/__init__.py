@@ -17,6 +17,7 @@ import os
 import time
 from collections.abc import Callable
 from pathlib import Path
+from threading import Lock
 from typing import Any, Dict
 
 from scitex_clew._core import getLogger
@@ -32,6 +33,7 @@ logger = getLogger(__name__)
 # repeat calls against the same instance are no-ops (no double-firing), while a
 # genuine two-instance module split still registers each instance that fires.
 _registered_io_ids: set = set()
+_io_registration_lock = Lock()
 _registered_session_ids: set = set()
 
 
@@ -366,20 +368,21 @@ def register_with_scitex_io() -> bool:
         )
         return False
 
-    if id(scitex_io) in _registered_io_ids:
-        return True  # idempotent: already registered against THIS instance
-
+    io_id = id(scitex_io)
     try:
-        scitex_io.register_post_save_hook(on_io_save)
-        scitex_io.register_post_load_hook(on_io_load)
-        _registered_io_ids.add(id(scitex_io))
+        with _io_registration_lock:
+            if io_id in _registered_io_ids:
+                return True
+            scitex_io.register_post_save_hook(on_io_save)
+            scitex_io.register_post_load_hook(on_io_load)
+            _registered_io_ids.add(io_id)
         # Diagnostic (module-identity): logs WHICH scitex_io instance clew
         # registered against, so a "registered True but hooks never fire"
         # symptom (a distinct scitex_io module firing a different hook list)
         # is visible by comparing this id with the firing instance's.
         logger.debug(
             "clew registered io hooks against scitex_io id=%s file=%s",
-            id(scitex_io),
+            io_id,
             getattr(scitex_io, "__file__", "?"),
         )
         return True

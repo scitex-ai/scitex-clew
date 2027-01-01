@@ -9,7 +9,7 @@ import warnings
 import pytest
 
 import scitex_clew as clew
-from tests.scitex_clew._git._repo import commit, git, make_repo, plain_project
+from tests.scitex_clew._git._repo import commit, configure_origin, git, make_repo, plain_project
 
 
 def _paper(root):
@@ -34,9 +34,9 @@ def _paper(root):
 def bundled(tmp_path):
     """(bundle result, source-version.json as written, HEAD)."""
     root = make_repo(tmp_path)
-    git(root, "remote", "add", "origin", "git@hub.example.org:yw/proj.git")
     pdf = _paper(root)
     head = git(root, "rev-parse", "HEAD")
+    configure_origin(root, "git@hub.example.org:yw/proj.git", public=True, fetched=head)
     out = tmp_path / "bundle"
     result = clew.export_live_paper_bundle(out, manuscript=pdf, project_root=root)
     written = json.loads((out / "source-version.json").read_text(encoding="utf-8"))

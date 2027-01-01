@@ -48,11 +48,24 @@ CLI: `clew git state [PATH] [--json]`, `clew git verify [SESSION_ID...] [--limit
 `export_live_paper_bundle(..., repository_url=None)` (CLI `--repository-url`)
 writes `source-version.json` (`scitex-clew.source-version` 1.0.0): `commit`,
 `short`, `committed_at`, `branch`, `dirty`, `uncommitted_sources`,
-`repository_url` / `commit_url` / `history_url` (Gitea, GitHub and GitLab
-URL shapes; none for an ssh alias, a local path, or a host without a dot
-such as `http://gitea:3000`, unless `git.public_url: https://git.example.org`
-in `.scitex/clew/config.yaml` names its public address) and
-`summary.ja` = 「この記事は 2026-12-17 版（コミット abc1234、2026-12-17 01:38）の資料から作成」.
+`repository_url` / `commit_url` / `history_url`, and localized `summary` text.
+
+For a public repository, opt in with the project's `.scitex/clew/config.yaml`:
+
+```yaml
+git:
+  public: true
+```
+
+Git cannot tell whether a stranger can open a repository. The project setting
+declares that readers can open it without signing in. Clew includes links only
+when a local remote-tracking branch of `origin` contains the commit. It uses the
+refs already on disk, so fetch before publishing if they are stale. An explicit
+`repository_url` must match the web address derived from `origin`. For an
+internal forge address such as `http://gitea:3000`, `git.public_url` can name
+the forge's public address. Without a public declaration or a matching
+remote branch, readers see the commit ID without links.
+
 `claims.json` entries carry `git` (without the host's absolute `root`).
 
 An app that assembles its own bundle writes the same file with

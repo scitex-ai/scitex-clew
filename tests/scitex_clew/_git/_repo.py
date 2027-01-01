@@ -47,6 +47,20 @@ def commit(root: Path, message: str, *paths: str) -> str:
     return git(root, "rev-parse", "HEAD")
 
 
+def configure_origin(
+    root: Path, remote: str | None, *, public: bool | None, fetched: str | None
+) -> None:
+    """Set a project flag and model the tracking ref left by an origin fetch."""
+    if remote is not None:
+        git(root, "remote", "add", "origin", remote)
+    if fetched is not None:
+        git(root, "update-ref", "refs/remotes/origin/main", fetched)
+    if public is not None:
+        config = root / ".scitex" / "clew" / "config.yaml"
+        config.parent.mkdir(parents=True, exist_ok=True)
+        config.write_text(f"git:\n  public: {str(public).lower()}\n")
+
+
 def record_run(root: Path, sid: str = "s1") -> Path:
     """A real recorded run: reads data/input.csv, writes out/result.csv."""
     import scitex_clew as clew

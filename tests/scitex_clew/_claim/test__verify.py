@@ -19,10 +19,11 @@ import warnings
 import wave
 
 import pytest
+from scitex_dev.store import ANY_REVISION
+
 import scitex_clew as clew
 from scitex_clew._db import get_db
 from scitex_clew._tracker import SessionTracker
-from scitex_dev.store import ANY_REVISION
 
 
 @pytest.fixture(autouse=True)
@@ -77,6 +78,33 @@ def table_csv(tmp_path):
     )
 
 
+
+
+def test_verify_all_persists_statuses_in_the_same_transaction(tmp_path, results_json):
+    # Arrange
+    import psycopg
+
+    for claim_id in ("first", "second"):
+        _claim(
+            tmp_path,
+            "0.81",
+            results_json,
+            claim_id=claim_id,
+            source_keys={".": "/test/auc"},
+        )
+
+    # Act
+    clew.verify_all_claims()
+    with psycopg.connect(os.environ["SCITEX_STORE_DSN"]) as conn:
+        rows = conn.execute(
+            "SELECT status, xmin::text FROM claims_rows ORDER BY claim_id"
+        ).fetchall()
+
+    # Assert
+    assert (tuple(status for status, _ in rows), len({xid for _, xid in rows})) == (
+        ("verified", "verified"),
+        1,
+    )
 
 
 class TestValueCheck:

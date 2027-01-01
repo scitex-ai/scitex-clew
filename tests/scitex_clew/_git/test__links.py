@@ -9,25 +9,31 @@ import pytest
 from scitex_clew._git import git_state
 from scitex_clew._git._links import web_links, web_url
 
-from ._repo import git, make_repo
+from ._repo import commit, configure_origin, git, make_repo
 
 
-def test_github_scp_remote_gives_github_history_link():
+def test_github_scp_remote_gives_github_history_link(tmp_path):
     # Arrange
     remote = "git@github.com:org/repo.git"
+    root = make_repo(tmp_path)
+    head = git(root, "rev-parse", "HEAD")
+    configure_origin(root, remote, public=True, fetched=head)
     # Act
-    links = web_links(remote, "abc")
+    links = web_links(remote, head, start=root)
     # Assert
-    assert links["history_url"] == "https://github.com/org/repo/commits/abc"
+    assert links["history_url"] == f"https://github.com/org/repo/commits/{head}"
 
 
-def test_gitlab_remote_gives_dash_commit_link():
+def test_gitlab_remote_gives_dash_commit_link(tmp_path):
     # Arrange
     remote = "https://gitlab.com/org/repo"
+    root = make_repo(tmp_path)
+    head = git(root, "rev-parse", "HEAD")
+    configure_origin(root, remote, public=True, fetched=head)
     # Act
-    links = web_links(remote, "abc")
+    links = web_links(remote, head, start=root)
     # Assert
-    assert links["commit_url"] == "https://gitlab.com/org/repo/-/commit/abc"
+    assert links["commit_url"] == f"https://gitlab.com/org/repo/-/commit/{head}"
 
 
 def test_ssh_url_with_port_maps_to_https_host():
@@ -60,8 +66,13 @@ def test_local_path_remote_gives_no_web_url():
 def test_gitea_remote_links_drop_credentials(tmp_path):
     # Arrange
     root = make_repo(tmp_path)
-    git(root, "remote", "add", "origin", "https://user:secret@hub.example.org/yw/proj.git")
     head = git(root, "rev-parse", "HEAD")
+    configure_origin(
+        root,
+        "https://user:secret@hub.example.org/yw/proj.git",
+        public=True,
+        fetched=head,
+    )
     # Act
     state = git_state(root)
     # Assert
@@ -84,11 +95,10 @@ def test_gitea_remote_links_drop_credentials(tmp_path):
 )
 def test_host_without_a_dot_gives_no_link(remote):
     # Arrange
-    commit = "abc"
     # Act
-    links = web_links(remote, commit)
+    url = web_url(remote)
     # Assert
-    assert set(links.values()) == {None}
+    assert url is None
 
 
 @pytest.fixture
@@ -112,13 +122,13 @@ def public_address(tmp_path):
 @pytest.mark.parametrize(
     "remote", ["http://gitea:3000/yw/proj.git", "ssh://git@gitea:2222/yw/proj.git"]
 )
-def test_public_address_replaces_a_host_without_a_dot(public_address, remote):
+def test_public_address_replaces_a_host_without_a_dot(public_address, remote, tmp_path):
     # Arrange
     public_address("https://git.example.org/")
     # Act
-    links = web_links(remote, "abc")
+    url = web_url(remote, start=tmp_path)
     # Assert
-    assert links["commit_url"] == "https://git.example.org/yw/proj/commit/abc"
+    assert url == "https://git.example.org/yw/proj"
 
 
 @pytest.mark.parametrize(
@@ -145,6 +155,61 @@ def test_public_address_that_is_no_web_address_raises(public_address):
     # Assert
     with raised:
         web_url("http://gitea:3000/yw/proj.git")
+
+
+def test_unpushed_commit_has_no_web_links(tmp_path):
+    # Arrange
+    root = make_repo(tmp_path)
+    fetched = git(root, "rev-parse", "HEAD")
+    configure_origin(root, "https://github.com/org/repo", public=True, fetched=fetched)
+    (root / "data/input.csv").write_text("x,y\n3,4\n")
+    head = commit(root, "local change", "data/input.csv")
+
+    # Act
+    state = git_state(root)
+
+    # Assert
+    assert (state["head"], state["commit_url"], state["history_url"]) == (
+        head,
+        None,
+        None,
+    )
+
+
+@pytest.mark.parametrize(
+    ("remote_present", "public", "visible"),
+    [
+        (True, True, True),
+        (True, False, False),
+        (False, True, False),
+        (True, None, False),
+    ],
+    ids=["pushed", "setting-off", "no-origin", "no-setting"],
+)
+def test_tracked_commit_links_require_a_declared_public_origin(
+    tmp_path, remote_present, public, visible
+):
+    # Arrange
+    root = make_repo(tmp_path)
+    url = "https://github.com/org/repo"
+    head = git(root, "rev-parse", "HEAD")
+    configure_origin(root, url if remote_present else None, public=public, fetched=head)
+    expected = (
+        (url, f"{url}/commit/{head}", f"{url}/commits/{head}")
+        if visible
+        else (None,) * 3
+    )
+
+    # Act
+    state = git_state(root)
+
+    # Assert
+    assert (
+        state["head"],
+        state["repository_url"],
+        state["commit_url"],
+        state["history_url"],
+    ) == (head, *expected)
 
 
 # EOF
