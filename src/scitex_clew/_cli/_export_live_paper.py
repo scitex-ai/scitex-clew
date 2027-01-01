@@ -89,9 +89,9 @@ from ._help_specs import CLI_HELP
     "--repository-url",
     "repository_url",
     default=None,
-    help="Web address of the project's repository (e.g. its SciTeX Hub page) "
-    "for the commit/history links in source-version.json "
-    "(default: the origin remote).",
+    help="Web address for the commit/history links in source-version.json. "
+    "It must match origin (the default). Links require git.public and a "
+    "locally known origin branch containing the commit.",
 )
 @click.option(
     "--dry-run",

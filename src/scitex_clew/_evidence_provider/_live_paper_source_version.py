@@ -17,7 +17,7 @@ Fields (``scitex-clew.source-version`` 1.0.0): ``vcs``, ``commit``,
 from the commit when the bundle was built), ``uncommitted_sources`` (claim
 source files, relative to the project, that differed from the commit or
 were never committed), ``repository_url`` / ``commit_url`` /
-``history_url`` (None without a web address) and ``summary`` (``ja`` /
+``history_url`` (None unless the commit is on a declared public origin) and ``summary`` (``ja`` /
 ``en`` sentences ready to show; they tell a changed claim source from a
 change to any other tracked file, such as a recompiled PDF).
 """
@@ -94,16 +94,13 @@ def _uncommitted(root: Path, repo_root: str, entries: list) -> list[str]:
 
 def source_version(root: Path, entries: list, repository_url: str | None = None) -> dict | None:
     """The source-version record for a project, or None outside git."""
-    from .._git._links import web_links
     from .._git._probe import repo_state
     from .._git._record import describe
 
     state = repo_state(root)
-    version = describe(state)
+    version = describe(state, repository_url=repository_url)
     if version is None:
         return None
-    if repository_url:
-        version.update(web_links(repository_url, version["commit"], start=root))
     version["uncommitted_sources"] = _uncommitted(root, state["root"], entries)
     version["summary"] = _summary(version)
     return {
@@ -139,9 +136,9 @@ def write_source_version(
         no ``source_file`` are skipped. Pass ``[]`` for no claims.
     repository_url : str, optional
         The repository's web address (e.g. a Hub/Gitea, GitHub or GitLab
-        URL). With it, ``commit_url`` / ``history_url`` are filled; without
-        it they come from the ``origin`` remote when that is a web-shaped
-        URL, else None.
+        URL). When given, it must match the web address of ``origin``.
+        Links require a project-level ``git.public: true`` declaration and
+        a locally fetched branch of ``origin`` that contains the commit.
 
     Returns
     -------
