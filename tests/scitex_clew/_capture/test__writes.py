@@ -81,7 +81,8 @@ def test_io_save_with_atomic_symlink_supports_claim(
     project.write_text(
         "import scitex_io as io\n"
         f"for value in range(1, {saves + 1}):\n"
-        f"    io.save({{'value': value}}, 'result.json', {options}, verbose=False)\n"
+        f"    io.save({{'value': value}}, 'result.json', {options}, verbose=False, "
+        "env_detector=lambda: 'script')\n"
     )
     recorded(lambda: runpy.run_path(str(project)))
     output = project.with_name("run_out") / "result.json"
