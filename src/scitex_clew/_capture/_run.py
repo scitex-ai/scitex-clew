@@ -52,6 +52,11 @@ _MAX_LISTED = 1_000
 _ACCMODE = getattr(os, "O_ACCMODE", 3)
 
 
+def _is_system(path: str) -> bool:
+    """Treat /dev/shm files as ordinary paths so project scope can apply."""
+    return path.startswith(_SYSTEM_PREFIXES) and not path.startswith("/dev/shm/")
+
+
 def _reads(flags: int) -> bool:
     """Can this open read bytes that were in the file before it?
 
@@ -155,7 +160,7 @@ class RunCapture(
         scopes a source file the run EXECUTED (``.py`` allowed; see
         :mod:`scitex_clew._capture._code`).
         """
-        if path.startswith(_SYSTEM_PREFIXES):
+        if _is_system(path):
             return None
         if not code and path.endswith(_EXCLUDED_SUFFIXES):
             return None

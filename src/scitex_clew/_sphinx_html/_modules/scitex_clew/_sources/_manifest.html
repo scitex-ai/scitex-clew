@@ -5,32 +5,33 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>scitex_clew._sources._manifest &mdash; SciTeX Clew v0.0.0</title>
+  <title>scitex_clew._sources._manifest &mdash; SciTeX Clew v0.77.0</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/sphinx_autodoc_typehints.css?v=057ac668" />
 
-  
+
       <script src="../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../_static/documentation_options.js?v=7026087e"></script>
+      <script src="../../../_static/documentation_options.js?v=78179080"></script>
       <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
       <script src="../../../_static/copybutton.js?v=f281be69"></script>
     <script src="../../../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../../../genindex.html" />
-    <link rel="search" title="Search" href="../../../search.html" /> 
+    <link rel="search" title="Search" href="../../../search.html" />
 </head>
 
-<body class="wy-body-for-nav"> 
+<body class="wy-body-for-nav">
   <div class="wy-grid-for-nav">
     <nav data-toggle="wy-nav-shift" class="wy-nav-side">
       <div class="wy-side-scroll">
         <div class="wy-side-nav-search" >
 
-          
-          
+
+
           <a href="../../../index.html" class="icon icon-home">
             SciTeX Clew
           </a>
@@ -46,9 +47,7 @@
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="../../../installation.html">Installation</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../../installation.html#basic-installation">Basic Installation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../installation.html#with-cli-support">With CLI Support</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../installation.html#with-mcp-server">With MCP Server</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../installation.html#all-optional-dependencies">All Optional Dependencies</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../installation.html#with-cli-mcp-server-and-all-optional-parts">With CLI, MCP Server and all optional parts</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../installation.html#development-installation">Development Installation</a></li>
 </ul>
 </li>
@@ -76,7 +75,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../verify-claim-contract.html#signature-one-positional-no-commit-argument-no-checkout">Signature — one positional, no commit argument, no checkout</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../verify-claim-contract.html#return-shape">Return shape</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../verify-claim-contract.html#two-status-vocabularies">Two status vocabularies</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../verify-claim-contract.html#claims-json-v1-3-enrichment-and-precedence">claims.json v1.3 enrichment and precedence</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../verify-claim-contract.html#claims-json-enrichment-and-precedence">claims.json enrichment and precedence</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../verify-claim-contract.html#database-selection-precedence">Database selection precedence</a></li>
 </ul>
 </li>
@@ -111,6 +110,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.status"><code class="docutils literal notranslate"><span class="pre">status()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.run"><code class="docutils literal notranslate"><span class="pre">run()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.chain"><code class="docutils literal notranslate"><span class="pre">chain()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.prune"><code class="docutils literal notranslate"><span class="pre">prune()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.dag"><code class="docutils literal notranslate"><span class="pre">dag()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.rerun"><code class="docutils literal notranslate"><span class="pre">rerun()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.rerun_dag"><code class="docutils literal notranslate"><span class="pre">rerun_dag()</span></code></a></li>
@@ -119,22 +119,54 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.stats"><code class="docutils literal notranslate"><span class="pre">stats()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.estimate"><code class="docutils literal notranslate"><span class="pre">estimate()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.add_claim"><code class="docutils literal notranslate"><span class="pre">add_claim()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.add_claims"><code class="docutils literal notranslate"><span class="pre">add_claims()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.claims_batch"><code class="docutils literal notranslate"><span class="pre">claims_batch()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.list_claims"><code class="docutils literal notranslate"><span class="pre">list_claims()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.verify_claim"><code class="docutils literal notranslate"><span class="pre">verify_claim()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.verify_all_claims"><code class="docutils literal notranslate"><span class="pre">verify_all_claims()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.export_claims_json"><code class="docutils literal notranslate"><span class="pre">export_claims_json()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.export_manuscript_claims"><code class="docutils literal notranslate"><span class="pre">export_manuscript_claims()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.export_manuscript_tex"><code class="docutils literal notranslate"><span class="pre">export_manuscript_tex()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.export_manuscript_hints"><code class="docutils literal notranslate"><span class="pre">export_manuscript_hints()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.export_live_paper_bundle"><code class="docutils literal notranslate"><span class="pre">export_live_paper_bundle()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.register_intermediate"><code class="docutils literal notranslate"><span class="pre">register_intermediate()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.remove_claim"><code class="docutils literal notranslate"><span class="pre">remove_claim()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.supersede_claim"><code class="docutils literal notranslate"><span class="pre">supersede_claim()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.sync_claims"><code class="docutils literal notranslate"><span class="pre">sync_claims()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec"><code class="docutils literal notranslate"><span class="pre">ClaimSpec</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec.file_path"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.file_path</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec.claim_type"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.claim_type</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec.claim_id"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.claim_id</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec.line_number"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.line_number</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec.claim_value"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.claim_value</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec.source_file"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.source_file</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec.source_session"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.source_session</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec.value"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.value</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec.source_keys"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.source_keys</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec.tolerance"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.tolerance</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec.metadata"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.metadata</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec.source_references"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.source_references</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec.supports"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.supports</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec.from_dict"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.from_dict()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec.__init__"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.__init__()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.confirm_source"><code class="docutils literal notranslate"><span class="pre">confirm_source()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.claim_diff"><code class="docutils literal notranslate"><span class="pre">claim_diff()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.origin"><code class="docutils literal notranslate"><span class="pre">origin()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.add_citation"><code class="docutils literal notranslate"><span class="pre">add_citation()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.list_citations"><code class="docutils literal notranslate"><span class="pre">list_citations()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.verify_citations"><code class="docutils literal notranslate"><span class="pre">verify_citations()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.verify_all_citations"><code class="docutils literal notranslate"><span class="pre">verify_all_citations()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.register_citations"><code class="docutils literal notranslate"><span class="pre">register_citations()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.check_citations"><code class="docutils literal notranslate"><span class="pre">check_citations()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.title_similarity"><code class="docutils literal notranslate"><span class="pre">title_similarity()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.normalize_title"><code class="docutils literal notranslate"><span class="pre">normalize_title()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.register_source"><code class="docutils literal notranslate"><span class="pre">register_source()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.unregister_source"><code class="docutils literal notranslate"><span class="pre">unregister_source()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.list_sources"><code class="docutils literal notranslate"><span class="pre">list_sources()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.is_grounded"><code class="docutils literal notranslate"><span class="pre">is_grounded()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.is_claim_grounded"><code class="docutils literal notranslate"><span class="pre">is_claim_grounded()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.load_sources_manifest"><code class="docutils literal notranslate"><span class="pre">load_sources_manifest()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.resolve_sources_path"><code class="docutils literal notranslate"><span class="pre">resolve_sources_path()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest"><code class="docutils literal notranslate"><span class="pre">SourcesManifest</span></code></a><ul>
@@ -145,24 +177,49 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest.signature"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.signature</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest.signing_enforced"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.signing_enforced</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest.signature_valid"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.signature_valid</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest.signature_state"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.signature_state</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest.found"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.found</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest.valid_entries"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.valid_entries</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest.invalid_entries"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.invalid_entries</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest.trusted"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.trusted</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest.problem"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.problem</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest.active"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.active</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest.anchor_paths"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.anchor_paths()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest.pinned_for"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.pinned_for()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest.__init__"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.__init__()</span></code></a></li>
 </ul>
 </li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.verify_levels"><code class="docutils literal notranslate"><span class="pre">verify_levels()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.claim_level_history"><code class="docutils literal notranslate"><span class="pre">claim_level_history()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.verdict_of"><code class="docutils literal notranslate"><span class="pre">verdict_of()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.lint_project"><code class="docutils literal notranslate"><span class="pre">lint_project()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.write_source_version"><code class="docutils literal notranslate"><span class="pre">write_source_version()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.stamp"><code class="docutils literal notranslate"><span class="pre">stamp()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.list_stamps"><code class="docutils literal notranslate"><span class="pre">list_stamps()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.check_stamp"><code class="docutils literal notranslate"><span class="pre">check_stamp()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.git_state"><code class="docutils literal notranslate"><span class="pre">git_state()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.verify_git"><code class="docutils literal notranslate"><span class="pre">verify_git()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.capture_source_references"><code class="docutils literal notranslate"><span class="pre">capture_source_references()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.verify_source_references"><code class="docutils literal notranslate"><span class="pre">verify_source_references()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.hash_file"><code class="docutils literal notranslate"><span class="pre">hash_file()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.hash_directory"><code class="docutils literal notranslate"><span class="pre">hash_directory()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.mermaid"><code class="docutils literal notranslate"><span class="pre">mermaid()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.init_examples"><code class="docutils literal notranslate"><span class="pre">init_examples()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.on_session_start"><code class="docutils literal notranslate"><span class="pre">on_session_start()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.on_session_close"><code class="docutils literal notranslate"><span class="pre">on_session_close()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.recover_journals"><code class="docutils literal notranslate"><span class="pre">recover_journals()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.project_root"><code class="docutils literal notranslate"><span class="pre">project_root()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.project_root_info"><code class="docutils literal notranslate"><span class="pre">project_root_info()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.rebase_store"><code class="docutils literal notranslate"><span class="pre">rebase_store()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.recorded_roots"><code class="docutils literal notranslate"><span class="pre">recorded_roots()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.adopt_worktree"><code class="docutils literal notranslate"><span class="pre">adopt_worktree()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.declare_exception"><code class="docutils literal notranslate"><span class="pre">declare_exception()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.declare_withheld"><code class="docutils literal notranslate"><span class="pre">declare_withheld()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ingest_offline_run"><code class="docutils literal notranslate"><span class="pre">ingest_offline_run()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.read_offline_manifest"><code class="docutils literal notranslate"><span class="pre">read_offline_manifest()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.write_offline_manifest"><code class="docutils literal notranslate"><span class="pre">write_offline_manifest()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.project_store"><code class="docutils literal notranslate"><span class="pre">project_store()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.store_target"><code class="docutils literal notranslate"><span class="pre">store_target()</span></code></a></li>
 </ul>
 </li>
 </ul>
@@ -199,7 +256,7 @@
 </div>
           <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
            <div itemprop="articleBody">
-             
+
   <h1>Source code for scitex_clew._sources._manifest</h1><div class="highlight"><pre>
 <span></span><span class="ch">#!/usr/bin/env python3</span>
 <span class="c1"># -*- coding: utf-8 -*-</span>
@@ -237,9 +294,10 @@
 <span class="sd">  (:func:`verify_signature` is a legacy no-op seam, superseded by</span>
 <span class="sd">  ``_check_manifest_signature``.)</span>
 
-<span class="sd">Resolution tiers (mirrors :func:`scitex_clew._db._core.resolve_db_path`):</span>
-<span class="sd">tier1 explicit arg &gt; tier2 ``$SCITEX_CLEW_SOURCES`` &gt; tier3</span>
-<span class="sd">``&lt;project_root&gt;/.scitex/clew/sources.json``.</span>
+<span class="sd">Resolution tiers: tier1 explicit arg &gt; tier2 ``$SCITEX_CLEW_SOURCES`` &gt;</span>
+<span class="sd">tier3 ``&lt;project_root&gt;/.scitex/clew/signed/sources.json``. (This used to be</span>
+<span class="sd">described as mirroring clew's store-path resolution; the store is no</span>
+<span class="sd">longer a file and has no path tiers, so these tiers now stand alone.)</span>
 
 <span class="sd">This manifest is READ by verify/export; it is NEVER written by verify or</span>
 <span class="sd">any agent-facing code path. The only sanctioned writer is the</span>
@@ -261,6 +319,9 @@
 <span class="n">_log</span> <span class="o">=</span> <span class="n">getLogger</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
 
 <span class="n">SOURCES_SCHEMA</span> <span class="o">=</span> <span class="s2">"sources-1.0"</span>
+
+<span class="c1">#: Folders of ``.scitex/clew`` a manifest can lie in (besides itself).</span>
+<span class="n">MANIFEST_FOLDERS</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"signed"</span><span class="p">,</span> <span class="s2">"user_definitions"</span><span class="p">)</span>
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">full_sha256</span><span class="p">(</span><span class="n">path</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Path</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
@@ -303,10 +364,12 @@
 <span class="k">class</span><span class="w"> </span><span class="nc">SourcesManifest</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""A loaded, tamper-checked registered-source manifest.</span>
 
-<span class="sd">    ``active`` is the OPT-IN switch: the gate only fires when at least one</span>
-<span class="sd">    VALID entry is present. An absent manifest loads as ``None`` (see</span>
-<span class="sd">    :func:`load_sources_manifest`); a present-but-empty or all-invalid</span>
-<span class="sd">    manifest is ``active is False`` so the gate stays dormant.</span>
+<span class="sd">    ``active`` is the OPT-IN switch: the gate fires as soon as a source is</span>
+<span class="sd">    registered, a ``signing.pub`` is committed, or a manifest was asked for by</span>
+<span class="sd">    name. Only a project with none of these has no gate: its absent manifest</span>
+<span class="sd">    loads as ``None`` (see :func:`load_sources_manifest`), an empty one is</span>
+<span class="sd">    ``active is False``. A manifest that is asked for but cannot be used is</span>
+<span class="sd">    active and grounds nothing; ``problem`` says why.</span>
 <span class="sd">    """</span>
 
     <span class="n">schema</span><span class="p">:</span> <span class="nb">str</span>
@@ -321,6 +384,10 @@
     <span class="c1"># is trusted as before (opt-in — zero behavior change until a key is added).</span>
     <span class="n">signing_enforced</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span>
     <span class="n">signature_valid</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">bool</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="c1">#: Whose signature it is (:class:`._keys.SignatureState`), when checked.</span>
+    <span class="n">signature_state</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Any</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="c1">#: False for a manifest that was asked for but does not exist.</span>
+    <span class="n">found</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span>
 
     <span class="nd">@property</span>
     <span class="k">def</span><span class="w"> </span><span class="nf">valid_entries</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">List</span><span class="p">[</span><span class="n">SourceEntry</span><span class="p">]:</span>
@@ -336,19 +403,45 @@
 <span class="sd">        missing/invalid — an untrusted manifest anchors NOTHING (so a tampered</span>
 <span class="sd">        or unsigned-under-an-enforcing-key manifest cannot ground any claim:</span>
 <span class="sd">        "without the key it can't be run/edited")."""</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">found</span><span class="p">:</span>
+            <span class="k">return</span> <span class="kc">False</span>
         <span class="k">return</span> <span class="ow">not</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">signing_enforced</span> <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">signature_valid</span><span class="p">)</span>
 
     <span class="nd">@property</span>
-    <span class="k">def</span><span class="w"> </span><span class="nf">active</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
-<span class="w">        </span><span class="sd">"""Gate FIRES iff signing is enforced (a committed signing.pub) OR &gt;=1</span>
-<span class="sd">        VALID anchor exists.</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">problem</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Why this manifest can ground no claim at all (``""`` when it can)."""</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">found</span><span class="p">:</span>
+            <span class="n">missing</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"the source manifest </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">path</span><span class="si">}</span><span class="s2"> does not exist"</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">signing_enforced</span><span class="p">:</span>
+                <span class="k">return</span> <span class="n">missing</span>
+            <span class="k">return</span> <span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">missing</span><span class="si">}</span><span class="s2">, but this project has a signing.pub, so a signed list "</span>
+                <span class="s2">"of its original data is expected: the author names the files with "</span>
+                <span class="s2">"`clew register-source FILE ...` and signs the list with `clew sign`"</span>
+            <span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">trusted</span><span class="p">:</span>
+            <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">signature_state</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+                <span class="k">return</span> <span class="sa">f</span><span class="s2">"the source manifest </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">path</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">signature_state</span><span class="o">.</span><span class="n">text</span><span class="si">}</span><span class="s2">"</span>
+            <span class="k">return</span> <span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"the source manifest </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">path</span><span class="si">}</span><span class="s2"> has no valid signature for the "</span>
+                <span class="s2">"committed signing.pub: re-sign it with `clew sign`"</span>
+            <span class="p">)</span>
+        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">entries</span> <span class="ow">and</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">valid_entries</span><span class="p">:</span>
+            <span class="n">listed</span> <span class="o">=</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">e</span><span class="o">.</span><span class="n">path</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="n">e</span><span class="o">.</span><span class="n">reason</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">e</span> <span class="ow">in</span> <span class="bp">self</span><span class="o">.</span><span class="n">entries</span><span class="p">[:</span><span class="mi">3</span><span class="p">])</span>
+            <span class="n">more</span> <span class="o">=</span> <span class="s2">", ..."</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">entries</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">3</span> <span class="k">else</span> <span class="s2">""</span>
+            <span class="k">return</span> <span class="p">(</span>
+                <span class="sa">f</span><span class="s2">"none of the </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">entries</span><span class="p">)</span><span class="si">}</span><span class="s2"> source(s) registered in "</span>
+                <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">path</span><span class="si">}</span><span class="s2"> can be used under </span><span class="si">{</span><span class="bp">self</span><span class="o">.</span><span class="n">root</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">listed</span><span class="si">}{</span><span class="n">more</span><span class="si">}</span><span class="s2">"</span>
+            <span class="p">)</span>
+        <span class="k">return</span> <span class="s2">""</span>
 
-<span class="sd">        When signing is enforced the gate fires even for an UNTRUSTED manifest —</span>
-<span class="sd">        so is_grounded blocks ALL its claims (an unsigned or tampered manifest</span>
-<span class="sd">        must not silently pass by making the gate go dormant)."""</span>
-        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">signing_enforced</span><span class="p">:</span>
-            <span class="k">return</span> <span class="kc">True</span>
-        <span class="k">return</span> <span class="nb">bool</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">valid_entries</span><span class="p">)</span>
+    <span class="nd">@property</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">active</span><span class="p">(</span><span class="bp">self</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="w">        </span><span class="sd">"""Gate FIRES iff signing is enforced (a committed signing.pub), a</span>
+<span class="sd">        source is registered (usable or not), or the manifest was asked for</span>
+<span class="sd">        and is not there. A manifest that cannot be used blocks its claims</span>
+<span class="sd">        instead of making the gate go dormant."""</span>
+        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">signing_enforced</span> <span class="ow">or</span> <span class="nb">bool</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">entries</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="bp">self</span><span class="o">.</span><span class="n">found</span>
 
 <div class="viewcode-block" id="SourcesManifest.anchor_paths">
 <a class="viewcode-back" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest.anchor_paths">[docs]</a>
@@ -378,15 +471,41 @@
 <span class="k">def</span><span class="w"> </span><span class="nf">_project_root_for</span><span class="p">(</span><span class="n">sources_path</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Path</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Project root a manifest's relpaths resolve against.</span>
 
-<span class="sd">    The canonical layout is ``&lt;root&gt;/.scitex/clew/sources.json`` — when the</span>
-<span class="sd">    manifest sits there, the root is unambiguous (three parents up). For a</span>
-<span class="sd">    manifest resolved from an explicit/env path elsewhere, fall back to the</span>
-<span class="sd">    cwd-based project-root walk (same as the DB resolver).</span>
+<span class="sd">    A manifest in ``&lt;root&gt;/.scitex/clew/`` or one of its manifest folders</span>
+<span class="sd">    (:data:`MANIFEST_FOLDERS`) belongs to ``&lt;root&gt;``, from whatever directory</span>
+<span class="sd">    it is read. The path is taken as written first, so a linked ``.scitex/``</span>
+<span class="sd">    keeps its project. For a manifest elsewhere, fall back to the cwd-based</span>
+<span class="sd">    project-root walk (same as the DB resolver).</span>
 <span class="sd">    """</span>
-    <span class="n">p</span> <span class="o">=</span> <span class="n">sources_path</span><span class="o">.</span><span class="n">resolve</span><span class="p">()</span>
-    <span class="k">if</span> <span class="n">p</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">name</span> <span class="o">==</span> <span class="s2">"clew"</span> <span class="ow">and</span> <span class="n">p</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">name</span> <span class="o">==</span> <span class="s2">".scitex"</span><span class="p">:</span>
-        <span class="k">return</span> <span class="n">p</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">parent</span>
+    <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="p">(</span><span class="n">Path</span><span class="p">(</span><span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">abspath</span><span class="p">(</span><span class="n">sources_path</span><span class="p">)),</span> <span class="n">sources_path</span><span class="o">.</span><span class="n">resolve</span><span class="p">()):</span>
+        <span class="n">folder</span> <span class="o">=</span> <span class="n">p</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">parent</span> <span class="k">if</span> <span class="n">p</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">name</span> <span class="ow">in</span> <span class="n">MANIFEST_FOLDERS</span> <span class="k">else</span> <span class="n">p</span><span class="o">.</span><span class="n">parent</span>
+        <span class="k">if</span> <span class="n">folder</span><span class="o">.</span><span class="n">name</span> <span class="o">==</span> <span class="s2">"clew"</span> <span class="ow">and</span> <span class="n">folder</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">name</span> <span class="o">==</span> <span class="s2">".scitex"</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">folder</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">parent</span>
     <span class="k">return</span> <span class="n">_find_project_root</span><span class="p">()</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">find_signing_pub</span><span class="p">(</span>
+    <span class="n">sources_path</span><span class="p">:</span> <span class="n">Path</span><span class="p">,</span> <span class="n">root</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Path</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Path</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""The committed ``signing.pub`` that applies to a manifest, else ``None``.</span>
+
+<span class="sd">    The first of: the one of the manifest's project (``root``, or the project</span>
+<span class="sd">    it lies in), one beside the manifest, and, when no ``root`` is given, the</span>
+<span class="sd">    one of the current project.</span>
+<span class="sd">    """</span>
+    <span class="n">owner</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">root</span><span class="p">)</span> <span class="k">if</span> <span class="n">root</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">_project_root_for</span><span class="p">(</span><span class="n">sources_path</span><span class="p">)</span>
+    <span class="n">candidates</span> <span class="o">=</span> <span class="p">[</span><span class="n">_signing_pub_of</span><span class="p">(</span><span class="n">owner</span><span class="p">),</span> <span class="n">sources_path</span><span class="o">.</span><span class="n">parent</span> <span class="o">/</span> <span class="s2">"signing.pub"</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">root</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">candidates</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">_signing_pub_of</span><span class="p">(</span><span class="n">_find_project_root</span><span class="p">()))</span>
+    <span class="c1"># keys.json alone still says that lists are signed here (see _keys).</span>
+    <span class="k">return</span> <span class="nb">next</span><span class="p">(</span>
+        <span class="p">(</span><span class="n">p</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">candidates</span> <span class="k">if</span> <span class="n">p</span><span class="o">.</span><span class="n">exists</span><span class="p">()</span> <span class="ow">or</span> <span class="n">p</span><span class="o">.</span><span class="n">with_name</span><span class="p">(</span><span class="s2">"keys.json"</span><span class="p">)</span><span class="o">.</span><span class="n">exists</span><span class="p">()),</span>
+        <span class="kc">None</span><span class="p">,</span>
+    <span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_signing_pub_of</span><span class="p">(</span><span class="n">root</span><span class="p">:</span> <span class="n">Path</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Path</span><span class="p">:</span>
+    <span class="k">return</span> <span class="n">root</span> <span class="o">/</span> <span class="s2">".scitex"</span> <span class="o">/</span> <span class="s2">"clew"</span> <span class="o">/</span> <span class="s2">"signed"</span> <span class="o">/</span> <span class="s2">"signing.pub"</span>
 
 
 <div class="viewcode-block" id="resolve_sources_path">
@@ -396,9 +515,9 @@
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="n">Path</span><span class="p">,</span> <span class="nb">str</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""Resolve the manifest path via the three-tier precedence.</span>
 
-<span class="sd">    Mirrors :func:`scitex_clew._db._core.resolve_db_path` exactly:</span>
 <span class="sd">    tier1 explicit arg &gt; tier2 ``$SCITEX_CLEW_SOURCES`` &gt; tier3</span>
-<span class="sd">    ``&lt;project_root&gt;/.scitex/clew/sources.json``.</span>
+<span class="sd">    ``&lt;project_root&gt;/.scitex/clew/signed/sources.json``. The store-path resolver</span>
+<span class="sd">    this once mirrored is gone — the store is not a file.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
@@ -456,33 +575,32 @@
 
 
 <span class="k">def</span><span class="w"> </span><span class="nf">_check_manifest_signature</span><span class="p">(</span>
-    <span class="n">raw</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">root</span><span class="p">:</span> <span class="n">Path</span>
-<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">bool</span><span class="p">,</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">bool</span><span class="p">]]:</span>
+    <span class="n">raw</span><span class="p">:</span> <span class="nb">dict</span><span class="p">,</span> <span class="n">pubkey_path</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Path</span><span class="p">]</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Tuple</span><span class="p">[</span><span class="nb">bool</span><span class="p">,</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">bool</span><span class="p">],</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Any</span><span class="p">]]:</span>
 <span class="w">    </span><span class="sd">"""Determine signature-enforcement state for a manifest.</span>
 
-<span class="sd">    Enforcement is OPT-IN: it activates only when a public key is committed at</span>
-<span class="sd">    ``&lt;root&gt;/.scitex/clew/signed/signing.pub``. Returns</span>
-<span class="sd">    ``(signing_enforced, signature_valid)``:</span>
+<span class="sd">    Enforcement is OPT-IN: it activates only when a public key is committed</span>
+<span class="sd">    (``pubkey_path``, see :func:`find_signing_pub`). Returns</span>
+<span class="sd">    ``(signing_enforced, signature_valid, signature_state)``:</span>
 
-<span class="sd">    * no committed pubkey -&gt; ``(False, None)`` — signing NOT enforced (zero</span>
+<span class="sd">    * no committed pubkey -&gt; ``(False, None, None)`` — signing NOT enforced (zero</span>
 <span class="sd">      behavior change; the manifest stays trusted as before).</span>
-<span class="sd">    * pubkey present -&gt; ``(True, &lt;Ed25519 verify result&gt;)`` — the manifest must</span>
-<span class="sd">      carry a valid signature over its canonical form, else it is untrusted and</span>
-<span class="sd">      anchors nothing.</span>
+<span class="sd">    * pubkey present -&gt; ``(True, &lt;signed by a current key&gt;, &lt;state&gt;)`` — the</span>
+<span class="sd">      manifest must carry a valid signature by a current key of the project</span>
+<span class="sd">      (:func:`._keys.signature_state`), else it is untrusted and anchors nothing.</span>
 
 <span class="sd">    Fails CLOSED: if a pubkey is committed but verification is unavailable</span>
 <span class="sd">    (python-cryptography / the ``[all]`` extra not installed here), returns</span>
-<span class="sd">    ``(True, False)`` — an unverifiable manifest is untrusted, so signing cannot</span>
+<span class="sd">    ``(True, False, None)`` — an unverifiable manifest is untrusted, so signing cannot</span>
 <span class="sd">    be bypassed by dropping the crypto dependency.</span>
 <span class="sd">    """</span>
-    <span class="n">pubkey_path</span> <span class="o">=</span> <span class="n">root</span> <span class="o">/</span> <span class="s2">".scitex"</span> <span class="o">/</span> <span class="s2">"clew"</span> <span class="o">/</span> <span class="s2">"signed"</span> <span class="o">/</span> <span class="s2">"signing.pub"</span>
-    <span class="k">if</span> <span class="ow">not</span> <span class="n">pubkey_path</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
-        <span class="k">return</span> <span class="kc">False</span><span class="p">,</span> <span class="kc">None</span>
+    <span class="k">if</span> <span class="n">pubkey_path</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">False</span><span class="p">,</span> <span class="kc">None</span><span class="p">,</span> <span class="kc">None</span>
 
     <span class="k">try</span><span class="p">:</span>
-        <span class="kn">from</span><span class="w"> </span><span class="nn">._signing</span><span class="w"> </span><span class="kn">import</span> <span class="n">is_signed</span><span class="p">,</span> <span class="n">verify_manifest</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">._keys</span><span class="w"> </span><span class="kn">import</span> <span class="n">signature_state</span>
 
-        <span class="n">valid</span> <span class="o">=</span> <span class="n">verify_manifest</span><span class="p">(</span><span class="n">raw</span><span class="p">,</span> <span class="n">pubkey_path</span><span class="o">.</span><span class="n">read_bytes</span><span class="p">())</span>
+        <span class="n">state</span> <span class="o">=</span> <span class="n">signature_state</span><span class="p">(</span><span class="n">raw</span><span class="p">,</span> <span class="n">pubkey_path</span><span class="p">)</span>
     <span class="k">except</span> <span class="ne">RuntimeError</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>  <span class="c1"># pragma: no cover - only when [all] is absent</span>
         <span class="n">_log</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
             <span class="s2">"clew: signing.pub is committed at </span><span class="si">%s</span><span class="s2"> but signature verification is "</span>
@@ -491,22 +609,16 @@
             <span class="n">pubkey_path</span><span class="p">,</span>
             <span class="n">exc</span><span class="p">,</span>
         <span class="p">)</span>
-        <span class="k">return</span> <span class="kc">True</span><span class="p">,</span> <span class="kc">False</span>
+        <span class="k">return</span> <span class="kc">True</span><span class="p">,</span> <span class="kc">False</span><span class="p">,</span> <span class="kc">None</span>
 
-    <span class="k">if</span> <span class="ow">not</span> <span class="n">valid</span><span class="p">:</span>
-        <span class="n">why</span> <span class="o">=</span> <span class="p">(</span>
-            <span class="s2">"is UNSIGNED"</span>
-            <span class="k">if</span> <span class="ow">not</span> <span class="n">is_signed</span><span class="p">(</span><span class="n">raw</span><span class="p">)</span>
-            <span class="k">else</span> <span class="s2">"has an INVALID signature (tampered or wrong key)"</span>
-        <span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">state</span><span class="o">.</span><span class="n">valid</span><span class="p">:</span>
         <span class="n">_log</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
-            <span class="s2">"clew: manifest </span><span class="si">%s</span><span class="s2"> under an enforcing signing.pub (</span><span class="si">%s</span><span class="s2">) — its anchors "</span>
-            <span class="s2">"are UNTRUSTED and every claim will be unsourced until it is re-signed "</span>
-            <span class="s2">"with `clew sign`."</span><span class="p">,</span>
-            <span class="n">why</span><span class="p">,</span>
+            <span class="s2">"clew: the source manifest </span><span class="si">%s</span><span class="s2">. Until then every claim is unsourced "</span>
+            <span class="s2">"(signing.pub: </span><span class="si">%s</span><span class="s2">)."</span><span class="p">,</span>
+            <span class="n">state</span><span class="o">.</span><span class="n">text</span><span class="p">,</span>
             <span class="n">pubkey_path</span><span class="p">,</span>
         <span class="p">)</span>
-    <span class="k">return</span> <span class="kc">True</span><span class="p">,</span> <span class="nb">bool</span><span class="p">(</span><span class="n">valid</span><span class="p">)</span>
+    <span class="k">return</span> <span class="kc">True</span><span class="p">,</span> <span class="n">state</span><span class="o">.</span><span class="n">valid</span><span class="p">,</span> <span class="n">state</span>
 
 
 <div class="viewcode-block" id="load_sources_manifest">
@@ -515,6 +627,7 @@
     <span class="n">sources_path</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Path</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="o">*</span><span class="p">,</span>
     <span class="n">root</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Path</span><span class="p">]]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">required</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="n">Optional</span><span class="p">[</span><span class="n">SourcesManifest</span><span class="p">]:</span>
 <span class="w">    </span><span class="sd">"""Load + tamper-check the registered-source manifest.</span>
 
@@ -527,12 +640,17 @@
 <span class="sd">        Project root the manifest relpaths resolve against. When ``None``,</span>
 <span class="sd">        derived from the manifest location (canonical layout) or the cwd</span>
 <span class="sd">        project-root walk.</span>
+<span class="sd">    required : bool, optional</span>
+<span class="sd">        The caller was asked for this very manifest: a missing file then</span>
+<span class="sd">        loads as an active manifest that grounds nothing, not as ``None``.</span>
+<span class="sd">        Always so for the file named by ``$SCITEX_CLEW_SOURCES``.</span>
 
 <span class="sd">    Returns</span>
 <span class="sd">    -------</span>
 <span class="sd">    SourcesManifest or None</span>
-<span class="sd">        ``None`` when the manifest file does not exist — the gate is then</span>
-<span class="sd">        INACTIVE (opt-in: zero behavior change). A present manifest is parsed,</span>
+<span class="sd">        ``None`` when the manifest file does not exist, was not asked for by</span>
+<span class="sd">        name and no ``signing.pub`` is committed — the gate is then INACTIVE</span>
+<span class="sd">        (opt-in: zero behavior change). A present manifest is parsed,</span>
 <span class="sd">        schema-validated, and every entry tamper-checked (recompute each</span>
 <span class="sd">        file's sha256 vs the pinned value).</span>
 
@@ -544,8 +662,22 @@
 <span class="sd">    """</span>
     <span class="n">resolved</span><span class="p">,</span> <span class="n">_tier</span> <span class="o">=</span> <span class="n">resolve_sources_path</span><span class="p">(</span><span class="n">sources_path</span><span class="p">)</span>
     <span class="n">resolved</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">resolved</span><span class="p">)</span>
+    <span class="n">root_path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">root</span><span class="p">)</span> <span class="k">if</span> <span class="n">root</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">_project_root_for</span><span class="p">(</span><span class="n">resolved</span><span class="p">)</span>
+    <span class="n">pubkey_path</span> <span class="o">=</span> <span class="n">find_signing_pub</span><span class="p">(</span><span class="n">resolved</span><span class="p">,</span> <span class="n">root</span><span class="p">)</span>
     <span class="k">if</span> <span class="ow">not</span> <span class="n">resolved</span><span class="o">.</span><span class="n">exists</span><span class="p">():</span>
-        <span class="k">return</span> <span class="kc">None</span>  <span class="c1"># opt-in: no manifest =&gt; gate inactive</span>
+        <span class="n">named</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"SCITEX_CLEW_SOURCES"</span><span class="p">)</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="n">required</span> <span class="ow">or</span> <span class="n">pubkey_path</span> <span class="ow">or</span> <span class="p">(</span><span class="n">named</span> <span class="ow">and</span> <span class="n">Path</span><span class="p">(</span><span class="n">named</span><span class="p">)</span> <span class="o">==</span> <span class="n">resolved</span><span class="p">)):</span>
+            <span class="k">return</span> <span class="kc">None</span>  <span class="c1"># opt-in: no manifest =&gt; gate inactive</span>
+        <span class="n">missing</span> <span class="o">=</span> <span class="n">SourcesManifest</span><span class="p">(</span>
+            <span class="n">schema</span><span class="o">=</span><span class="n">SOURCES_SCHEMA</span><span class="p">,</span>
+            <span class="n">root</span><span class="o">=</span><span class="n">root_path</span><span class="p">,</span>
+            <span class="n">path</span><span class="o">=</span><span class="n">resolved</span><span class="p">,</span>
+            <span class="n">signing_enforced</span><span class="o">=</span><span class="n">pubkey_path</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">,</span>
+            <span class="n">signature_valid</span><span class="o">=</span><span class="kc">False</span> <span class="k">if</span> <span class="n">pubkey_path</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span><span class="p">,</span>
+            <span class="n">found</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+        <span class="p">)</span>
+        <span class="n">_warn_problem</span><span class="p">(</span><span class="n">missing</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">missing</span>
 
     <span class="k">try</span><span class="p">:</span>
         <span class="n">raw</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">resolved</span><span class="o">.</span><span class="n">read_text</span><span class="p">())</span>
@@ -572,8 +704,6 @@
         <span class="p">)</span>
 
     <span class="n">signature</span> <span class="o">=</span> <span class="n">raw</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"signature"</span><span class="p">)</span>
-
-    <span class="n">root_path</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">root</span><span class="p">)</span> <span class="k">if</span> <span class="n">root</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">_project_root_for</span><span class="p">(</span><span class="n">resolved</span><span class="p">)</span>
 
     <span class="n">entries</span><span class="p">:</span> <span class="n">List</span><span class="p">[</span><span class="n">SourceEntry</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
     <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">item</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">sources</span><span class="p">):</span>
@@ -603,8 +733,8 @@
             <span class="p">)</span>
         <span class="p">)</span>
 
-    <span class="n">signing_enforced</span><span class="p">,</span> <span class="n">signature_valid</span> <span class="o">=</span> <span class="n">_check_manifest_signature</span><span class="p">(</span><span class="n">raw</span><span class="p">,</span> <span class="n">root_path</span><span class="p">)</span>
-    <span class="k">return</span> <span class="n">SourcesManifest</span><span class="p">(</span>
+    <span class="n">signing_enforced</span><span class="p">,</span> <span class="n">signature_valid</span><span class="p">,</span> <span class="n">state</span> <span class="o">=</span> <span class="n">_check_manifest_signature</span><span class="p">(</span><span class="n">raw</span><span class="p">,</span> <span class="n">pubkey_path</span><span class="p">)</span>
+    <span class="n">manifest</span> <span class="o">=</span> <span class="n">SourcesManifest</span><span class="p">(</span>
         <span class="n">schema</span><span class="o">=</span><span class="n">schema</span><span class="p">,</span>
         <span class="n">root</span><span class="o">=</span><span class="n">root_path</span><span class="p">,</span>
         <span class="n">path</span><span class="o">=</span><span class="n">resolved</span><span class="p">,</span>
@@ -612,8 +742,20 @@
         <span class="n">signature</span><span class="o">=</span><span class="n">signature</span><span class="p">,</span>
         <span class="n">signing_enforced</span><span class="o">=</span><span class="n">signing_enforced</span><span class="p">,</span>
         <span class="n">signature_valid</span><span class="o">=</span><span class="n">signature_valid</span><span class="p">,</span>
-    <span class="p">)</span></div>
+        <span class="n">signature_state</span><span class="o">=</span><span class="n">state</span><span class="p">,</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="n">manifest</span><span class="o">.</span><span class="n">trusted</span><span class="p">:</span>  <span class="c1"># a signature problem was warned about above</span>
+        <span class="n">_warn_problem</span><span class="p">(</span><span class="n">manifest</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">manifest</span></div>
 
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_warn_problem</span><span class="p">(</span><span class="n">manifest</span><span class="p">:</span> <span class="n">SourcesManifest</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+    <span class="k">if</span> <span class="n">manifest</span><span class="o">.</span><span class="n">problem</span><span class="p">:</span>
+        <span class="n">_log</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+            <span class="s2">"clew: </span><span class="si">%s</span><span class="s2"> — every claim is unsourced until this is corrected."</span><span class="p">,</span>
+            <span class="n">manifest</span><span class="o">.</span><span class="n">problem</span><span class="p">,</span>
+        <span class="p">)</span>
 
 
 <span class="c1"># EOF</span>
@@ -632,7 +774,7 @@
   Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
     <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
     provided by <a href="https://readthedocs.org">Read the Docs</a>.
-   
+
 
 </footer>
         </div>
@@ -643,7 +785,7 @@
       jQuery(function () {
           SphinxRtdTheme.Navigation.enable(true);
       });
-  </script> 
+  </script>
 
 </body>
 </html>

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Timestamp: "2026-02-01 (ywatanabe)"
-# File: /home/ywatanabe/proj/scitex-python/tests/scitex/verify/test__hash.py
+# File: tests/scitex_clew/test__hash.py
 
 """Tests for scitex.clew._hash module."""
 

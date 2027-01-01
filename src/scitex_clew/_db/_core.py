@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Timestamp: "2026-03-04 (ywatanabe)"
-# File: /home/ywatanabe/proj/scitex-python/src/scitex/clew/_db.py
+# File: src/scitex_clew/_db/_core.py
 """Store-backed database for verification tracking.
 
 This module drives ``scitex_dev.store.Store`` for the ``runs``,

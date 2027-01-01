@@ -1,7 +1,7 @@
 <!-- ---
 !-- Timestamp: 2026-02-01 08:53:16
 !-- Author: ywatanabe
-!-- File: /home/ywatanabe/proj/scitex-python/examples/scitex/verify/README.md
+!-- File: /workspace/scitex-python/examples/scitex/verify/README.md
 !-- --- -->
 
 # SciTeX Clew Module Examples

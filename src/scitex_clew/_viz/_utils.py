@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Timestamp: "2026-02-01 (ywatanabe)"
-# File: /home/ywatanabe/proj/scitex-python/src/scitex/verify/_viz/_utils.py
+# File: src/scitex_clew/_viz/_utils.py
 """Utility functions for verification visualization."""
 
 from __future__ import annotations

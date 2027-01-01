@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Timestamp: "2026-02-01 (ywatanabe)"
-# File: /home/ywatanabe/proj/scitex-python/examples/scitex/verify/10_programmatic_verification.py
+# File: examples/sequential/10_programmatic_verification.py
 
 """Demonstrates programmatic verification API usage."""
 

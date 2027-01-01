@@ -8,7 +8,9 @@ PostgreSQL store. No mocks.
 from __future__ import annotations
 
 import os
+import tempfile
 import uuid
+from pathlib import Path
 
 import pytest
 from scitex_clew import _capture
@@ -145,6 +147,67 @@ class TestOpensThatEmptyTheFile:
         on_session_close(status="success", exit_code=0)
         # Assert
         assert get_db().get_run(second)["parent_session"] is None
+
+
+@pytest.fixture
+def shared_memory_session():
+    if not os.path.isdir("/dev/shm") or not os.access("/dev/shm", os.W_OK):
+        pytest.skip("requires a writable /dev/shm")
+    with tempfile.TemporaryDirectory(prefix="clew-capture-", dir="/dev/shm") as folder:
+        base = Path(folder)
+        root = base / "project"
+        root.mkdir()
+        local = root / "input.txt"
+        outside = base / "outside.txt"
+        local.write_text("project input")
+        outside.write_text("external input")
+        sid = f"shm_{uuid.uuid4().hex[:12]}"
+        with project_root(root):
+            on_session_start(sid, metadata={"project_root": str(root)})
+            try:
+                yield sid, str(local), str(outside)
+            finally:
+                if get_tracker() is not None:
+                    on_session_close(status="success", exit_code=0)
+
+
+def test_open_in_a_shared_memory_project_is_recorded(shared_memory_session):
+    # Arrange
+    sid, local, _outside = shared_memory_session
+    # Act
+    _open_read(local)
+    on_session_close(status="success", exit_code=0)
+    # Assert
+    assert get_db().get_file_hashes(sid, role="input").get(local) == hash_file(local)
+
+
+def test_open_outside_a_shared_memory_project_is_not_recorded(shared_memory_session):
+    # Arrange
+    sid, _local, outside = shared_memory_session
+    # Act
+    _open_read(outside)
+    on_session_close(status="success", exit_code=0)
+    # Assert
+    assert outside not in get_db().get_file_hashes(sid, role="input")
+
+
+@pytest.mark.parametrize(
+    "path",
+    (
+        "/dev/null",
+        "/dev/zero",
+        "/dev/shm-other/file",
+        "/proc/self/status",
+        "/sys/kernel/uevent_seqnum",
+    ),
+)
+def test_system_paths_stay_out_of_capture(session, path):
+    # Arrange
+    capture = _capture.active_capture()
+    # Act
+    scoped = capture.scope(path)
+    # Assert
+    assert scoped is None
 
 
 # EOF

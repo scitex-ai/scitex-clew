@@ -24,9 +24,9 @@ clew records export --out records.json --project-scope clew-1a2b...  # explicit
 
 # 3. target side (SCITEX_STORE_DSN -> the target store, e.g. the tenant login)
 clew records import records.json --project-scope TENANT_SCOPE \
-    --rebase /home/me/proj/paper=/srv/projects/paper --dry-run
+    --rebase /workspace/projects/paper=/srv/projects/paper --dry-run
 clew records import records.json --project-scope TENANT_SCOPE \
-    --rebase /home/me/proj/paper=/srv/projects/paper --json
+    --rebase /workspace/projects/paper=/srv/projects/paper --json
 SCITEX_CLEW_PROJECT=TENANT_SCOPE clew verify
 ```
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Timestamp: "2026-03-14 (ywatanabe)"
-# File: /home/ywatanabe/proj/scitex-clew/tests/test__registry.py
+# File: tests/scitex_clew/_attest/test__registry.py
 """Tests for scitex_clew._attest._registry module (ClewRegistry)."""
 
 from __future__ import annotations

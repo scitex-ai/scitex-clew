@@ -89,8 +89,6 @@ def write_private_key(path: Path, pem: bytes, *, overwrite: bool = False) -> Non
                 os.link(target, path)
             except FileExistsError:
                 raise FileExistsError(f"{path} already exists") from None
-            except OSError:  # a file system without hard links
-                os.rename(target, path)
     finally:
         target.unlink(missing_ok=True)
 
@@ -158,13 +156,9 @@ def set_aside(path: Path) -> Path | None:
         if key_id is not None and kept.is_file() and key_id_of_file(kept) == key_id:
             return kept
         try:
-            os.link(path, kept)
+            write_private_key(kept, path.read_bytes())
         except FileExistsError:
             continue
-        except OSError:  # a file system without hard links
-            if os.path.lexists(kept):
-                continue
-            os.rename(path, kept)
         return kept
 
 

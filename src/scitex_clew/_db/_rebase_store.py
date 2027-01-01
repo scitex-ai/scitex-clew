@@ -3,7 +3,7 @@
 
 THE PROBLEM
 -----------
-clew records every path absolute and resolved (``/home/u/proj/data/a.csv``):
+clew records every path absolute and resolved (``/workspace/proj/data/a.csv``):
 ``file_path`` is part of a ``file_hashes`` row's identity, and every lookup
 matches the resolved spelling. The project's SCOPE already travels with the
 directory (``.scitex/clew/project-id``, see :mod:`._scope`), but the paths do

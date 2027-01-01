@@ -5,32 +5,33 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>scitex_clew._observers._session &mdash; SciTeX Clew v0.0.0</title>
+  <title>scitex_clew._observers._session &mdash; SciTeX Clew v0.77.0</title>
       <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=b86133f3" />
       <link rel="stylesheet" type="text/css" href="../../../_static/css/theme.css?v=9edc463e" />
       <link rel="stylesheet" type="text/css" href="../../../_static/copybutton.css?v=76b2166b" />
+      <link rel="stylesheet" type="text/css" href="../../../_static/sphinx_autodoc_typehints.css?v=057ac668" />
 
-  
+
       <script src="../../../_static/jquery.js?v=5d32c60e"></script>
       <script src="../../../_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="../../../_static/documentation_options.js?v=7026087e"></script>
+      <script src="../../../_static/documentation_options.js?v=78179080"></script>
       <script src="../../../_static/doctools.js?v=fd6eb6e6"></script>
       <script src="../../../_static/sphinx_highlight.js?v=6ffebe34"></script>
       <script src="../../../_static/clipboard.min.js?v=a7894cd8"></script>
       <script src="../../../_static/copybutton.js?v=f281be69"></script>
     <script src="../../../_static/js/theme.js"></script>
     <link rel="index" title="Index" href="../../../genindex.html" />
-    <link rel="search" title="Search" href="../../../search.html" /> 
+    <link rel="search" title="Search" href="../../../search.html" />
 </head>
 
-<body class="wy-body-for-nav"> 
+<body class="wy-body-for-nav">
   <div class="wy-grid-for-nav">
     <nav data-toggle="wy-nav-shift" class="wy-nav-side">
       <div class="wy-side-scroll">
         <div class="wy-side-nav-search" >
 
-          
-          
+
+
           <a href="../../../index.html" class="icon icon-home">
             SciTeX Clew
           </a>
@@ -46,9 +47,7 @@
 <ul>
 <li class="toctree-l1"><a class="reference internal" href="../../../installation.html">Installation</a><ul>
 <li class="toctree-l2"><a class="reference internal" href="../../../installation.html#basic-installation">Basic Installation</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../installation.html#with-cli-support">With CLI Support</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../installation.html#with-mcp-server">With MCP Server</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../installation.html#all-optional-dependencies">All Optional Dependencies</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../installation.html#with-cli-mcp-server-and-all-optional-parts">With CLI, MCP Server and all optional parts</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../installation.html#development-installation">Development Installation</a></li>
 </ul>
 </li>
@@ -76,7 +75,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../verify-claim-contract.html#signature-one-positional-no-commit-argument-no-checkout">Signature — one positional, no commit argument, no checkout</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../verify-claim-contract.html#return-shape">Return shape</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../verify-claim-contract.html#two-status-vocabularies">Two status vocabularies</a></li>
-<li class="toctree-l2"><a class="reference internal" href="../../../verify-claim-contract.html#claims-json-v1-3-enrichment-and-precedence">claims.json v1.3 enrichment and precedence</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../verify-claim-contract.html#claims-json-enrichment-and-precedence">claims.json enrichment and precedence</a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../verify-claim-contract.html#database-selection-precedence">Database selection precedence</a></li>
 </ul>
 </li>
@@ -111,6 +110,7 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.status"><code class="docutils literal notranslate"><span class="pre">status()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.run"><code class="docutils literal notranslate"><span class="pre">run()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.chain"><code class="docutils literal notranslate"><span class="pre">chain()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.prune"><code class="docutils literal notranslate"><span class="pre">prune()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.dag"><code class="docutils literal notranslate"><span class="pre">dag()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.rerun"><code class="docutils literal notranslate"><span class="pre">rerun()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.rerun_dag"><code class="docutils literal notranslate"><span class="pre">rerun_dag()</span></code></a></li>
@@ -119,22 +119,54 @@
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.stats"><code class="docutils literal notranslate"><span class="pre">stats()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.estimate"><code class="docutils literal notranslate"><span class="pre">estimate()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.add_claim"><code class="docutils literal notranslate"><span class="pre">add_claim()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.add_claims"><code class="docutils literal notranslate"><span class="pre">add_claims()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.claims_batch"><code class="docutils literal notranslate"><span class="pre">claims_batch()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.list_claims"><code class="docutils literal notranslate"><span class="pre">list_claims()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.verify_claim"><code class="docutils literal notranslate"><span class="pre">verify_claim()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.verify_all_claims"><code class="docutils literal notranslate"><span class="pre">verify_all_claims()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.export_claims_json"><code class="docutils literal notranslate"><span class="pre">export_claims_json()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.export_manuscript_claims"><code class="docutils literal notranslate"><span class="pre">export_manuscript_claims()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.export_manuscript_tex"><code class="docutils literal notranslate"><span class="pre">export_manuscript_tex()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.export_manuscript_hints"><code class="docutils literal notranslate"><span class="pre">export_manuscript_hints()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.export_live_paper_bundle"><code class="docutils literal notranslate"><span class="pre">export_live_paper_bundle()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.register_intermediate"><code class="docutils literal notranslate"><span class="pre">register_intermediate()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.remove_claim"><code class="docutils literal notranslate"><span class="pre">remove_claim()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.supersede_claim"><code class="docutils literal notranslate"><span class="pre">supersede_claim()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.sync_claims"><code class="docutils literal notranslate"><span class="pre">sync_claims()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec"><code class="docutils literal notranslate"><span class="pre">ClaimSpec</span></code></a><ul>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec.file_path"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.file_path</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec.claim_type"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.claim_type</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec.claim_id"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.claim_id</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec.line_number"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.line_number</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec.claim_value"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.claim_value</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec.source_file"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.source_file</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec.source_session"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.source_session</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec.value"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.value</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec.source_keys"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.source_keys</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec.tolerance"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.tolerance</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec.metadata"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.metadata</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec.source_references"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.source_references</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec.supports"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.supports</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec.from_dict"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.from_dict()</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ClaimSpec.__init__"><code class="docutils literal notranslate"><span class="pre">ClaimSpec.__init__()</span></code></a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.confirm_source"><code class="docutils literal notranslate"><span class="pre">confirm_source()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.claim_diff"><code class="docutils literal notranslate"><span class="pre">claim_diff()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.origin"><code class="docutils literal notranslate"><span class="pre">origin()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.add_citation"><code class="docutils literal notranslate"><span class="pre">add_citation()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.list_citations"><code class="docutils literal notranslate"><span class="pre">list_citations()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.verify_citations"><code class="docutils literal notranslate"><span class="pre">verify_citations()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.verify_all_citations"><code class="docutils literal notranslate"><span class="pre">verify_all_citations()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.register_citations"><code class="docutils literal notranslate"><span class="pre">register_citations()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.check_citations"><code class="docutils literal notranslate"><span class="pre">check_citations()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.title_similarity"><code class="docutils literal notranslate"><span class="pre">title_similarity()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.normalize_title"><code class="docutils literal notranslate"><span class="pre">normalize_title()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.register_source"><code class="docutils literal notranslate"><span class="pre">register_source()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.unregister_source"><code class="docutils literal notranslate"><span class="pre">unregister_source()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.list_sources"><code class="docutils literal notranslate"><span class="pre">list_sources()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.is_grounded"><code class="docutils literal notranslate"><span class="pre">is_grounded()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.is_claim_grounded"><code class="docutils literal notranslate"><span class="pre">is_claim_grounded()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.load_sources_manifest"><code class="docutils literal notranslate"><span class="pre">load_sources_manifest()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.resolve_sources_path"><code class="docutils literal notranslate"><span class="pre">resolve_sources_path()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest"><code class="docutils literal notranslate"><span class="pre">SourcesManifest</span></code></a><ul>
@@ -145,24 +177,49 @@
 <li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest.signature"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.signature</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest.signing_enforced"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.signing_enforced</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest.signature_valid"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.signature_valid</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest.signature_state"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.signature_state</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest.found"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.found</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest.valid_entries"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.valid_entries</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest.invalid_entries"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.invalid_entries</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest.trusted"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.trusted</span></code></a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest.problem"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.problem</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest.active"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.active</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest.anchor_paths"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.anchor_paths()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest.pinned_for"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.pinned_for()</span></code></a></li>
 <li class="toctree-l3"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.SourcesManifest.__init__"><code class="docutils literal notranslate"><span class="pre">SourcesManifest.__init__()</span></code></a></li>
 </ul>
 </li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.verify_levels"><code class="docutils literal notranslate"><span class="pre">verify_levels()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.claim_level_history"><code class="docutils literal notranslate"><span class="pre">claim_level_history()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.verdict_of"><code class="docutils literal notranslate"><span class="pre">verdict_of()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.lint_project"><code class="docutils literal notranslate"><span class="pre">lint_project()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.write_source_version"><code class="docutils literal notranslate"><span class="pre">write_source_version()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.stamp"><code class="docutils literal notranslate"><span class="pre">stamp()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.list_stamps"><code class="docutils literal notranslate"><span class="pre">list_stamps()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.check_stamp"><code class="docutils literal notranslate"><span class="pre">check_stamp()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.git_state"><code class="docutils literal notranslate"><span class="pre">git_state()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.verify_git"><code class="docutils literal notranslate"><span class="pre">verify_git()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.capture_source_references"><code class="docutils literal notranslate"><span class="pre">capture_source_references()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.verify_source_references"><code class="docutils literal notranslate"><span class="pre">verify_source_references()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.hash_file"><code class="docutils literal notranslate"><span class="pre">hash_file()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.hash_directory"><code class="docutils literal notranslate"><span class="pre">hash_directory()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.mermaid"><code class="docutils literal notranslate"><span class="pre">mermaid()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.init_examples"><code class="docutils literal notranslate"><span class="pre">init_examples()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.on_session_start"><code class="docutils literal notranslate"><span class="pre">on_session_start()</span></code></a></li>
 <li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.on_session_close"><code class="docutils literal notranslate"><span class="pre">on_session_close()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.recover_journals"><code class="docutils literal notranslate"><span class="pre">recover_journals()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.project_root"><code class="docutils literal notranslate"><span class="pre">project_root()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.project_root_info"><code class="docutils literal notranslate"><span class="pre">project_root_info()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.rebase_store"><code class="docutils literal notranslate"><span class="pre">rebase_store()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.recorded_roots"><code class="docutils literal notranslate"><span class="pre">recorded_roots()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.adopt_worktree"><code class="docutils literal notranslate"><span class="pre">adopt_worktree()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.declare_exception"><code class="docutils literal notranslate"><span class="pre">declare_exception()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.declare_withheld"><code class="docutils literal notranslate"><span class="pre">declare_withheld()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.ingest_offline_run"><code class="docutils literal notranslate"><span class="pre">ingest_offline_run()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.read_offline_manifest"><code class="docutils literal notranslate"><span class="pre">read_offline_manifest()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.write_offline_manifest"><code class="docutils literal notranslate"><span class="pre">write_offline_manifest()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.project_store"><code class="docutils literal notranslate"><span class="pre">project_store()</span></code></a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../api/scitex_clew.html#scitex_clew.store_target"><code class="docutils literal notranslate"><span class="pre">store_target()</span></code></a></li>
 </ul>
 </li>
 </ul>
@@ -199,7 +256,7 @@
 </div>
           <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
            <div itemprop="articleBody">
-             
+
   <h1>Source code for scitex_clew._observers._session</h1><div class="highlight"><pre>
 <span></span><span class="ch">#!/usr/bin/env python3</span>
 <span class="sd">"""Session lifecycle hooks for scitex-clew.</span>
@@ -209,6 +266,30 @@
 <span class="sd">``scitex_clew._tracker`` machinery so that a run record is opened on start</span>
 <span class="sd">and finalized (with a combined hash) on close.</span>
 
+<span class="sd">Failure policy</span>
+<span class="sd">--------------</span>
+<span class="sd">A provenance hook that fails is NEVER swallowed. It is logged as a WARNING,</span>
+<span class="sd">recorded (in :data:`HOOK_FAILURES` for this process and, when the run record</span>
+<span class="sd">exists, in the run's ``metadata["hook_failures"]``), and re-raised so the</span>
+<span class="sd">session manager can record it too (scitex-session isolates a raising hook and</span>
+<span class="sd">stores it in ``CONFIGS/CONFIG.yaml::_HOOK_FAILURES``). An incomplete</span>
+<span class="sd">provenance record is therefore always visible, never silent.</span>
+
+<span class="sd">Payload (scitex-session &gt;= the capture-completeness release)</span>
+<span class="sd">------------------------------------------------------------</span>
+<span class="sd">The start hook's ``metadata`` carries ``argv``, ``args``, ``seed``, ``cwd``,</span>
+<span class="sd">``python``, ``git``, ``packages``, ``local_modules``, ``sdir_run``,</span>
+<span class="sd">``sdir_out``, ``started_at`` and ``capture_errors`` — and, from</span>
+<span class="sd">scitex-session 0.3.7, ``project_root`` / ``project_root_source`` /</span>
+<span class="sd">``project_root_marker``: clew adopts that root for the whole run (store</span>
+<span class="sd">scope, project id, claims.json, config scope), so the session and clew</span>
+<span class="sd">cannot disagree about which project a run belongs to. It is stored verbatim as</span>
+<span class="sd">the run's metadata; :mod:`scitex_clew._rerun` replays ``argv`` from ``cwd``</span>
+<span class="sd">and the close-time completeness check reads ``sdir_out``. A non-empty</span>
+<span class="sd">``capture_errors`` is surfaced as a WARNING at start. The close hook accepts</span>
+<span class="sd">an optional ``metadata`` dict (e.g. ``{"hook_failures": [...]}``) that is</span>
+<span class="sd">merged into the run record.</span>
+
 <span class="sd">They import only scitex-clew internals; no scitex-io dependency is needed.</span>
 <span class="sd">"""</span>
 
@@ -217,22 +298,60 @@
 <span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
-<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Optional</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Dict</span><span class="p">,</span> <span class="n">List</span><span class="p">,</span> <span class="n">Optional</span>
 
 <span class="kn">from</span><span class="w"> </span><span class="nn">.._core</span><span class="w"> </span><span class="kn">import</span> <span class="n">getLogger</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">.._core._times</span><span class="w"> </span><span class="kn">import</span> <span class="n">epoch_us</span>
 <span class="kn">from</span><span class="w"> </span><span class="nn">.._tracker</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_tracker</span><span class="p">,</span> <span class="n">start_tracking</span><span class="p">,</span> <span class="n">stop_tracking</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">._store_down</span><span class="w"> </span><span class="kn">import</span> <span class="n">forget_store_down</span><span class="p">,</span> <span class="n">is_store_down</span><span class="p">,</span> <span class="n">say_store_down</span>
 
 <span class="n">logger</span> <span class="o">=</span> <span class="n">getLogger</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
+
+<span class="c1">#: Every clew session-hook failure in this process:</span>
+<span class="c1">#: ``{"phase", "session_id", "error"}``. Never cleared by clew itself.</span>
+<span class="n">HOOK_FAILURES</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">dict</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="nb">str</span><span class="p">]]</span> <span class="o">=</span> <span class="p">[]</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_record_hook_failure</span><span class="p">(</span><span class="n">phase</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">session_id</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span> <span class="n">exc</span><span class="p">:</span> <span class="ne">BaseException</span><span class="p">):</span>
+    <span class="n">failure</span> <span class="o">=</span> <span class="p">{</span>
+        <span class="s2">"phase"</span><span class="p">:</span> <span class="n">phase</span><span class="p">,</span>
+        <span class="s2">"session_id"</span><span class="p">:</span> <span class="n">session_id</span> <span class="ow">or</span> <span class="s2">""</span><span class="p">,</span>
+        <span class="s2">"error"</span><span class="p">:</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">exc</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">exc</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+    <span class="p">}</span>
+    <span class="n">HOOK_FAILURES</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">failure</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">is_store_down</span><span class="p">(</span><span class="n">exc</span><span class="p">):</span>
+        <span class="c1"># Nothing to attach it to: the store is what is missing.</span>
+        <span class="n">say_store_down</span><span class="p">(</span><span class="n">exc</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"session </span><span class="si">{</span><span class="n">session_id</span><span class="si">}</span><span class="s2">"</span> <span class="k">if</span> <span class="n">session_id</span> <span class="k">else</span> <span class="s2">"this session"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="n">failure</span>
+    <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+        <span class="s2">"clew: session-</span><span class="si">%s</span><span class="s2"> hook failed for </span><span class="si">%s</span><span class="s2"> (</span><span class="si">%s</span><span class="s2">) — provenance for this "</span>
+        <span class="s2">"session is INCOMPLETE"</span><span class="p">,</span>
+        <span class="n">phase</span><span class="p">,</span>
+        <span class="n">session_id</span> <span class="ow">or</span> <span class="s2">"&lt;unknown session&gt;"</span><span class="p">,</span>
+        <span class="n">failure</span><span class="p">[</span><span class="s2">"error"</span><span class="p">],</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="n">session_id</span><span class="p">:</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="kn">from</span><span class="w"> </span><span class="nn">.._db</span><span class="w"> </span><span class="kn">import</span> <span class="n">get_db</span>
+
+            <span class="n">get_db</span><span class="p">()</span><span class="o">.</span><span class="n">merge_run_metadata</span><span class="p">(</span><span class="n">session_id</span><span class="p">,</span> <span class="p">{</span><span class="s2">"hook_failures"</span><span class="p">:</span> <span class="p">[</span><span class="n">failure</span><span class="p">]})</span>
+        <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">record_exc</span><span class="p">:</span>  <span class="c1"># the warning above already fired</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+                <span class="s2">"clew: could not attach the hook failure to run </span><span class="si">%s</span><span class="s2"> (</span><span class="si">%s</span><span class="s2">)"</span><span class="p">,</span>
+                <span class="n">session_id</span><span class="p">,</span>
+                <span class="n">record_exc</span><span class="p">,</span>
+            <span class="p">)</span>
+    <span class="k">return</span> <span class="n">failure</span>
 
 
 <div class="viewcode-block" id="on_session_start">
 <a class="viewcode-back" href="../../../api/scitex_clew.html#scitex_clew.on_session_start">[docs]</a>
 <span class="k">def</span><span class="w"> </span><span class="nf">on_session_start</span><span class="p">(</span>
     <span class="n">session_id</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span>
-    <span class="n">script_path</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-    <span class="n">parent_session</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">script_path</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">parent_session</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
     <span class="n">verbose</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-    <span class="n">metadata</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">dict</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">metadata</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Hook called when a session starts.</span>
@@ -246,20 +365,55 @@
 <span class="sd">    parent_session : str, optional</span>
 <span class="sd">        Parent session ID for chain tracking</span>
 <span class="sd">    verbose : bool, optional</span>
-<span class="sd">        Whether to log status messages</span>
+<span class="sd">        Kept for signature compatibility; failures are warned regardless.</span>
 <span class="sd">    metadata : dict, optional</span>
-<span class="sd">        Additional metadata (e.g. notebook_path, cell_index)</span>
+<span class="sd">        Re-run metadata from the session manager (see module docstring).</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    Exception</span>
+<span class="sd">        Whatever opening the run record raised — after it was warned and</span>
+<span class="sd">        recorded (see module docstring).</span>
 <span class="sd">    """</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">.._capture</span><span class="w"> </span><span class="kn">import</span> <span class="n">recording_enabled</span><span class="p">,</span> <span class="n">warn_recording_off</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">.._db._paths</span><span class="w"> </span><span class="kn">import</span> <span class="n">clear_session_project_root</span><span class="p">,</span> <span class="n">set_session_project_root</span>
+
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">recording_enabled</span><span class="p">():</span>
+        <span class="n">warn_recording_off</span><span class="p">()</span>
+        <span class="k">return</span>
+    <span class="n">forget_store_down</span><span class="p">()</span>
     <span class="k">try</span><span class="p">:</span>
+        <span class="c1"># BEFORE the run record opens: the store scope (project id) is</span>
+        <span class="c1"># resolved when the DB instance is built, and must be the session's.</span>
+        <span class="n">set_session_project_root</span><span class="p">(</span><span class="n">metadata</span><span class="p">,</span> <span class="n">script_path</span><span class="p">)</span>
         <span class="n">start_tracking</span><span class="p">(</span>
             <span class="n">session_id</span><span class="o">=</span><span class="n">session_id</span><span class="p">,</span>
             <span class="n">script_path</span><span class="o">=</span><span class="n">script_path</span><span class="p">,</span>
             <span class="n">parent_session</span><span class="o">=</span><span class="n">parent_session</span><span class="p">,</span>
             <span class="n">metadata</span><span class="o">=</span><span class="n">metadata</span><span class="p">,</span>
         <span class="p">)</span>
+        <span class="c1"># A Jupyter-kernel session: an in-cell session's notebook is already</span>
+        <span class="c1"># its script (one role, as for a .py); a %run session's driving</span>
+        <span class="c1"># notebook is recorded as a code input (identity = code cells).</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">.._chain._notebook</span><span class="w"> </span><span class="kn">import</span> <span class="n">record_notebook_input</span>
+
+        <span class="n">record_notebook_input</span><span class="p">(</span><span class="n">get_tracker</span><span class="p">(),</span> <span class="n">metadata</span><span class="p">)</span>
     <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
-        <span class="k">if</span> <span class="n">verbose</span><span class="p">:</span>
-            <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Could not start verification tracking: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span></div>
+        <span class="n">clear_session_project_root</span><span class="p">()</span>
+        <span class="n">_record_hook_failure</span><span class="p">(</span><span class="s2">"start"</span><span class="p">,</span> <span class="n">session_id</span><span class="p">,</span> <span class="n">e</span><span class="p">)</span>
+        <span class="k">raise</span>
+    <span class="n">_activate_capture</span><span class="p">(</span><span class="n">get_tracker</span><span class="p">(),</span> <span class="n">script_path</span><span class="p">,</span> <span class="n">metadata</span><span class="p">)</span>
+    <span class="n">capture_errors</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="p">(</span><span class="n">metadata</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"capture_errors"</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">metadata</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="n">capture_errors</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+            <span class="s2">"clew: session </span><span class="si">%s</span><span class="s2"> started with </span><span class="si">%d</span><span class="s2"> provenance capture error(s) "</span>
+            <span class="s2">"(re-run context is incomplete): </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span>
+            <span class="n">session_id</span><span class="p">,</span>
+            <span class="nb">len</span><span class="p">(</span><span class="n">capture_errors</span><span class="p">),</span>
+            <span class="n">capture_errors</span><span class="p">,</span>
+        <span class="p">)</span></div>
 
 
 
@@ -269,7 +423,8 @@
     <span class="n">status</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"success"</span><span class="p">,</span>
     <span class="n">exit_code</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span>
     <span class="n">verbose</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-    <span class="n">register</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">bool</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">register</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">metadata</span><span class="p">:</span> <span class="nb">dict</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""</span>
 <span class="sd">    Hook called when a session closes.</span>
@@ -281,97 +436,248 @@
 <span class="sd">    exit_code : int, optional</span>
 <span class="sd">        Exit code of the script</span>
 <span class="sd">    verbose : bool, optional</span>
-<span class="sd">        Whether to log status messages</span>
+<span class="sd">        Kept for signature compatibility; failures are warned regardless.</span>
 <span class="sd">    register : bool, optional</span>
 <span class="sd">        If True, register session hashes with remote Clew Registry.</span>
 <span class="sd">        If None, checks SCITEX_AUTO_REGISTER environment variable.</span>
+<span class="sd">    metadata : dict, optional</span>
+<span class="sd">        Close-time payload (e.g. ``{"hook_failures": [...]}`` /</span>
+<span class="sd">        ``{"capture_errors": [...]}``) merged into the run's metadata.</span>
+
+<span class="sd">    Raises</span>
+<span class="sd">    ------</span>
+<span class="sd">    Exception</span>
+<span class="sd">        Whatever finalizing the run raised — after it was warned and recorded.</span>
 <span class="sd">    """</span>
+    <span class="n">tracker</span> <span class="o">=</span> <span class="n">get_tracker</span><span class="p">()</span>
+    <span class="k">if</span> <span class="n">tracker</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">.._capture</span><span class="w"> </span><span class="kn">import</span> <span class="n">recording_enabled</span>
+
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">recording_enabled</span><span class="p">():</span>
+            <span class="k">return</span>  <span class="c1"># recording off: the start hook opened nothing to close</span>
+    <span class="n">session_id</span> <span class="o">=</span> <span class="n">tracker</span><span class="o">.</span><span class="n">session_id</span> <span class="k">if</span> <span class="n">tracker</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="k">else</span> <span class="kc">None</span>
     <span class="k">try</span><span class="p">:</span>
-        <span class="n">tracker</span> <span class="o">=</span> <span class="n">get_tracker</span><span class="p">()</span>
+        <span class="n">_apply_relocations</span><span class="p">(</span><span class="n">tracker</span><span class="p">,</span> <span class="n">metadata</span><span class="p">)</span>
+        <span class="n">_finish_capture</span><span class="p">(</span><span class="n">tracker</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">metadata</span> <span class="ow">and</span> <span class="n">session_id</span><span class="p">:</span>
+            <span class="n">tracker</span><span class="o">.</span><span class="n">_db</span><span class="o">.</span><span class="n">merge_run_metadata</span><span class="p">(</span><span class="n">session_id</span><span class="p">,</span> <span class="nb">dict</span><span class="p">(</span><span class="n">metadata</span><span class="p">))</span>
+            <span class="n">failures</span> <span class="o">=</span> <span class="n">metadata</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"hook_failures"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[]</span>
+            <span class="k">if</span> <span class="n">failures</span><span class="p">:</span>
+                <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+                    <span class="s2">"clew: session </span><span class="si">%s</span><span class="s2"> closed with </span><span class="si">%d</span><span class="s2"> provenance hook failure(s): </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span>
+                    <span class="n">session_id</span><span class="p">,</span>
+                    <span class="nb">len</span><span class="p">(</span><span class="n">failures</span><span class="p">),</span>
+                    <span class="n">failures</span><span class="p">,</span>
+                <span class="p">)</span>
         <span class="k">if</span> <span class="n">status</span> <span class="o">==</span> <span class="s2">"success"</span><span class="p">:</span>
-            <span class="c1"># Provenance-completeness check (#45): a succeeded session that wrote</span>
-            <span class="c1"># outputs but recorded ZERO provenance is the #44-class gap. A failed</span>
-            <span class="c1"># session's incomplete recording is expected, so only check success.</span>
+            <span class="c1"># Provenance-completeness check (#45): a succeeded session whose</span>
+            <span class="c1"># output root holds files it never recorded. A failed session's</span>
+            <span class="c1"># incomplete recording is expected, so only check success.</span>
             <span class="n">_warn_if_unrecorded_outputs</span><span class="p">(</span><span class="n">tracker</span><span class="p">)</span>
         <span class="n">stop_tracking</span><span class="p">(</span><span class="n">status</span><span class="o">=</span><span class="n">status</span><span class="p">,</span> <span class="n">exit_code</span><span class="o">=</span><span class="n">exit_code</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">_should_auto_register</span><span class="p">(</span><span class="n">register</span><span class="p">)</span> <span class="ow">and</span> <span class="n">tracker</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="n">_auto_register_session</span><span class="p">(</span><span class="n">tracker</span><span class="o">.</span><span class="n">session_id</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">_should_auto_register</span><span class="p">(</span><span class="n">register</span><span class="p">)</span> <span class="ow">and</span> <span class="n">session_id</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+            <span class="n">_auto_register_session</span><span class="p">(</span><span class="n">session_id</span><span class="p">)</span>  <span class="c1"># warns on failure, never raises</span>
     <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
-        <span class="k">if</span> <span class="n">verbose</span><span class="p">:</span>
-            <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Could not stop verification tracking: </span><span class="si">{</span><span class="n">e</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span></div>
+        <span class="n">_record_hook_failure</span><span class="p">(</span><span class="s2">"close"</span><span class="p">,</span> <span class="n">session_id</span><span class="p">,</span> <span class="n">e</span><span class="p">)</span>
+        <span class="k">raise</span>
+    <span class="k">finally</span><span class="p">:</span>
+        <span class="c1"># Only now: everything above must resolve to the session's project.</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">.._db._paths</span><span class="w"> </span><span class="kn">import</span> <span class="n">clear_session_project_root</span>
+
+        <span class="n">clear_session_project_root</span><span class="p">()</span></div>
 
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_warn_if_unrecorded_outputs</span><span class="p">(</span><span class="n">tracker</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
-<span class="w">    </span><span class="sd">"""WARN if the session wrote outputs but recorded ZERO output provenance.</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_apply_relocations</span><span class="p">(</span><span class="n">tracker</span><span class="p">,</span> <span class="n">metadata</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Re-key recorded paths the session manager MOVED before closing.</span>
 
-<span class="sd">    The provenance-completeness citizen (#45). The INDEPENDENT saves signal is</span>
-<span class="sd">    the session OUTPUT DIR (passed via ``metadata["output_dir"]`` and populated</span>
-<span class="sd">    by the save itself) — so it fires precisely when clew's ``on_io_save`` did</span>
-<span class="sd">    NOT record (the #44 gap: ``@stx.session`` + ``stx.io.save`` but empty</span>
-<span class="sd">    file_hashes), which an on_io_save-derived counter is blind to. Predicate:</span>
-
-<span class="sd">        output_dir has &gt;=1 file  AND  tracker recorded 0 outputs  -&gt;  WARN</span>
-
-<span class="sd">    False-positive-free: a read-only / zero-output session has an empty/absent</span>
-<span class="sd">    output dir and stays silent. DEFENSIVE: silently skips when ``output_dir`` is</span>
-<span class="sd">    absent from metadata (a pre-enabler scitex-session, or any caller that does</span>
-<span class="sd">    not send it), so it is inert-safe until that signal exists and lights up the</span>
-<span class="sd">    moment it does. Never raises.</span>
+<span class="sd">    scitex-session &gt;= 0.3.6 moves ``RUNNING/&lt;ID&gt;`` to ``FINISHED_*/&lt;ID&gt;``</span>
+<span class="sd">    before firing close hooks and reports each move in ``metadata</span>
+<span class="sd">    ["relocations"]`` as ``{"from", "to", "archive"?}`` (real paths). Without</span>
+<span class="sd">    this, outputs saved into the run dir stay recorded at a path that no</span>
+<span class="sd">    longer exists and verify as MISSING. Applied before the run is finalized,</span>
+<span class="sd">    so the combined hash covers the final paths. When ``archive`` is set the</span>
+<span class="sd">    directory becomes ``&lt;to&gt;.tar.gz`` later; ``verify`` already reads files</span>
+<span class="sd">    through such an archive. An output that is at neither place is warned</span>
+<span class="sd">    about, never silently dropped. Claims whose source (or manuscript) path</span>
+<span class="sd">    lies under a moved directory — registered DURING the session against its</span>
+<span class="sd">    run dir — are rewritten too (#191, :mod:`scitex_clew._claim._relocate`).</span>
+<span class="sd">    Returns the number of file rows and claims changed.</span>
 <span class="sd">    """</span>
-    <span class="k">try</span><span class="p">:</span>
-        <span class="k">if</span> <span class="n">tracker</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
-            <span class="k">return</span>
-        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">tracker</span><span class="p">,</span> <span class="s2">"_outputs"</span><span class="p">,</span> <span class="p">{})</span> <span class="ow">or</span> <span class="p">{})</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
-            <span class="k">return</span>  <span class="c1"># provenance WAS recorded -&gt; no gap</span>
-        <span class="n">run</span> <span class="o">=</span> <span class="n">tracker</span><span class="o">.</span><span class="n">_db</span><span class="o">.</span><span class="n">get_run</span><span class="p">(</span><span class="n">tracker</span><span class="o">.</span><span class="n">session_id</span><span class="p">)</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">run</span><span class="p">:</span>
-            <span class="k">return</span>
-        <span class="n">meta</span> <span class="o">=</span> <span class="n">run</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"metadata"</span><span class="p">)</span>
-        <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">meta</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
-            <span class="n">meta</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">meta</span><span class="p">)</span> <span class="k">if</span> <span class="n">meta</span> <span class="k">else</span> <span class="p">{}</span>
-        <span class="n">output_dir</span> <span class="o">=</span> <span class="p">(</span><span class="n">meta</span> <span class="ow">or</span> <span class="p">{})</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"output_dir"</span><span class="p">)</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">output_dir</span><span class="p">:</span>
-            <span class="k">return</span>  <span class="c1"># no independent saves signal yet -&gt; skip</span>
-        <span class="n">out</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">output_dir</span><span class="p">)</span>
-        <span class="k">if</span> <span class="n">out</span><span class="o">.</span><span class="n">is_dir</span><span class="p">():</span>
-            <span class="n">dirs</span> <span class="o">=</span> <span class="p">[</span><span class="n">out</span><span class="p">]</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="c1"># The RUNNING output dir may have MOVED to &lt;base&gt;/&lt;final-status&gt;/&lt;id&gt;</span>
-            <span class="c1"># by the time this close-hook fires (the RUNNING-&gt;FINISHED rename);</span>
-            <span class="c1"># resolve by globbing sibling status subdirs for the same session-id</span>
-            <span class="c1"># leaf. Best-effort + inert-safe (no match -&gt; skip), so the check is</span>
-            <span class="c1"># robust regardless of close-hook-vs-move ordering.</span>
-            <span class="n">base</span> <span class="o">=</span> <span class="n">out</span><span class="o">.</span><span class="n">parent</span><span class="o">.</span><span class="n">parent</span>
-            <span class="n">dirs</span> <span class="o">=</span> <span class="p">(</span>
-                <span class="p">[</span><span class="n">d</span> <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">base</span><span class="o">.</span><span class="n">glob</span><span class="p">(</span><span class="sa">f</span><span class="s2">"*/</span><span class="si">{</span><span class="n">out</span><span class="o">.</span><span class="n">name</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="k">if</span> <span class="n">d</span><span class="o">.</span><span class="n">is_dir</span><span class="p">()]</span>
-                <span class="k">if</span> <span class="n">base</span><span class="o">.</span><span class="n">is_dir</span><span class="p">()</span>
-                <span class="k">else</span> <span class="p">[]</span>
+    <span class="k">if</span> <span class="n">tracker</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">metadata</span><span class="p">,</span> <span class="nb">dict</span><span class="p">):</span>
+        <span class="k">return</span> <span class="mi">0</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">.._claim._relocate</span><span class="w"> </span><span class="kn">import</span> <span class="n">relocate_claim_paths</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">.._db._relocate</span><span class="w"> </span><span class="kn">import</span> <span class="n">relocated</span>
+
+    <span class="n">changed</span> <span class="o">=</span> <span class="mi">0</span>
+    <span class="n">claims_moved</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">metadata</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"relocations"</span><span class="p">)</span> <span class="ow">or</span> <span class="p">[]:</span>
+        <span class="n">old</span> <span class="o">=</span> <span class="n">item</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"from"</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span>
+        <span class="n">new</span> <span class="o">=</span> <span class="n">item</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"to"</span><span class="p">)</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">item</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="k">else</span> <span class="kc">None</span>
+        <span class="k">if</span> <span class="ow">not</span> <span class="n">old</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">new</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+                <span class="s2">"clew: session </span><span class="si">%s</span><span class="s2"> — malformed relocation </span><span class="si">%r</span><span class="s2"> ignored; paths under "</span>
+                <span class="s2">"it stay recorded at their pre-move location"</span><span class="p">,</span>
+                <span class="n">tracker</span><span class="o">.</span><span class="n">session_id</span><span class="p">,</span>
+                <span class="n">item</span><span class="p">,</span>
             <span class="p">)</span>
-        <span class="k">if</span> <span class="ow">not</span> <span class="n">dirs</span><span class="p">:</span>
-            <span class="k">return</span>
-        <span class="n">file_count</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span>
-            <span class="mi">1</span> <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">dirs</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">d</span><span class="o">.</span><span class="n">rglob</span><span class="p">(</span><span class="s2">"*"</span><span class="p">)</span> <span class="k">if</span> <span class="n">p</span><span class="o">.</span><span class="n">is_file</span><span class="p">()</span>
+            <span class="k">continue</span>
+        <span class="n">moved</span> <span class="o">=</span> <span class="p">[</span><span class="n">p</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">tracker</span><span class="o">.</span><span class="n">_outputs</span> <span class="k">if</span> <span class="n">relocated</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">old</span><span class="p">,</span> <span class="n">new</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">]</span>
+        <span class="n">changed</span> <span class="o">+=</span> <span class="n">tracker</span><span class="o">.</span><span class="n">relocate</span><span class="p">(</span><span class="n">old</span><span class="p">,</span> <span class="n">new</span><span class="p">)</span>
+        <span class="n">claims_moved</span> <span class="o">+=</span> <span class="n">relocate_claim_paths</span><span class="p">(</span>
+            <span class="n">old</span><span class="p">,</span> <span class="n">new</span><span class="p">,</span> <span class="n">session_id</span><span class="o">=</span><span class="n">tracker</span><span class="o">.</span><span class="n">session_id</span><span class="p">,</span> <span class="n">outputs</span><span class="o">=</span><span class="n">tracker</span><span class="o">.</span><span class="n">_outputs</span>
         <span class="p">)</span>
-        <span class="k">if</span> <span class="n">file_count</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
-            <span class="k">return</span>  <span class="c1"># session wrote nothing -&gt; no gap</span>
+        <span class="n">absent</span> <span class="o">=</span> <span class="p">[</span>
+            <span class="n">p</span>
+            <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="p">(</span><span class="n">relocated</span><span class="p">(</span><span class="n">m</span><span class="p">,</span> <span class="n">old</span><span class="p">,</span> <span class="n">new</span><span class="p">)</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">moved</span><span class="p">)</span>
+            <span class="k">if</span> <span class="ow">not</span> <span class="n">os</span><span class="o">.</span><span class="n">path</span><span class="o">.</span><span class="n">isfile</span><span class="p">(</span><span class="n">p</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="n">item</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"archive"</span><span class="p">)</span>
+        <span class="p">]</span>
+        <span class="k">if</span> <span class="n">absent</span><span class="p">:</span>
+            <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+                <span class="s2">"clew: session </span><span class="si">%s</span><span class="s2"> — </span><span class="si">%d</span><span class="s2"> output(s) relocated </span><span class="si">%s</span><span class="s2"> -&gt; </span><span class="si">%s</span><span class="s2"> are not at "</span>
+                <span class="s2">"their new path: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span>
+                <span class="n">tracker</span><span class="o">.</span><span class="n">session_id</span><span class="p">,</span>
+                <span class="nb">len</span><span class="p">(</span><span class="n">absent</span><span class="p">),</span>
+                <span class="n">old</span><span class="p">,</span>
+                <span class="n">new</span><span class="p">,</span>
+                <span class="n">absent</span><span class="p">[:</span><span class="mi">10</span><span class="p">],</span>
+            <span class="p">)</span>
+    <span class="k">if</span> <span class="n">claims_moved</span><span class="p">:</span>
+        <span class="c1"># claims.json carries source paths: re-emit it at the final paths.</span>
+        <span class="kn">from</span><span class="w"> </span><span class="nn">.._claim._mutate</span><span class="w"> </span><span class="kn">import</span> <span class="n">_auto_export</span>
+
+        <span class="n">_auto_export</span><span class="p">(</span><span class="s2">"relocating claims of session "</span> <span class="o">+</span> <span class="n">tracker</span><span class="o">.</span><span class="n">session_id</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">changed</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="n">claims_moved</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_activate_capture</span><span class="p">(</span><span class="n">tracker</span><span class="p">,</span> <span class="n">script_path</span><span class="p">,</span> <span class="n">metadata</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Start file-access + imported-code capture (:mod:`scitex_clew._capture`).</span>
+
+<span class="sd">    A capture failure must not abort the session; it is warned and recorded</span>
+<span class="sd">    on the run (``metadata["capture"]``) instead — loud, never silent.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">tracker</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">..</span><span class="w"> </span><span class="kn">import</span> <span class="n">_capture</span>
+
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">_capture</span><span class="o">.</span><span class="n">activate</span><span class="p">(</span><span class="n">tracker</span><span class="p">,</span> <span class="n">script_path</span><span class="o">=</span><span class="n">script_path</span><span class="p">,</span> <span class="n">metadata</span><span class="o">=</span><span class="n">metadata</span><span class="p">)</span>
+    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>  <span class="c1"># noqa: BLE001 - warned + recorded below</span>
+        <span class="n">error</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">type</span><span class="p">(</span><span class="n">exc</span><span class="p">)</span><span class="o">.</span><span class="vm">__name__</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">exc</span><span class="si">}</span><span class="s2">"</span>
         <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
-            <span class="s2">"clew: session </span><span class="si">%s</span><span class="s2"> wrote </span><span class="si">%d</span><span class="s2"> output file(s) under </span><span class="si">%s</span><span class="s2"> but recorded ZERO "</span>
-            <span class="s2">"provenance — outputs were saved outside a live @stx.session tracker "</span>
-            <span class="s2">"(wrap saves in @stx.session, or check the scitex-io observer wiring). "</span>
-            <span class="s2">"The submission gate will treat these outputs as UNSOURCED."</span><span class="p">,</span>
+            <span class="s2">"clew: could not start file-access capture for session </span><span class="si">%s</span><span class="s2"> (</span><span class="si">%s</span><span class="s2">) — "</span>
+            <span class="s2">"files read/written outside stx.io will NOT be recorded"</span><span class="p">,</span>
             <span class="n">tracker</span><span class="o">.</span><span class="n">session_id</span><span class="p">,</span>
-            <span class="n">file_count</span><span class="p">,</span>
-            <span class="n">output_dir</span><span class="p">,</span>
+            <span class="n">error</span><span class="p">,</span>
         <span class="p">)</span>
-    <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>  <span class="c1"># completeness is a nicety — never break close</span>
-        <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"clew: session-close completeness check skipped: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">e</span><span class="p">)</span>
+        <span class="n">tracker</span><span class="o">.</span><span class="n">_db</span><span class="o">.</span><span class="n">merge_run_metadata</span><span class="p">(</span>
+            <span class="n">tracker</span><span class="o">.</span><span class="n">session_id</span><span class="p">,</span> <span class="p">{</span><span class="s2">"capture"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"audit"</span><span class="p">:</span> <span class="s2">"failed"</span><span class="p">,</span> <span class="s2">"errors"</span><span class="p">:</span> <span class="p">[</span><span class="n">error</span><span class="p">]}}</span>
+        <span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_finish_capture</span><span class="p">(</span><span class="n">tracker</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="kc">None</span><span class="p">:</span>
+<span class="w">    </span><span class="sd">"""Flush captured writes/late imports and attach the capture summary."""</span>
+    <span class="k">if</span> <span class="n">tracker</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span>
+    <span class="kn">from</span><span class="w"> </span><span class="nn">..</span><span class="w"> </span><span class="kn">import</span> <span class="n">_capture</span>
+
+    <span class="n">summary</span> <span class="o">=</span> <span class="n">_capture</span><span class="o">.</span><span class="n">finish</span><span class="p">(</span><span class="n">tracker</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">summary</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">tracker</span><span class="o">.</span><span class="n">_db</span><span class="o">.</span><span class="n">merge_run_metadata</span><span class="p">(</span><span class="n">tracker</span><span class="o">.</span><span class="n">session_id</span><span class="p">,</span> <span class="p">{</span><span class="s2">"capture"</span><span class="p">:</span> <span class="n">summary</span><span class="p">})</span>
+
+
+<span class="c1">#: Session-manager trees under ``sdir_out`` that hold logs/configs, not outputs.</span>
+<span class="n">_SESSION_TREES</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"RUNNING"</span><span class="p">,)</span>
+<span class="n">_SESSION_TREE_PREFIX</span> <span class="o">=</span> <span class="s2">"FINISHED"</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_is_session_tree</span><span class="p">(</span><span class="n">rel_parts</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">rel_parts</span><span class="p">:</span>
+        <span class="k">return</span> <span class="kc">False</span>
+    <span class="n">head</span> <span class="o">=</span> <span class="n">rel_parts</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+    <span class="k">return</span> <span class="n">head</span> <span class="ow">in</span> <span class="n">_SESSION_TREES</span> <span class="ow">or</span> <span class="n">head</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="n">_SESSION_TREE_PREFIX</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">unrecorded_outputs</span><span class="p">(</span>
+    <span class="n">sdir_out</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="n">Path</span><span class="p">,</span>
+    <span class="n">started_at</span><span class="p">:</span> <span class="nb">str</span> <span class="o">|</span> <span class="kc">None</span><span class="p">,</span>
+    <span class="n">recorded</span><span class="p">:</span> <span class="nb">set</span><span class="p">,</span>
+<span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""Files under ``sdir_out`` written since ``started_at`` and not recorded.</span>
+
+<span class="sd">    ``RUNNING/`` and ``FINISHED*/`` (the session manager's log/config trees)</span>
+<span class="sd">    are skipped; only files whose mtime is at or after ``started_at`` count,</span>
+<span class="sd">    so earlier runs' outputs in the shared ``&lt;script&gt;_out/`` are ignored.</span>
+<span class="sd">    """</span>
+    <span class="n">root</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="n">sdir_out</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">root</span><span class="o">.</span><span class="n">is_dir</span><span class="p">():</span>
+        <span class="k">return</span> <span class="p">[]</span>
+    <span class="n">since</span> <span class="o">=</span> <span class="kc">None</span>
+    <span class="n">moment</span> <span class="o">=</span> <span class="n">epoch_us</span><span class="p">(</span><span class="n">started_at</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">moment</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="n">since</span> <span class="o">=</span> <span class="n">moment</span> <span class="o">/</span> <span class="mi">1_000_000</span>
+    <span class="n">found</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">[]</span>
+    <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">root</span><span class="o">.</span><span class="n">rglob</span><span class="p">(</span><span class="s2">"*"</span><span class="p">):</span>
+        <span class="k">try</span><span class="p">:</span>
+            <span class="n">rel</span> <span class="o">=</span> <span class="n">path</span><span class="o">.</span><span class="n">relative_to</span><span class="p">(</span><span class="n">root</span><span class="p">)</span><span class="o">.</span><span class="n">parts</span>
+        <span class="k">except</span> <span class="ne">ValueError</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="k">if</span> <span class="n">_is_session_tree</span><span class="p">(</span><span class="n">rel</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">path</span><span class="o">.</span><span class="n">is_file</span><span class="p">():</span>
+            <span class="k">continue</span>
+        <span class="k">if</span> <span class="n">since</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">path</span><span class="o">.</span><span class="n">stat</span><span class="p">()</span><span class="o">.</span><span class="n">st_mtime</span> <span class="o">&lt;</span> <span class="n">since</span><span class="p">:</span>
+            <span class="k">continue</span>
+        <span class="n">resolved</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">path</span><span class="o">.</span><span class="n">resolve</span><span class="p">())</span>
+        <span class="k">if</span> <span class="n">resolved</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">recorded</span><span class="p">:</span>
+            <span class="n">found</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">resolved</span><span class="p">)</span>
+    <span class="k">return</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">found</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">_warn_if_unrecorded_outputs</span><span class="p">(</span><span class="n">tracker</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<span class="w">    </span><span class="sd">"""WARN when the session wrote outputs that clew never recorded.</span>
+
+<span class="sd">    The INDEPENDENT signal is the session's output root ``sdir_out`` (sent in</span>
+<span class="sd">    the start metadata by scitex-session): every file written there since</span>
+<span class="sd">    ``started_at`` — outside the ``RUNNING/`` / ``FINISHED*/`` log trees —</span>
+<span class="sd">    that is not among the tracker's recorded outputs is an unrecorded output</span>
+<span class="sd">    (the #44 gap: a save that bypassed ``on_io_save``). Silently inert when the</span>
+<span class="sd">    metadata has no ``sdir_out`` (an older session manager). Returns the</span>
+<span class="sd">    unrecorded paths.</span>
+<span class="sd">    """</span>
+    <span class="k">if</span> <span class="n">tracker</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">[]</span>
+    <span class="n">run</span> <span class="o">=</span> <span class="n">tracker</span><span class="o">.</span><span class="n">_db</span><span class="o">.</span><span class="n">get_run</span><span class="p">(</span><span class="n">tracker</span><span class="o">.</span><span class="n">session_id</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">run</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">[]</span>
+    <span class="n">meta</span> <span class="o">=</span> <span class="n">run</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"metadata"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">meta</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
+        <span class="n">meta</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">meta</span><span class="p">)</span> <span class="k">if</span> <span class="n">meta</span> <span class="k">else</span> <span class="p">{}</span>
+    <span class="n">meta</span> <span class="o">=</span> <span class="n">meta</span> <span class="ow">or</span> <span class="p">{}</span>
+    <span class="n">sdir_out</span> <span class="o">=</span> <span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"sdir_out"</span><span class="p">)</span>
+    <span class="k">if</span> <span class="ow">not</span> <span class="n">sdir_out</span><span class="p">:</span>
+        <span class="k">return</span> <span class="p">[]</span>
+    <span class="n">started_at</span> <span class="o">=</span> <span class="p">(</span>
+        <span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"started_at_utc"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">meta</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"started_at"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">run</span><span class="p">[</span><span class="s2">"started_at"</span><span class="p">]</span>
+    <span class="p">)</span>
+    <span class="n">missing</span> <span class="o">=</span> <span class="n">unrecorded_outputs</span><span class="p">(</span>
+        <span class="n">sdir_out</span><span class="p">,</span> <span class="n">started_at</span><span class="p">,</span> <span class="nb">set</span><span class="p">(</span><span class="nb">getattr</span><span class="p">(</span><span class="n">tracker</span><span class="p">,</span> <span class="s2">"_outputs"</span><span class="p">,</span> <span class="p">{})</span> <span class="ow">or</span> <span class="p">{})</span>
+    <span class="p">)</span>
+    <span class="k">if</span> <span class="n">missing</span><span class="p">:</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+            <span class="s2">"clew: session </span><span class="si">%s</span><span class="s2"> wrote </span><span class="si">%d</span><span class="s2"> output file(s) under </span><span class="si">%s</span><span class="s2"> that were NOT "</span>
+            <span class="s2">"recorded as provenance (saved outside a live tracker / not via "</span>
+            <span class="s2">"stx.io.save): </span><span class="si">%s</span><span class="s2">. The submission gate will treat them as UNSOURCED."</span><span class="p">,</span>
+            <span class="n">tracker</span><span class="o">.</span><span class="n">session_id</span><span class="p">,</span>
+            <span class="nb">len</span><span class="p">(</span><span class="n">missing</span><span class="p">),</span>
+            <span class="n">sdir_out</span><span class="p">,</span>
+            <span class="n">missing</span><span class="p">[:</span><span class="mi">10</span><span class="p">],</span>
+        <span class="p">)</span>
+    <span class="k">return</span> <span class="n">missing</span>
 
 
 <span class="c1"># ── Registry helpers ──</span>
 
 
-<span class="k">def</span><span class="w"> </span><span class="nf">_should_auto_register</span><span class="p">(</span><span class="n">register</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">bool</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">_should_auto_register</span><span class="p">(</span><span class="n">register</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">|</span> <span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">bool</span><span class="p">:</span>
 <span class="w">    </span><span class="sd">"""Check whether auto-registration is enabled."""</span>
     <span class="k">if</span> <span class="n">register</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">:</span>
         <span class="k">return</span> <span class="n">register</span>
@@ -390,7 +696,11 @@
 
         <span class="n">get_registry</span><span class="p">()</span><span class="o">.</span><span class="n">register_session</span><span class="p">(</span><span class="n">session_id</span><span class="p">)</span>
     <span class="k">except</span> <span class="ne">Exception</span> <span class="k">as</span> <span class="n">e</span><span class="p">:</span>
-        <span class="n">logger</span><span class="o">.</span><span class="n">debug</span><span class="p">(</span><span class="s2">"clew: failed to auto-register session </span><span class="si">%s</span><span class="s2">: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="n">session_id</span><span class="p">,</span> <span class="n">e</span><span class="p">)</span>
+        <span class="n">logger</span><span class="o">.</span><span class="n">warning</span><span class="p">(</span>
+            <span class="s2">"clew: failed to auto-register session </span><span class="si">%s</span><span class="s2"> with the registry: </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span>
+            <span class="n">session_id</span><span class="p">,</span>
+            <span class="n">e</span><span class="p">,</span>
+        <span class="p">)</span>
 
 
 <span class="c1"># EOF</span>
@@ -409,7 +719,7 @@
   Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
     <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
     provided by <a href="https://readthedocs.org">Read the Docs</a>.
-   
+
 
 </footer>
         </div>
@@ -420,7 +730,7 @@
       jQuery(function () {
           SphinxRtdTheme.Navigation.enable(true);
       });
-  </script> 
+  </script>
 
 </body>
 </html>
