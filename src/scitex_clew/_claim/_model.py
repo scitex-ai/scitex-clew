@@ -541,20 +541,54 @@ def _resolve_claim(identifier: str, db) -> Claim | None:
         store.close()
 
 
-def _update_claim_status(claim_id: str, status: str, db) -> None:
-    """Update claim verification status. No-op if the claim does not exist."""
+def _update_claim_status(
+    claim_id: str,
+    status: str,
+    db,
+    *,
+    registration: Claim | None = None,
+    verified_at: str | None = None,
+) -> None:
+    """Update an existing claim, skipping a superseded registration if supplied."""
     store = _open_store()
     try:
-        if store.get({"claim_id": claim_id}) is None:
+        row = store.get({"claim_id": claim_id})
+        if row is None:
+            return
+        if (
+            registration is not None
+            and row.values["registered_at"] != registration.registered_at
+        ):
             return
         store.put(
             {
                 "claim_id": claim_id,
                 "status": status,
-                "verified_at": local_stamp(),
+                "verified_at": verified_at or local_stamp(),
             },
             expected_revision=ANY_REVISION,
         )
+    finally:
+        store.close()
+
+
+def _write_status_updates(updates: list[tuple[Claim, str, str]], db) -> None:
+    """Persist the pass in one transaction, after the verification reads."""
+    store = _open_store()
+    try:
+        with store.batch():
+            # Consistent lock order when verification passes overlap. Sorting
+            # is stable, so repeated writes to one claim retain their order.
+            for claim, status, checked_at in sorted(
+                updates, key=lambda update: update[0].claim_id
+            ):
+                _update_claim_status(
+                    claim.claim_id,
+                    status,
+                    db,
+                    registration=claim,
+                    verified_at=checked_at,
+                )
     finally:
         store.close()
 
