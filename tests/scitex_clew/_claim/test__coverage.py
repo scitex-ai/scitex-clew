@@ -399,4 +399,43 @@ def test_a_number_from_ten_up_is_written_in_digits(tmp_path, text, expected):
     assert result.exit_name == expected
 
 
+@pytest.mark.parametrize(
+    "text, source",
+    [
+        ("In 2024, 10.9% responded", {"v": 10.9, "other": 2024}),
+        ("10.9 (95% CI)", {"v": 10.9, "other": 95}),
+        ("10.9 per 1,000 person-years", {"v": 10.9, "other": 1000}),
+    ],
+)
+def test_a_registered_number_may_be_a_year_a_level_or_a_base(tmp_path, text, source):
+    # Arrange
+    kw = {"value": source, "source_keys": {"v": "/v", "other": "/other"}}
+    # Act
+    result = _verify(tmp_path, text, source=source, **kw)
+    # Assert
+    assert result.exit_name == "OK"
+
+
+def test_a_year_may_be_the_claimed_value(tmp_path):
+    # Arrange
+    kw = {"source": {"v": 2021}, "source_keys": AT}
+    # Act
+    result = _verify(tmp_path, "published in 2021", **kw)
+    # Assert
+    assert result.exit_name == "OK"
+
+
+def test_one_percentage_is_lent_as_one_number(tmp_path):
+    # Arrange
+    _verify(tmp_path, "3.2%", source={"v": 3.2}, source_keys=AT)
+    clew.add_claim(
+        str(tmp_path / "paper.tex"), "text", None, "3.2% died (p < 0.05)",
+        claim_id="d", supports=["c"],
+    )  # fmt: skip
+    # Act
+    result = clew.verify_all_claims(strict=True)
+    # Assert
+    assert result.exit_name == "VALUE_UNCHECKED"
+
+
 # EOF

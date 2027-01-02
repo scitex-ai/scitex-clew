@@ -61,7 +61,11 @@ _VALUE_TYPES = ("value", "statistic")
 _TYPES = (*_VALUE_TYPES, "text", "figure", "table")
 
 
-def _agrees(token: WrittenNumber, number: float, tolerance: dict) -> bool:
+#: One registered number in its readings: ``(3.2, 0.032)`` for a written 3.2%.
+Readings = tuple[float, ...]
+
+
+def _agrees(token: WrittenNumber, held: Readings, tolerance: dict) -> bool:
     return any(
         agrees(number, value, implied, None)
         or (
@@ -70,17 +74,26 @@ def _agrees(token: WrittenNumber, number: float, tolerance: dict) -> bool:
             and near(number, value, implied)
         )
         for value, implied in token.candidates()
+        for number in held
     )
 
 
-def _without_own(bounds: list[WrittenNumber], free: list[float]) -> list[WrittenNumber]:
+def _distance(token: WrittenNumber, held: Readings) -> float:
+    return min(abs(number - v) for v, _ in token.candidates() for number in held)
+
+
+def _without_own(
+    bounds: list[WrittenNumber], free: list[Readings]
+) -> list[WrittenNumber]:
     """The bounds that get no number of ``free`` of their own (a matching)."""
     owner: dict[int, int] = {}
 
-    def holds(b: int, number: float) -> bool:
+    def holds(b: int, held: Readings) -> bool:
         relation = bounds[b].relation or ""
         return any(
-            satisfies(number, value, relation) for value, _ in bounds[b].candidates()
+            satisfies(number, value, relation)
+            for value, _ in bounds[b].candidates()
+            for number in held
         )
 
     def assign(b: int, seen: set[int]) -> bool:
@@ -97,7 +110,7 @@ def _without_own(bounds: list[WrittenNumber], free: list[float]) -> list[Written
 
 
 def _uncovered(
-    stated: list[WrittenNumber], leaves: list[float], tolerance: dict
+    stated: list[WrittenNumber], leaves: list[Readings], tolerance: dict
 ) -> list[WrittenNumber]:
     """The written numbers that no registered number stands for.
 
@@ -110,12 +123,7 @@ def _uncovered(
     written = set()
     for t in points:  # "0 of 24 (p < 0.001)": the 0 stands for 0, not for p
         near_by = [i for i, n in enumerate(leaves) if _agrees(t, n, tolerance)]
-        written.update(
-            sorted(
-                near_by,
-                key=lambda i: min(abs(leaves[i] - v) for v, _ in t.candidates()),
-            )[:1]
-        )
+        written.update(sorted(near_by, key=lambda i: _distance(t, leaves[i]))[:1])
     free = [n for i, n in enumerate(leaves) if i not in written]
     for side in "<>":
         loose += _without_own(
@@ -174,9 +182,9 @@ def unchecked_statements(claim, verbatim: bool = False) -> list[str]:
         if claim.source_keys and not verbatim:
             loose += stated_numbers(claim.value)[1:]  # compared as ONE number
     elif has_value:
-        leaves = [number for _, number in numeric_leaves(claim.value)]
+        leaves = [(number,) for _, number in numeric_leaves(claim.value)]
         stated = stated_numbers(text)
-        if leaves and not stated:
+        if leaves and not parse_numbers(text):
             out.append(
                 f"claim text {text!r} writes no number in digits, so it was not "
                 f"compared with the registered value"
@@ -191,7 +199,9 @@ def unchecked_statements(claim, verbatim: bool = False) -> list[str]:
         elif claim.claim_type in _VALUE_TYPES:
             # Point numbers are searched one by one (_justify); nothing else is.
             loose = [t for t in stated if t.uncertainty or t.bound]
-        if claim.claim_type in _VALUE_TYPES and not stated:
+        if claim.claim_type in _VALUE_TYPES and not (
+            stated or (claim.source_keys and parse_numbers(text))
+        ):
             out.append(f"claim text {text!r} writes no number in digits")
     out.extend(
         f"claim text {text!r} also writes {t.raw}, which no registered value "
@@ -202,7 +212,7 @@ def unchecked_statements(claim, verbatim: bool = False) -> list[str]:
     return out + _in_words(text) + _unlocated(claim, text)
 
 
-def numbers_without_source(claim, below: list[float]) -> list[str]:
+def numbers_without_source(claim, below: list[Readings]) -> list[str]:
     """The numbers of a claim without source file that no claim ``below`` holds.
 
     ``below``: the numbers registered by the claims it rests on. A sentence may

@@ -22,13 +22,15 @@ versions follow [Semantic Versioning](https://semver.org/).
   text.
   Numbers a reader does not take for a result are left out (`Figures 3 and 4`,
   `95% CI`, `COVID-19`, `type 2`, `m^2`, `per 1,000`, `In 2024,`), and can no longer
-  stand for the claimed value either. A value of `register_intermediate` names no
+  stand for a claimed value that differs from the text's own number. Registered
+  ones are found as before. A value of `register_intermediate` names no
   source file, so `--strict` refuses it unless a claim it rests on registers the
   same number.
 - A bound needs a registered number of its own: `"-0.52 (p < 0.001)"` with only
   -0.52 registered used to pass, because -0.52 is below 0.001.
 - A number from ten up in words (`ninety-nine`, `九十九人`) is listed in every claim;
-  one to nine in words are left alone.
+  one to nine in words are left alone. Not seen: a kanji number before a counter
+  Clew does not know.
 - Numbers after a kana or kanji (`上流は99`), in full-width digits, as `½`, and with
   a LaTeX thousands separator (`12{,}345`, `12\,345`) are read.
 - A number beyond the range of a float (`1e999`) no longer ends the whole

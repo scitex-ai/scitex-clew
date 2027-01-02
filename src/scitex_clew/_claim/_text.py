@@ -54,22 +54,41 @@ _NO_RESULT = [
 
 #: Papers write 10 and above in digits, and every measured result; one to nine
 #: may stand in words ("in two groups") and are left alone.
-_TEENS = "ten|eleven|twelve|(?:thir|four|fif|six|seven|eigh|nine)teen"
-_TENS = "(?:twen|thir|for|fif|six|seven|eigh|nine)ty"
+_TEN_UP = (
+    "ten|eleven|twelve|(?:thir|four|fif|six|seven|eigh|nine)teen"
+    "|(?:twen|thir|for|fif|six|seven|eigh|nine)ty"
+)
 _ONES = "zero|one|two|three|four|five|six|seven|eight|nine"
 _BIG = "hundred|thousand|million|billion"
-_ANY = f"(?:{_TEENS}|{_TENS}|{_ONES}|{_BIG})"
+_ANY = f"(?:{_TEN_UP}|{_ONES}|{_BIG})"
 _WORDS = re.compile(
-    rf"(?<![A-Za-z\d])(?<!\d[ -])(?:{_ANY}(?:[\s-]+(?:and[\s-]+|point[\s-]+)?{_ANY})+"
-    rf"|{_TEENS}|{_TENS}|{_BIG})(?![A-Za-z])"
-    r"|[〇一二三四五六七八九]*[十百千][〇一二三四五六七八九十百千万]*(?=[人件例個匹頭回年月日歳倍点％%、。]|$)",
+    rf"(?<![A-Za-z\d])(?<!\d[ -]){_ANY}(?:[\s-]+(?:and[\s-]+|point[\s-]+)?{_ANY})*"
+    r"(?![A-Za-z])",
     re.IGNORECASE,
+)
+_FROM_TEN = re.compile(
+    rf"(?<![A-Za-z])(?:{_TEN_UP}|{_BIG}|point)(?![A-Za-z])", re.IGNORECASE
+)
+#: "parts per million", "ten-fold", "billion-parameter model" count nothing.
+_NO_COUNT_BEFORE = re.compile(r"\bper\s+$", re.IGNORECASE)
+_NO_COUNT_AFTER = re.compile(r"-(?:fold\b|parameter\b)", re.IGNORECASE)
+_KANJI = re.compile(
+    r"(?<![数何〇一二三四五六七八九十百千万])[〇一二三四五六七八九]{0,4}[十百千]"
+    r"[〇一二三四五六七八九十百千万]{0,16}"
+    r"(?=[人名件例個匹頭回年日歳倍点％%、。]|\s*[A-Za-zμµ]|$)"
 )
 
 
 def number_words(text: str) -> list[str]:
     """Numbers from ten up written in words (``ninety-nine``, ``九十九``)."""
-    return [m.group(0) for m in _WORDS.finditer(text)]
+    english = [
+        m.group(0)
+        for m in _WORDS.finditer(text)
+        if _FROM_TEN.search(m.group(0))
+        and not _NO_COUNT_BEFORE.search(text[max(0, m.start() - 8) : m.start()])
+        and not _NO_COUNT_AFTER.match(text, m.end())
+    ]
+    return english + [m.group(0) for m in _KANJI.finditer(text)]
 
 
 def without_names(text: str) -> str:

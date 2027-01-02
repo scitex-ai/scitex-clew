@@ -324,24 +324,27 @@ class VerifyPass:
         finally:
             self._stack.pop()
 
-    def numbers_below(self, claim: Claim) -> list[float]:
-        """The numbers registered by the claims ``claim`` rests on directly."""
+    def numbers_below(self, claim: Claim) -> list[tuple[float, ...]]:
+        """The numbers registered by the claims ``claim`` rests on directly.
+
+        Each once, in its readings: a written 3.2% is ``(3.2, 0.032)``.
+        """
         from ._numbers import numeric_leaves
         from ._text import stated_numbers
 
-        out: list[float] = []
+        out: dict[tuple[float, ...], None] = {}
         for entry in claim.supports:
             up = self._index().get(self._resolve(entry) or "")
             if up is None or up.claim_type == "text":
                 continue  # a file or a citation registers no number
-            leaves = [number for _, number in numeric_leaves(up.value)]
-            out += leaves or [
-                value
+            leaves = [(number,) for _, number in numeric_leaves(up.value)]
+            written = [
+                tuple(value for value, _ in t.candidates())
                 for t in stated_numbers(up.checked_value)
                 if not t.bound and not t.uncertainty
-                for value, _ in t.candidates()
             ]
-        return out
+            out.update(dict.fromkeys(leaves or written))
+        return list(out)
 
     def _one(self, claim: Claim, entry: str) -> dict:
         if entry.startswith(FILE_PREFIX):

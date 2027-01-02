@@ -359,16 +359,20 @@ def compare(
         # Display text such as "p = 0.003", "45.3%", "1.2 × 10^-3",
         # "0.91 ± 0.02": the source value must agree with a number the text
         # writes, within the declared tolerance or the text's own precision.
-        from ._numbers import text_agrees_with
-        from ._text import stated_numbers, without_names
+        from ._numbers import parse_numbers, text_agrees_with
+        from ._text import without_names
 
-        if any(not t.uncertainty for t in stated_numbers(claimed)):
+        # "COVID-19 mortality was 45%" claims 45; "published in 2021" claims 2021.
+        shown = without_names(claimed)
+        if not parse_numbers(shown):
+            shown = claimed
+        if any(not t.uncertainty for t in parse_numbers(shown)):
             declared = {
                 k: locator.get(k, tolerance.get(k))
                 for k in ("abs_tol", "rel_tol")
                 if locator.get(k, tolerance.get(k)) is not None
             }
-            hit = text_agrees_with(without_names(claimed), a_num, declared)
+            hit = text_agrees_with(shown, a_num, declared)
             how = "declared" if declared else "implied by the written precision"
             if hit is not None:
                 return True, (
