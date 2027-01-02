@@ -606,6 +606,7 @@ jobs:
           # Unchanged files of public libraries in which the rules take program text for a key.
           # Place, sha256, rule and number must all fit, or the release stops.
           ROWS = [
+              ("scitex_clew/_viz/_vendor/mermaid/mermaid.min.js", "bf855332d909c8a5ec994c173e012110dea009ff1fc5d562cd736a76d4971bc5", "generic-api-key", 2, "npm mermaid 13.0.0 dist/mermaid.min.js, program text this.lexed.tokens and t.tokens"),
           ]
 
           def places(root):
