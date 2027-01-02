@@ -12,6 +12,20 @@ versions follow [Semantic Versioning](https://semver.org/).
 - `clew verify --strict`: a settings file (`verify.severity`) can no longer
   lower a finding that is an error by default. `value_mismatch: ignore` let a
   wrong number end with exit 0.
+- `clew verify`: what a claim says beyond its checked value is now reported as
+  `VALUE_UNCHECKED` (a warning; an error under `--strict`). `"10.9 (99 upland)"`
+  with the value 10.9 used to pass, and so did `"10.9 ± 99"`, a value in words, a
+  stated field without `source_keys`, a number in a `text` / `figure` / `table` claim,
+  a number that only rests on `supports`, and a value that agrees only because of
+  a declared tolerance wider than 1 %. Such a claim is `suspect`, no longer
+  `verified`. To mend it, register the number in `value` or take it out of the
+  text.
+- Numbers after a kana or kanji (`上流は99`) and in full-width digits are read.
+
+### Changed
+
+- A dict `value` may hold the number after `±`:
+  `value={"auc": 0.91, "sd": 0.02}` for `"0.91 ± 0.02"`.
 
 ## [0.77.3] - 2027-01-02
 

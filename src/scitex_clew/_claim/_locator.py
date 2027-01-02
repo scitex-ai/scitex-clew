@@ -413,9 +413,12 @@ def check_claim_against_source(
 
     ``error`` is True when the value could not be READ (unresolvable locator,
     missing field, unreadable file) — distinct from a value that was read and
-    disagrees. ``unchecked`` is present and True for a page of an existing PDF:
-    the place is known, the value was not compared.
+    disagrees. ``unchecked`` is present and True for a page of an existing PDF
+    (the place is known, the value was not compared) and for a value that agrees
+    only because of a wide declared tolerance.
     """
+    from ._numbers import NEAR
+
     results = []
     for field, locator in source_keys.items():
         error = False
@@ -438,6 +441,21 @@ def check_claim_against_source(
                 continue
             actual = read_source_value(Path(source_file), locator)
             ok, detail = compare(claimed, actual, locator, tolerance)
+            if ok and not (
+                compare(claimed, actual, {}, {})[0]
+                or compare(claimed, actual, {}, {"rel_tol": NEAR})[0]
+            ):
+                results.append(
+                    {
+                        "field": field,
+                        "ok": False,
+                        "error": False,
+                        "unchecked": True,
+                        "detail": f"value unchecked: {detail}; they agree only "
+                        f"because of a tolerance wider than {NEAR:.0%}",
+                    }
+                )
+                continue
         except (SourceLocatorError, OSError, ValueError) as exc:
             ok, error, detail = False, True, f"cannot read source value: {exc}"
         results.append({"field": field, "ok": ok, "error": error, "detail": detail})

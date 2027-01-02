@@ -60,7 +60,7 @@ their grounding) or `clew chain FILE --minimal` (the pruned graph of a file).
 | `21` | `VALUE_MISMATCH` | the value at a claim's `source_keys` differs from the claimed value beyond tolerance, or the claim text does not state its registered `value` |
 | `22` | `EXTERNAL_MISSING` | the lineage reads a file from outside the project that is absent here, and nothing else failed: restore it at its recorded path ([16](16_unconscious-capture.md)) |
 | `23` | `ENV_NOT_REPRODUCIBLE` | a package its runs imported cannot be reproduced from the record (installed from a local directory, archive, editable or VCS source; edited after installation; other content here). Warning; error under `--strict` |
-| `24` | `VALUE_UNCHECKED` | the claim states a value without `source_keys`, and its source does not hold it at exactly one location. Warning; error under `--strict` |
+| `24` | `VALUE_UNCHECKED` | the claim states a value without `source_keys`, and its source does not hold it at exactly one location; or the text says more than was compared (another number, a value in words). Warning; error under `--strict` |
 | `25` | `EXCEPTION` | the lineage passes through a hand-declared step ([offline run](23_offline-runs.md)). Warning, also under `--strict`; error with `--fail-on-exception` |
 | `26` | `SUPPORT_FAILED` | a claim it rests on fails ([27](27_claim-supports.md)) |
 | `27` | `SUPPORT_MISSING` | a support names no registered claim, citation or file |

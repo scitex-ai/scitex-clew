@@ -154,7 +154,6 @@ class TestTextStatesValue:
             ("$1.2 \\times 10^{-3}$", 0.00121),
             ("1.2e-3", 0.0012),
             ("12,345 participants", 12345),
-            ("AUC = 0.91 ± 0.02", 0.91),
             ("−0.5", -0.5),
             ("$p < 0.001$", 0.0002),  # a bound the value satisfies
             ("$p \\leq .001$", 0.001),
@@ -222,13 +221,13 @@ class TestTextStatesValue:
         # Assert
         assert result.exit_name == "OK"
 
-    def test_text_without_any_number_is_not_compared(self, tmp_path, r_json):
-        # Arrange — a label, not a number: nothing to contradict
+    def test_text_without_any_number_is_unchecked(self, tmp_path, r_json):
+        # Arrange — a label: nothing contradicts it, and nothing was compared
         _claim(tmp_path, "the AUC", r_json, "c", value=0.25, source_keys={".": "/v"})
         # Act
         result = clew.verify_all_claims(strict=True)
         # Assert
-        assert result.exit_name == "OK"
+        assert result.exit_name == "VALUE_UNCHECKED"
 
 
 class TestDisplayTextAgainstLocatedSource:

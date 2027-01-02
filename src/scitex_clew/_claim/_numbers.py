@@ -38,6 +38,7 @@ from typing import Any
 __all__ = [
     "WrittenNumber",
     "agrees",
+    "near",
     "numeric_leaves",
     "parse_numbers",
     "satisfies",
@@ -72,13 +73,15 @@ class WrittenNumber:
         return out
 
 
+_FULLWIDTH = str.maketrans("０１２３４５６７８９．，％＋－±＜＞", "0123456789.,%+-±<>")
 _SUPERSCRIPT = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺", "0123456789-+")
 
 # Token: sign? mantissa (thousands-grouped or plain, optional decimals)
 # exponent? (e-notation or "x 10^n") percent?
 _TOKEN = re.compile(
     r"""
-    (?<![\w.])                                  # not inside an identifier/number
+    (?<![A-Za-z0-9_.\u00c0-\u024f\u0370-\u03ff])  # not inside a name or a number;
+                                                # a kana or kanji before it is fine
     (?P<sign>[-+](?=[\d.]))?
     (?:
       10\s*\^\s*(?P<pow>[-+]?\d+)              # a bare power of ten: 10^-3
@@ -112,7 +115,12 @@ _REL_SPELLINGS = (
 
 
 def _normalize(text: str) -> str:
-    t = text.replace("−", "-").replace("–", "-").replace("\u2009", "")
+    t = (
+        text.translate(_FULLWIDTH)
+        .replace("−", "-")
+        .replace("–", "-")
+        .replace("\u2009", "")
+    )
     t = t.replace("\u202f", "").replace("\u00a0", " ")
     t = re.sub(r"\\num\{([^}]*)\}", r"\1", t)
     for pattern, symbol in _REL_SPELLINGS:
@@ -206,16 +214,33 @@ def agrees(
     return math.isclose(number, written_value, rel_tol=rel_tol, abs_tol=abs_tol + slack)
 
 
+#: How far a DECLARED tolerance may carry a number: 1 % of it. Beyond that the
+#: agreement is owed to the tolerance, not to the numbers (55.5 against 10.1
+#: with ``abs_tol: 50``).
+NEAR = 0.01
+
+
+def near(number: float, written_value: float, implied_tol: float) -> bool:
+    """The two agree as written, or differ by no more than :data:`NEAR`."""
+    return agrees(number, written_value, implied_tol, None) or agrees(
+        number, written_value, implied_tol, {"rel_tol": NEAR}
+    )
+
+
 def text_agrees_with(
-    text: Any, number: float, tolerance: Mapping[str, float] | None = None
+    text: Any,
+    number: float,
+    tolerance: Mapping[str, float] | None = None,
+    uncertainties: bool = False,
 ) -> WrittenNumber | None:
     """The first number written in ``text`` that ``number`` agrees with.
 
-    Uncertainties (after ``±``) are not point values and never match. A bound
+    Uncertainties (after ``±``) are not point values and match only when
+    ``uncertainties`` is set. A bound
     (``< 0.001``) matches a ``number`` that satisfies it.
     """
     for tok in parse_numbers(text):
-        if tok.uncertainty:
+        if tok.uncertainty and not uncertainties:
             continue
         for value, implied in tok.candidates():
             if tok.bound:

@@ -203,6 +203,13 @@ def _verify_own(
             write_status(stop_status)
             result["claim"]["status"] = stop_status
             return result
+    elif claim.supports:
+        from ._coverage import numbers_without_source
+
+        loose = numbers_without_source(claim)
+        if loose:
+            result["details"].extend(f"value[text]: unchecked: {m}" for m in loose)
+            result["value_unchecked"] = loose
 
     # Verify the chain if we have a source file. Only the claim's minimal
     # pruned graph is checked: the runs and files on a path to the source, so a

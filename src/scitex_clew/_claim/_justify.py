@@ -45,7 +45,7 @@ from pathlib import Path
 from typing import Any
 
 from ._locator import STRUCTURED_SUFFIXES, TABULAR_SUFFIXES, implied_abs_tol
-from ._numbers import agrees, numeric_leaves, parse_numbers
+from ._numbers import agrees, near, numeric_leaves, parse_numbers
 
 __all__ = [
     "MAX_NPY_ELEMENTS",
@@ -264,6 +264,7 @@ def justify_by_search(
                 continue
             if any(
                 agrees(actual, value, implied, tolerance)
+                and near(actual, value, implied)
                 for value, implied in item["readings"]
             ):
                 hits.append(locator)
