@@ -33,7 +33,8 @@ The rule is OFF until a project gives it a severity::
     [tool.scitex-dev.linter.per-rule-severity]
     "STX-C001" = "error"
 
-It reads text and cannot see what a program builds while it runs
+A whole number inside a sentence passes (``"found 42 genes"``): most are names
+or steps. The rule reads text and cannot see what a program builds while it runs
 (``1 + 1 + 1``, ``len("aaaaaaaaaa")``, ``chr``). It makes the honest way the
 easy one; it is no proof that no number was smuggled in.
 """
@@ -75,13 +76,14 @@ _STEPS = {
 #: Keywords that say where or how, not how much.
 _PLACES = {
     *("axis", "ddof", "dim", "level", "ndmin", "shape", "start", "stacklevel"),
-    *("header", "indent", "index_col", "maxsplit", "skiprows"),
+    *("header", "indent", "index_col", "maxsplit", "skiprows", "nrows", "ncols"),
 }
 #: Calls whose positional small numbers are bounds, axes, shapes or places.
 _PLACE_CALLS = {
     *("range", "arange", "enumerate", "islice", "exit", "_exit", "group"),
     *("expand_dims", "squeeze", "reshape", "view", "flatten", "transpose"),
     *("permute", "swapaxes", "moveaxis", "subplots", "clip"),
+    *("add_subplot", "add_gridspec", "GridSpec"),
 }
 _SHAPE_CALLS = {"zeros", "ones", "empty"}  # their first argument
 _LAST_IS_AXIS = {"concatenate", "stack", "diff", "sort", "argsort", "flip", "take"}
@@ -101,8 +103,9 @@ _TEXT_TO_VALUE = {
 _WRITES = {"write", "write_bytes", "write_text", "writelines"}
 
 _FORM = re.compile(
-    r"%(\(\w+\))?[-+ #0]*\d*(\.\d+)?[a-zA-Z%]"
+    r"(?<![\d ])%(\(\w+\))?[-+ #0]*\d*(\.\d+)?[a-zA-Z%]"
     r"|\{[\w.\[\]]*(![rsa])?:([^{}]?[<>=^])?[-+ ]?#?0?\d*[,_]?(\.\d+)?[bcdeEfFgGnosxX%]\}"
+    r"|(?<=[\])dDwWsS])\{\d*,?\d*\}"  # how often, in a regular expression
 )
 _DOI = re.compile(r"\b10\.\d{4,9}/\S+")
 _TYPED = re.compile(
@@ -110,6 +113,7 @@ _TYPED = re.compile(
     r"|(?<![\w.])\d+[eE][-+]?\d+(?!\w)"  # 1e-5
     r"|(?<![\w.])\d+ ?%"  # 45 %
     r"|(?:^|[,\n\t;:|\[=])[ ]*[-+]?\d+[ ]*(?=$|[,\n\t;|\]}])"  # a cell: a,11
+    r"|= ?[-+]?\d+(?!\w)"  # n = 42 cells
 )
 _ONLY_NUMBERS = re.compile(r"(?=.*\d)[\s\d.,;:+\-eE/%±<>=~]*", re.DOTALL)
 _LINE_END = re.compile(r"\s\d+[ \t]*(?=\n|$)")
@@ -168,11 +172,13 @@ def _called(func) -> str:
 
 
 def _name_of(target):
-    """``n`` or ``self.n``, the names a counter can have; else ``None``."""
+    """``n``, ``self.n`` or ``n[key]``, the names a counter can have; else ``None``."""
     if isinstance(target, ast.Name):
         return target.id
     if isinstance(target, ast.Attribute) and isinstance(target.value, ast.Name):
         return f"{target.value.id}.{target.attr}"
+    if isinstance(target, ast.Subscript) and isinstance(target.value, ast.Name):
+        return ast.unparse(target)
     return None
 
 
@@ -295,6 +301,8 @@ class _Finder(ast.NodeVisitor):
             self._let(*args[1:])
         elif name in _OR_ZERO:
             self._let(*args[1:], allowed=(0,))
+            if name == "pop":
+                self._let(*args[:1])  # the first or the last of a list
         elif method and name in _REDUCERS:
             # np.sum(2) is a number; x.sum(0) and np.sum(x, 0) name an axis.
             of_module = (
