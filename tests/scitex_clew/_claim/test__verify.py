@@ -107,6 +107,68 @@ def test_verify_all_persists_statuses_in_the_same_transaction(tmp_path, results_
     )
 
 
+def _verify_one():
+    return clew.verify_claim("replace-me")
+
+
+def _verify_all():
+    return clew.verify_all_claims()
+
+
+def _wait_for_claim_write(connection, future):
+    """Wait for the verifier to reach the oplog write boundary."""
+    from time import monotonic, sleep
+
+    deadline = monotonic() + 10
+    while monotonic() < deadline:
+        waiting = connection.execute(
+            "SELECT 1 FROM pg_locks WHERE relation = 'claims_oplog'::regclass "
+            "AND NOT granted"
+        ).fetchone()
+        if waiting:
+            return
+        if future.done():
+            future.result()
+            break
+        sleep(0.01)
+    raise RuntimeError("verification did not reach the locked claim write")
+
+
+@pytest.mark.parametrize("verify", [_verify_one, _verify_all])
+def test_verification_does_not_mark_a_concurrent_replacement(
+    tmp_path, results_json, verify
+):
+    # Arrange
+    from concurrent.futures import ThreadPoolExecutor
+
+    from scitex_clew._claim._store import _open_store, open_shared_claims_store
+
+    selector = {".": "/test/auc"}
+    key = {"claim_id": "replace-me"}
+    _claim(tmp_path, "0.81", results_json, **key, source_keys=selector)
+
+    # Act
+    with ThreadPoolExecutor(max_workers=1) as pool, open_shared_claims_store():
+        store = _open_store()
+        original = store.get(key).values["registered_at"]
+        with store.batch() as raw:
+            connection = raw._connection
+            connection.execute("LOCK TABLE claims_oplog IN SHARE ROW EXCLUSIVE MODE")
+            connection.execute("LOCK TABLE claims_oplog IN ROW EXCLUSIVE MODE")
+            verification = pool.submit(verify)
+            _wait_for_claim_write(connection, verification)
+            _claim(tmp_path, "0.99", results_json, **key, source_keys=selector)
+            # Simulate two registrations with the same local timestamp.
+            store.put({**key, "registered_at": original}, expected_revision=ANY_REVISION)
+        verification.result(timeout=10)
+        replacement = store.get(key).values
+
+    # Assert
+    assert (
+        replacement["claim_value"], replacement["status"], replacement["verified_at"]
+    ) == ("0.99", "registered", None)
+
+
 class TestValueCheck:
     def test_precision_implied_tolerance_passes(self, tmp_path, results_json):
         # Arrange — 0.81 written to 2 places -> ±0.005 covers 0.8123

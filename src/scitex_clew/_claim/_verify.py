@@ -17,11 +17,9 @@ from ._model import (
     VerificationResult,
     _ensure_claims_table,
     _resolve_claim,
-    _update_claim_status,
-    _write_status_updates,
 )
 from ._register import list_claims
-from ._store import with_shared_claims_store
+from ._store import _update_claim_status, _write_status_updates, with_shared_claims_store
 
 
 @with_project_root
@@ -87,13 +85,11 @@ def verify_claim(
             "status": "not_found",
             "message": f"No claim found for '{claim_id_or_location}'",
         }
-    record_status = _pass.record_status if _pass is not None else None
+    status_to_write = None
 
     def write_status(status: str) -> None:
-        if record_status is not None:
-            record_status(claim, status)
-        else:
-            _update_claim_status(claim.claim_id, status, db)
+        nonlocal status_to_write
+        status_to_write = status
 
     result = _verify_own(
         claim, db, hash_cache, chain_cache, env_cache, records, write_status
@@ -106,8 +102,12 @@ def verify_claim(
         result["supports"] = _pass.support_findings(claim)
         apply_support_status(claim, result, write_status)
     from ._facts import claim_facts
-
     result["facts"] = claim_facts(result, db)
+    if status_to_write is not None:
+        if _pass is not None and _pass.record_status is not None:
+            _pass.record_status(claim, status_to_write)
+        else:
+            _update_claim_status(claim.claim_id, status_to_write, db, registration=claim)
     return result
 
 
@@ -491,7 +491,7 @@ def verify_all_claims(
         )
 
     if updates:
-        _write_status_updates(updates, verify_pass.db)
+        _write_status_updates(updates)
 
     exit_code, errors, warnings = classify_exit(per_codes, severities)
     return VerificationResult(
