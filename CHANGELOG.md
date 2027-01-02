@@ -13,8 +13,9 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 - Lint rule `STX-C001`: no number is typed in a file of the calculation graph;
   every one stands in `config/*.yaml`. The strict form of `STX-S008`, also for
-  numbers in tables, in text that is read as a number, and in helpers. Only an
-  index, a step of a count, an axis and an exit code pass. Off until a project
+  numbers in tables, in texts (`"mean\n10.9\n"`, `"p = 0.03"` in a figure) and in
+  helpers. Only 0, 1, 2 and -1 pass, and only as an index, a bound, a step, an
+  axis, a shape, a counter's start or the exit code of `main`. Off until a project
   asks for it: `"STX-C001" = "error"` under
   `[tool.scitex-dev.linter.per-rule-severity]`. With `waivers = false` in
   `[tool.scitex-dev.linter]` (scitex-dev 0.77.2) no comment excuses a line.
