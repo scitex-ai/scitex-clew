@@ -20,17 +20,18 @@ Clew checks the chain of evidence, not whether the inference from it holds.
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from .._cli._exit_codes import (
     CHILD_PROCESS_UNRECORDED,
-    READ_UNRECORDED,
     CLAIM_CYCLE,
     CODE_BY_KEY,
     ENV_NOT_REPRODUCIBLE,
     EXCEPTION,
     OK,
+    READ_UNRECORDED,
     SUPPORT_FAILED,
     SUPPORT_MISSING,
     UNSOURCED,
@@ -137,11 +138,13 @@ class VerifyPass:
         require_support=None,
         hash_cache: dict | None = None,
         env_cache: dict | None = None,
+        record_status: Callable[[Claim, str], None] | None = None,
     ) -> None:
         from .._chain._hash_cache import new_hash_cache
         from .._chain._pass_cache import pass_records
         from .._db import get_db
 
+        self.record_status = record_status
         self.strict = strict
         self.severities = severities or resolve_severity(strict=strict)
         self.require_support = resolve_require_support(require_support)
@@ -449,7 +452,9 @@ class VerifyPass:
 _SUPPORT_SET = ("registered", "verified", "suspect")
 
 
-def apply_support_status(claim: Claim, result: dict, db) -> None:
+def apply_support_status(
+    claim: Claim, result: dict, write_status: Callable[[str], None]
+) -> None:
     """Fold the support findings into the claim's status and details.
 
     A failing support demotes the claim to ``suspect``. A claim with no
@@ -459,8 +464,6 @@ def apply_support_status(claim: Claim, result: dict, db) -> None:
     left by an earlier pass (e.g. a support not yet registered) therefore
     recovers once the supports do; it is never sticky.
     """
-    from ._model import _update_claim_status
-
     findings = result.get("supports") or []
     failing = [f for f in findings if f["outcome"] != "OK"]
     details = result.setdefault("details", [])
@@ -476,7 +479,7 @@ def apply_support_status(claim: Claim, result: dict, db) -> None:
         if source_free and status in _SUPPORT_SET and status != "verified":
             new = "verified"
     if new:
-        _update_claim_status(claim.claim_id, new, db)
+        write_status(new)
         result["claim"]["status"] = new
 
 

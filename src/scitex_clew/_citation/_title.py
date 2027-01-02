@@ -225,6 +225,16 @@ def compare_title(
     out: dict[str, Any] = {"entry": entry or None, "source": source or None}
     if not entry or not source:
         return {**out, "match": None}
+    if subtitle:
+        normalized_main = normalize_title(main)
+        normalized_entry = normalize_title(entry)
+        if normalized_main and normalized_entry.startswith(f"{normalized_main} "):
+            # A cited subtitle can be checked against the registry subtitle.
+            # The generic prefix match would otherwise accept a different one.
+            return {
+                **out,
+                "match": normalized_entry == normalize_title(f"{main}: {subtitle}"),
+            }
     match = titles_match(entry, main) or (
         bool(subtitle) and titles_match(entry, f"{main}: {subtitle}")
     )

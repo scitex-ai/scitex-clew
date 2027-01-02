@@ -13,7 +13,14 @@ from pathlib import Path
 from ._record import CLAIM_KEY, RUN_KEY, describe
 from ._verify import GIT_STATUSES, verify_git
 
-__all__ = ["CLAIM_KEY", "GIT_STATUSES", "RUN_KEY", "describe", "git_state", "verify_git"]
+__all__ = [
+    "CLAIM_KEY",
+    "GIT_STATUSES",
+    "RUN_KEY",
+    "describe",
+    "git_state",
+    "verify_git",
+]
 
 
 def git_state(path: str | Path | None = None) -> dict | None:
@@ -27,7 +34,7 @@ def git_state(path: str | Path | None = None) -> dict | None:
         ``root``, ``head``, ``short``, ``branch``, ``committed_at``,
         ``dirty``, ``untracked``, ``remote_url`` and the web links
         ``repository_url`` / ``commit_url`` / ``history_url`` (None without
-        a web remote or before the first commit).
+        a declared public origin containing the commit on a local tracking branch).
     """
     from ._links import web_links
     from ._probe import repo_state

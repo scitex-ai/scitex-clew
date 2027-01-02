@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """CLI for the manifest trust layer: keygen / sign / verify-signatures.
 
 ``clew change-key`` is in :mod:`._change_key`.
@@ -21,11 +20,10 @@ import os
 from pathlib import Path
 
 import click
-
 from scitex_dev.ecosystem import SpecCommand, SpecGroup
-from ._help_specs import CLI_HELP
 
 from .._db._core import _find_project_root
+from ._help_specs import CLI_HELP
 
 
 def _default_key_path() -> Path:
@@ -66,11 +64,13 @@ def keygen_cmd(key, pub, force, use, passphrase):
 
     Writes the PRIVATE key (0600) to --key/$SCITEX_CLEW_SIGNING_KEY/~/.scitex/clew/
     signing.key — keep it OFF the repo tree and BACK IT UP — and the PUBLIC key to
-    signed/signing.pub — COMMIT that so the gate can verify.
+    signed/signing.pub. To enable gate verification, stage it with git add -f
+    and commit it.
     """
     from .._sources._key_change import (
         KeyFileProblem,
         private_pem,
+        protect_signing_directory,
         set_aside,
         write_private_key,
     )
@@ -104,6 +104,13 @@ def keygen_cmd(key, pub, force, use, passphrase):
         private = _load_crypto()[0].load_pem_private_key(new_pem, password=None)
         new_pem = private_pem(private, ask_new_passphrase())
 
+    try:
+        pub_path.parent.mkdir(parents=True, exist_ok=True)
+        protect_signing_directory(pub_path, public=True)
+        if key_path.parent.is_dir():
+            protect_signing_directory(key_path)
+    except OSError as exc:
+        raise click.ClickException(str(exc)) from None
     if key_path.exists():
         try:
             kept = set_aside(key_path)
@@ -111,13 +118,21 @@ def keygen_cmd(key, pub, force, use, passphrase):
             raise click.ClickException(f"{exc}; nothing was changed") from None
         if kept:
             click.echo(f"[KEPT] the private key that was in {key_path} -> {kept}")
-    write_private_key(key_path, new_pem, overwrite=force)
-    pub_path.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        write_private_key(key_path, new_pem, overwrite=force)
+    except OSError as exc:
+        raise click.ClickException(str(exc)) from None
     pub_path.write_bytes(public_pem)
 
-    click.secho(f"[OK] private key -> {key_path} (mode 0600 — keep OFF-TREE + BACK UP)", fg="green")
-    click.secho(f"[OK] public key  -> {pub_path} (COMMIT this; the gate verifies against it)", fg="green")
-    click.secho("Next: `clew sign` your sources.json, then commit signing.pub.", fg="cyan")
+    click.secho(
+        f"[OK] private key -> {key_path} (mode 0600 — keep OFF-TREE + BACK UP)",
+        fg="green",
+    )
+    click.secho(f"[OK] public key  -> {pub_path}", fg="green")
+    click.secho(
+        "Next: sign sources.json with `clew sign`, then use `git add -f` on the public key and commit it.",
+        fg="cyan",
+    )
 
 
 def _use_existing_key(use: Path, pub_path: Path) -> None:
@@ -126,6 +141,7 @@ def _use_existing_key(use: Path, pub_path: Path) -> None:
         KeyFileProblem,
         key_id_of_file,
         load_private,
+        protect_signing_directory,
         public_of,
         public_pem,
     )
@@ -133,16 +149,20 @@ def _use_existing_key(use: Path, pub_path: Path) -> None:
 
     try:
         key = public_of(load_private(use, ask_passphrase))
-    except (KeyFileProblem, RuntimeError) as exc:
+        pub_path.parent.mkdir(parents=True, exist_ok=True)
+        protect_signing_directory(pub_path, public=True)
+    except (KeyFileProblem, RuntimeError, OSError) as exc:
         raise click.ClickException(str(exc)) from None
-    pub_path.parent.mkdir(parents=True, exist_ok=True)
     pub_path.write_bytes(public_pem(key))
-    click.secho(f"[OK] public key {key.id} -> {pub_path} (COMMIT this)", fg="green")
+    click.secho(f"[OK] public key {key.id} -> {pub_path}", fg="green")
     default = private_key_home() / "signing.key"
     named = private_key_home() / f"signing-{key.id}.key"
     found = named.is_file() or (default.is_file() and key_id_of_file(default) == key.id)
     sign = "clew sign" if found else f"clew sign --key {use}"
-    click.secho(f"Next: `{sign}` your sources.json, then commit signing.pub.", fg="cyan")
+    click.secho(
+        f"Next: sign sources.json with `{sign}`, then use `git add -f` on the public key and commit it.",
+        fg="cyan",
+    )
 
 
 def _signing_key(mpath: Path, key):
@@ -151,10 +171,10 @@ def _signing_key(mpath: Path, key):
     ``--key`` and the variable win; else the key on this machine that belongs
     to a current key of the project. A key that ended is refused.
     """
+    from .._exchange._signing import _raw_public, key_id_of
     from .._sources._key_change import KeyFileProblem, find_private_key, load_private
     from .._sources._keys import KeysProblem, load_keys
     from .._sources._manifest import find_signing_pub
-    from .._exchange._signing import _raw_public, key_id_of
     from ._change_key import ask_passphrase, private_key_home
 
     pub_path = find_signing_pub(mpath)

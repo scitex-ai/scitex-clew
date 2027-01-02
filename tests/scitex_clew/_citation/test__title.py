@@ -9,9 +9,11 @@ no project data. AAA markers, one assertion per test.
 from __future__ import annotations
 
 import pytest
+
 from scitex_clew import normalize_title as public_normalize_title
 from scitex_clew import title_similarity as public_title_similarity
 from scitex_clew._citation._title import (
+    compare_title,
     normalize_title,
     plain_text,
     title_similarity,
@@ -187,6 +189,21 @@ def test_public_api_is_the_same_function():
     same = (public_title_similarity, public_normalize_title)
     # Assert
     assert same == (title_similarity, normalize_title)
+
+
+@pytest.mark.parametrize(
+    ("suffix", "expected"),
+    [("", True), (": a long-term study", True), (": a field guide", False)],
+    ids=["main-only", "with-registered-subtitle", "with-different-subtitle"],
+)
+def test_split_registry_subtitle_checks_the_subtitle_if_cited(suffix, expected):
+    # Arrange
+    main = "Field measurements of water quality across several seasons"
+    record = {"title": main, "subtitle": "A long-term study"}
+    # Act
+    comparison = compare_title(main + suffix, record, same_work=True)
+    # Assert
+    assert comparison["match"] is expected
 
 
 # EOF

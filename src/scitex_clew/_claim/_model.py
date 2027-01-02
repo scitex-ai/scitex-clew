@@ -7,14 +7,11 @@ module of the package can depend on it without an import cycle.
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass, field
-from pathlib import Path
 
-from scitex_dev.store import ANY_REVISION
-
-from .._core._times import local_stamp
-from ._store import _open_store
+from ._store import _open_store, _row_version
+from ._store import _resolve_claim as _resolve_claim
+from ._store import _update_claim_status as _update_claim_status
 
 # Canonical claim types
 CLAIM_TYPES = ("statistic", "figure", "table", "text", "value")
@@ -225,6 +222,9 @@ class Claim:
     #: ``{"before", "now", "since"}`` while the value comes from another script
     #: than before and the author has not confirmed it (:mod:`._source_change`).
     source_change: dict | None = None
+    _store_version: tuple | None = field(
+        default=None, init=False, repr=False, compare=False
+    )
 
     @property
     def checked_value(self) -> object:
@@ -467,7 +467,7 @@ def _row_to_claim(row) -> Claim:
     if not has_native_supports(raw_metadata):
         # Read compatibility: the old register_intermediate JSON-in-value form.
         supports = legacy_supports(v["claim_value"]) or []
-    return Claim(
+    claim = Claim(
         claim_id=v["claim_id"],
         file_path=v["file_path"],
         line_number=v["line_number"],
@@ -490,6 +490,8 @@ def _row_to_claim(row) -> Claim:
         git=reserved.get(GIT_KEY),
         source_change=reserved.get(SOURCE_CHANGE_KEY),
     )
+    claim._store_version = _row_version(row)
+    return claim
 
 
 def _decode_json(raw):
@@ -499,64 +501,6 @@ def _decode_json(raw):
     import json
 
     return json.loads(raw)
-
-
-def _resolve_claim(identifier: str, db) -> Claim | None:
-    """Resolve a claim by ID or location string."""
-    store = _open_store()
-    try:
-        # Try claim_id first
-        row = store.get({"claim_id": identifier})
-        if row is not None:
-            return _row_to_claim(row)
-
-        # Try location format: file.tex:L42
-        match = re.match(r"^(.+):L(\d+)$", identifier)
-        if match:
-            fpath = str(Path(match.group(1)).resolve())
-            line = int(match.group(2))
-            for row in store.rows():
-                if (
-                    row.values["file_path"] == fpath
-                    and row.values["line_number"] == line
-                ):
-                    return _row_to_claim(row)
-            return None
-
-        # Try file path only (returns first match, NULL line_number first —
-        # mirrors the original ``ORDER BY line_number`` NULL-first order).
-        fpath = str(Path(identifier).resolve())
-        candidates = [r for r in store.rows() if r.values["file_path"] == fpath]
-        if not candidates:
-            return None
-        candidates.sort(
-            key=lambda r: (
-                (0, 0)
-                if r.values["line_number"] is None
-                else (1, r.values["line_number"])
-            )
-        )
-        return _row_to_claim(candidates[0])
-    finally:
-        store.close()
-
-
-def _update_claim_status(claim_id: str, status: str, db) -> None:
-    """Update claim verification status. No-op if the claim does not exist."""
-    store = _open_store()
-    try:
-        if store.get({"claim_id": claim_id}) is None:
-            return
-        store.put(
-            {
-                "claim_id": claim_id,
-                "status": status,
-                "verified_at": local_stamp(),
-            },
-            expected_revision=ANY_REVISION,
-        )
-    finally:
-        store.close()
 
 
 # EOF

@@ -61,6 +61,7 @@ _COMMIT_ID = re.compile(r"[0-9a-fA-F]{4,64}")
 def _git_env() -> dict:
     env = {k: v for k, v in os.environ.items() if k not in _LOCATION_ENV}
     env["GIT_OPTIONAL_LOCKS"] = "0"
+    env["GIT_NO_LAZY_FETCH"] = "1"
     env["GIT_LITERAL_PATHSPECS"] = "1"
     env["LC_ALL"] = "C"
     return env
@@ -123,6 +124,20 @@ def commit_exists(root: str | Path, commit: str) -> bool:
     if not commit or not _COMMIT_ID.fullmatch(commit):
         return False  # a stored value is data: never handed to git as an option
     return run_git(root, "cat-file", "-e", f"{commit}^{{commit}}") is not None
+
+
+def origin_tracks_commit(root: str | Path, commit: str) -> bool:
+    """Whether a locally known branch of origin contains the commit."""
+    if not _COMMIT_ID.fullmatch(commit):
+        return False
+    refs = run_git(
+        root,
+        "for-each-ref",
+        f"--contains={commit}",
+        "--format=%(refname)",
+        "refs/remotes/origin/",
+    )
+    return any(ref != "refs/remotes/origin/HEAD" for ref in (refs or "").splitlines())
 
 
 def _sanitize_url(url: str | None) -> str | None:

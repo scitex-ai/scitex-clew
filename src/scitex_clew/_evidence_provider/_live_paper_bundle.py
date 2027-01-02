@@ -124,9 +124,10 @@ def export_live_paper_bundle(
         a path bundles that PDF; ``False`` bundles none. A ``.tex``
         manuscript gets no supplement.
     repository_url
-        The web address of the project's repository (e.g. its SciTeX Hub
-        Gitea page), for the commit and history links of
-        ``source-version.json``. Default: the ``origin`` remote's address.
+        Web address for the commit and history links in ``source-version.json``.
+        It must match the web address of ``origin``, which is used by default.
+        The project must declare a public repository and a locally known
+        origin branch must contain the commit.
 
     Returns
     -------
