@@ -23,7 +23,7 @@ __all__ = ["number_words", "stated_numbers", "without_names"]
 
 _END = r"(?!\.?\d|\s*\\?%)"
 _ID = r"(?:S?\d{1,3}(?:\.\d{1,2})*[a-z]?|\(S?\d{1,3}[a-z]?\))(?![A-Za-z0-9])" + _END
-_LEVEL = r"(?:68|80|90|95|97\.5|98|99(?:\.9)?)\s*\\?%"
+_LEVEL = r"(?:68|80|90|95|97\.5|98|99(?:\.9)?)\s*(?:\\?%|％)"
 _KIND = r"bootstrap(?:ped)?|credible|confidence|bayesian|wald|percentile|profile"
 _NO_RESULT = [
     re.compile(pattern, re.IGNORECASE)

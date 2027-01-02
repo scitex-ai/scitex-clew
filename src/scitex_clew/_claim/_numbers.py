@@ -110,8 +110,11 @@ _TOKEN = re.compile(
 _FRACTION = "\u2060"
 #: Right after a kana or kanji (every other letter bars a number), or a fraction.
 _UNSURE = re.compile(rf"[\w{_FRACTION}]$")
-#: A dash right after a number and its counter joins a range: 20歳-65歳, 3月-5月.
-_RANGE = re.compile(r"\d\s*[^\W\d_a-zA-Z]{1,4}$")
+#: A dash right after a number and its counter or sign joins a range: 20歳-65歳,
+#: 3月-5月, 20%-65%. After a particle it is a minus: 12週は-2.3.
+_RANGE = re.compile(
+    r"\d\s*(?:%|°C?|℃|[^\W\d_a-zA-Z]{0,3}[^\W\d_a-zA-Zはがでにのもをへと])$"
+)
 _PM = re.compile(r"(?:±|\+/-|\+-)\s*$")
 # A relation written right before the number (after _normalize: ≤ ≥ < >).
 _REL = re.compile(r"(≤|≥|<|>)\s*$")
