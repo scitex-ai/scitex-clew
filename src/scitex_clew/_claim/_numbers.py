@@ -69,6 +69,14 @@ class WrittenNumber:
         """Written as a bound (``< 0.001``), not as a point value."""
         return self.relation is not None
 
+    def may_be_dash(self, number: float, tolerance: Mapping[str, float] | None) -> bool:
+        """``"変化は-10.9"`` and 10.9: the sign right after a kana may be a dash."""
+        return (
+            self.unsure
+            and self.value < 0
+            and any(agrees(number, -v, tol, tolerance) for v, tol in self.candidates())
+        )
+
     def candidates(self) -> list[tuple[float, float]]:
         """``(value, implied_tol)`` readings: a percent also reads as a fraction."""
         out = [(self.value, self.implied_tol)]
@@ -77,14 +85,14 @@ class WrittenNumber:
         return out
 
 
-_FULLWIDTH = str.maketrans("０１２３４５６７８９．，％＋－±＜＞", "0123456789.,%+-±<>")
+_FULLWIDTH = str.maketrans("０１２３４５６７８９．％＋－±＜＞", "0123456789.%+-±<>")
 _SUPERSCRIPT = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺", "0123456789-+")
 
 # Token: sign? mantissa (thousands-grouped or plain, optional decimals)
 # exponent? (e-notation or "x 10^n") percent?
 _TOKEN = re.compile(
     r"""
-    (?<![A-Za-z0-9_.\u00c0-\u024f\u0370-\u03ff])  # not inside a name or a number;
+    (?<![A-Za-z0-9_.\u00c0-\u00d6\u00d8-\u00f6\u00f8-\u024f\u0370-\u03ff])  # not inside a name or a number;
                                                 # a kana or kanji before it is fine
     (?P<sign>[-+](?=[\d.]))?
     (?:
@@ -102,6 +110,8 @@ _TOKEN = re.compile(
 _FRACTION = "\u2060"
 #: Right after a kana or kanji (every other letter bars a number), or a fraction.
 _UNSURE = re.compile(rf"[\w{_FRACTION}]$")
+#: A dash right after a number and its counter joins a range: 20歳-65歳, 3月-5月.
+_RANGE = re.compile(r"\d\s*[^\W\d_a-zA-Z]{1,4}$")
 _PM = re.compile(r"(?:±|\+/-|\+-)\s*$")
 # A relation written right before the number (after _normalize: ≤ ≥ < >).
 _REL = re.compile(r"(≤|≥|<|>)\s*$")
@@ -123,8 +133,10 @@ _REL_SPELLINGS = (
 
 
 def _normalize(text: str) -> str:
+    # "１，２３４" is one number; "50，100，200" is a list.
+    t = re.sub(r"(?<=[０-９])，(?=[０-９]{3}(?![０-９]))", ",", text)
     t = (
-        text.translate(_FULLWIDTH)
+        t.translate(_FULLWIDTH)
         .replace("−", "-")
         .replace("–", "-")
         .replace("\u2009", "")
@@ -176,7 +188,8 @@ def parse_numbers(text: Any) -> list[WrittenNumber]:
                 continue
             exp_digits = dec.as_tuple().exponent
             exponent = int(m.group("exp") or 0) + int(m.group("exp10") or 0)
-        sign = -1.0 if m.group("sign") == "-" else 1.0
+        dash = m.group("sign") == "-" and bool(_RANGE.search(norm[: m.start()]))
+        sign = -1.0 if m.group("sign") == "-" and not dash else 1.0
         try:
             scale = 10.0**exponent
         except OverflowError:  # 1e999: larger than any number a source can hold
@@ -187,7 +200,7 @@ def parse_numbers(text: Any) -> list[WrittenNumber]:
         before = norm[: m.start()].removesuffix(_FRACTION)
         rel = _REL.search(before)
         relation = _RELATION[rel.group(1)] if rel else None
-        raw = m.group(0).strip()
+        raw = m.group(0).strip().removeprefix("-" if dash else "")
         out.append(
             WrittenNumber(
                 raw=f"{rel.group(1)} {raw}" if rel else raw,

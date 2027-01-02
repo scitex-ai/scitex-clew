@@ -83,10 +83,10 @@ def text_value_checks(claim) -> list[dict]:
                 f"claim text {text!r} states the registered value {number!r} "
                 f"(as {hit.raw}; tolerance {how})"
             )
-        elif unsure:
+        elif unsure or any(t.may_be_dash(number, tolerance) for t in points):
             detail = (
-                f"value unchecked: the numbers of claim text {text!r} may carry a "
-                f"unit or scale that is not read; none agrees with {number!r}"
+                f"value unchecked: a number of claim text {text!r} may carry a "
+                f"scale or a dash that is not read; none agrees with {number!r}"
             )
         else:
             detail = (
@@ -100,7 +100,7 @@ def text_value_checks(claim) -> list[dict]:
             "error": False,
             "detail": detail,
         }
-        if hit is None and unsure:
+        if detail.startswith("value unchecked"):
             check["unchecked"] = True
         checks.append(check)
     return checks

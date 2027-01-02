@@ -510,4 +510,22 @@ def test_a_located_text_without_a_scale_stays_a_mismatch(tmp_path):
     assert result.exit_name == "VALUE_MISMATCH"
 
 
+@pytest.mark.parametrize(
+    "text, value, code",
+    [
+        ("20歳-65歳", {"a": 20, "b": 65}, 0),
+        ("n = 24、スコア-10.9", {"a": 24, "b": 10.9}, 0),
+        ("n = 24、スコア-10.9", {"a": 24, "b": -10.9}, 0),
+    ],
+)
+def test_a_dash_after_a_kanji_is_no_contradiction(tmp_path, text, value, code):
+    # Arrange
+    keys = {"a": "/a", "b": "/b"}
+    _verify(tmp_path, text, value=value, source=value, source_keys=keys)
+    # Act
+    result = clew.verify_all_claims(strict=False)
+    # Assert
+    assert result.exit_code == code
+
+
 # EOF

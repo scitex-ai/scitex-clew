@@ -415,7 +415,7 @@ def _proves_nothing(claimed: Any, actual: Any, tolerance: dict[str, float]) -> b
     is not read: ``"患者は3.2万人"`` at 32000. Or the sign may be a
     dash: ``"変化は-10.9"`` at 10.9.
     """
-    from ._numbers import agrees, parse_numbers, text_agrees_with
+    from ._numbers import parse_numbers, text_agrees_with
 
     number = _as_number(actual)
     if not isinstance(claimed, str) or number is None:
@@ -428,11 +428,7 @@ def _proves_nothing(claimed: Any, actual: Any, tolerance: dict[str, float]) -> b
             and all(t.unsure for t in points)
             and _SCALED.search(claimed) is not None
         )
-        or any(
-            t.unsure and t.value < 0 and agrees(number, -v, tol, tolerance)
-            for t in points
-            for v, tol in t.candidates()
-        )
+        or any(t.may_be_dash(number, tolerance) for t in points)
     )
 
 

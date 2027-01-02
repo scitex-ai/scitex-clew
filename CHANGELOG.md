@@ -32,8 +32,9 @@ versions follow [Semantic Versioning](https://semver.org/).
   Clew does not know.
 - Numbers after a kana or kanji (`上流は99`), in full-width digits, as `½`, and with
   a LaTeX thousands separator (`12{,}345`, `12\,345`) are read. Units and scales
-  are not (`3.2万人`, `約3割`, `令和8年`): if such a number differs from the registered
-  one, the claim is `VALUE_UNCHECKED`, not `VALUE_MISMATCH`.
+  are not (`3.2万人`, `約3割`, `令和8年`): a text that holds only such numbers and
+  differs from the registered one is `VALUE_UNCHECKED`, not `VALUE_MISMATCH`. That
+  includes a wrong `約1,234人`. A dash after a counter (`20歳-65歳`) is no sign.
 - A number beyond the range of a float (`1e999`) no longer ends the whole
   verification with an `OverflowError`.
 
