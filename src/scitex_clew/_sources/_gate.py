@@ -8,6 +8,9 @@ matches a VALID registered-source manifest entry by ``(path, sha256)``.
 This is the laundering guard: a mixed chain with >=1 registered root is
 grounded; a chain whose every root is unregistered is not (→ ``unsourced``).
 
+With ``every_start`` in the manifest one registered root is not enough: see
+:mod:`._every_start`.
+
 The function is PURE with respect to side effects (it reads the DB and the
 already-loaded manifest; it never writes, prints, or touches the CLI), so the
 compute-time follow-on (a session-exit observer) can call the identical logic.
@@ -20,6 +23,7 @@ from pathlib import Path
 from typing import List, Tuple
 
 from .._chain._routes import resolve_file_dag, resolve_producer
+from . import _every_start
 from ._manifest import SourcesManifest
 
 #: Files an UNSOURCED message names before it only counts the rest.
@@ -106,7 +110,8 @@ def is_grounded(claim, manifest: SourcesManifest, db) -> bool:
     bool
         ``True`` (grounded) iff at least one chain candidate matches a valid
         anchor by absolute path AND hash-consistency; ``False`` (unsourced)
-        when every root is unregistered.
+        when every root is unregistered. With ``manifest.every_start``: iff
+        every start is a valid anchor (:mod:`._every_start`).
     """
     # An UNTRUSTED manifest (unsigned or tampered under an enforcing
     # signing.pub) grounds NOTHING — its anchors can't be trusted, so every
@@ -117,10 +122,13 @@ def is_grounded(claim, manifest: SourcesManifest, db) -> bool:
 
     anchor_paths = manifest.anchor_paths()
     if not anchor_paths:
-        return not manifest.entries
+        return not manifest.entries and not manifest.every_start
 
     if not claim.source_file and getattr(claim, "supports", None):
         return _grounded_through_supports(claim, manifest, db, {claim.claim_id})
+
+    if manifest.every_start:
+        return _every_start.every_start_registered(claim, manifest, db)
 
     for abspath, fhash in collect_chain_files(claim, db):
         if abspath in anchor_paths:
@@ -156,8 +164,16 @@ def unsourced_message(claim, manifest: SourcesManifest, db) -> str:
     """What the author of an ungrounded claim can do about it."""
     if manifest.problem:
         return f"Unsourced: {manifest.problem}"
+    if manifest.every_start and (claim.source_file or not claim.supports):
+        return _every_start.refusal(claim, manifest, db)
     starts, session_id = _chain_starts(claim, db)
     if not starts:
+        if manifest.every_start:
+            return (
+                "Unsourced: it must rest on claims whose data are all listed. A file: "
+                "support can be code, settings or a listed source, nothing else: "
+                + ", ".join(shlex.quote(entry) for entry in claim.supports[:_SHOWN_STARTS])
+            )
         return "Unsourced: a claim it rests on reaches no registered source"
     shown = " ".join(shlex.quote(p) for p in starts[:_SHOWN_STARTS])
     more = len(starts) - _SHOWN_STARTS
@@ -195,7 +211,13 @@ def _grounded_through_supports(claim, manifest: SourcesManifest, db, seen) -> bo
     from .._claim._model import _resolve_claim
     from .._claim._supports import CITE_PREFIX, FILE_PREFIX
 
+    if manifest.every_start and all(e.startswith(FILE_PREFIX) for e in claim.supports):
+        return False
     for entry in claim.supports:
+        if entry.startswith(FILE_PREFIX) and manifest.every_start:
+            name = entry.removeprefix(FILE_PREFIX)
+            if not _every_start.support_file_allowed(name, manifest):
+                return False
         if entry.startswith((CITE_PREFIX, FILE_PREFIX)):
             continue
         if entry in seen:

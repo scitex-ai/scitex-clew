@@ -7,6 +7,28 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.77.3] - 2027-01-02
+
+### Added
+
+- Lint rule `STX-C001`: no number is typed in a file of the calculation graph;
+  every one stands in `config/*.yaml`. The strict form of `STX-S008`, also for
+  numbers in tables, in texts (`"mean\n10.9\n"`, `"p = 0.03"` in a figure) and in
+  helpers. Only 0, 1, 2 and -1 pass, and only as an index, a bound, a step, an
+  axis, a shape, a counter's start or the exit code of `main`. Off until a project
+  asks for it: `"STX-C001" = "error"` under
+  `[tool.scitex-dev.linter.per-rule-severity]`. With `waivers = false` in
+  `[tool.scitex-dev.linter]` (scitex-dev 0.77.2) no comment excuses a line.
+- `clew register-source --every-start`: EVERY data file a claim's chain starts
+  from must be in the source list and unchanged. Before, one good source was
+  enough: a file made by hand passed when the real data were read beside it, and
+  a shortened source passed when another one was unchanged. The rule stands in
+  the list itself, so a signature protects it. Lists without it keep their
+  meaning. Settings
+  (YAML, TOML below `config/`) are not asked for; `clew grounding` names them. A
+  run that read no data counts as a start that is not listed. A clew older than
+  this one does not know the rule and checks such a list the weaker way.
+
 ## [0.77.2] - 2027-01-02
 
 ### Changed
