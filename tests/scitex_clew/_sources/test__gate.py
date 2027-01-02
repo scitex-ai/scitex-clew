@@ -10,6 +10,7 @@ AAA markers + one observable assertion per test.
 from __future__ import annotations
 
 import os
+from functools import partial
 
 import pytest
 
@@ -414,10 +415,10 @@ class TestEveryStart:
         raw = json.loads(where.read_text())
         where.write_text(json.dumps({**raw, "every_start": "true"}))
         # Act
-        with pytest.raises(ValueError) as caught:
-            register_source(a, sources_path=where, root=tmp_path)
+        act = partial(register_source, a, sources_path=where, root=tmp_path)
         # Assert
-        assert "every_start" in str(caught.value)
+        with pytest.raises(ValueError, match="every_start"):
+            act()
 
     def test_settings_alone_ground_nothing(self, isolated_db, tmp_path):
         # Arrange

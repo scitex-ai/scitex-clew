@@ -32,6 +32,8 @@ from .._chain._routes import resolve_lineage, resolve_producer
 from .._hash import hashes_match
 
 _SHOWN = 3
+#: Runs in a row. A cut chain would call its first run one without data.
+_LONGEST_CHAIN = 10_000
 _SETTINGS_SUFFIXES = {".yaml", ".yml", ".toml"}
 _CODE_SUFFIXES = {".py", ".ipynb", ".r", ".jl", ".m", ".sh"}
 
@@ -82,7 +84,7 @@ def chain_starts(claim, manifest, db) -> list[Start]:
     if not wrote_it:
         return [Start(source, source_hash)]
 
-    lineage = resolve_lineage([session], db=db)
+    lineage = resolve_lineage([session], db=db, max_depth=_LONGEST_CHAIN)
     bound: dict[str, list] = {}
     for binding in lineage.bindings:
         bound.setdefault(binding.child, []).append(binding)
