@@ -11,6 +11,13 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Lint rule `STX-C001`: no number is typed in a file of the calculation graph;
+  every one stands in `config/*.yaml`. The strict form of `STX-S008`, also for
+  numbers in tables, in text that is read as a number, and in helpers. Only an
+  index, a step of a count, an axis and an exit code pass. Off until a project
+  asks for it: `"STX-C001" = "error"` under
+  `[tool.scitex-dev.linter.per-rule-severity]`. With `waivers = false` in
+  `[tool.scitex-dev.linter]` (scitex-dev 0.77.2) no comment excuses a line.
 - `clew register-source --every-start`: EVERY data file a claim's chain starts
   from must be in the source list and unchanged. Before, one good source was
   enough: a file made by hand passed when the real data were read beside it, and

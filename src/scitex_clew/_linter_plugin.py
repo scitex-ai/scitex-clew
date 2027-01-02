@@ -1,28 +1,25 @@
-"""Linter plugin for scitex-clew: provenance/verification rules.
+"""Lint rules of scitex-clew, found through the entry point
+``scitex_dev.linter.plugins``.
 
-Registered via entry point 'scitex_linter.plugins' so scitex-linter
-discovers these rules automatically when scitex-clew is installed.
-
-NOTE: No clew-specific lint rules have been defined yet in scitex-linter.
-      This file is a placeholder that registers a no-op plugin so the
-      entry-point machinery is exercised.
-
-Candidate rules for a future CW (Clew) category:
-  CW001 — file written without stx.io.save() → no provenance record created
-  CW002 — clew.run() / clew.chain() called but result not checked (ignored)
-  CW003 — add_claim() without a backing session_id → unverifiable claim
-  CW004 — hash_file() result assigned but never stored in DB
-  CW005 — rerun() called inside a tracked @stx.session → infinite loop risk
+- ``STX-C001``: no number is typed in a file of the calculation graph, the
+  strict form of ``STX-S008`` (``_lint/_typed_numbers.py``). Off until a project
+  gives it a severity.
 """
 
 
 def get_plugin():
-    """Return scitex-clew linter rules (currently empty placeholder)."""
-    # No clew-specific Rule objects exist in scitex-linter yet.
-    # Return a valid but empty plugin dict so the entry-point is exercised.
+    """Return the rules of scitex-clew and their checkers."""
+    from scitex_dev.linter import spi
+
+    from ._lint._typed_numbers import C001_SPEC, bind_typed_number_checker
+
+    C001 = spi.Rule(**C001_SPEC)
     return {
-        "rules": [],
+        "rules": [C001],
         "call_rules": {},
         "axes_hints": {},
-        "checkers": [],
+        "checkers": [bind_typed_number_checker(C001, spi)],
     }
+
+
+# EOF
