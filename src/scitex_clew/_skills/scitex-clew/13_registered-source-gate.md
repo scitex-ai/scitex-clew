@@ -127,6 +127,15 @@ claim's own source) matches a **valid** registered-source entry by
 * a chain grounded only by a **tampered** entry is **unsourced** (the tampered
   entry is not a valid anchor).
 
+**Stricter, for work without a person watching:** `clew register-source
+--every-start FILE ...` writes `"every_start": true` into the list. Then every
+data file the chain starts from must be registered and unchanged, not only one,
+and a run that read no data is refused. Settings (YAML, TOML below `config/`)
+are not asked for; `clew grounding` names them. A file of the list
+ends the walk, also when a recorded run downloaded it. A sentence that rests only
+on citations is not refused here: the support pass checks them. A number put there, like a number typed into a script, shows only when the input is changed
+and the run repeated. Sign the list, or an agent can register its own file.
+
 A claim with only `supports` is grounded when every claim it rests on is.
 
 ## Schema (additive, backward-compatible)

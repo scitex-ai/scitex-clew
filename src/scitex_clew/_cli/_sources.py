@@ -33,6 +33,14 @@ from ._claim import _json_mode
     help="Manifest path to write (default: the resolved signed/sources.json).",
 )
 @click.option(
+    "--every-start/--any-start",
+    "every_start",
+    default=None,
+    help="Ask that EVERY file a claim's chain starts from is in the list and "
+    "unchanged (--every-start), or only one of them (--any-start, the default). "
+    "Without either, the list keeps its rule.",
+)
+@click.option(
     "--dry-run",
     is_flag=True,
     help="Show what WOULD be pinned without writing the manifest.",
@@ -51,6 +59,7 @@ def register_source_cmd(
     files,
     from_list,
     sources_path,
+    every_start,
     dry_run: bool,
     assume_yes: bool,
     as_json: bool,
@@ -91,14 +100,22 @@ def register_source_cmd(
     if dry_run:
         planned = [{"path": p, "sha256": full_sha256(p)} for p in paths]
         if _json_mode(ctx):
-            click.echo(json.dumps({"dry_run": True, "would_register": planned}, indent=2))
+            plan = {"dry_run": True, "would_register": planned}
+            if every_start is not None:
+                plan["every_start"] = every_start
+            click.echo(json.dumps(plan, indent=2))
             return
         click.echo(f"[DRY-RUN] would register {len(paths)} source(s):")
+        if every_start is not None:
+            asked = "every start" if every_start else "only one start"
+            click.echo(f"  the list would ask that {asked} of a chain is registered")
         for p in planned:
             click.echo(f"  {p['path']}  {p['sha256'][:12]}...")
         return
 
-    path = register_source(paths, sources_path=sources_path)
+    path = register_source(
+        paths, sources_path=sources_path, every_start=every_start
+    )
     entries = list_sources(sources_path=sources_path)
 
     if _json_mode(ctx):
@@ -135,21 +152,27 @@ def _say_unsigned(path) -> None:
 @click.pass_context
 def list_sources_cmd(ctx: click.Context, as_json: bool):
     """List registered sources with a validity check (OK / TAMPERED / MISSING)."""
-    from .._sources import list_sources, load_sources_manifest
+    from .._sources import load_sources_manifest
 
     if as_json:
         ctx.obj = ctx.obj or {}
         ctx.obj["json"] = True
 
-    entries = list_sources()
+    manifest = load_sources_manifest()
+    entries = [e.to_dict() for e in manifest.entries] if manifest is not None else []
+    strict = manifest is not None and manifest.every_start
     if _json_mode(ctx):
-        click.echo(json.dumps({"count": len(entries), "sources": entries}, indent=2))
+        listing = {"count": len(entries), "sources": entries}
+        if strict:
+            listing["every_start"] = True
+        click.echo(json.dumps(listing, indent=2))
         return
-    manifest = load_sources_manifest() if not entries else None
     if not entries:
         why = manifest.problem if manifest is not None else ""
         click.echo(why or "no registered sources (gate inactive)")
         return
+    if strict:
+        click.echo("every start of a chain must be one of these:")
     for e in entries:
         click.echo(f"  {e['reason']:<9} {e['path']}  {e['sha256'][:12]}...")
 
@@ -249,6 +272,9 @@ def grounding_cmd(ctx: click.Context, claim_location: str, workdir: str, as_json
         )
     if verdict["fix_hint"]:
         click.echo(f"  fix: {verdict['fix_hint']}")
+    if verdict.get("unlisted_settings"):
+        named = ", ".join(verdict["unlisted_settings"])
+        click.echo(f"  settings read and not in the list (no data, look at them): {named}")
 
 
 # EOF

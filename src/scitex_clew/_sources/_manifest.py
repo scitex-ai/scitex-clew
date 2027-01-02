@@ -23,6 +23,9 @@ Manifest format (JSON)::
 * ``sha256`` is the full 64-char hex digest of the file at registration
   time (the flat per-file v0.2 contract locked with scitex-dataset — NOT
   the nested ``digest{algo,value,of}`` capsule digest).
+* ``every_start`` (optional, default ``false``): ``true`` asks that EVERY file
+  a claim's chain starts from is registered and unchanged, not only one of
+  them (see :func:`._gate.is_grounded`). It is part of the signed content.
 * ``signature`` holds the manifest's Ed25519 signature (default ``null``
   for an unsigned manifest). Signature enforcement is LIVE and OPT-IN:
   committing ``<root>/.scitex/clew/signed/signing.pub`` activates it (see
@@ -126,6 +129,8 @@ class SourcesManifest:
     signature_state: Optional[Any] = None
     #: False for a manifest that was asked for but does not exist.
     found: bool = True
+    #: True: every start of a chain must be registered, not only one of them.
+    every_start: bool = False
 
     @property
     def valid_entries(self) -> List[SourceEntry]:
@@ -164,6 +169,8 @@ class SourcesManifest:
                 f"the source manifest {self.path} has no valid signature for the "
                 "committed signing.pub: re-sign it with `clew sign`"
             )
+        if self.every_start and not self.entries:
+            return f"{self.path} asks that every start is listed, and lists no source"
         if self.entries and not self.valid_entries:
             listed = ", ".join(f"{e.path} {e.reason}" for e in self.entries[:3])
             more = ", ..." if len(self.entries) > 3 else ""
@@ -176,10 +183,16 @@ class SourcesManifest:
     @property
     def active(self) -> bool:
         """Gate FIRES iff signing is enforced (a committed signing.pub), a
-        source is registered (usable or not), or the manifest was asked for
+        source is registered (usable or not), the list asks for
+        ``every_start`` (also with no source left in it), or the manifest was asked for
         and is not there. A manifest that cannot be used blocks its claims
         instead of making the gate go dormant."""
-        return self.signing_enforced or bool(self.entries) or not self.found
+        return (
+            self.signing_enforced
+            or bool(self.entries)
+            or self.every_start
+            or not self.found
+        )
 
     def anchor_paths(self) -> Set[str]:
         """Resolved absolute paths of the VALID anchors (for grounding); EMPTY
@@ -430,6 +443,11 @@ def load_sources_manifest(
         )
 
     signature = raw.get("signature")
+    every_start = raw.get("every_start", False)
+    if not isinstance(every_start, bool):
+        raise ValueError(
+            f"Registered-source manifest 'every_start' must be true or false: {resolved}"
+        )
 
     entries: List[SourceEntry] = []
     for i, item in enumerate(sources):
@@ -469,6 +487,7 @@ def load_sources_manifest(
         signing_enforced=signing_enforced,
         signature_valid=signature_valid,
         signature_state=state,
+        every_start=every_start,
     )
     if manifest.trusted:  # a signature problem was warned about above
         _warn_problem(manifest)

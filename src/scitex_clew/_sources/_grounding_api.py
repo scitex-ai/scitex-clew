@@ -35,6 +35,7 @@ from typing import Dict, Optional
 from .._claim._model import _ensure_claims_table, _resolve_claim
 from .._db import get_db
 from .._db._paths import project_root
+from ._every_start import unlisted_settings
 from ._gate import (
     _hash_consistent,
     collect_chain_files,
@@ -226,13 +227,16 @@ def is_claim_grounded(claim_location: str, *, workdir: str = ".") -> Dict:
             else None
         )
 
-    return _verdict(
+    verdict = _verdict(
         grounded=grounded,
         claim_id=claim.claim_id,
         matched_source=matched_source,
         reason=reason,
         fix_hint=hint,
     )
+    if manifest.every_start:  # not asked to be listed, so at least named
+        verdict["unlisted_settings"] = unlisted_settings(claim, manifest, db)
+    return verdict
 
 
 # EOF

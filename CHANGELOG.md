@@ -7,6 +7,20 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.77.3] - 2027-01-02
+
+### Added
+
+- `clew register-source --every-start`: EVERY data file a claim's chain starts
+  from must be in the source list and unchanged. Before, one good source was
+  enough: a file made by hand passed when the real data were read beside it, and
+  a shortened source passed when another one was unchanged. The rule stands in
+  the list itself, so a signature protects it. Lists without it keep their
+  meaning. Settings
+  (YAML, TOML below `config/`) are not asked for; `clew grounding` names them. A
+  run that read no data counts as a start that is not listed. A clew older than
+  this one does not know the rule and checks such a list the weaker way.
+
 ## [0.77.2] - 2027-01-02
 
 ### Changed

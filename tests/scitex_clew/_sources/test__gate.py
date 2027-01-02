@@ -16,7 +16,7 @@ import pytest
 import scitex_clew._db as _db_module
 from scitex_clew._claim._register import add_claim
 from scitex_clew._hash import hash_file
-from scitex_clew._sources._gate import is_grounded
+from scitex_clew._sources._gate import is_grounded, unsourced_message
 from scitex_clew._sources._manifest import full_sha256, load_sources_manifest
 
 
@@ -152,5 +152,302 @@ class TestIsGrounded:
         # Assert
         assert grounded is False
 
+
+class TestEveryStart:
+    """``every_start``: one registered root is not enough."""
+
+    def _claim(self, db, root, inputs, listed):
+        """A claim on the output of one run that read ``inputs``."""
+        import json
+
+        out = _mk(root, "out.csv", "O\n")
+        sid = "2027Y-01M-02D-00h00m00s_Evry-main"
+        db.add_run(sid, str(root / "make.py"))
+        for path in inputs:
+            db.add_file_hash(sid, str(path.resolve()), hash_file(path), "input")
+        db.add_file_hash(sid, str(out.resolve()), hash_file(out), "output")
+        db.finish_run(sid, status="success")
+        listing = _write_manifest(root, listed)
+        raw = json.loads(listing.read_text())
+        listing.write_text(json.dumps({**raw, "every_start": True}))
+        return add_claim(
+            file_path=str(_mk(root, "p.tex", "v\n")), claim_type="value",
+            line_number=1, claim_value="1", source_file=str(out), source_session=sid,
+        )
+
+    def _manifest(self, root):
+        return load_sources_manifest(_manifest_path(root), root=root)
+
+    def test_all_starts_registered_is_grounded(self, isolated_db, tmp_path):
+        # Arrange
+        a, b = _mk(tmp_path, "a.csv", "A\n"), _mk(tmp_path, "b.csv", "B\n")
+        claim = self._claim(isolated_db, tmp_path, [a, b], [a, b])
+        # Act
+        grounded = is_grounded(claim, self._manifest(tmp_path), isolated_db)
+        # Assert
+        assert grounded is True
+
+    def test_a_hand_made_file_beside_the_source_is_refused(self, isolated_db, tmp_path):
+        # Arrange
+        a, mine = _mk(tmp_path, "a.csv", "A\n"), _mk(tmp_path, "mine.csv", "M\n")
+        claim = self._claim(isolated_db, tmp_path, [a, mine], [a])
+        # Act
+        grounded = is_grounded(claim, self._manifest(tmp_path), isolated_db)
+        # Assert
+        assert grounded is False
+
+    def test_one_changed_source_beside_a_good_one_is_refused(self, isolated_db, tmp_path):
+        # Arrange
+        a, b = _mk(tmp_path, "a.csv", "A\n"), _mk(tmp_path, "b.csv", "B\n")
+        claim = self._claim(isolated_db, tmp_path, [a, b], [a, b])
+        b.write_text("shorter\n")
+        # Act
+        grounded = is_grounded(claim, self._manifest(tmp_path), isolated_db)
+        # Assert
+        assert grounded is False
+
+    def test_run_that_read_other_bytes_than_the_listed_is_refused(
+        self, isolated_db, tmp_path
+    ):
+        # Arrange
+        a = _mk(tmp_path, "a.csv", "other\n")
+        claim = self._claim(isolated_db, tmp_path, [a], [a])
+        a.write_text("A\n")
+        import json
+
+        listing = _manifest_path(tmp_path)
+        raw = json.loads(listing.read_text())
+        raw["sources"][0]["sha256"] = full_sha256(a)
+        listing.write_text(json.dumps(raw))
+        # Act
+        grounded = is_grounded(claim, self._manifest(tmp_path), isolated_db)
+        # Assert
+        assert grounded is False
+
+    def test_settings_below_config_are_not_asked_for(self, isolated_db, tmp_path):
+        # Arrange
+        a = _mk(tmp_path, "a.csv", "A\n")
+        settings = _mk(tmp_path, "config/analysis.yaml", "k: 1\n")
+        claim = self._claim(isolated_db, tmp_path, [a, settings], [a])
+        # Act
+        grounded = is_grounded(claim, self._manifest(tmp_path), isolated_db)
+        # Assert
+        assert grounded is True
+
+    def _run(self, db, root, name, reads, writes):
+        """One more recorded run, with the bytes the files have now."""
+        sid = f"2027Y-01M-02D-00h00m0{name}s_Step-main"
+        db.add_run(sid, str(root / f"step{name}.py"))
+        for path in reads:
+            db.add_file_hash(sid, str(path.resolve()), hash_file(path), "input")
+        for path, text in writes:
+            path.write_text(text)
+            db.add_file_hash(sid, str(path.resolve()), hash_file(path), "output")
+        db.finish_run(sid, status="success")
+        return sid
+
+    def _claim_on(self, root, source, session, listed):
+        import json
+
+        listing = _write_manifest(root, listed)
+        raw = json.loads(listing.read_text())
+        listing.write_text(json.dumps({**raw, "every_start": True}))
+        return add_claim(
+            file_path=str(_mk(root, "p.tex", "v\n")), claim_type="value",
+            line_number=1, claim_value="1", source_file=str(source),
+            source_session=session,
+        )
+
+    def test_a_hand_made_file_saved_back_by_the_run_is_refused(
+        self, isolated_db, tmp_path
+    ):
+        # Arrange
+        a, mine = _mk(tmp_path, "a.csv", "A\n"), _mk(tmp_path, "mine.csv", "M\n")
+        out = tmp_path / "out.csv"
+        sid = self._run(isolated_db, tmp_path, 1, [a, mine], [(out, "O\n"), (mine, "M\n")])
+        claim = self._claim_on(tmp_path, out, sid, [a])
+        # Act
+        grounded = is_grounded(claim, self._manifest(tmp_path), isolated_db)
+        # Assert
+        assert grounded is False
+
+    def test_a_middle_file_edited_by_hand_is_refused(self, isolated_db, tmp_path):
+        # Arrange
+        a, mid = _mk(tmp_path, "a.csv", "A\n"), tmp_path / "mid.csv"
+        other, out = tmp_path / "other.csv", tmp_path / "out.csv"
+        self._run(isolated_db, tmp_path, 1, [a], [(mid, "1\n"), (other, "2\n")])
+        mid.write_text("by hand\n")
+        sid = self._run(isolated_db, tmp_path, 2, [mid, other], [(out, "O\n")])
+        claim = self._claim_on(tmp_path, out, sid, [a])
+        # Act
+        grounded = is_grounded(claim, self._manifest(tmp_path), isolated_db)
+        # Assert
+        assert grounded is False
+
+    def test_an_honest_chain_of_two_runs_is_grounded(self, isolated_db, tmp_path):
+        # Arrange
+        a, mid = _mk(tmp_path, "a.csv", "A\n"), tmp_path / "mid.csv"
+        out = tmp_path / "out.csv"
+        self._run(isolated_db, tmp_path, 1, [a], [(mid, "1\n")])
+        sid = self._run(isolated_db, tmp_path, 2, [mid], [(out, "O\n")])
+        claim = self._claim_on(tmp_path, out, sid, [a])
+        # Act
+        grounded = is_grounded(claim, self._manifest(tmp_path), isolated_db)
+        # Assert
+        assert grounded is True
+
+    def test_a_listed_file_that_a_run_downloaded_is_a_good_start(
+        self, isolated_db, tmp_path
+    ):
+        # Arrange
+        a, out = tmp_path / "a.csv", tmp_path / "out.csv"
+        self._run(isolated_db, tmp_path, 1, [], [(a, "A\n")])
+        sid = self._run(isolated_db, tmp_path, 2, [a], [(out, "O\n")])
+        claim = self._claim_on(tmp_path, out, sid, [a])
+        # Act
+        grounded = is_grounded(claim, self._manifest(tmp_path), isolated_db)
+        # Assert
+        assert grounded is True
+
+    def test_runs_that_only_feed_each_other_have_no_data(self, isolated_db, tmp_path):
+        # Arrange
+        a, mine = _mk(tmp_path, "a.csv", "A\n"), tmp_path / "mine.csv"
+        x, out = tmp_path / "x.csv", tmp_path / "out.csv"
+        first = "2027Y-01M-02D-00h00m01s_Ping-main"
+        isolated_db.add_run(first, str(tmp_path / "ping.py"))
+        mine.write_text("99\n")
+        isolated_db.add_file_hash(first, str(mine), hash_file(mine), "output")
+        self._run(isolated_db, tmp_path, 2, [mine], [(x, "99\n")])
+        isolated_db.add_file_hash(first, str(x), hash_file(x), "input")
+        isolated_db.finish_run(first, status="success")
+        sid = self._run(isolated_db, tmp_path, 3, [a, x], [(out, "O\n")])
+        claim = self._claim_on(tmp_path, out, sid, [a])
+        # Act
+        grounded = is_grounded(claim, self._manifest(tmp_path), isolated_db)
+        # Assert
+        assert grounded is False
+
+    def test_a_file_the_named_run_did_not_write_is_refused(self, isolated_db, tmp_path):
+        # Arrange
+        a, mine = _mk(tmp_path, "a.csv", "A\n"), _mk(tmp_path, "mine.csv", "M\n")
+        sid = self._run(isolated_db, tmp_path, 1, [a], [(tmp_path / "out.csv", "O\n")])
+        claim = self._claim_on(tmp_path, mine, sid, [a])
+        # Act
+        grounded = is_grounded(claim, self._manifest(tmp_path), isolated_db)
+        # Assert
+        assert grounded is False
+
+    def test_a_run_that_read_nothing_is_a_start(self, isolated_db, tmp_path):
+        # Arrange
+        a, typed = _mk(tmp_path, "a.csv", "A\n"), tmp_path / "typed.csv"
+        out = tmp_path / "out.csv"
+        self._run(isolated_db, tmp_path, 1, [], [(typed, "99\n")])
+        sid = self._run(isolated_db, tmp_path, 2, [a, typed], [(out, "O\n")])
+        claim = self._claim_on(tmp_path, out, sid, [a])
+        # Act
+        message = unsourced_message(claim, self._manifest(tmp_path), isolated_db)
+        # Assert
+        assert "read no data" in message
+
+    def test_a_data_file_as_only_support_is_refused(self, isolated_db, tmp_path):
+        # Arrange
+        a, mine = _mk(tmp_path, "a.csv", "A\n"), _mk(tmp_path, "mine.csv", "M\n")
+        self._claim_on(tmp_path, a, None, [a])
+        claim = add_claim(
+            file_path=str(tmp_path / "p.tex"), claim_type="text", line_number=1,
+            claim_value="so", supports=[f"file:{mine}"],
+        )
+        # Act
+        grounded = is_grounded(claim, self._manifest(tmp_path), isolated_db)
+        # Assert
+        assert grounded is False
+
+    def test_a_listed_settings_file_grounds(self, isolated_db, tmp_path):
+        # Arrange
+        settings = _mk(tmp_path, "config/analysis.yaml", "k: 1\n")
+        claim = self._claim(isolated_db, tmp_path, [settings], [settings])
+        # Act
+        grounded = is_grounded(claim, self._manifest(tmp_path), isolated_db)
+        # Assert
+        assert grounded is True
+
+    def test_json_below_config_is_data(self, isolated_db, tmp_path):
+        # Arrange
+        a = _mk(tmp_path, "a.csv", "A\n")
+        table = _mk(tmp_path, "config/mine.json", "[1]\n")
+        claim = self._claim(isolated_db, tmp_path, [a, table], [a])
+        # Act
+        grounded = is_grounded(claim, self._manifest(tmp_path), isolated_db)
+        # Assert
+        assert grounded is False
+
+    def test_unlisted_settings_are_named(self, isolated_db, tmp_path):
+        # Arrange
+        from scitex_clew._sources._every_start import unlisted_settings
+
+        a = _mk(tmp_path, "a.csv", "A\n")
+        settings = _mk(tmp_path, "config/analysis.yaml", "k: 1\n")
+        claim = self._claim(isolated_db, tmp_path, [a, settings], [a])
+        # Act
+        named = unlisted_settings(claim, self._manifest(tmp_path), isolated_db)
+        # Assert
+        assert named == [str(settings.resolve())]
+
+    def test_the_gate_stays_on_when_the_last_source_is_taken_out(self, tmp_path):
+        # Arrange
+        from scitex_clew._sources._writer import register_source, unregister_source
+
+        a, where = _mk(tmp_path, "a.csv", "A\n"), _manifest_path(tmp_path)
+        register_source(a, sources_path=where, root=tmp_path, every_start=True)
+        # Act
+        unregister_source(a, sources_path=where, root=tmp_path)
+        # Assert
+        assert self._manifest(tmp_path).active is True
+
+    def test_a_rule_that_is_no_true_or_false_is_not_dropped(self, tmp_path):
+        # Arrange
+        import json
+
+        from scitex_clew._sources._writer import register_source
+
+        a, where = _mk(tmp_path, "a.csv", "A\n"), _write_manifest(tmp_path, [])
+        raw = json.loads(where.read_text())
+        where.write_text(json.dumps({**raw, "every_start": "true"}))
+        # Act
+        with pytest.raises(ValueError) as caught:
+            register_source(a, sources_path=where, root=tmp_path)
+        # Assert
+        assert "every_start" in str(caught.value)
+
+    def test_settings_alone_ground_nothing(self, isolated_db, tmp_path):
+        # Arrange
+        a = _mk(tmp_path, "a.csv", "A\n")
+        settings = _mk(tmp_path, "config/analysis.yaml", "k: 1\n")
+        claim = self._claim(isolated_db, tmp_path, [settings], [a])
+        # Act
+        grounded = is_grounded(claim, self._manifest(tmp_path), isolated_db)
+        # Assert
+        assert grounded is False
+
+    def test_message_names_the_file_that_is_not_listed(self, isolated_db, tmp_path):
+        # Arrange
+        a, mine = _mk(tmp_path, "a.csv", "A\n"), _mk(tmp_path, "mine.csv", "M\n")
+        claim = self._claim(isolated_db, tmp_path, [a, mine], [a])
+        # Act
+        message = unsourced_message(claim, self._manifest(tmp_path), isolated_db)
+        # Assert
+        assert "mine.csv (not in the list)" in message
+
+    def test_registering_keeps_the_rule(self, tmp_path):
+        # Arrange
+        from scitex_clew._sources._writer import register_source
+
+        a, b = _mk(tmp_path, "a.csv", "A\n"), _mk(tmp_path, "b.csv", "B\n")
+        where = _manifest_path(tmp_path)
+        register_source(a, sources_path=where, root=tmp_path, every_start=True)
+        # Act
+        register_source(b, sources_path=where, root=tmp_path)
+        # Assert
+        assert self._manifest(tmp_path).every_start is True
 
 # EOF
