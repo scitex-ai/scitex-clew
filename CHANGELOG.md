@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.77.4] - 2027-01-03
+
 ### Fixed
 
 - `clew verify --strict`: a settings file (`verify.severity`) can no longer
