@@ -5,22 +5,21 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 from pathlib import Path
-from typing import Dict, List, Optional, Union
 
-from .._core._times import shown
+from .._core._times import local_stamp, shown
 from .._db import get_db
 from .._db._paths import _find_project_root, with_project_root
 from ._chain_findings import add_chain_findings
 from ._classify import _classify_claim  # noqa: F401 - imported from here by _gate_plugin
 from ._model import (
+    Claim,
     ClaimVerification,
     VerificationResult,
     _ensure_claims_table,
     _resolve_claim,
-    _update_claim_status,
 )
 from ._register import list_claims
-from ._store import with_shared_claims_store
+from ._store import _update_claim_status, _write_status_updates, with_shared_claims_store
 
 
 @with_project_root
@@ -86,21 +85,35 @@ def verify_claim(
             "status": "not_found",
             "message": f"No claim found for '{claim_id_or_location}'",
         }
-    result = _verify_own(claim, db, hash_cache, chain_cache, env_cache, records)
+    status_to_write = None
+
+    def write_status(status: str) -> None:
+        nonlocal status_to_write
+        status_to_write = status
+
+    result = _verify_own(
+        claim, db, hash_cache, chain_cache, env_cache, records, write_status
+    )
     if claim.supports:
         from ._support_pass import VerifyPass, apply_support_status
 
         if _pass is None:
             _pass = VerifyPass(hash_cache=hash_cache, env_cache=env_cache)
         result["supports"] = _pass.support_findings(claim)
-        apply_support_status(claim, result, db)
+        apply_support_status(claim, result, write_status)
     from ._facts import claim_facts
-
     result["facts"] = claim_facts(result, db)
+    if status_to_write is not None:
+        if _pass is not None and _pass.record_status is not None:
+            _pass.record_status(claim, status_to_write)
+        else:
+            _update_claim_status(claim.claim_id, status_to_write, db, registration=claim)
     return result
 
 
-def _verify_own(claim, db, hash_cache, chain_cache, env_cache, records) -> dict:
+def _verify_own(
+    claim, db, hash_cache, chain_cache, env_cache, records, write_status
+) -> dict:
     """A claim's own check: source references, source file, value and chain."""
     result = {
         "claim": claim.to_dict(),
@@ -119,7 +132,7 @@ def _verify_own(claim, db, hash_cache, chain_cache, env_cache, records) -> dict:
         except (OSError, ValueError) as error:
             result["source_reference_error"] = str(error)
             result["details"].append("Source references could not be verified.")
-            _update_claim_status(claim.claim_id, "suspect", db)
+            write_status("suspect")
             result["claim"]["status"] = "suspect"
             return result
         result["source_references"] = references
@@ -130,7 +143,7 @@ def _verify_own(claim, db, hash_cache, chain_cache, env_cache, records) -> dict:
             if "mismatch" in failed:
                 result["details"].append("One or more source reference hashes differ.")
             status = "mismatch" if "mismatch" in failed else "missing"
-            _update_claim_status(claim.claim_id, status, db)
+            write_status(status)
             result["claim"]["status"] = status
             return result
 
@@ -146,7 +159,7 @@ def _verify_own(claim, db, hash_cache, chain_cache, env_cache, records) -> dict:
         source_path = Path(claim.source_file)
         if not source_path.exists():
             result["details"].append(f"Source file missing: {claim.source_file}")
-            _update_claim_status(claim.claim_id, "missing", db)
+            write_status("missing")
             result["claim"]["status"] = "missing"
             return result
 
@@ -166,7 +179,7 @@ def _verify_own(claim, db, hash_cache, chain_cache, env_cache, records) -> dict:
                     f"Provenance gap: saved at {shown(gap.get('at_utc') or gap.get('at'))} without a record "
                     f"({gap.get('reason')}); re-save it with the store available"
                 )
-                _update_claim_status(claim.claim_id, "unrecorded", db)
+                write_status("unrecorded")
                 result["claim"]["status"] = "unrecorded"
                 return result
             result["source_verified"] = True
@@ -175,7 +188,7 @@ def _verify_own(claim, db, hash_cache, chain_cache, env_cache, records) -> dict:
             result["details"].append(
                 f"Source hash mismatch: stored={claim.source_hash}, current={current_hash}"
             )
-            _update_claim_status(claim.claim_id, "mismatch", db)
+            write_status("mismatch")
             result["claim"]["status"] = "mismatch"
             return result
 
@@ -187,7 +200,7 @@ def _verify_own(claim, db, hash_cache, chain_cache, env_cache, records) -> dict:
 
         stop_status = check_claim_value(claim, result)
         if stop_status:
-            _update_claim_status(claim.claim_id, stop_status, db)
+            write_status(stop_status)
             result["claim"]["status"] = stop_status
             return result
 
@@ -260,10 +273,10 @@ def _verify_own(claim, db, hash_cache, chain_cache, env_cache, records) -> dict:
         and "child_processes" not in result
         and "unrecorded_reads" not in result
     ):
-        _update_claim_status(claim.claim_id, "verified", db)
+        write_status("verified")
         result["claim"]["status"] = "verified"
     elif result["source_verified"]:
-        _update_claim_status(claim.claim_id, "suspect", db)
+        write_status("suspect")
         result["claim"]["status"] = "suspect"
 
     return result
@@ -423,11 +436,17 @@ def verify_all_claims(
             warnings=warnings,
         )
 
-    # One pass: per-pass hash / chain / environment / store-read caches, the
-    # registered-source gate loaded once, and the memo that verifies each
-    # claim (a reported one or an upstream support) exactly once.
+    # Cache verification reads and write statuses after checking the claims.
+    updates: list[tuple[Claim, str, str]] = []
+
+    def record_status(claim: Claim, status: str) -> None:
+        updates.append((claim, status, local_stamp()))
+
     verify_pass = VerifyPass(
-        strict=strict, severities=severities, require_support=required
+        strict=strict,
+        severities=severities,
+        require_support=required,
+        record_status=record_status,
     )
 
     per_claim: list[ClaimVerification] = []
@@ -470,6 +489,9 @@ def verify_all_claims(
                 facts=result.get("facts"),
             )
         )
+
+    if updates:
+        _write_status_updates(updates)
 
     exit_code, errors, warnings = classify_exit(per_codes, severities)
     return VerificationResult(

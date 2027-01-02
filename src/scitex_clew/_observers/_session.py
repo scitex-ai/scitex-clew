@@ -123,7 +123,8 @@ def on_session_start(
     try:
         # BEFORE the run record opens: the store scope (project id) is
         # resolved when the DB instance is built, and must be the session's.
-        set_session_project_root(metadata, script_path)
+        project = set_session_project_root(metadata, script_path)
+        _ignore_session_environments(Path(project["project_root"]))
         start_tracking(
             session_id=session_id,
             script_path=script_path,
@@ -151,6 +152,16 @@ def on_session_start(
             session_id,
             len(capture_errors),
             capture_errors,
+        )
+
+
+def _ignore_session_environments(root: Path) -> None:
+    from .._core._gitignore import ensure_gitignore
+
+    directory = root / ".scitex" / "session" / "environments"
+    if directory.is_dir():
+        ensure_gitignore(
+            directory, b"*\n", *(path.name for path in directory.glob("*.json"))
         )
 
 
@@ -192,6 +203,8 @@ def on_session_close(
             return  # recording off: the start hook opened nothing to close
     session_id = tracker.session_id if tracker is not None else None
     try:
+        from .._db._paths import project_root_override
+
         _apply_relocations(tracker, metadata)
         _finish_capture(tracker)
         if metadata and session_id:
@@ -210,6 +223,9 @@ def on_session_close(
             # incomplete recording is expected, so only check success.
             _warn_if_unrecorded_outputs(tracker)
         stop_tracking(status=status, exit_code=exit_code)
+        root = project_root_override()
+        if root is not None:
+            _ignore_session_environments(root)
         if _should_auto_register(register) and session_id is not None:
             _auto_register_session(session_id)  # warns on failure, never raises
     except Exception as e:

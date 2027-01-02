@@ -145,7 +145,8 @@ def execute(payload: dict):
             # The same verdict as the evidence report: how a package was
             # installed on this server says nothing about the claim.
             result = clew.verify_all_claims(
-                **{"severity_overrides": ENVIRONMENT_AS_NOTE, **parameters}
+                project_root=root,
+                **{"severity_overrides": ENVIRONMENT_AS_NOTE, **parameters},
             )
             summary = result.to_dict()
 

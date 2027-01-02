@@ -13,7 +13,7 @@ import json
 import pytest
 import scitex_clew as clew
 
-from tests.scitex_clew._git._repo import git, make_repo, plain_project
+from tests.scitex_clew._git._repo import configure_origin, git, make_repo, plain_project
 
 
 class _ClaimWithLocator:
@@ -179,17 +179,23 @@ def test_write_source_version_lists_an_edited_source(tmp_path):
     assert version["uncommitted_sources"] == ["data/input.csv"]
 
 
-def test_write_source_version_uses_the_given_repository_url(tmp_path):
+@pytest.mark.parametrize(
+    "matches_origin", [True, False], ids=["same-origin", "other-repository"]
+)
+def test_write_source_version_checks_the_given_repository_url(tmp_path, matches_origin):
     # Arrange
     root = make_repo(tmp_path)
     bundle = tmp_path / "bundle"
     bundle.mkdir()
     head = git(root, "rev-parse", "HEAD")
     url = "https://github.com/example/proj"
+    configure_origin(root, "git@github.com:example/proj.git", public=True, fetched=head)
+    requested_url = url if matches_origin else "https://github.com/example/another-repo"
+    expected = f"{url}/commit/{head}" if matches_origin else None
     # Act
-    version = clew.write_source_version(bundle, root, [], repository_url=url)
+    version = clew.write_source_version(bundle, root, [], repository_url=requested_url)
     # Assert
-    assert version["commit_url"] == f"{url}/commit/{head}"
+    assert (version["commit"], version["commit_url"]) == (head, expected)
 
 
 def test_write_source_version_outside_git_returns_none(tmp_path):

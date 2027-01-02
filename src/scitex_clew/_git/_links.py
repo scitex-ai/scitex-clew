@@ -13,6 +13,9 @@ gives no links (None), never a guessed one. A host name without a dot
 (``http://gitea:3000/...``) is an address inside one network: it gives no link
 either, unless the setting ``git.public_url`` in ``.scitex/clew/config.yaml``
 names the address under which that Git service is open to readers.
+
+Links also require a project-level ``git.public: true`` declaration and a local
+origin tracking branch that contains the commit.
 """
 
 from __future__ import annotations
@@ -44,9 +47,7 @@ def _public_address(start: str | Path | None) -> str | None:
     return str(address).rstrip("/")
 
 
-def web_url(
-    remote_url: str | None, *, start: str | Path | None = None
-) -> str | None:
+def web_url(remote_url: str | None, *, start: str | Path | None = None) -> str | None:
     """The https URL of the repository's web page, or None.
 
     ``git@host:owner/repo.git``, ``ssh://git@host:2222/owner/repo.git`` and
@@ -87,12 +88,34 @@ def web_url(
 
 
 def web_links(
-    remote_url: str | None, commit: str | None, *, start: str | Path | None = None
+    remote_url: str | None,
+    commit: str | None,
+    *,
+    start: str | Path | None = None,
+    repository_url: str | None = None,
 ) -> dict:
-    """``{"repository_url", "commit_url", "history_url"}`` (each may be None)."""
-    base = web_url(remote_url, start=start)
-    if base is None or not commit:
-        return {"repository_url": base, "commit_url": None, "history_url": None}
+    """Repository, commit and history links for a locally known public commit."""
+    from .._core._config import _load_scope
+    from ._probe import origin_tracks_commit, repo_root, run_git
+
+    no_links = {"repository_url": None, "commit_url": None, "history_url": None}
+    if not remote_url or not commit:
+        return no_links
+    root = repo_root(start)
+    if root is None:
+        return no_links
+    settings = _load_scope(root / ".scitex" / "clew").get("git")
+    if not isinstance(settings, dict) or settings.get("public") is not True:
+        return no_links
+    base = web_url(remote_url, start=root)
+    if base is None or base != web_url(
+        run_git(root, "remote", "get-url", "origin"), start=root
+    ):
+        return no_links
+    if repository_url and web_url(repository_url, start=root) != base:
+        return no_links
+    if not origin_tracks_commit(root, commit):
+        return no_links
     host = base.split("://", 1)[1].split("/", 1)[0].lower()
     if host == "github.com" or host.endswith(".github.com"):
         commit_url, history_url = f"{base}/commit/{commit}", f"{base}/commits/{commit}"
@@ -102,7 +125,11 @@ def web_links(
     else:
         commit_url = f"{base}/commit/{commit}"
         history_url = f"{base}/commits/commit/{commit}"
-    return {"repository_url": base, "commit_url": commit_url, "history_url": history_url}
+    return {
+        "repository_url": base,
+        "commit_url": commit_url,
+        "history_url": history_url,
+    }
 
 
 # EOF

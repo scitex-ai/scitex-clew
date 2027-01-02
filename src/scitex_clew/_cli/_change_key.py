@@ -127,7 +127,9 @@ def change_key_cmd(reason, use, passphrase, as_json):
     )
     click.secho(f"[OK] the current key is {done.new.id} -> {pub_path}", fg="green")
     if done.private:
-        click.echo(f"Its private key: {done.private} (keep it off the project, back it up)")
+        click.echo(
+            f"Its private key: {done.private} (keep it off the project, back it up)"
+        )
     else:
         click.secho("[!] Its private key is not on this machine.", fg="yellow")
     sign = "clew sign"
@@ -135,7 +137,8 @@ def change_key_cmd(reason, use, passphrase, as_json):
         sign = f"clew sign --key {done.private}"
     click.secho(
         "Lists signed with the old key no longer count. Next: check your list, sign it "
-        f"again with `{sign}`, and commit {pub_path.name}, {keys_json.name} and the list.",
+        f"again with `{sign}`, use `git add -f` on {pub_path.name} and {keys_json.name}, "
+        "and commit both public files and the list.",
         fg="cyan",
     )
     click.echo(

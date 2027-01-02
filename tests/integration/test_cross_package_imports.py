@@ -56,6 +56,7 @@ CROSS_PACKAGE_IMPORTS = [
     'scitex_dev.linter.rules',
     'scitex_dev.store',
     'scitex_dev.store._dialect',
+    'scitex_dev.store._errors',
     'scitex_dev.store._provision',
     'scitex_io',
     'scitex_logging',

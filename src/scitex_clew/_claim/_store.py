@@ -41,12 +41,16 @@ one that gets forgotten at exactly one of them, silently.
 from __future__ import annotations
 
 import functools
+import re
 import socket
 import sys
 from contextlib import contextmanager
 from contextvars import ContextVar
+from pathlib import Path
+from typing import TYPE_CHECKING
 
 from scitex_dev.store import (
+    ANY_REVISION,
     FieldKind,
     FieldPolicy,
     FieldRole,
@@ -56,8 +60,12 @@ from scitex_dev.store import (
     WriterPolicy,
 )
 
+from .._core._times import local_stamp
 from .._db._explicit import store_target
 from .._db._scope import ProjectScopedStore
+
+if TYPE_CHECKING:
+    from ._model import Claim
 
 __all__ = [
     "_CLAIMS_SCHEMA",
@@ -348,6 +356,117 @@ def _open_store() -> Store:
         return _new_store()
     key = (store_target("claims"), resolve_project_scope())
     return _FromBatch(batch_store(key, _new_store), key)
+
+
+def _resolve_claim(identifier: str, db) -> Claim | None:
+    """Resolve a claim by ID or location string."""
+    from ._model import _row_to_claim
+
+    store = _open_store()
+    try:
+        # Try claim_id first
+        row = store.get({"claim_id": identifier})
+        if row is not None:
+            return _row_to_claim(row)
+
+        # Try location format: file.tex:L42
+        match = re.match(r"^(.+):L(\d+)$", identifier)
+        if match:
+            fpath = str(Path(match.group(1)).resolve())
+            line = int(match.group(2))
+            for row in store.rows():
+                if (
+                    row.values["file_path"] == fpath
+                    and row.values["line_number"] == line
+                ):
+                    return _row_to_claim(row)
+            return None
+
+        # Try file path only (returns first match, NULL line_number first —
+        # mirrors the original ``ORDER BY line_number`` NULL-first order).
+        fpath = str(Path(identifier).resolve())
+        candidates = [r for r in store.rows() if r.values["file_path"] == fpath]
+        if not candidates:
+            return None
+        candidates.sort(
+            key=lambda r: (
+                (0, 0)
+                if r.values["line_number"] is None
+                else (1, r.values["line_number"])
+            )
+        )
+        return _row_to_claim(candidates[0])
+    finally:
+        store.close()
+
+
+def _row_version(row) -> tuple:
+    return row.origin, row.seq, row.hlc
+
+
+def _persist_status_updates(
+    updates: list[tuple[str, str, str, Claim | None]],
+) -> None:
+    """Retry the whole status batch if PostgreSQL rejects a concurrent write."""
+    from scitex_dev.store._errors import SeqAllocationError
+
+    store = _open_store()
+    try:
+        for attempt in range(3):
+            try:
+                with store.batch() as raw:
+                    # A concurrent row replacement after our snapshot makes
+                    # PostgreSQL reject the upsert. This uses the tenant's
+                    # existing write privileges on the rows and append-only log.
+                    raw._connection.execute(
+                        "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ"
+                    )
+                    for update in updates:
+                        _put_status(store, *update)
+                return
+            except Exception as exc:
+                # A fixed snapshot cannot see an oplog sequence winner either.
+                # Retry from fresh rows, keeping the original verified versions.
+                sqlstate = getattr(exc, "sqlstate", None)
+                retryable = isinstance(exc, SeqAllocationError) or sqlstate in {
+                    "40001",  # serialization_failure
+                    "40P01",  # deadlock_detected
+                }
+                if not retryable or attempt == 2:
+                    raise
+    finally:
+        store.close()
+
+
+def _put_status(store, claim_id, status, checked_at, registration=None) -> None:
+    key = {"claim_id": claim_id}
+    row = store.get(key)
+    if row is None or (
+        registration is not None and registration._store_version != _row_version(row)
+    ):
+        return
+    store.put(
+        {**key, "status": status, "verified_at": checked_at},
+        expected_revision=ANY_REVISION,
+    )
+
+
+def _update_claim_status(
+    claim_id: str, status: str, db, *, registration: Claim | None = None
+) -> None:
+    _persist_status_updates([(claim_id, status, local_stamp(), registration)])
+
+
+def _write_status_updates(updates: list[tuple[Claim, str, str]]) -> None:
+    """Persist the pass in one transaction, after the verification reads."""
+    _persist_status_updates(
+        [
+            (claim.claim_id, status, checked_at, claim)
+            for claim, status, checked_at in sorted(
+                updates, key=lambda item: item[0].claim_id
+            )
+        ]
+    )
 
 
 # EOF

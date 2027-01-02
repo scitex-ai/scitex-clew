@@ -7,6 +7,21 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.77.2] - 2027-01-02
+
+### Changed
+- Verification pages no longer load files from other hosts.
+
+### Fixed
+- Register scitex-io hooks only once when Clew starts during the first save.
+- Save claim verification results in one transaction per pass to speed up TeX export for large manuscripts (#463).
+- Prevent verification from marking a claim that was replaced while the check was running.
+- Save verification results through the CLI and REST API with the tenant's existing database permissions.
+- Check the requested project's registered sources when the REST API verifies a claim.
+- Keep generated signing keys and session environment snapshots out of Git without changing project-wide ignore rules.
+- Compare an explicitly cited subtitle with the registry subtitle when the main titles match (#462).
+- Link a Live Paper commit only when the project declares its repository public and a locally known origin branch contains the commit.
+
 ## [0.77.1] - 2027-01-02
 
 ### Fixed

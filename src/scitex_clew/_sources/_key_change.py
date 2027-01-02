@@ -71,6 +71,7 @@ def write_private_key(path: Path, pem: bytes, *, overwrite: bool = False) -> Non
     that has to be made is open to its owner only; one that exists is left.
     """
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    protect_signing_directory(path)
     if overwrite:
         path = Path(os.path.realpath(path))
     elif os.path.lexists(path):
@@ -91,6 +92,18 @@ def write_private_key(path: Path, pem: bytes, *, overwrite: bool = False) -> Non
                 raise FileExistsError(f"{path} already exists") from None
     finally:
         target.unlink(missing_ok=True)
+
+
+def protect_signing_directory(path: Path, *, public: bool = False) -> None:
+    """Exclude new signing files from bulk staging in Clew's signing directory."""
+    from .._core._gitignore import ensure_gitignore
+
+    directory = path.parent
+    if directory.parts[-3:] == (".scitex", "clew", "signed"):
+        if path.name.casefold() in {".gitignore", "sources.json"}:
+            raise PermissionError(f"reserved signing file path: {path}")
+        files = (path.name, "keys.json") if public else (path.name,)
+        ensure_gitignore(directory, b"/*\n!/sources.json\n", *files, no_index=public)
 
 
 def _write_public(path: Path, data: bytes) -> None:
@@ -294,6 +307,7 @@ def change_key(
 
     now = (now or datetime.now(timezone.utc)).replace(microsecond=0)
     keys = load_keys(pub_path, now)
+    protect_signing_directory(pub_path, public=True)
     old = keys.main
     after = keys.get(old.replaced_by)
     given = public_of(load_private(use, ask)) if use else None
