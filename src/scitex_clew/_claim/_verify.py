@@ -19,7 +19,11 @@ from ._model import (
     _resolve_claim,
 )
 from ._register import list_claims
-from ._store import _update_claim_status, _write_status_updates, with_shared_claims_store
+from ._store import (
+    _update_claim_status,
+    _write_status_updates,
+    with_shared_claims_store,
+)
 
 
 @with_project_root
@@ -100,14 +104,24 @@ def verify_claim(
         if _pass is None:
             _pass = VerifyPass(hash_cache=hash_cache, env_cache=env_cache)
         result["supports"] = _pass.support_findings(claim)
+        if not claim.source_file:
+            from ._coverage import numbers_without_source
+
+            loose = numbers_without_source(claim, _pass.numbers_below(claim))
+            if loose:
+                result["details"].extend(f"value[text]: unchecked: {m}" for m in loose)
+                result["value_unchecked"] = loose
         apply_support_status(claim, result, write_status)
     from ._facts import claim_facts
+
     result["facts"] = claim_facts(result, db)
     if status_to_write is not None:
         if _pass is not None and _pass.record_status is not None:
             _pass.record_status(claim, status_to_write)
         else:
-            _update_claim_status(claim.claim_id, status_to_write, db, registration=claim)
+            _update_claim_status(
+                claim.claim_id, status_to_write, db, registration=claim
+            )
     return result
 
 
@@ -384,9 +398,10 @@ def verify_all_claims(
         user/project severity map (see :mod:`scitex_clew._core._config`).
     severity_overrides : mapping, optional
         ``{pattern_key: severity}`` applied over the config, like
-        ``resolve_severity(overrides=...)``. A pattern set here keeps that
-        severity under ``strict`` (``{"env_not_reproducible": "warning"}``
-        verifies strictly without failing a claim on its environment).
+        ``resolve_severity(overrides=...)``. Under ``strict`` it can still lower
+        a pattern that is a warning by default (``{"env_not_reproducible":
+        "warning"}`` verifies strictly without failing a claim on its
+        environment), never one that is an error by default.
     require_support : iterable of str, optional
         Claim types that must rest on supports (e.g. ``["text"]``): such a
         claim with none is ``UNSUPPORTED`` (an error). ``None`` (default)

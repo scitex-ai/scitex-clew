@@ -223,12 +223,13 @@ class TestOtherToleratedFindings:
         # Assert
         assert result.exit_code == codes.EXCEPTION
 
-    def test_strict_finds_the_unchecked_value_behind_a_tolerated_file(self, project):
-        # Arrange
+    def test_an_unchecked_value_is_found_behind_a_tolerated_file(self, project):
+        # Arrange: without --strict, which lets no setting tolerate a stale file
         (project / "make.py").write_text("# changed\n")
-        config = _config(project, "verify:\n  severity: {stale_lineage: warning}\n")
+        severity = "{stale_lineage: warning, value_unchecked: error}"
+        config = _config(project, f"verify:\n  severity: {severity}\n")
         # Act
-        result = clew.verify_all_claims(strict=True, config=config)
+        result = clew.verify_all_claims(config=config)
         # Assert
         assert result.exit_code == codes.VALUE_UNCHECKED
 
@@ -244,13 +245,14 @@ class TestOtherToleratedFindings:
     def test_a_tolerated_support_does_not_hide_the_claims_own_failure(self, project):
         # Arrange
         plain = project / "plain.json"
-        plain.write_text('{"n": 1}\n')
+        plain.write_text('{"n": 1, "m": 1}\n')  # twice: not checked
         _claim(project, "c2", str(plain), supports=["nobody"])
-        config = _config(project, "verify:\n  severity: {support_missing: warning}\n")
+        severity = "{support_missing: warning, value_unchecked: error}"
+        config = _config(project, f"verify:\n  severity: {severity}\n")
         # Act
-        result = clew.verify_all_claims(strict=True, config=config)
+        result = clew.verify_all_claims(config=config)
         # Assert
-        assert {c.claim_id: c.outcome for c in result.claims}["c2"] == "NO_LINEAGE"
+        assert {c.claim_id: c.outcome for c in result.claims}["c2"] == "VALUE_UNCHECKED"
 
     def test_claim_verify_asks_for_the_supports_the_project_requires(self, project):
         # Arrange

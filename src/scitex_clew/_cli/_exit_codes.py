@@ -315,8 +315,9 @@ REASONS: dict[int, str] = {
         "re-run"
     ),
     VALUE_UNCHECKED: (
-        "a claim states a value that nothing checked (no source_keys, and no "
-        "unique match in its source) — declare source_keys"
+        "a claim states a number or value that was compared with nothing — the "
+        "detail names it: declare source_keys, register the number in value, or "
+        "take it out of the text"
     ),
     EXCEPTION: (
         "a claim's lineage passes through a hand-declared step (an exception "
@@ -435,6 +436,7 @@ def __getattr__(name: str):
 
         return getattr(_severity, name)
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
 
 __all__ = [
     *NAMES.values(),  # every code constant, by its own name

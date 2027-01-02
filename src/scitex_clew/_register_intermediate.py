@@ -47,6 +47,10 @@ def register_intermediate(
         `name`), `"cite:<key>"` or `"file:<path>"` entries. Stored as the
         claim's `supports` and checked by `clew verify`; self-support and
         cycles are refused. None means no explicit upstream (use sparingly).
+        The value itself is compared with no file: unless one of these claims
+        registers the same number it is `VALUE_UNCHECKED`, an error under
+        `clew verify --strict`. There, save the value with `stx.io.save` and
+        register it with `add_claim(source_file=...)`.
     session_id
         The session this value belongs to. If None, read from the
         `SCITEX_SESSION_ID` env var that `@stx.session` sets at start.

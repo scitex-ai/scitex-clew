@@ -53,9 +53,10 @@ from __future__ import annotations
 import csv
 import json
 import math
+import re
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 
 STRUCTURED_SUFFIXES = (".json", ".yaml", ".yml")
 TABULAR_SUFFIXES = (".csv", ".tsv")
@@ -315,7 +316,10 @@ def _as_number(value: Any) -> float | None:
     if isinstance(value, bool):
         return None
     if isinstance(value, (int, float)):
-        return float(value)
+        try:
+            return float(value)
+        except OverflowError:  # an int beyond the range of a float
+            return -math.inf if value < 0 else math.inf
     if isinstance(value, str):
         try:
             return float(value.strip())
@@ -357,14 +361,19 @@ def compare(
         # "0.91 ± 0.02": the source value must agree with a number the text
         # writes, within the declared tolerance or the text's own precision.
         from ._numbers import parse_numbers, text_agrees_with
+        from ._text import without_names
 
-        if any(not t.uncertainty for t in parse_numbers(claimed)):
+        # "COVID-19 mortality was 45%" claims 45; "published in 2021" claims 2021.
+        shown = without_names(claimed)
+        if not parse_numbers(shown):
+            shown = claimed
+        if any(not t.uncertainty for t in parse_numbers(shown)):
             declared = {
                 k: locator.get(k, tolerance.get(k))
                 for k in ("abs_tol", "rel_tol")
                 if locator.get(k, tolerance.get(k)) is not None
             }
-            hit = text_agrees_with(claimed, a_num, declared)
+            hit = text_agrees_with(shown, a_num, declared)
             how = "declared" if declared else "implied by the written precision"
             if hit is not None:
                 return True, (
@@ -375,7 +384,7 @@ def compare(
                 f"claimed {claimed!r} vs source {actual!r}: no number written "
                 f"in the claim agrees (tolerance {how})"
             )
-    if c_num is None or a_num is None:
+    if c_num is None or a_num is None or math.isinf(c_num) or math.isinf(a_num):
         ok = str(claimed).strip() == str(actual).strip()
         return ok, f"claimed {claimed!r} vs source {actual!r} (exact match)"
     declared = {k: locator.get(k, tolerance.get(k)) for k in ("abs_tol", "rel_tol")}
@@ -391,6 +400,35 @@ def compare(
         f"claimed {claimed!r} vs source {actual!r} "
         f"(|diff|={abs(c_num - a_num):.6g}; abs_tol={abs_tol:g}, "
         f"rel_tol={rel_tol:g}, {how})"
+    )
+
+
+#: A scale, an era or a fraction that is not read: 3.2万, 約3割, 3分の1, 令和8年, ¾.
+_SCALED = re.compile(r"\d\s*(?:[十百千万億兆割]|分の|時間)|令和|平成|昭和|[¼½¾⅐-⅞]")
+
+
+def _proves_nothing(claimed: Any, actual: Any, tolerance: dict[str, float]) -> bool:
+    """A disagreement of text and source that contradicts nothing.
+
+    The source agrees only with a number of a name, a reference or a year:
+    ``"In 2024, 10.9% responded"`` located at 2024. Or the text writes a scale that
+    is not read: ``"患者は3.2万人"`` at 32000. Or the sign may be a
+    dash: ``"変化は-10.9"`` at 10.9.
+    """
+    from ._numbers import parse_numbers, text_agrees_with
+
+    number = _as_number(actual)
+    if not isinstance(claimed, str) or number is None:
+        return False
+    points = [t for t in parse_numbers(claimed) if not t.uncertainty]
+    return (
+        text_agrees_with(claimed, number, tolerance) is not None
+        or (
+            bool(points)
+            and all(t.unsure for t in points)
+            and _SCALED.search(claimed) is not None
+        )
+        or any(t.may_be_dash(number, tolerance) for t in points)
     )
 
 
@@ -413,9 +451,14 @@ def check_claim_against_source(
 
     ``error`` is True when the value could not be READ (unresolvable locator,
     missing field, unreadable file) — distinct from a value that was read and
-    disagrees. ``unchecked`` is present and True for a page of an existing PDF:
-    the place is known, the value was not compared.
+    disagrees. ``unchecked`` is present and True for a page of an existing PDF
+    (the place is known, the value was not compared), for a value that agrees
+    only because of a wide declared tolerance, and for a source that agrees only
+    with a year, a reference or a name in the text, or a text that writes a
+    scale that is not read.
     """
+    from ._numbers import NEAR
+
     results = []
     for field, locator in source_keys.items():
         error = False
@@ -438,6 +481,28 @@ def check_claim_against_source(
                 continue
             actual = read_source_value(Path(source_file), locator)
             ok, detail = compare(claimed, actual, locator, tolerance)
+            reason = ""
+            if ok and not (
+                compare(claimed, actual, {}, {})[0]
+                or compare(claimed, actual, {}, {"rel_tol": NEAR})[0]
+            ):
+                reason = f"they agree only because of a tolerance wider than {NEAR:.0%}"
+            elif not ok and _proves_nothing(claimed, actual, tolerance):
+                reason = (
+                    "the source agrees only with a name, a reference or a year, or "
+                    "the text writes a scale that is not read"
+                )
+            if reason:
+                results.append(
+                    {
+                        "field": field,
+                        "ok": False,
+                        "error": False,
+                        "unchecked": True,
+                        "detail": f"value unchecked: {detail}; {reason}",
+                    }
+                )
+                continue
         except (SourceLocatorError, OSError, ValueError) as exc:
             ok, error, detail = False, True, f"cannot read source value: {exc}"
         results.append({"field": field, "ok": ok, "error": error, "detail": detail})

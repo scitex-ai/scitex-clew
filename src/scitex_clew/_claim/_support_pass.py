@@ -324,6 +324,28 @@ class VerifyPass:
         finally:
             self._stack.pop()
 
+    def numbers_below(self, claim: Claim) -> list[tuple[float, ...]]:
+        """The numbers registered by the claims ``claim`` rests on directly.
+
+        Each once, in its readings: a written 3.2% is ``(3.2, 0.032)``.
+        """
+        from ._numbers import numeric_leaves
+        from ._text import stated_numbers
+
+        out: dict[tuple[float, ...], None] = {}
+        for entry in claim.supports:
+            up = self._index().get(self._resolve(entry) or "")
+            if up is None or up.claim_type == "text":
+                continue  # a file or a citation registers no number
+            leaves = [(number,) for _, number in numeric_leaves(up.value)]
+            written = [
+                tuple(value for value, _ in t.candidates())
+                for t in stated_numbers(up.checked_value)
+                if not t.bound and not t.uncertainty
+            ]
+            out.update(dict.fromkeys(leaves or written))
+        return list(out)
+
     def _one(self, claim: Claim, entry: str) -> dict:
         if entry.startswith(FILE_PREFIX):
             return self._file(claim, entry)
@@ -460,7 +482,8 @@ def apply_support_status(
     A failing support demotes the claim to ``suspect``. A claim with no
     source of its own (no source file, no source references) has nothing but
     its supports to rest on, so its status is recomputed from them on every
-    pass: all verify -> ``verified``, any fails -> ``suspect``. A ``suspect``
+    pass: all verify -> ``verified``, any fails (or the claim states a number
+    of its own, ``value_unchecked``) -> ``suspect``. A ``suspect``
     left by an earlier pass (e.g. a support not yet registered) therefore
     recovers once the supports do; it is never sticky.
     """
@@ -476,8 +499,9 @@ def apply_support_status(
             new = "suspect"
     else:
         details.append(f"All {len(findings)} support(s) verify")
-        if source_free and status in _SUPPORT_SET and status != "verified":
-            new = "verified"
+        wanted = "suspect" if result.get("value_unchecked") else "verified"
+        if source_free and status in _SUPPORT_SET and status != wanted:
+            new = wanted
     if new:
         write_status(new)
         result["claim"]["status"] = new

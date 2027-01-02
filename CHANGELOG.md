@@ -7,6 +7,44 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.77.4] - 2027-01-03
+
+### Fixed
+
+- `clew verify --strict`: a settings file (`verify.severity`) can no longer
+  lower a finding that is an error by default, and neither can
+  `severity_overrides`. `value_mismatch: ignore` let a wrong number end with exit 0.
+- `clew verify`: what a claim says beyond its checked value is now reported as
+  `VALUE_UNCHECKED` (a warning; an error under `--strict`). `"10.9 (99 upland)"`
+  with the value 10.9 used to pass, and so did `"10.9 ± 99"`, a value in words, a
+  stated field without `source_keys`, a number in a `text` / `figure` / `table` claim,
+  a number that rests on `supports` although none of them registers it, and a value that agrees only because of
+  a declared tolerance wider than 1 %. Such a claim is `suspect`, no longer
+  `verified`. To mend it, register the number in `value` or take it out of the
+  text.
+  Numbers a reader does not take for a result are left out (`Figures 3 and 4`,
+  `95% CI`, `COVID-19`, `type 2`, `m^2`, `per 1,000`, `In 2024,`), and can no longer
+  stand for the result (`VALUE_UNCHECKED`). A value of `register_intermediate` names no
+  source file, so `--strict` refuses it unless a claim it rests on registers the
+  same number.
+- A bound needs a registered number of its own: `"-0.52 (p < 0.001)"` with only
+  -0.52 registered used to pass, because -0.52 is below 0.001.
+- A number from ten up in words (`ninety-nine`, `九十九人`) is listed in every claim;
+  one to nine in words are left alone. Not seen: a kanji number before a counter
+  Clew does not know.
+- Numbers after a kana or kanji (`上流は99`), in full-width digits, as `½`, and with
+  a LaTeX thousands separator (`12{,}345`, `12\,345`) are read. Units and scales
+  are not (`3.2万人`, `約3割`, `令和8年`): a text that holds only such numbers and
+  differs from the registered one is `VALUE_UNCHECKED`, not `VALUE_MISMATCH`. That
+  includes a wrong `約1,234人`. A dash after a counter, `%` or `℃` (`20歳-65歳`) is no sign.
+- A number beyond the range of a float (`1e999`) no longer ends the whole
+  verification with an `OverflowError`.
+
+### Changed
+
+- A dict `value` may hold the number after `±`:
+  `value={"auc": 0.91, "sd": 0.02}` for `"0.91 ± 0.02"`.
+
 ## [0.77.3] - 2027-01-02
 
 ### Added

@@ -18,6 +18,9 @@ checks the claimed VALUE, in three steps, each recorded in
    or reported as unchecked (see :mod:`scitex_clew._claim._justify`) ->
    ``VALUE_UNCHECKED``, a warning by default and an error under
    ``--strict``. Never silent.
+4. **The rest of the claim**: a number in the text that no registered value
+   states, a value written in words, a field without a locator (see
+   :mod:`scitex_clew._claim._coverage`) -> ``VALUE_UNCHECKED``.
 """
 
 from __future__ import annotations
@@ -39,7 +42,8 @@ def text_value_checks(claim) -> list[dict]:
     numbers the sentence states; other data belongs in ``metadata``.
 
     Not compared (returns ``[]``): no structured value, no text, or a text
-    that writes no number at all (a label such as ``"AUC"``). A string
+    that writes no number at all (a label such as ``"AUC"``; reported as
+    unchecked by :mod:`._coverage`). A string
     ``value`` must appear in the text verbatim (case-insensitive).
     """
     if claim.value is None or claim.claim_value is None:
@@ -59,17 +63,30 @@ def text_value_checks(claim) -> list[dict]:
                 f"{claim.value!r}",
             }
         ]
-    if not any(not t.uncertainty for t in parse_numbers(text)):
+    points = [t for t in parse_numbers(text) if not t.uncertainty]
+    if not points:
         return []
+    # "患者は3.2万人" with 32000: the unit is not read, so nothing is contradicted.
+    unsure = all(t.unsure for t in points)
     tolerance = claim.tolerance or {}
     how = "declared" if tolerance else "implied by the text's precision"
     checks = []
-    for path, number in numeric_leaves(claim.value):
-        hit = text_agrees_with(text, number, tolerance)
+    leaves = numeric_leaves(claim.value)
+    # "0.91 ± 0.02" states two registered numbers; a lone value is never the ±.
+    several = len(leaves) > 1 and any(
+        text_agrees_with(text, n, tolerance) for _, n in leaves
+    )
+    for path, number in leaves:
+        hit = text_agrees_with(text, number, tolerance, uncertainties=several)
         if hit is not None:
             detail = (
                 f"claim text {text!r} states the registered value {number!r} "
                 f"(as {hit.raw}; tolerance {how})"
+            )
+        elif unsure or any(t.may_be_dash(number, tolerance) for t in points):
+            detail = (
+                f"value unchecked: a number of claim text {text!r} may carry a "
+                f"scale or a dash that is not read; none agrees with {number!r}"
             )
         else:
             detail = (
@@ -77,34 +94,58 @@ def text_value_checks(claim) -> list[dict]:
                 f"{number!r}: no number written in the text agrees "
                 f"(tolerance {how})"
             )
-        checks.append(
-            {
-                "field": "text" if path == "." else f"text{path}",
-                "ok": hit is not None,
-                "error": False,
-                "detail": detail,
-            }
-        )
+        check = {
+            "field": "text" if path == "." else f"text{path}",
+            "ok": hit is not None,
+            "error": False,
+            "detail": detail,
+        }
+        if detail.startswith("value unchecked"):
+            check["unchecked"] = True
+        checks.append(check)
     return checks
 
 
 def _record(result: dict, checks: list[dict]) -> None:
     result["value_checks"] = result.get("value_checks", []) + checks
     result["details"].extend(f"value[{c['field']}]: {c['detail']}" for c in checks)
+    unchecked = [c["detail"] for c in checks if c.get("unchecked")]
+    if unchecked:
+        result["value_unchecked"] = result.get("value_unchecked", []) + unchecked
 
 
 def check_claim_value(claim, result: dict) -> str | None:
-    """Run the value checks for ``claim`` into ``result``.
+    """Run the value checks for ``claim`` into ``result``, then list what the
+    claim says beyond them (:func:`._coverage.unchecked_statements`).
 
     Returns the claim status to stop verification with (``"mismatch"`` for a
     contradicted value, ``"suspect"`` for an unreadable locator), or ``None``
     to go on to the lineage check. A value that could only be left unchecked
     sets ``result["value_unchecked"]`` and does not stop.
     """
+    status = _check_registered(claim, result)
+    if status is not None:
+        return status
+    from ._coverage import unchecked_statements
+
+    verbatim = any(
+        c["ok"] and c["detail"].endswith("(exact match)")
+        for c in result.get("value_checks", [])
+    )
+    loose = unchecked_statements(claim, verbatim)
+    if loose:
+        result["details"].extend(f"value[text]: unchecked: {line}" for line in loose)
+        result["value_unchecked"] = result.get("value_unchecked", []) + loose
+    if result.get("value_unchecked"):
+        result.pop("value_verified", None)
+    return None
+
+
+def _check_registered(claim, result: dict) -> str | None:
     text_checks = text_value_checks(claim)
     if text_checks:
         _record(result, text_checks)
-        if not all(c["ok"] for c in text_checks):
+        if not all(c["ok"] or c.get("unchecked") for c in text_checks):
             result["value_verified"] = False
             return "mismatch"
 
@@ -124,8 +165,6 @@ def check_claim_value(claim, result: dict) -> str | None:
             return "suspect"
         unchecked = [c["detail"] for c in checks if c.get("unchecked")]
         agrees = all(c["ok"] for c in checks if not c.get("unchecked"))
-        if unchecked:
-            result["value_unchecked"] = unchecked
         if not unchecked or not agrees:
             result["value_verified"] = agrees
         return None if agrees else "mismatch"
@@ -149,9 +188,6 @@ def check_claim_value(claim, result: dict) -> str | None:
             }
         )
     _record(result, checks)
-    unchecked = [c["detail"] for c in checks if c.get("unchecked")]
-    if unchecked:
-        result["value_unchecked"] = unchecked
     return None
 
 

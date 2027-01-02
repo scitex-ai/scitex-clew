@@ -91,6 +91,15 @@ text's own precision; `%`, `1.2e-3`, `1.2 × 10^-3`, `12,345`, `0.91 ± 0.02`
 parse). A drifted text is `VALUE_MISMATCH` (21). Keep `value` to the numbers
 the sentence states; other data belongs in `metadata`.
 
+And the other way round: every number in the text must be in `value`, also the one
+after `±` (`value={"auc": 0.91, "sd": 0.02}`). `VALUE_UNCHECKED` (24) are: a number
+without one; a bound (`p < 0.001`) without a number of its own; a number from ten up
+in words; a stated field without `source_keys`; a number resting on `supports` of
+which none registers it; and a value that agrees only through a declared tolerance
+wider than 1 %. Names and references (`Figure 3`, `95% CI`, `COVID-19`, `m^2`) are not
+results. Not seen: digits glued to a letter (`CO2`, `group99`) and one to nine in
+words.
+
 No `source_keys`? A stated value (a `value`, or a number in a
 `value`/`statistic` claim's text) is searched for in a json/yaml/csv/tsv/npy
 source. Exactly one matching location justifies it (the report names it, so

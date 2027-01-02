@@ -45,7 +45,8 @@ from pathlib import Path
 from typing import Any
 
 from ._locator import STRUCTURED_SUFFIXES, TABULAR_SUFFIXES, implied_abs_tol
-from ._numbers import agrees, numeric_leaves, parse_numbers
+from ._numbers import agrees, near, numeric_leaves
+from ._text import stated_numbers
 
 __all__ = [
     "MAX_NPY_ELEMENTS",
@@ -77,7 +78,7 @@ def states_a_value(claim) -> bool:
         return True
     if claim.claim_type not in VALUE_CLAIM_TYPES:
         return False
-    return any(not t.uncertainty for t in parse_numbers(claim.claim_value))
+    return any(not t.uncertainty for t in stated_numbers(claim.claim_value))
 
 
 def claimed_numbers(claim) -> tuple[list[dict], list[str]]:
@@ -110,7 +111,7 @@ def claimed_numbers(claim) -> tuple[list[dict], list[str]]:
                 }
             )
         return items, notes
-    for i, tok in enumerate(parse_numbers(claim.claim_value)):
+    for i, tok in enumerate(stated_numbers(claim.claim_value)):
         if tok.uncertainty:
             notes.append(f"uncertainty ±{tok.raw} not checked")
             continue
@@ -152,7 +153,10 @@ def _scalar(raw: Any) -> Any:
     if isinstance(raw, bool) or raw is None:
         return None
     if isinstance(raw, (int, float)):
-        return float(raw)
+        try:
+            return float(raw)
+        except OverflowError:  # an int beyond the range of a float
+            return str(raw)
     if isinstance(raw, str):
         text = raw.strip()
         try:
@@ -264,6 +268,7 @@ def justify_by_search(
                 continue
             if any(
                 agrees(actual, value, implied, tolerance)
+                and near(actual, value, implied)
                 for value, implied in item["readings"]
             ):
                 hits.append(locator)
