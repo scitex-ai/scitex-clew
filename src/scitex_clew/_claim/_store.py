@@ -404,19 +404,36 @@ def _row_version(row) -> tuple:
     return row.origin, row.seq, row.hlc
 
 
-@contextmanager
-def _status_transaction():
-    """Keep a claim from changing between comparing its version and writing."""
+def _persist_status_updates(
+    updates: list[tuple[str, str, str, Claim | None]],
+) -> None:
+    """Retry the whole status batch if PostgreSQL rejects a concurrent write."""
+    from scitex_dev.store._errors import SeqAllocationError
+
     store = _open_store()
     try:
-        with store.batch() as raw:
-            # The Store appends to the oplog before replacing the row. Exclude
-            # other writers there first to keep that lock order. A row lock
-            # alone would invert the order and could deadlock with a writer
-            # holding an uncommitted oplog sequence number.
-            oplog = raw.dialect.quote(raw.dialect.oplog_table(raw.schema))
-            raw._connection.execute(f"LOCK TABLE {oplog} IN SHARE ROW EXCLUSIVE MODE")
-            yield store
+        for attempt in range(3):
+            try:
+                with store.batch() as raw:
+                    # A concurrent row replacement after our snapshot makes
+                    # PostgreSQL reject the upsert. This uses the tenant's
+                    # existing write privileges on the rows and append-only log.
+                    raw._connection.execute(
+                        "SET TRANSACTION ISOLATION LEVEL REPEATABLE READ"
+                    )
+                    for update in updates:
+                        _put_status(store, *update)
+                return
+            except Exception as exc:
+                # A fixed snapshot cannot see an oplog sequence winner either.
+                # Retry from fresh rows, keeping the original verified versions.
+                sqlstate = getattr(exc, "sqlstate", None)
+                retryable = isinstance(exc, SeqAllocationError) or sqlstate in {
+                    "40001",  # serialization_failure
+                    "40P01",  # deadlock_detected
+                }
+                if not retryable or attempt == 2:
+                    raise
     finally:
         store.close()
 
@@ -437,17 +454,19 @@ def _put_status(store, claim_id, status, checked_at, registration=None) -> None:
 def _update_claim_status(
     claim_id: str, status: str, db, *, registration: Claim | None = None
 ) -> None:
-    with _status_transaction() as store:
-        _put_status(store, claim_id, status, local_stamp(), registration)
+    _persist_status_updates([(claim_id, status, local_stamp(), registration)])
 
 
 def _write_status_updates(updates: list[tuple[Claim, str, str]]) -> None:
     """Persist the pass in one transaction, after the verification reads."""
-    with _status_transaction() as store:
-        for claim, status, checked_at in sorted(
-            updates, key=lambda item: item[0].claim_id
-        ):
-            _put_status(store, claim.claim_id, status, checked_at, claim)
+    _persist_status_updates(
+        [
+            (claim.claim_id, status, checked_at, claim)
+            for claim, status, checked_at in sorted(
+                updates, key=lambda item: item[0].claim_id
+            )
+        ]
+    )
 
 
 # EOF

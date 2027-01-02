@@ -250,6 +250,7 @@ def test_verify_asks_an_unchecked_value_for_its_registered_source(api):
     from scitex_clew._sources import register_source
 
     root, call = api
+    (root.parent / "pyproject.toml").write_text("[project]\nname = 'host'\n")
     (root / "results.json").write_text(json.dumps({"auc": 0.91, "best": 0.91}))
     (root / "paper.tex").write_text("AUC was 0.91.\n")
     (root / "other.csv").write_text("other\n")
