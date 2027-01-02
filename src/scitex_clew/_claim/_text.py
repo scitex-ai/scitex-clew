@@ -69,9 +69,9 @@ _WORDS = re.compile(
 _FROM_TEN = re.compile(
     rf"(?<![A-Za-z])(?:{_TEN_UP}|{_BIG}|point)(?![A-Za-z])", re.IGNORECASE
 )
-#: "parts per million", "ten-fold", "billion-parameter model" count nothing.
+#: "parts per million", "ten-fold cross-validation", "billion-parameter model".
 _NO_COUNT_BEFORE = re.compile(r"\bper\s+$", re.IGNORECASE)
-_NO_COUNT_AFTER = re.compile(r"-(?:fold\b|parameter\b)", re.IGNORECASE)
+_NO_COUNT_AFTER = re.compile(r"-(?:fold\s+cross|parameter\b)", re.IGNORECASE)
 _KANJI = re.compile(
     r"(?<![数何〇一二三四五六七八九十百千万])[〇一二三四五六七八九]{0,4}[十百千]"
     r"[〇一二三四五六七八九十百千万]{0,16}"

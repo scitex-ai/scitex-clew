@@ -314,7 +314,7 @@ def test_the_number_of_a_name_is_not_the_claimed_value(tmp_path, text, source):
     # Act
     result = _verify(tmp_path, text, **kw)
     # Assert
-    assert result.exit_name == "VALUE_MISMATCH"
+    assert result.exit_name == "VALUE_UNCHECKED"
 
 
 @pytest.mark.parametrize(
@@ -436,6 +436,78 @@ def test_one_percentage_is_lent_as_one_number(tmp_path):
     result = clew.verify_all_claims(strict=True)
     # Assert
     assert result.exit_name == "VALUE_UNCHECKED"
+
+
+HONEST = [
+    ("患者は3.2万人", 32000),
+    ("費用は5億円", 500000000),
+    ("割合は約3割", 0.3),
+    ("全体の3分の1", 0.3333),
+    ("調査は令和8年", 2026),
+    ("時間は1時間30分", 90),
+    ("about ⅓ of patients", 0.341),
+    ("about ¾ of patients", 0.76),
+]
+
+
+@pytest.mark.parametrize("text, number", HONEST)
+@pytest.mark.parametrize("strict, code", [(False, 0), (True, 24)])
+def test_a_unit_that_is_not_read_is_no_mismatch(tmp_path, text, number, strict, code):
+    # Arrange
+    _verify(tmp_path, text, value=number, source={"v": number}, source_keys=AT)
+    # Act
+    result = clew.verify_all_claims(strict=strict)
+    # Assert
+    assert result.exit_code == code
+
+
+@pytest.mark.parametrize(
+    "text, at",
+    [
+        ("In 2024, 10.9% responded", 2024),
+        ("Phase 3 trial of 45 sites", 3),
+        ("10.9 per 1,000 person-years", 1000),
+        ("変化は-10.9", 10.9),
+        ("患者は3.2万人", 32000),
+        ("全体の1,000分の1", 0.001),
+    ],
+)
+@pytest.mark.parametrize("strict, code", [(False, 0), (True, 24)])
+def test_a_source_that_holds_the_year_is_no_mismatch(tmp_path, text, at, strict, code):
+    # Arrange
+    _verify(tmp_path, text, source={"v": at}, source_keys=AT)
+    # Act
+    result = clew.verify_all_claims(strict=strict)
+    # Assert
+    assert result.exit_code == code
+
+
+@pytest.mark.parametrize("text", ["上流は99 mg、下流は 10.9", "99 mg", "10.9 of 99"])
+def test_a_contradiction_stays_a_mismatch(tmp_path, text):
+    # Arrange
+    _verify(tmp_path, text, value=45, source={"v": 45}, source_keys=AT)
+    # Act
+    result = clew.verify_all_claims(strict=False)
+    # Assert
+    assert result.exit_name == "VALUE_MISMATCH"
+
+
+def test_a_fraction_keeps_its_relation(tmp_path):
+    # Arrange
+    _verify(tmp_path, "p < 10½", source={"v": 0.5}, source_keys=AT)
+    # Act
+    result = clew.verify_all_claims(strict=True)
+    # Assert
+    assert result.exit_name == "OK"
+
+
+def test_a_located_text_without_a_scale_stays_a_mismatch(tmp_path):
+    # Arrange
+    _verify(tmp_path, "上流は99 mg", source={"v": 45}, source_keys=AT)
+    # Act
+    result = clew.verify_all_claims(strict=False)
+    # Assert
+    assert result.exit_name == "VALUE_MISMATCH"
 
 
 # EOF

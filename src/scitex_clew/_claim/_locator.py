@@ -53,6 +53,7 @@ from __future__ import annotations
 import csv
 import json
 import math
+import re
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
@@ -402,6 +403,39 @@ def compare(
     )
 
 
+#: A scale, an era or a fraction that is not read: 3.2万, 約3割, 3分の1, 令和8年, ¾.
+_SCALED = re.compile(r"\d\s*(?:[十百千万億兆割]|分の|時間)|令和|平成|昭和|[¼½¾⅐-⅞]")
+
+
+def _proves_nothing(claimed: Any, actual: Any, tolerance: dict[str, float]) -> bool:
+    """A disagreement of text and source that contradicts nothing.
+
+    The source agrees only with a number of a name, a reference or a year:
+    ``"In 2024, 10.9% responded"`` located at 2024. Or the text writes a scale that
+    is not read: ``"患者は3.2万人"`` at 32000. Or the sign may be a
+    dash: ``"変化は-10.9"`` at 10.9.
+    """
+    from ._numbers import agrees, parse_numbers, text_agrees_with
+
+    number = _as_number(actual)
+    if not isinstance(claimed, str) or number is None:
+        return False
+    points = [t for t in parse_numbers(claimed) if not t.uncertainty]
+    return (
+        text_agrees_with(claimed, number, tolerance) is not None
+        or (
+            bool(points)
+            and all(t.unsure for t in points)
+            and _SCALED.search(claimed) is not None
+        )
+        or any(
+            t.unsure and t.value < 0 and agrees(number, -v, tol, tolerance)
+            for t in points
+            for v, tol in t.candidates()
+        )
+    )
+
+
 def _is_readable_page(source_file: Path, locator: dict[str, Any]) -> bool:
     """True for a page of an existing PDF; other page locators are errors."""
     return (
@@ -422,8 +456,10 @@ def check_claim_against_source(
     ``error`` is True when the value could not be READ (unresolvable locator,
     missing field, unreadable file) — distinct from a value that was read and
     disagrees. ``unchecked`` is present and True for a page of an existing PDF
-    (the place is known, the value was not compared) and for a value that agrees
-    only because of a wide declared tolerance.
+    (the place is known, the value was not compared), for a value that agrees
+    only because of a wide declared tolerance, and for a source that agrees only
+    with a year, a reference or a name in the text, or a text that writes a
+    scale that is not read.
     """
     from ._numbers import NEAR
 
@@ -449,18 +485,25 @@ def check_claim_against_source(
                 continue
             actual = read_source_value(Path(source_file), locator)
             ok, detail = compare(claimed, actual, locator, tolerance)
+            reason = ""
             if ok and not (
                 compare(claimed, actual, {}, {})[0]
                 or compare(claimed, actual, {}, {"rel_tol": NEAR})[0]
             ):
+                reason = f"they agree only because of a tolerance wider than {NEAR:.0%}"
+            elif not ok and _proves_nothing(claimed, actual, tolerance):
+                reason = (
+                    "the source agrees only with a name, a reference or a year, or "
+                    "the text writes a scale that is not read"
+                )
+            if reason:
                 results.append(
                     {
                         "field": field,
                         "ok": False,
                         "error": False,
                         "unchecked": True,
-                        "detail": f"value unchecked: {detail}; they agree only "
-                        f"because of a tolerance wider than {NEAR:.0%}",
+                        "detail": f"value unchecked: {detail}; {reason}",
                     }
                 )
                 continue

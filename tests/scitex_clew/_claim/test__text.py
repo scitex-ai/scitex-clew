@@ -60,6 +60,7 @@ def test_a_text_without_names_is_unchanged():
         ("two one-sided t-tests, zero-one loss", []),
         ("parts per million", []),
         ("ten-fold cross-validation", []),
+        ("a ten-fold increase", ["ten"]),
     ],
 )
 def test_number_words_start_at_ten(text, expected):

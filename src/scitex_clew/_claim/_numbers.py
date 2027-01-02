@@ -60,6 +60,9 @@ class WrittenNumber:
     uncertainty: bool = False
     #: ``"<"``, ``"<="``, ``">"`` or ``">="`` when written as a bound, else None.
     relation: str | None = None
+    #: Written so that a unit or a scale may be part of it (``3.2万``, ``約3割``,
+    #: ``令和8年``, ``¾``). It can agree with a value; a disagreement proves nothing.
+    unsure: bool = False
 
     @property
     def bound(self) -> bool:
@@ -95,6 +98,10 @@ _TOKEN = re.compile(
     """,
     re.VERBOSE,
 )
+#: Marks a number that was a fraction in one character (a word joiner).
+_FRACTION = "\u2060"
+#: Right after a kana or kanji (every other letter bars a number), or a fraction.
+_UNSURE = re.compile(rf"[\w{_FRACTION}]$")
 _PM = re.compile(r"(?:±|\+/-|\+-)\s*$")
 # A relation written right before the number (after _normalize: ≤ ≥ < >).
 _REL = re.compile(r"(≤|≥|<|>)\s*$")
@@ -129,7 +136,9 @@ def _normalize(text: str) -> str:
     # Fractions in one character: ½ -> 0.5, 10½ -> 10.5
     t = re.sub(
         r"(?<![\d.,])(\d*)([¼½¾⅐-⅞])",
-        lambda m: repr(round(int(m[1] or 0) + unicodedata.numeric(m[2]), 3)),
+        lambda m: (
+            _FRACTION + repr(round(int(m[1] or 0) + unicodedata.numeric(m[2]), 3))
+        ),
         t,
     )
     for pattern, symbol in _REL_SPELLINGS:
@@ -174,7 +183,8 @@ def parse_numbers(text: Any) -> list[WrittenNumber]:
             scale = math.inf
         value = sign * float(dec) * scale if dec else 0.0
         implied = 0.5 * 10.0 ** (exp_digits if isinstance(exp_digits, int) else 0)
-        before = norm[: m.start()]
+        unsure = bool(_UNSURE.search(norm[: m.start()]))
+        before = norm[: m.start()].removesuffix(_FRACTION)
         rel = _REL.search(before)
         relation = _RELATION[rel.group(1)] if rel else None
         raw = m.group(0).strip()
@@ -186,6 +196,7 @@ def parse_numbers(text: Any) -> list[WrittenNumber]:
                 percent=bool(m.group("pct")),
                 uncertainty=bool(_PM.search(before)),
                 relation=relation,
+                unsure=unsure,
             )
         )
     return out

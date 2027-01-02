@@ -35,8 +35,7 @@ Numbers of a name or a reference are not counted (:mod:`._text`).
 
 Not seen: digits glued to a letter or to a full stop (``CO2``, ``μ99``, ``No.99``),
 a symbol such as ``⑨``, a number written like one of the names, one to nine in
-words, 0.5 written
-as 0.5% (a percent reads both ways), a registered number that happens to satisfy a
+words, 0.5 written as 0.5% (a percent reads both ways), a registered number that happens to satisfy a
 bound it does not belong to, and two registered numbers that changed places. A
 claim without value and text states nothing and is not listed.
 """
