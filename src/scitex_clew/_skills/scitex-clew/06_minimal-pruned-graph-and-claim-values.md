@@ -93,7 +93,7 @@ the sentence states; other data belongs in `metadata`.
 
 And the other way round: every number in the text must be in `value`, also the one
 after `±` (`value={"auc": 0.91, "sd": 0.02}`). A number without one, a value in
-words, a stated field without `source_keys`, a number that only rests on `supports`, and a
+words, a stated field without `source_keys`, a number that rests on `supports` although none of them registers it, and a
 value that agrees only through a declared tolerance wider than 1 % are
 `VALUE_UNCHECKED` (24). `Figure 3` and `95% CI` are not results. Not seen: digits
 glued to a Latin letter (`CO2`), and words in a `text` claim.

@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import math
 import re
+import unicodedata
 from collections.abc import Mapping
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
@@ -123,6 +124,14 @@ def _normalize(text: str) -> str:
     )
     t = t.replace("\u202f", "").replace("\u00a0", " ")
     t = re.sub(r"\\num\{([^}]*)\}", r"\1", t)
+    # LaTeX thousands separators: 12{,}345 and 12\,345
+    t = re.sub(r"(?<=\d)(?:\{,\}|\\,)(?=\d{3}(?!\d))", ",", t)
+    # Fractions in one character: ½ -> 0.5, 10½ -> 10.5
+    t = re.sub(
+        r"(?<![\d.,])(\d*)([¼½¾⅐-⅞])",
+        lambda m: repr(round(int(m[1] or 0) + unicodedata.numeric(m[2]), 3)),
+        t,
+    )
     for pattern, symbol in _REL_SPELLINGS:
         t = re.sub(pattern, symbol, t)
     t = t.replace("\\%", "%").replace("\\pm", "±").replace("\\times", "×")
@@ -159,8 +168,11 @@ def parse_numbers(text: Any) -> list[WrittenNumber]:
             exp_digits = dec.as_tuple().exponent
             exponent = int(m.group("exp") or 0) + int(m.group("exp10") or 0)
         sign = -1.0 if m.group("sign") == "-" else 1.0
-        scale = 10.0**exponent
-        value = sign * float(dec) * scale
+        try:
+            scale = 10.0**exponent
+        except OverflowError:  # 1e999: larger than any number a source can hold
+            scale = math.inf
+        value = sign * float(dec) * scale if dec else 0.0
         implied = 0.5 * 10.0 ** (exp_digits if isinstance(exp_digits, int) else 0)
         before = norm[: m.start()]
         rel = _REL.search(before)
@@ -170,7 +182,7 @@ def parse_numbers(text: Any) -> list[WrittenNumber]:
             WrittenNumber(
                 raw=f"{rel.group(1)} {raw}" if rel else raw,
                 value=value,
-                implied_tol=implied * scale,
+                implied_tol=implied * scale if math.isfinite(scale) else 0.0,
                 percent=bool(m.group("pct")),
                 uncertainty=bool(_PM.search(before)),
                 relation=relation,
@@ -262,7 +274,10 @@ def numeric_leaves(value: Any, prefix: str = "") -> list[tuple[str, int | float]
     if isinstance(value, bool) or value is None:
         return []
     if isinstance(value, (int, float)):
-        if isinstance(value, float) and not math.isfinite(value):
+        try:
+            if not math.isfinite(value):
+                return []
+        except OverflowError:  # an int beyond the range of a float
             return []
         return [(prefix or ".", value)]
     if isinstance(value, dict):

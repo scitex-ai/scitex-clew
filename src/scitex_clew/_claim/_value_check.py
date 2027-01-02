@@ -48,7 +48,8 @@ def text_value_checks(claim) -> list[dict]:
     """
     if claim.value is None or claim.claim_value is None:
         return []
-    from ._numbers import numeric_leaves, parse_numbers, text_agrees_with
+    from ._numbers import numeric_leaves, text_agrees_with
+    from ._text import stated_numbers, without_names
 
     text = str(claim.claim_value)
     if isinstance(claim.value, str):
@@ -63,18 +64,19 @@ def text_value_checks(claim) -> list[dict]:
                 f"{claim.value!r}",
             }
         ]
-    if not any(not t.uncertainty for t in parse_numbers(text)):
+    if not any(not t.uncertainty for t in stated_numbers(text)):
         return []
+    shown = without_names(text)
     tolerance = claim.tolerance or {}
     how = "declared" if tolerance else "implied by the text's precision"
     checks = []
     leaves = numeric_leaves(claim.value)
     # "0.91 ± 0.02" states two registered numbers; a lone value is never the ±.
     several = len(leaves) > 1 and any(
-        text_agrees_with(text, n, tolerance) for _, n in leaves
+        text_agrees_with(shown, n, tolerance) for _, n in leaves
     )
     for path, number in leaves:
-        hit = text_agrees_with(text, number, tolerance, uncertainties=several)
+        hit = text_agrees_with(shown, number, tolerance, uncertainties=several)
         if hit is not None:
             detail = (
                 f"claim text {text!r} states the registered value {number!r} "
@@ -116,7 +118,7 @@ def check_claim_value(claim, result: dict) -> str | None:
         return status
     from ._coverage import unchecked_statements
 
-    verbatim = claim.value is None and any(
+    verbatim = any(
         c["ok"] and c["detail"].endswith("(exact match)")
         for c in result.get("value_checks", [])
     )

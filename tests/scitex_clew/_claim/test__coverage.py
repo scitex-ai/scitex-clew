@@ -12,6 +12,7 @@ import os
 import warnings
 
 import pytest
+
 import scitex_clew as clew
 from scitex_clew._tracker import SessionTracker
 
@@ -149,7 +150,12 @@ def test_a_tolerance_within_one_percent_is_used(tmp_path):
 
 @pytest.mark.parametrize(
     "text, expected",
-    [("55.5", "VALUE_UNCHECKED"), ("The effect is real.", "OK")],
+    [
+        ("55.5", "VALUE_UNCHECKED"),
+        ("It is 10.9, above 99.", "VALUE_UNCHECKED"),
+        ("It is 10.9.", "OK"),
+        ("The effect is real.", "OK"),
+    ],
 )
 def test_a_number_that_only_rests_on_another_claim_is_unchecked(
     tmp_path, text, expected
@@ -194,6 +200,203 @@ def test_an_unchecked_number_is_a_warning_by_default(tmp_path):
     result = _verify(tmp_path, "10.9 (99 upland)", strict=False, **kw)
     # Assert
     assert (result.exit_code, result.warnings) == (0, ["VALUE_UNCHECKED"])
+
+
+# --- found by an independent reader, 3 Jan 2027 ------------------------------
+SRC = {"v": 10.9, "beta": -0.52, "p": 0.0002, "big_p": 0.2, "r": 0.3, "n": 1000}
+
+
+@pytest.mark.parametrize(
+    "text, kw",
+    [
+        ("β = −0.52 (p < 0.001)", {"value": -0.52, "source_keys": {".": "/beta"}}),
+        ("10.9 mg/L (p > 0.05)", {"value": 10.9, "source_keys": AT}),
+        ("p < 0.05, r = 0.3", {}),
+        ("1000 enrolled, 991 completed", {"value": 1000, "source_keys": {".": "/n"}}),
+        ("10.9 (99 upland)", {"value": "10.9 (99 upland)", "source_keys": AT}),
+        ("10.9 and 99½", {"value": 10.9, "source_keys": AT}),
+        ("10.9 and 1e999", {"value": 10.9, "source_keys": AT}),
+        ("10.9 in Figure 3, 99 upland", {"value": 10.9, "source_keys": AT}),
+        (
+            "p < 0.001, q < 0.01",
+            {"value": {"p": 0.0002}, "source_keys": {"p": "/p"}},
+        ),
+    ],
+)
+def test_a_number_hidden_beside_a_registered_one_is_unchecked(tmp_path, text, kw):
+    # Arrange
+    source = SRC
+    # Act
+    result = _verify(tmp_path, text, source=source, **kw)
+    # Assert
+    assert result.exit_name == "VALUE_UNCHECKED"
+
+
+BETA_P = {
+    "value": {"b": -0.52, "p": 0.0002},
+    "source_keys": {"b": "/beta", "p": "/p"},
+}
+
+
+@pytest.mark.parametrize(
+    "text, kw",
+    [
+        ("β = −0.52 (p < 0.001)", BETA_P),
+        ("p < 0.001", {"value": 0.0002, "source_keys": {".": "/p"}}),
+        ("10.9 in COVID-19 patients", None),
+        ("10.9 in type 2 diabetes, phase 3", None),
+        ("10.9 m^2 (Figures 3 and 4; Eq. (3))", None),
+        ("10.9 kg s^{-1}, CO$_{2}$", None),
+        ("図3に示す 10.9", None),
+        ("第3群は 10.9", None),
+        ("10.9 per 1,000 person-years", None),
+        ("10.9 per 10^6 cells", None),
+        ("In 2024, it was 10.9.", None),
+        ("10.9 as in \\citep{smith-2020} and \\ref{fig:3b}", None),
+        ("1{,}000", {"value": 1000, "source_keys": {".": "/n"}}),
+        (
+            "10.9 mg",
+            {"value": {"a": 10.9, "unit": "mg"}, "source_keys": {"a": "/v"}},
+        ),
+    ],
+)
+def test_an_honest_sentence_passes(tmp_path, text, kw):
+    # Arrange
+    kw = kw or {"value": 10.9, "source_keys": AT}
+    # Act
+    result = _verify(tmp_path, text, source=SRC, **kw)
+    # Assert
+    assert result.exit_name == "OK"
+
+
+def test_a_range_shares_one_registered_number(tmp_path):
+    # Arrange
+    kw = {"value": 0.0002, "source_keys": {".": "/p"}}
+    # Act
+    result = _verify(tmp_path, "p > 0.0001 and < 0.001", source=SRC, **kw)
+    # Assert
+    assert result.exit_name == "OK"
+
+
+def test_a_located_text_claim_is_compared(tmp_path):
+    # Arrange
+    text = "it rose to 10.9"
+    # Act
+    result = _verify(tmp_path, text, kind="text", source_keys=AT)
+    # Assert
+    assert result.exit_name == "OK"
+
+
+def test_a_number_resting_on_supports_is_stored_as_suspect(tmp_path):
+    # Arrange
+    _verify(tmp_path, "10.9", value=10.9, source_keys=AT)
+    clew.add_claim(
+        str(tmp_path / "paper.tex"), "text", None, "it is 99", claim_id="d",
+        supports=["c"],
+    )  # fmt: skip
+    # Act
+    clew.verify_all_claims(strict=True)
+    # Assert
+    assert {c.claim_id: c.status for c in clew.list_claims()}["d"] == "suspect"
+
+
+@pytest.mark.parametrize(
+    "text, source",
+    [
+        ("COVID-19 mortality was 45%", 19),
+        ("Response in type 2 diabetes was 45%", 2),
+        ("Figure 3: 45 mice died", 3),
+    ],
+)
+def test_the_number_of_a_name_is_not_the_claimed_value(tmp_path, text, source):
+    # Arrange
+    kw = {"source": {"v": source}, "source_keys": AT}
+    # Act
+    result = _verify(tmp_path, text, **kw)
+    # Assert
+    assert result.exit_name == "VALUE_MISMATCH"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "10.9, as in Figures 3 and 4, 99 patients responded",
+        "10.9; Tables 1 and 2, 45% responded",
+        "10.9、代表99人",
+        "10.9、発表99件",
+        "10.9; in the treated group 99 died",
+        "10.9, $\\Delta\\approx-99$",
+        "10.9, $\\beta\\geq-99$",
+        "10.9, up-99",
+        "10.9, type 99",
+    ],
+)
+def test_a_result_does_not_hide_as_a_name(tmp_path, text):
+    # Arrange
+    kw = {"value": 10.9, "source_keys": AT}
+    # Act
+    result = _verify(tmp_path, text, **kw)
+    # Assert
+    assert result.exit_name == "VALUE_UNCHECKED"
+
+
+@pytest.mark.parametrize(
+    "text", ["BMI was 10.9 kg/m^2.", "10.9 per 1,000.", "10.9 (Figures 3, 4 and 5b)"]
+)
+def test_a_full_stop_or_a_list_does_not_matter(tmp_path, text):
+    # Arrange
+    kw = {"value": 10.9, "source_keys": AT}
+    # Act
+    result = _verify(tmp_path, text, **kw)
+    # Assert
+    assert result.exit_name == "OK"
+
+
+@pytest.mark.parametrize("text", ["It took 19 days", "95 died", "7 died"])
+def test_the_number_of_a_name_is_not_lent_to_another_claim(tmp_path, text):
+    # Arrange
+    _verify(tmp_path, "10.9 in COVID-19 patients (95% CI, Figure 7)", source_keys=AT)
+    clew.add_claim(
+        str(tmp_path / "paper.tex"), "text", None, text, claim_id="d", supports=["c"]
+    )
+    # Act
+    result = clew.verify_all_claims(strict=True)
+    # Assert
+    assert result.exit_name == "VALUE_UNCHECKED"
+
+
+@pytest.mark.parametrize("held", [10.9, 10**401])
+@pytest.mark.parametrize("keys", [AT, None])
+def test_a_number_beyond_a_float_is_compared_or_refused(tmp_path, held, keys):
+    # Arrange
+    kw = {"value": 10**400, "source_keys": keys, "source": {"v": held}}
+    # Act
+    result = _verify(tmp_path, "10.9", **kw)
+    # Assert
+    assert result.exit_code != 0
+
+
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ("10.9 and ninety-nine", "VALUE_UNCHECKED"),
+        ("10.9 and fifty-five point five", "VALUE_UNCHECKED"),
+        ("10.9 in twelve mice", "VALUE_UNCHECKED"),
+        ("10.9 of one hundred", "VALUE_UNCHECKED"),
+        ("10.9、九十九人", "VALUE_UNCHECKED"),
+        ("10.9 in two of the three groups", "OK"),
+        ("10.9 in hundreds of cells, often", "OK"),
+        ("10.9 は十分に高い", "OK"),
+        ("10.9、一方で低い", "OK"),
+    ],
+)
+def test_a_number_from_ten_up_is_written_in_digits(tmp_path, text, expected):
+    # Arrange
+    kw = {"value": 10.9, "source_keys": AT}
+    # Act
+    result = _verify(tmp_path, text, **kw)
+    # Assert
+    assert result.exit_name == expected
 
 
 # EOF

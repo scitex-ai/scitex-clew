@@ -55,7 +55,7 @@ import json
 import math
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
 
 STRUCTURED_SUFFIXES = (".json", ".yaml", ".yml")
 TABULAR_SUFFIXES = (".csv", ".tsv")
@@ -315,7 +315,10 @@ def _as_number(value: Any) -> float | None:
     if isinstance(value, bool):
         return None
     if isinstance(value, (int, float)):
-        return float(value)
+        try:
+            return float(value)
+        except OverflowError:  # an int beyond the range of a float
+            return -math.inf if value < 0 else math.inf
     if isinstance(value, str):
         try:
             return float(value.strip())
@@ -356,15 +359,16 @@ def compare(
         # Display text such as "p = 0.003", "45.3%", "1.2 × 10^-3",
         # "0.91 ± 0.02": the source value must agree with a number the text
         # writes, within the declared tolerance or the text's own precision.
-        from ._numbers import parse_numbers, text_agrees_with
+        from ._numbers import text_agrees_with
+        from ._text import stated_numbers, without_names
 
-        if any(not t.uncertainty for t in parse_numbers(claimed)):
+        if any(not t.uncertainty for t in stated_numbers(claimed)):
             declared = {
                 k: locator.get(k, tolerance.get(k))
                 for k in ("abs_tol", "rel_tol")
                 if locator.get(k, tolerance.get(k)) is not None
             }
-            hit = text_agrees_with(claimed, a_num, declared)
+            hit = text_agrees_with(without_names(claimed), a_num, declared)
             how = "declared" if declared else "implied by the written precision"
             if hit is not None:
                 return True, (
@@ -375,7 +379,7 @@ def compare(
                 f"claimed {claimed!r} vs source {actual!r}: no number written "
                 f"in the claim agrees (tolerance {how})"
             )
-    if c_num is None or a_num is None:
+    if c_num is None or a_num is None or math.isinf(c_num) or math.isinf(a_num):
         ok = str(claimed).strip() == str(actual).strip()
         return ok, f"claimed {claimed!r} vs source {actual!r} (exact match)"
     declared = {k: locator.get(k, tolerance.get(k)) for k in ("abs_tol", "rel_tol")}
