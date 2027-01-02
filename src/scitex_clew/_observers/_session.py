@@ -160,12 +160,9 @@ def _ignore_session_environments(root: Path) -> None:
 
     directory = root / ".scitex" / "session" / "environments"
     if directory.is_dir():
-        try:
-            ensure_gitignore(directory, b"*\n", "snapshot.json")
-        except OSError as exc:
-            logger.warning(
-                "Could not protect session metadata in %s: %s", directory, exc
-            )
+        ensure_gitignore(
+            directory, b"*\n", *(path.name for path in directory.glob("*.json"))
+        )
 
 
 def on_session_close(
@@ -208,9 +205,6 @@ def on_session_close(
     try:
         from .._db._paths import project_root_override
 
-        root = project_root_override()
-        if root is not None:
-            _ignore_session_environments(root)
         _apply_relocations(tracker, metadata)
         _finish_capture(tracker)
         if metadata and session_id:
@@ -229,6 +223,9 @@ def on_session_close(
             # incomplete recording is expected, so only check success.
             _warn_if_unrecorded_outputs(tracker)
         stop_tracking(status=status, exit_code=exit_code)
+        root = project_root_override()
+        if root is not None:
+            _ignore_session_environments(root)
         if _should_auto_register(register) and session_id is not None:
             _auto_register_session(session_id)  # warns on failure, never raises
     except Exception as e:

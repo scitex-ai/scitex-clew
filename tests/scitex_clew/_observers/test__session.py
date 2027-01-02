@@ -3,7 +3,6 @@
 
 from __future__ import annotations
 
-import logging
 import subprocess
 
 import pytest
@@ -70,12 +69,22 @@ class TestPublicAPI:
 
 
 class TestOnSessionStart:
-    def test_generated_environment_stays_out_of_git_add(self, tmp_path):
+    @pytest.mark.parametrize(
+        ("local_rules", "suffix"),
+        [
+            (b"# Foreign rules\r\n*.log\r\n", b"*\r\n"),
+            (b"*\n!*.json", b"\n*\n"),
+        ],
+    )
+    def test_generated_environment_stays_out_of_git_add(
+        self, tmp_path, local_rules, suffix
+    ):
         # Arrange
         subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
         session = tmp_path / ".scitex" / "session"
         envs = session / "environments"
         envs.mkdir(parents=True)
+        (envs / ".gitignore").write_bytes(local_rules)
         (envs / "snapshot.json").write_text("{}")
         (session / "config.yaml").write_text("{}")
         ignore = session / ".gitignore"
@@ -99,12 +108,10 @@ class TestOnSessionStart:
         ) == (
             [".scitex/session/.gitignore", ".scitex/session/config.yaml"],
             original,
-            b"*\n",
+            local_rules + suffix,
         )
 
-    def test_conflicting_generated_folder_ignore_warns_and_preserves_file(
-        self, tmp_path, caplog
-    ):
+    def test_read_only_generated_folder_ignore_stops_hook(self, tmp_path):
         # Arrange
         envs = tmp_path / ".scitex" / "session" / "environments"
         envs.mkdir(parents=True)
@@ -112,17 +119,25 @@ class TestOnSessionStart:
         original = b"*\n!*.json"
         ignore.write_bytes(original)
         ignore.chmod(0o444)
+        metadata = {"project_root": str(tmp_path)}
         # Act
-        with caplog.at_level(logging.WARNING):
-            on_session_start(
-                "read-only-ignore", metadata={"project_root": str(tmp_path)}
-            )
-            on_session_close(register=False)
-        # Assert
-        assert (
-            "existing .gitignore prevents protection" in caplog.text,
-            ignore.read_bytes(),
-        ) == (True, original)
+        with pytest.raises(PermissionError, match=r"\.gitignore is read-only"):
+            # Assert
+            on_session_start("read-only-ignore", metadata=metadata)
+
+    def test_tracked_snapshot_fails_git_check_using_its_real_name(self, tmp_path):
+        # Arrange
+        subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+        envs = tmp_path / ".scitex" / "session" / "environments"
+        envs.mkdir(parents=True)
+        snapshot = envs / ("a" * 64 + ".json")
+        snapshot.write_text("{}")
+        subprocess.run(["git", "-C", str(tmp_path), "add", str(snapshot)], check=True)
+        metadata = {"project_root": str(tmp_path)}
+        # Act
+        with pytest.raises(PermissionError, match=snapshot.name):
+            # Assert
+            on_session_start("tracked-snapshot", metadata=metadata)
 
     def test_start_opens_tracker(self):
         # Arrange

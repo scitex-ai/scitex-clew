@@ -58,6 +58,9 @@ def test_keygen_keeps_project_signing_files_out_of_git_add(tmp_path):
     original = b"# User rules\n*.json\n!*.json\n!*.key\n!*.pub"
     ignore.write_bytes(original)
     ignore.chmod(0o444)
+    local = signed / ".gitignore"
+    local_original = b"/*\n!/sources.json\n!*.json\n!*.pub\n!*.key"
+    local.write_bytes(local_original)
     pub = signed / "signing.pub"
     private = signed / "signing.key"
     # Act
@@ -73,10 +76,16 @@ def test_keygen_keeps_project_signing_files_out_of_git_add(tmp_path):
         ["git", "-C", str(tmp_path), "diff", "--cached", "--name-only"], text=True
     )
     # Assert
-    assert (result.exit_code, staged.splitlines(), ignore.read_bytes()) == (
+    assert (
+        result.exit_code,
+        staged.splitlines(),
+        ignore.read_bytes(),
+        local.read_bytes(),
+    ) == (
         0,
         [".scitex/clew/.gitignore", ".scitex/clew/signed/sources.json"],
         original,
+        local_original + b"\n/*\n!/sources.json\n",
     )
 
 
@@ -100,7 +109,7 @@ def test_keygen_reports_conflicting_generated_folder_ignore(tmp_path):
     # Assert
     assert (
         result.exit_code,
-        "existing .gitignore prevents protection" in result.output,
+        ".gitignore is read-only" in result.output,
         ignore.read_bytes(),
         private.exists(),
         public.exists(),

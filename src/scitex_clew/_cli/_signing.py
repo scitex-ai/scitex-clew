@@ -106,7 +106,7 @@ def keygen_cmd(key, pub, force, use, passphrase):
 
     try:
         pub_path.parent.mkdir(parents=True, exist_ok=True)
-        protect_signing_directory(pub_path)
+        protect_signing_directory(pub_path, public=True)
         if key_path.parent.is_dir():
             protect_signing_directory(key_path)
     except OSError as exc:
@@ -150,7 +150,7 @@ def _use_existing_key(use: Path, pub_path: Path) -> None:
     try:
         key = public_of(load_private(use, ask_passphrase))
         pub_path.parent.mkdir(parents=True, exist_ok=True)
-        protect_signing_directory(pub_path)
+        protect_signing_directory(pub_path, public=True)
     except (KeyFileProblem, RuntimeError, OSError) as exc:
         raise click.ClickException(str(exc)) from None
     pub_path.write_bytes(public_pem(key))
