@@ -85,6 +85,7 @@ Keys clew reads:
 
 `verify.severity` sets what each pattern does to `clew verify` (`error` fails the run / blocks DONE, `warning` is reported but
 tolerated, `ignore` is dropped):
+Under `--strict`, a pattern that is `error` by default stays `error`: no settings file can lower it.
 
 ```yaml
 verify:

@@ -184,7 +184,8 @@ def resolve_severity(
 ) -> dict[int, Severity]:
     """Resolve per-pattern severity: defaults < ``.scitex/clew`` config < overrides.
 
-    ``--strict`` promotes :data:`NO_LINEAGE` and :data:`VALUE_UNCHECKED`
+    ``--strict`` keeps every pattern that is ERROR by default at ERROR: a
+    config or ``overrides`` cannot lower it. It promotes :data:`NO_LINEAGE` and :data:`VALUE_UNCHECKED`
     to ERROR regardless of config, and :data:`ENV_NOT_REPRODUCIBLE`,
     :data:`CITATION_ABSENT`, :data:`CHILD_PROCESS_UNRECORDED` and
     :data:`READ_UNRECORDED` to ERROR
@@ -205,6 +206,11 @@ def resolve_severity(
     if overrides:
         sev = _apply_overrides(sev, overrides, source="argument")
     if strict:
+        # A settings file beside the work must not switch a check off: what is
+        # an error by default stays one.
+        for code, level in DEFAULT_SEVERITY.items():
+            if level == Severity.ERROR:
+                sev[code] = Severity.ERROR
         sev[NO_LINEAGE] = Severity.ERROR
         sev[VALUE_UNCHECKED] = Severity.ERROR
         explicit_keys = {str(k).strip().lower() for k in [*raw, *(overrides or {})]}

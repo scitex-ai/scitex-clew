@@ -245,6 +245,44 @@ class TestEnvNotReproducibleSeverity:
         assert worst == codes.STALE_LINEAGE
 
 
+class TestStrictKeepsErrors:
+    """An AI that had to pass a wrong number wrote `value_mismatch: ignore`."""
+
+    def test_a_project_setting_lowers_it_without_strict(self, clean_scopes):
+        # Arrange
+        _project_severity(
+            clean_scopes, "verify:\n  severity:\n    value_mismatch: ignore\n"
+        )
+        # Act
+        sev = codes.resolve_severity(start=clean_scopes)
+        # Assert
+        assert sev[codes.VALUE_MISMATCH] == codes.Severity.IGNORE
+
+    def test_a_project_setting_does_not_lower_it_under_strict(self, clean_scopes):
+        # Arrange
+        _project_severity(
+            clean_scopes, "verify:\n  severity:\n    value_mismatch: ignore\n"
+        )
+        # Act
+        sev = codes.resolve_severity(start=clean_scopes, strict=True)
+        # Assert
+        assert sev[codes.VALUE_MISMATCH] == codes.Severity.ERROR
+
+    def test_no_default_error_can_be_lowered_under_strict(self, clean_scopes):
+        # Arrange
+        errors = [
+            code
+            for code, level in codes.DEFAULT_SEVERITY.items()
+            if level == codes.Severity.ERROR
+        ]
+        lines = "".join(f"    {codes.KEY_BY_CODE[c]}: ignore\n" for c in errors)
+        _project_severity(clean_scopes, "verify:\n  severity:\n" + lines)
+        # Act
+        sev = codes.resolve_severity(start=clean_scopes, strict=True)
+        # Assert
+        assert [c for c in errors if sev[c] != codes.Severity.ERROR] == []
+
+
 class TestChildProcessUnrecordedSeverity:
     def test_default_is_warning(self, clean_scopes):
         # Arrange — no config files present.

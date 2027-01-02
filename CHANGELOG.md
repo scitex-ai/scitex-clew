@@ -7,6 +7,12 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- `clew verify --strict`: a settings file (`verify.severity`) can no longer
+  lower a finding that is an error by default. `value_mismatch: ignore` let a
+  wrong number end with exit 0.
+
 ## [0.77.3] - 2027-01-02
 
 ### Added
