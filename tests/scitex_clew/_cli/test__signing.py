@@ -49,10 +49,14 @@ def test_keygen_sign_verify_roundtrip(tmp_path):
     assert result.exit_code == 0
 
 
-def test_keygen_keeps_project_signing_files_out_of_git_add(tmp_path):
+@pytest.mark.parametrize("original", [b"", b"# Custom rule\n*.local", b"/*\n"])
+def test_keygen_keeps_project_signing_files_out_of_git_add(tmp_path, original):
     # Arrange
     subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
     signed = tmp_path / ".scitex" / "clew" / "signed"
+    ignore = signed / ".gitignore"
+    signed.mkdir(parents=True)
+    ignore.write_bytes(original)
     pub = signed / "signing.pub"
     runner = CliRunner()
     # Act
@@ -67,10 +71,46 @@ def test_keygen_keeps_project_signing_files_out_of_git_add(tmp_path):
         ["git", "-C", str(tmp_path), "diff", "--cached", "--name-only"], text=True
     )
     # Assert
-    assert (result.exit_code, staged.splitlines()) == (
+    rules = ignore.read_bytes() if ignore.exists() else b""
+    assert (
+        result.exit_code,
+        staged.splitlines(),
+        rules.startswith(original),
+        rules.splitlines().count(b"/*"),
+        rules.splitlines().count(b"!/sources.json"),
+    ) == (
         0,
         [".scitex/clew/signed/sources.json"],
+        True,
+        1,
+        1,
     )
+
+
+def test_keygen_reports_read_only_ignore_before_writing_keys(tmp_path):
+    # Arrange
+    signed = tmp_path / ".scitex" / "clew" / "signed"
+    signed.mkdir(parents=True)
+    ignore = signed / ".gitignore"
+    original = b"# Keep this\n*.local"
+    ignore.write_bytes(original)
+    ignore.chmod(0o444)
+    private = tmp_path / "signing.key"
+    public = signed / "signing.pub"
+    # Act
+    result = CliRunner().invoke(
+        keygen_cmd,
+        ["--key", str(private), "--pub", str(public)],
+        catch_exceptions=False,
+    )
+    # Assert
+    assert (
+        result.exit_code,
+        ".gitignore is read-only" in result.output,
+        ignore.read_bytes(),
+        private.exists(),
+        public.exists(),
+    ) == (1, True, original, False, False)
 
 
 def test_verify_signatures_fails_on_tamper(tmp_path):

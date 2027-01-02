@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """CLI for the manifest trust layer: keygen / sign / verify-signatures.
 
 ``clew change-key`` is in :mod:`._change_key`.
@@ -21,11 +20,10 @@ import os
 from pathlib import Path
 
 import click
-
 from scitex_dev.ecosystem import SpecCommand, SpecGroup
-from ._help_specs import CLI_HELP
 
 from .._db._core import _find_project_root
+from ._help_specs import CLI_HELP
 
 
 def _default_key_path() -> Path:
@@ -106,6 +104,13 @@ def keygen_cmd(key, pub, force, use, passphrase):
         private = _load_crypto()[0].load_pem_private_key(new_pem, password=None)
         new_pem = private_pem(private, ask_new_passphrase())
 
+    try:
+        pub_path.parent.mkdir(parents=True, exist_ok=True)
+        protect_signing_directory(pub_path.parent)
+        if key_path.parent.is_dir():
+            protect_signing_directory(key_path.parent)
+    except OSError as exc:
+        raise click.ClickException(str(exc)) from None
     if key_path.exists():
         try:
             kept = set_aside(key_path)
@@ -113,8 +118,6 @@ def keygen_cmd(key, pub, force, use, passphrase):
             raise click.ClickException(f"{exc}; nothing was changed") from None
         if kept:
             click.echo(f"[KEPT] the private key that was in {key_path} -> {kept}")
-    pub_path.parent.mkdir(parents=True, exist_ok=True)
-    protect_signing_directory(pub_path.parent)
     write_private_key(key_path, new_pem, overwrite=force)
     pub_path.write_bytes(public_pem)
 
@@ -143,10 +146,10 @@ def _use_existing_key(use: Path, pub_path: Path) -> None:
 
     try:
         key = public_of(load_private(use, ask_passphrase))
-    except (KeyFileProblem, RuntimeError) as exc:
+        pub_path.parent.mkdir(parents=True, exist_ok=True)
+        protect_signing_directory(pub_path.parent)
+    except (KeyFileProblem, RuntimeError, OSError) as exc:
         raise click.ClickException(str(exc)) from None
-    pub_path.parent.mkdir(parents=True, exist_ok=True)
-    protect_signing_directory(pub_path.parent)
     pub_path.write_bytes(public_pem(key))
     click.secho(f"[OK] public key {key.id} -> {pub_path}", fg="green")
     default = private_key_home() / "signing.key"
@@ -165,10 +168,10 @@ def _signing_key(mpath: Path, key):
     ``--key`` and the variable win; else the key on this machine that belongs
     to a current key of the project. A key that ended is refused.
     """
+    from .._exchange._signing import _raw_public, key_id_of
     from .._sources._key_change import KeyFileProblem, find_private_key, load_private
     from .._sources._keys import KeysProblem, load_keys
     from .._sources._manifest import find_signing_pub
-    from .._exchange._signing import _raw_public, key_id_of
     from ._change_key import ask_passphrase, private_key_home
 
     pub_path = find_signing_pub(mpath)

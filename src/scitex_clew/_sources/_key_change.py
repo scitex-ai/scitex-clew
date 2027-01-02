@@ -107,7 +107,6 @@ def protect_signing_directory(directory: Path) -> None:
 
 def _write_public(path: Path, data: bytes) -> None:
     """Replace a public file in one step: a reader sees the old or the new one."""
-    protect_signing_directory(path.parent)
     target = path.with_name(f".{path.name}.{uuid.uuid4().hex}")
     try:
         target.write_bytes(data)
@@ -307,6 +306,7 @@ def change_key(
 
     now = (now or datetime.now(timezone.utc)).replace(microsecond=0)
     keys = load_keys(pub_path, now)
+    protect_signing_directory(pub_path.parent)
     old = keys.main
     after = keys.get(old.replaced_by)
     given = public_of(load_private(use, ask)) if use else None

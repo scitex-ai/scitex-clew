@@ -70,7 +70,10 @@ class TestPublicAPI:
 
 
 class TestOnSessionStart:
-    def test_generated_environment_stays_out_of_git_add(self, tmp_path):
+    @pytest.mark.parametrize(
+        "original", [b"", b"# User rule\n*.local", b"# User rule\r\n*.local\r\n"]
+    )
+    def test_generated_environment_stays_out_of_git_add(self, tmp_path, original):
         # Arrange
         subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
         session = tmp_path / ".scitex" / "session"
@@ -78,6 +81,8 @@ class TestOnSessionStart:
         envs.mkdir(parents=True)
         (envs / "snapshot.json").write_text("{}")
         (session / "config.yaml").write_text("{}")
+        ignore = session / ".gitignore"
+        ignore.write_bytes(original)
         # Act
         on_session_start("ignore-environment", metadata={"project_root": str(tmp_path)})
         on_session_close(register=False)
@@ -88,7 +93,33 @@ class TestOnSessionStart:
             ["git", "-C", str(tmp_path), "diff", "--cached", "--name-only"], text=True
         )
         # Assert
-        assert staged.splitlines() == [".scitex/session/config.yaml"]
+        rules = ignore.read_bytes() if ignore.exists() else b""
+        assert (
+            staged.splitlines(),
+            rules.startswith(original),
+            rules.splitlines().count(b"/.gitignore"),
+            rules.splitlines().count(b"/environments/"),
+        ) == ([".scitex/session/config.yaml"], True, 1, 1)
+
+    def test_read_only_session_ignore_warns_and_preserves_file(self, tmp_path, caplog):
+        # Arrange
+        directory = tmp_path / ".scitex" / "session"
+        directory.mkdir(parents=True)
+        ignore = directory / ".gitignore"
+        original = b"# User rule\n*.local"
+        ignore.write_bytes(original)
+        ignore.chmod(0o444)
+        # Act
+        with caplog.at_level(logging.WARNING):
+            on_session_start(
+                "read-only-ignore", metadata={"project_root": str(tmp_path)}
+            )
+            on_session_close(register=False)
+        # Assert
+        assert (".gitignore is read-only" in caplog.text, ignore.read_bytes()) == (
+            True,
+            original,
+        )
 
     def test_start_opens_tracker(self):
         # Arrange
@@ -230,5 +261,3 @@ class TestStartCloseRoundTrip:
         h_without = db.get_run("sess_hook_023")["combined_hash"]
         # Assert
         assert h_with != h_without
-
-
