@@ -49,50 +49,44 @@ def test_keygen_sign_verify_roundtrip(tmp_path):
     assert result.exit_code == 0
 
 
-@pytest.mark.parametrize("original", [b"", b"# Custom rule\n*.local", b"/*\n"])
-def test_keygen_keeps_project_signing_files_out_of_git_add(tmp_path, original):
+def test_keygen_keeps_project_signing_files_out_of_git_add(tmp_path):
     # Arrange
     subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
     signed = tmp_path / ".scitex" / "clew" / "signed"
-    ignore = signed / ".gitignore"
     signed.mkdir(parents=True)
+    ignore = signed.parent / ".gitignore"
+    original = b"# User rules\n*.json\n!*.json\n!*.key\n!*.pub"
     ignore.write_bytes(original)
+    ignore.chmod(0o444)
     pub = signed / "signing.pub"
-    runner = CliRunner()
+    private = signed / "signing.key"
     # Act
-    result = runner.invoke(
+    result = CliRunner().invoke(
         keygen_cmd,
-        ["--key", str(signed / "signing.key"), "--pub", str(pub)],
+        ["--key", str(private), "--pub", str(pub)],
         catch_exceptions=False,
     )
     _write_manifest(signed / "sources.json")
+    (signed / "keys.json").write_text("{}")
     subprocess.run(["git", "-C", str(tmp_path), "add", "."], check=True)
     staged = subprocess.check_output(
         ["git", "-C", str(tmp_path), "diff", "--cached", "--name-only"], text=True
     )
     # Assert
-    rules = ignore.read_bytes() if ignore.exists() else b""
-    assert (
-        result.exit_code,
-        staged.splitlines(),
-        rules.startswith(original),
-        rules.splitlines().count(b"/*"),
-        rules.splitlines().count(b"!/sources.json"),
-    ) == (
+    assert (result.exit_code, staged.splitlines(), ignore.read_bytes()) == (
         0,
-        [".scitex/clew/signed/sources.json"],
-        True,
-        1,
-        1,
+        [".scitex/clew/.gitignore", ".scitex/clew/signed/sources.json"],
+        original,
     )
 
 
-def test_keygen_reports_read_only_ignore_before_writing_keys(tmp_path):
+def test_keygen_reports_conflicting_generated_folder_ignore(tmp_path):
     # Arrange
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
     signed = tmp_path / ".scitex" / "clew" / "signed"
     signed.mkdir(parents=True)
     ignore = signed / ".gitignore"
-    original = b"# Keep this\n*.local"
+    original = b"/*\n!/sources.json\n!*.json\n!*.pub"
     ignore.write_bytes(original)
     ignore.chmod(0o444)
     private = tmp_path / "signing.key"
@@ -106,7 +100,7 @@ def test_keygen_reports_read_only_ignore_before_writing_keys(tmp_path):
     # Assert
     assert (
         result.exit_code,
-        ".gitignore is read-only" in result.output,
+        "existing .gitignore prevents protection" in result.output,
         ignore.read_bytes(),
         private.exists(),
         public.exists(),

@@ -106,9 +106,9 @@ def keygen_cmd(key, pub, force, use, passphrase):
 
     try:
         pub_path.parent.mkdir(parents=True, exist_ok=True)
-        protect_signing_directory(pub_path.parent)
+        protect_signing_directory(pub_path)
         if key_path.parent.is_dir():
-            protect_signing_directory(key_path.parent)
+            protect_signing_directory(key_path)
     except OSError as exc:
         raise click.ClickException(str(exc)) from None
     if key_path.exists():
@@ -118,7 +118,10 @@ def keygen_cmd(key, pub, force, use, passphrase):
             raise click.ClickException(f"{exc}; nothing was changed") from None
         if kept:
             click.echo(f"[KEPT] the private key that was in {key_path} -> {kept}")
-    write_private_key(key_path, new_pem, overwrite=force)
+    try:
+        write_private_key(key_path, new_pem, overwrite=force)
+    except OSError as exc:
+        raise click.ClickException(str(exc)) from None
     pub_path.write_bytes(public_pem)
 
     click.secho(
@@ -147,7 +150,7 @@ def _use_existing_key(use: Path, pub_path: Path) -> None:
     try:
         key = public_of(load_private(use, ask_passphrase))
         pub_path.parent.mkdir(parents=True, exist_ok=True)
-        protect_signing_directory(pub_path.parent)
+        protect_signing_directory(pub_path)
     except (KeyFileProblem, RuntimeError, OSError) as exc:
         raise click.ClickException(str(exc)) from None
     pub_path.write_bytes(public_pem(key))

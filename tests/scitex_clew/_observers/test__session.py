@@ -70,10 +70,7 @@ class TestPublicAPI:
 
 
 class TestOnSessionStart:
-    @pytest.mark.parametrize(
-        "original", [b"", b"# User rule\n*.local", b"# User rule\r\n*.local\r\n"]
-    )
-    def test_generated_environment_stays_out_of_git_add(self, tmp_path, original):
+    def test_generated_environment_stays_out_of_git_add(self, tmp_path):
         # Arrange
         subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
         session = tmp_path / ".scitex" / "session"
@@ -82,7 +79,9 @@ class TestOnSessionStart:
         (envs / "snapshot.json").write_text("{}")
         (session / "config.yaml").write_text("{}")
         ignore = session / ".gitignore"
+        original = b"# User rules\r\n/environments/\r\n!/environments/\r\n!*.json"
         ignore.write_bytes(original)
+        ignore.chmod(0o444)
         # Act
         on_session_start("ignore-environment", metadata={"project_root": str(tmp_path)})
         on_session_close(register=False)
@@ -93,20 +92,24 @@ class TestOnSessionStart:
             ["git", "-C", str(tmp_path), "diff", "--cached", "--name-only"], text=True
         )
         # Assert
-        rules = ignore.read_bytes() if ignore.exists() else b""
         assert (
             staged.splitlines(),
-            rules.startswith(original),
-            rules.splitlines().count(b"/.gitignore"),
-            rules.splitlines().count(b"/environments/"),
-        ) == ([".scitex/session/config.yaml"], True, 1, 1)
+            ignore.read_bytes(),
+            (envs / ".gitignore").read_bytes(),
+        ) == (
+            [".scitex/session/.gitignore", ".scitex/session/config.yaml"],
+            original,
+            b"*\n",
+        )
 
-    def test_read_only_session_ignore_warns_and_preserves_file(self, tmp_path, caplog):
+    def test_conflicting_generated_folder_ignore_warns_and_preserves_file(
+        self, tmp_path, caplog
+    ):
         # Arrange
-        directory = tmp_path / ".scitex" / "session"
-        directory.mkdir(parents=True)
-        ignore = directory / ".gitignore"
-        original = b"# User rule\n*.local"
+        envs = tmp_path / ".scitex" / "session" / "environments"
+        envs.mkdir(parents=True)
+        ignore = envs / ".gitignore"
+        original = b"*\n!*.json"
         ignore.write_bytes(original)
         ignore.chmod(0o444)
         # Act
@@ -116,10 +119,10 @@ class TestOnSessionStart:
             )
             on_session_close(register=False)
         # Assert
-        assert (".gitignore is read-only" in caplog.text, ignore.read_bytes()) == (
-            True,
-            original,
-        )
+        assert (
+            "existing .gitignore prevents protection" in caplog.text,
+            ignore.read_bytes(),
+        ) == (True, original)
 
     def test_start_opens_tracker(self):
         # Arrange

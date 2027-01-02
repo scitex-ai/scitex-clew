@@ -158,13 +158,10 @@ def on_session_start(
 def _ignore_session_environments(root: Path) -> None:
     from .._core._gitignore import ensure_gitignore
 
-    directory = root / ".scitex" / "session"
+    directory = root / ".scitex" / "session" / "environments"
     if directory.is_dir():
         try:
-            ensure_gitignore(
-                directory,
-                "# Generated session environments\n/.gitignore\n/environments/\n",
-            )
+            ensure_gitignore(directory, b"*\n", "snapshot.json")
         except OSError as exc:
             logger.warning(
                 "Could not protect session metadata in %s: %s", directory, exc
