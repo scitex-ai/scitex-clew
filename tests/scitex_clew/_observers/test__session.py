@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import logging
+import subprocess
 
 import pytest
 
@@ -69,6 +70,26 @@ class TestPublicAPI:
 
 
 class TestOnSessionStart:
+    def test_generated_environment_stays_out_of_git_add(self, tmp_path):
+        # Arrange
+        subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+        session = tmp_path / ".scitex" / "session"
+        envs = session / "environments"
+        envs.mkdir(parents=True)
+        (envs / "snapshot.json").write_text("{}")
+        (session / "config.yaml").write_text("{}")
+        # Act
+        on_session_start("ignore-environment", metadata={"project_root": str(tmp_path)})
+        on_session_close(register=False)
+        subprocess.run(
+            ["git", "-C", str(tmp_path), "add", ".scitex/session"], check=True
+        )
+        staged = subprocess.check_output(
+            ["git", "-C", str(tmp_path), "diff", "--cached", "--name-only"], text=True
+        )
+        # Assert
+        assert staged.splitlines() == [".scitex/session/config.yaml"]
+
     def test_start_opens_tracker(self):
         # Arrange
         set_tracker(None)

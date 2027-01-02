@@ -123,7 +123,8 @@ def on_session_start(
     try:
         # BEFORE the run record opens: the store scope (project id) is
         # resolved when the DB instance is built, and must be the session's.
-        set_session_project_root(metadata, script_path)
+        project = set_session_project_root(metadata, script_path)
+        _ignore_session_environments(Path(project["project_root"]))
         start_tracking(
             session_id=session_id,
             script_path=script_path,
@@ -152,6 +153,22 @@ def on_session_start(
             len(capture_errors),
             capture_errors,
         )
+
+
+def _ignore_session_environments(root: Path) -> None:
+    from .._core._gitignore import ensure_gitignore
+
+    directory = root / ".scitex" / "session"
+    if directory.is_dir():
+        try:
+            ensure_gitignore(
+                directory,
+                "# Generated session environments\n/.gitignore\n/environments/\n",
+            )
+        except OSError as exc:
+            logger.warning(
+                "Could not protect session metadata in %s: %s", directory, exc
+            )
 
 
 def on_session_close(
@@ -192,6 +209,11 @@ def on_session_close(
             return  # recording off: the start hook opened nothing to close
     session_id = tracker.session_id if tracker is not None else None
     try:
+        from .._db._paths import project_root_override
+
+        root = project_root_override()
+        if root is not None:
+            _ignore_session_environments(root)
         _apply_relocations(tracker, metadata)
         _finish_capture(tracker)
         if metadata and session_id:

@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """CLI integration tests for keygen / sign / verify-signatures.
 
 Real click CliRunner + real Ed25519 (no mocks), explicit --key/--pub/manifest
@@ -8,14 +7,15 @@ the optional 'cryptography' dependency is absent.
 """
 
 import json
+import subprocess
 
 import pytest
 
 pytest.importorskip("cryptography")
 
-from click.testing import CliRunner  # noqa: E402
+from click.testing import CliRunner
 
-from scitex_clew._cli._signing import (  # noqa: E402
+from scitex_clew._cli._signing import (
     keygen_cmd,
     sign_cmd,
     verify_signatures_cmd,
@@ -47,6 +47,30 @@ def test_keygen_sign_verify_roundtrip(tmp_path):
     result = runner.invoke(verify_signatures_cmd, [str(manifest), "--pub", str(pub)])
     # Assert
     assert result.exit_code == 0
+
+
+def test_keygen_keeps_project_signing_files_out_of_git_add(tmp_path):
+    # Arrange
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    signed = tmp_path / ".scitex" / "clew" / "signed"
+    pub = signed / "signing.pub"
+    runner = CliRunner()
+    # Act
+    result = runner.invoke(
+        keygen_cmd,
+        ["--key", str(signed / "signing.key"), "--pub", str(pub)],
+        catch_exceptions=False,
+    )
+    _write_manifest(signed / "sources.json")
+    subprocess.run(["git", "-C", str(tmp_path), "add", "."], check=True)
+    staged = subprocess.check_output(
+        ["git", "-C", str(tmp_path), "diff", "--cached", "--name-only"], text=True
+    )
+    # Assert
+    assert (result.exit_code, staged.splitlines()) == (
+        0,
+        [".scitex/clew/signed/sources.json"],
+    )
 
 
 def test_verify_signatures_fails_on_tamper(tmp_path):

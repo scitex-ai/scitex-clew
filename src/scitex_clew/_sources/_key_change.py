@@ -71,6 +71,7 @@ def write_private_key(path: Path, pem: bytes, *, overwrite: bool = False) -> Non
     that has to be made is open to its owner only; one that exists is left.
     """
     path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    protect_signing_directory(path.parent)
     if overwrite:
         path = Path(os.path.realpath(path))
     elif os.path.lexists(path):
@@ -93,8 +94,20 @@ def write_private_key(path: Path, pem: bytes, *, overwrite: bool = False) -> Non
         target.unlink(missing_ok=True)
 
 
+def protect_signing_directory(directory: Path) -> None:
+    """Exclude new signing files from bulk staging in Clew's signing directory."""
+    from .._core._gitignore import ensure_gitignore
+
+    if directory.parts[-3:] == (".scitex", "clew", "signed"):
+        ensure_gitignore(
+            directory,
+            "# Use git add -f to publish public signing files.\n/*\n!/sources.json\n",
+        )
+
+
 def _write_public(path: Path, data: bytes) -> None:
     """Replace a public file in one step: a reader sees the old or the new one."""
+    protect_signing_directory(path.parent)
     target = path.with_name(f".{path.name}.{uuid.uuid4().hex}")
     try:
         target.write_bytes(data)
